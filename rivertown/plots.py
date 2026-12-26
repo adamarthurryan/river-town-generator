@@ -81,7 +81,8 @@ class Courtyards:
         if not got: return g
         w = less(joined([s.buffer(.06) for s in got] + [g]), fixed)
         w = w and less(big(Polygon(w.exterior).buffer(-.5, join_style='mitre').buffer(.5, join_style='mitre')), fixed)       # no spikes
-        return w if w is not None and w.area >= g.area * .97 else g
+        if w is None or any(Polygon(h).area > 1 for h in w.interiors): return g        # it would reach round somebody else's plot
+        return w if w.area >= g.area * .97 else g
 
     def grow(self, T, p):
         """When a house is rebuilt it takes in what scraps are left beside it, so in the end a block is full."""

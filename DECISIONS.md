@@ -108,3 +108,24 @@ One line per decision, newest last. Who: **user** or the agent for a build step 
 | 102 | 2026-12-26 | user | Step 10 tells of a planned Roman grid, abandoned, then resettled by the river-town people | The plan's own example |
 | 103 | 2026-12-26 | user | The medina scenario runs from 800 to 1900 | From a founding like that of Fez to just before the colonial new towns |
 | 104 | 2026-12-26 | user | The river town's dyers stay as they are, though only about 66% settle downstream (tanners: 99%) | No change to their weights |
+| 105 | 2026-12-26 | step 8 | Plot forms live in `rivertown/plots.py`: `strips` and `courtyards` hold the shape logic, `[plots]` the sizes. The scenario names the form | A new form is one class; no code names a culture |
+| 106 | 2026-12-26 | step 8 | Street widths, lane rules and dead ends moved to `[streets]`, `[lanes]` and `[lanes.closed]`; without the last table a town lays out no closed lanes | How closed the lanes are is data |
+| 107 | 2026-12-26 | step 8 | A dead end is laid out when a place on it would suit the next households better than the free places left, on their own `needs`; the lane belongs to "the households on it" and carries no passing traffic | The pattern comes from many small choices and not from a drawn tree |
+| 108 | 2026-12-26 | step 8 | New field `privacy` (1 far down a dead end, 0 on a street). Medina households want it; shops and smiths avoid it | One weight separates the two kinds of town |
+| 109 | 2026-12-26 | step 8 | Dead ends draw from their own random stream | The seven river towns stay identical |
+| 110 | 2026-12-26 | step 8 | A courtyard house fills its plot round a court; plots take in scraps up to 6 m wide, again at each rebuilding | Blocks fill to their core, unlike strips |
+| 111 | 2026-12-26 | step 8 | A court takes 17 to 34% of a plot, raised from 12 to 27% after measuring | Tripoli's figures imply about 23%; the model reaches 20% because small plots have little room inside their wings |
+| 112 | 2026-12-26 | step 8 | Doors are placed furthest from those across the lane, at least 3 m aside if there is room | A rule recorded in the building law, kept as a preference and not a ban |
+| 113 | 2026-12-26 | step 8 | Encroachment is one thing only: a room built over the lane, with its own record | Documented in both cities, and it leaves the lane passable |
+| 114 | 2026-12-26 | step 8 | Where houses fill their plots, clearing ground cuts them back and rebuilds them on the rest | Strips could lose yard; courtyards have none to lose |
+| 115 | 2026-12-26 | step 8 | Compounds may leave out `yard`: the ground is then cut round the buildings, may stand askew, and is drawn paved | Mosques face 157 degrees whatever the street does, and must not look like churchyards |
+| 116 | 2026-12-26 | step 8 | Mosques face 157 degrees, give or take 6 (great) or 12 | The Almohad practice (154 to 159), not the bearing computed today |
+| 117 | 2026-12-26 | step 8 | One bath to 260 households, though the survey of Fez gives 960 | A town of 300 houses would otherwise have none |
+| 118 | 2026-12-26 | step 8 | New verb `market_street` lines the busiest street with small shops; agents with `project = "shop"` bid for each | The order of trades comes from their weights, and Abu-Lughod's critique of a fixed order still holds |
+| 119 | 2026-12-26 | step 8 | Words a culture owns (gate names, lane titles, field crops) moved to `[texts]` and `[country]` | No English town words are left in the code for another culture to trip on |
+| 120 | 2026-12-26 | step 8 | Tanners and dyers in the medina never move (`stays = 9`) | Fez's tanneries stayed in the middle for centuries |
+| 121 | 2026-12-26 | step 8 | Medina map 1100 x 800 m; towns of about 285 to 550 houses | Plots are a third the size of the river town's, so the same town needs less ground |
+| 122 | 2026-12-26 | step 8 | Courtyard shapes are joined and cut on a 1 cm grid | Without it the geometry library sometimes lost whole plots from a union, and plots overlapped |
+| 123 | 2026-12-26 | step 8 | A wall is not built if part of it would run off the map | One town in 24 had a wall with a whole side missing. The rule holds for river towns too; the seven in the viewer are unchanged |
+| 124 | 2026-12-26 | step 8 | Viewer: courts are left light, doors are ticks when zoomed in, shops are purple, rooms over lanes see-through; street widths and countryside come from the file | The plan can be read without the key |
+| 125 | 2026-12-26 | step 8 | The medina towns in the viewer are seeds 9 (Ayn al-Qasab: walls torn down and rebuilt) and 8 (Wadi al-Kharrub: two banks, never walled) | Different stories, and among the smaller files |

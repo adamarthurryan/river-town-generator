@@ -353,6 +353,7 @@ class Town:
                     g = big(unary_union([p['geom'].buffer(.15), o['geom'].buffer(.15)]).buffer(-.15))
                     g = g and big(Polygon(g.exterior))                        # no slits left between the two
                     if g and not self.form.yards: g = less(g, self.form.union(self.fixed(g) + [q['geom'] for q in self.plots.values() if q is not p and q is not o and q['geom'].intersects(g)], g))
+                    if g and g.interiors: return                              # they reach round somebody else's plot
                     return (o, Frame(x.a, y.b, y.c, x.d), g) if g is not None and g.area >= .93 * (p['geom'].area + o['geom'].area) else None
 
     def join(self, p, o, f, g, cause, keep=None):

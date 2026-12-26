@@ -104,6 +104,24 @@ A chronicle's survey of Fez around 1200 counts 785 places of prayer, 93 baths, 4
 | Tanners by the water, even in the middle | Tanners weigh water most, then distance from the great mosque |
 | Shops belonging to endowments | The records of the suq say that the rents go to the mosque |
 
+### Measured against the sources
+
+Medians at the last year, over 24 generated medinas and the 7 river towns in the viewer. "The centre" is the built-up ground within 150 m of the first crossing.
+
+| Measure | Medina | River town | In the sources |
+| --- | --- | --- | --- |
+| Lanes that are dead ends | 55% | 36% | Not found |
+| Houses on a dead end | 46% | 12% | Not found |
+| Houses on one dead end | 4.2 | 4.9 | Not found |
+| Long side of a plot to its short side | 1.26 | 2.96 | About 1.4, from the one modelled plot of 88 m², 11 m wide |
+| Plot size | 128 m² | 367 m² | 88 m² in that model; 40 to 160 m² is weak |
+| Streets, share of the centre | 12% | 9% | 12% in Tripoli |
+| Buildings, share of the centre | 55% | 25% | 67% in Tripoli |
+| Courts, share of the centre | 13% | none | Most of 21% in Tripoli |
+| Other open ground in the centre | 19% | 65% | Little of that 21% |
+
+**Where it misses.** The generated centre is looser than Tripoli's: a fifth of it is ground nobody built on, mostly pockets inside blocks that no lane reaches. Its plots are larger than the modelled one. The courts' share was raised once, after a first measurement, to come nearer to Tripoli.
+
 ## What it simplifies or leaves out
 
 | Left out or simplified | Why it matters |
