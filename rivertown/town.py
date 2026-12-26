@@ -7,7 +7,7 @@ from skimage.graph import MCP_Geometric
 from scipy.ndimage import distance_transform_edt
 from skimage.draw import polygon as fillpoly
 from .land import Land
-from . import roads as R, scenario
+from . import roads as R, fields, scenario
 
 
 def big(g):
@@ -92,7 +92,7 @@ class Town:
                     c = fr.at(.5, .4)
                     if 6 < c[0] < W - 6 and 6 < c[1] < H - 6:
                         self.slots.append(dict(fr=fr, q=q, road=road['id'], c=c, side=sd, front=fr.at(.5, 0),
-                                               j=self.rng.random(), slope=self.land.slope(*c), wet=self.land.wet(*c) + self.land.wet(*fr.at(.5, .1)),
+                                               taste=self.rng.random(), slope=self.land.slope(*c), wet=self.land.wet(*c) + self.land.wet(*fr.at(.5, .1)),
                                                h=self.land.height(*c), used=False, bad=-99))
                 s += w; k += 1
                 if self.rng.random() < .12: s += self.rng.uniform(2.5, 5); depth = self.rng.uniform(*self.sc['plots']['depth'])
@@ -112,6 +112,8 @@ class Town:
         g = self.heart_road['geom']; a, b = g.interpolate(max(0, s - 6)), g.interpolate(s + 6)
         self.heart_dir = np.array([b.x - a.x, b.y - a.y]); self.heart_dir /= np.hypot(*self.heart_dir)
         self.bank = self.land.bank(*self.heart)
+
+    walled = property(lambda self: self.wall is not None and self.wall['end'] is None)
 
     # ---- flows: how far is everything, on foot, from the heart
     def survey(self):
@@ -152,20 +154,10 @@ class Town:
         if self.stale: self.road_union = unary_union([r['geom'] for r in self.roads])
 
     # ---- households
-    def score(self, s):
-        c = self.land.cell(*s['front']); r = self.f[s['road']]
-        far = self.far[c]; reach = 80 + 6 * np.sqrt(len(self.plots))
-        v = 3.2 * np.exp(-far / reach) - far / 480 + .4 * np.log1p(r.get('flow', 1)) - 9 * max(0, s['slope'] - .06) - 1.1 * s['wet'] + .5 * s['j']
-        if r['ring']: v += 1.6                       # wide, level, and newly for sale
-        if self.plots:
-            d = np.hypot(*(self.centres - s['c']).T); near = (d < 26).sum(); v += .22 * min(near, 3)
-        if self.enclosure is not None and self.wall['end'] is None: v += .45 if self.enclosure.contains(Point(s['c'])) else -.25
-        return v
-
     def settle(self, want, low=.95):
         self.centres = np.array([p['c'] for p in self.plots.values()]) if self.plots else np.zeros((0, 2))
         free = [s for s in self.slots if not s['used'] and s['bad'] < self.t - 40 and self.f[s['road']]['end'] is None]
-        sc = np.array([self.score(s) for s in free]); placed = 0
+        sc = fields.score(self, self.sc['agents']['household']['needs'], free); placed = 0
         for i in np.argsort(-sc):
             if placed >= want or sc[i] < low: break
             if self.claim(free[i]): placed += 1
@@ -219,7 +211,7 @@ class Town:
     def build(self, p, cause=None, old=None):
         """A house on the street front, in whatever the household can get and afford."""
         fr, rng = p['fr'], self.rng
-        near = np.exp(-self.far[self.land.cell(*p['front'])] / 260)
+        near = fields.wealth(self, dict(front=[p['front']]))[0]
         mat = self.material(p['front'], near, bool(cause) and 'fire' in cause)
         d = min(rng.uniform(8, 13.5) / fr.depth, .5); v = 0 if near > .25 else rng.uniform(0, .1)
         i = min(.09, .5 / fr.width) if near > .3 else .11

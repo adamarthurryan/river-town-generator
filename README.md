@@ -18,12 +18,15 @@ To show a new town in the viewer, add its file name to `TOWNS` near the top of t
 | `rivertown/land.py` | Map size, height, river, rock, flood land, the best crossing. Agents ask it questions (`slope`, `wet`, `bank`, `sources`, `route`) |
 | `rivertown/roads.py` | Places on the map edge, and the tracks worn between them |
 | `rivertown/town.py` | Households, the ruler, events, traffic, and the checks that reject a dull history |
+| `rivertown/fields.py` | The named quantities agents read about a place (`nearness`, `traffic`, `flood`...), and the weighted score |
 | `rivertown/export.py` | Woods and fields, and the plain data file: one JSON record per line |
-| `scenarios/rivertown.toml` | The scenario: map size, dates, growth, plot sizes, rock layers, building materials, names and events. Change it without touching code |
+| `scenarios/rivertown.toml` | The scenario: map size, dates, growth, plot sizes, what each agent looks for, rock layers, building materials, names and events. Change it without touching code |
 | `rivertown/scenario.py` | Reads a scenario file |
 
 Houses are timber, stone or brick, in shares set by the rock nearby and how far it must be carted, the date, and nearness to the centre.
 To try other mixes, change `[rock]` and `[materials.*]` in the scenario; `--tilt` moves the outcrops without touching the land.
+
+Households take the places that score best. What they look for is a list of weights in `[agents.household.needs]`: make `flood` more negative, say, and fewer houses stand on flood land.
 
 Every record has a start, an end, a maker and a cause, and `replaces` lists what it took over from.
 Nothing is deleted: a year on the slider is just a filter on those dates.

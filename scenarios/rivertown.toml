@@ -27,6 +27,21 @@ width = 78          # years; larger spreads the growth over a longer time
 width = [7, 12.5]   # street frontage, metres (uniform range)
 depth = [28, 44]    # front to back, metres (uniform range)
 
+# ---- who builds, and what each looks for in a place
+# needs: how much each field counts. A place scores the sum of weight x field, and the best places
+# go first; a negative weight keeps the agent away. The fields are defined in rivertown/fields.py.
+[agents.household.needs]
+nearness = 3.2         # to the heart, 1 fading to 0; reaches further as the town grows
+distance = -10.0       # walk to the heart, hours
+traffic = 0.4          # on the road in front, log scale
+steepness = -9.0       # slope beyond 0.06
+flood = -1.1           # 0 dry, 1 partly on flood land, 2 wholly
+taste = 0.5            # 0 to 1 at random for each place
+ring_street = 1.6      # 1 on the street that replaces the wall
+neighbours = 0.22      # plots within 26 m, up to 3
+inside_wall = 0.45     # 1 inside, while the wall stands
+outside_wall = -0.25   # 1 outside, while the wall stands
+
 # ---- traffic
 [traffic]
 through_weight = 1.0   # how much outside traffic counts against local walkers when roads are graded

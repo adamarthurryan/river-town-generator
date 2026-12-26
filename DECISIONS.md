@@ -29,3 +29,10 @@ One line per decision, newest last. Who: **user** or the agent for a build step 
 | 23 | 2026-12-26 | step 2 | Yard buildings stay timber, and the ruler's hall keeps its fixed materials | Sheds were cheap; a ruler can cart stone from anywhere |
 | 24 | 2026-12-26 | step 2 | Viewer: brick takes the red that stone had, stone becomes slate blue-grey, gates stay red; a key now names the colours, and the rock layers when shown | Red reads as brick; the viewer had no key |
 | 25 | 2026-12-26 | step 2 | `--tilt` is the compass bearing the layers rise towards (lower layers surface on that side) | Easier to read than an angle from the x axis |
+| 26 | 2026-12-26 | step 3 | Fields are plain functions in `rivertown/fields.py`, registered by name; a field's shape and constants (reach, 0.06 slope, 26 m, cap of 3) are code, its weight is data | No expression language in TOML |
+| 27 | 2026-12-26 | step 3 | Agents are `[agents.<name>.needs]` tables of `field = weight`; an unknown field stops the load and lists the valid names | A second agent is another table; typos fail before the run |
+| 28 | 2026-12-26 | step 3 | A field works on a whole list of places at once, not one at a time | No slower than before (24 to 28 s a town), output byte-identical |
+| 29 | 2026-12-26 | step 3 | `distance` is in hours on foot (4.8 km/h), so its weight is a round -10 instead of 1/480 per metre | Readable in the scenario |
+| 30 | 2026-12-26 | step 3 | Inside and outside the wall are two fields, both 0 when no wall stands | The +0.45 and -0.25 are separate weights, and a later agent may want the outside |
+| 31 | 2026-12-26 | step 3 | `wealth` is a named field with its fixed 260 m reach, separate from `nearness`, whose reach grows with the town; `build()` reads it | Same stand-in as before, now replaceable in one place |
+| 32 | 2026-12-26 | step 3 | `pick_heart`, `lane` and `do_hall` keep their own scoring, and `settle` its cut-offs (0.95, then -0.2) | They multiply rasters or use raw height and straight-line distance, so moving them adds fields with one reader each; left for step 6 |
