@@ -21,7 +21,8 @@ step = 5            # years per turn
 
 # ---- how many households, and when they come
 [growth]
-max_houses = 430    # the town's size when the growth curve levels off
+max_houses = [80, 340]   # the town's size when the growth curve levels off, by its seed (uniform range). Events add to it
+                         # (`attract`) or take from it (`depopulate`), so the town's story decides the rest
 mid = 1300          # year growth is fastest (middle of the logistic curve)
 width = 78          # years; larger spreads the growth over a longer time
 
@@ -270,7 +271,8 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 #                Fact: lost ("12 houses")
 #   depopulate   `share` of the households go, the highest on `where` (and `least`) first. Their houses stand empty and fall
 #                after `decay` years; each turn, `joined` is the chance that a neighbour buys the plot; after `lapse` years it
-#                goes back to open ground. The town makes up the loss over `recover` years.
+#                goes back to open ground. The town makes up the loss over `recover` years, but for the share
+#                `lasting`, which stays lost.
 #                Facts: emptied ("90 of 300 houses"), percent
 
 [[events]]
@@ -298,6 +300,10 @@ buildings = [
 ]
 way = "The way up to the hall"
 why = "Cleared for the hall"
+[[events.do]]
+verb = "attract"
+houses = 35
+per_year = 0.4
 
 [[events]]
 id = "market"
@@ -318,6 +324,10 @@ title = "Market place"
 length = [54, 72]
 width = [22, 30]
 why = "Cleared for the market place"
+[[events.do]]
+verb = "attract"
+houses = 80
+per_year = 0.5
 
 [[events]]
 id = "bridge"
@@ -336,6 +346,10 @@ chance = 0.1
 verb = "bridge"
 title = "Bridge"
 traffic = 1.35
+[[events.do]]
+verb = "attract"
+houses = 70
+per_year = 0.5
 
 [[events]]
 id = "wall"
@@ -387,7 +401,7 @@ maker = "accident"
 title = "Plague"
 short = "Plague"
 cause = "Sickness came up the road with the traders"
-note = "{emptied} stand empty. Growth takes decades to recover."
+note = "{emptied} stand empty. Growth takes decades to recover, and may never make up the whole loss."
 closing = "Plague once emptied part of this town. Can you tell where? Wide plots may be two that were joined. Switch on “What is gone” to check."
 [events.when]
 earliest = 1340
@@ -404,6 +418,7 @@ decay = [10, 60]
 joined = 0.06
 lapse = 90
 recover = [80, 160]
+lasting = [0, 0.9]
 
 [[events]]
 id = "unwall"

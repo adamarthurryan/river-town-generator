@@ -46,6 +46,7 @@ class Town:
         self.compounds, self.emitters = [], []; self.yards = np.zeros((self.land.NY, self.land.NX), bool)
         self.nobuild = None
         self.fates = {e['id']: events.Fate(e, seed, self.time['step']) for e in sc['events']}
+        self.base = np.random.default_rng([seed, 10]).uniform(*sc['growth']['max_houses']); self.size = self.base          # households the town heads for: by its own luck, and with what events add
         self.ruins, self.booms, self.slumps, self.goal = {}, [], [], 0            # plots to rebuild after damage; what events add to the town's growth, and take from it
         for line, w in R.tracks(self.land, self.dests):
             self.add_road(LineString(line), 'travellers', 'The easiest way between places further off', w)
@@ -239,7 +240,7 @@ class Town:
 
     def age(self):
         """Houses wear out; back yards fill in; plots merge and split."""
-        rng = self.rng; press = self.households / self.sc['growth']['max_houses']; merging = self.now('plot.merge_rate')
+        rng = self.rng; press = self.households / self.size; merging = self.now('plot.merge_rate')
         for k, p in list(self.plots.items()):
             if k not in self.plots or p['empty'] or k in self.ruins: continue
             h = p['house']
@@ -461,9 +462,9 @@ class Town:
             self.t = t
             if t > T_['start']: self.rebuild(); self.vacant(); self.age()
             self.events(); self.act()
-            goal = 5 + G_['max_houses'] / (1 + np.exp(-(t - G_['mid']) / G_['width']))
+            goal = 5 + self.base / (1 + np.exp(-(t - G_['mid']) / G_['width']))
             goal += sum(min(n, rate * (t - t0)) for t0, n, rate in self.booms)
-            for t0, n, years in self.slumps: x = min(1, (t - t0) / years); goal -= n * (1 - x * x * (3 - 2 * x))      # slow at first, then faster
+            for t0, n, years, kept in self.slumps: x = min(1, (t - t0) / years); goal -= n * (1 - (1 - kept) * x * x * (3 - 2 * x))      # slow at first, then faster
             self.goal = goal
             if self.since % 15 == 5: self.abandon()
             if self.stale: self.survey()

@@ -84,3 +84,7 @@ One line per decision, newest last. Who: **user** or the agent for a build step 
 | 78 | 2026-12-26 | user | Add three towns to the viewer: a wall removed (seed 2), few events (seed 11), a wall still standing (seed 7) | Shows the variety; the original four no longer have a lost wall |
 | 79 | 2026-12-26 | user | The step 8 courtyard culture is modelled on a real one, researched and cited | More instructive than an invented one |
 | 80 | 2026-12-26 | user | The step 9 site kind is a harbour | Biggest contrast with a river crossing |
+| 81 | 2026-12-26 | step 7 | `max_houses` is a range, 80 to 340, drawn once per town; hall, market and bridge add 35, 80 and 70 households with the `attract` verb, as losing the wall already did (95) | Over 40 seeds towns end with 210 to 607 houses; the draw alone explains 59% of the spread, the draw and the events 90% |
+| 82 | 2026-12-26 | step 7 | `depopulate` takes `lasting`, the share of a loss that never comes back: 0 to 0.9 after a plague | Some towns recover fully, others stay small for good |
+| 83 | 2026-12-26 | step 7 | How crowded a town is (for splitting plots and filling yards) is measured against the size it is heading for, not a fixed ceiling | A small town that is full behaves like a large one that is full |
+| 84 | 2026-12-26 | step 7 | Viewer: a name goes above its feature, or below or beside it if it would hide a compound's building; if no place is free it goes on top | Church names and market names no longer cover churches |

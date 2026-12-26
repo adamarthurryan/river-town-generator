@@ -186,7 +186,7 @@ def wall_street(T, e, v, rng):
 @verb(houses='number', per_year='number')
 def attract(T, e, v, rng):
     """More households want to live here: `houses` more in the end, arriving at `per_year`."""
-    T.booms.append((T.t, v['houses'], v['per_year']))
+    T.booms.append((T.t, v['houses'], v['per_year'])); T.size += v['houses']
 
 
 def struck(T, where, share, least, rng):
@@ -234,16 +234,16 @@ def damage(T, e, v, rng):
     return dict(lost=f'{len(hit)} house' + 's' * (len(hit) != 1))
 
 
-@verb(facts=('emptied', 'percent'), optional=('least', 'lapse'), share='range', where='weights', least='number', named='text', decay='range', joined='number', lapse='number', recover='range')
+@verb(facts=('emptied', 'percent'), optional=('least', 'lapse', 'lasting'), share='range', where='weights', least='number', named='text', decay='range', joined='number', lapse='number', recover='range', lasting='range')
 def depopulate(T, e, v, rng):
     """Households are lost: `share` of them, those highest on the fields in `where`. Their houses stand empty until they are
     pulled down, after `decay` years. New households may move in, a neighbour may buy the plot (`joined`, the chance each turn),
     and after `lapse` years it goes back to open ground. The town wants that many fewer households, and makes up the
-    difference over `recover` years."""
+    difference over `recover` years, all but the share `lasting`, which it never does."""
     n = T.households; hit = struck(T, v['where'], rng.uniform(*v['share']), v.get('least', -np.inf), rng)
     if not hit: raise Impossible('nobody to lose')
     for p in hit: T.vacate(p, dict(named=v['named'], falls=T.t + rng.uniform(*v['decay']), joined=v['joined'], lapses=T.t + v.get('lapse', np.inf)))
-    T.slumps.append((T.t, len(hit) + max(0, T.goal - n), rng.uniform(*v['recover'])))          # those still waiting for a place no longer come either
+    T.slumps.append((T.t, len(hit) + max(0, T.goal - n), rng.uniform(*v['recover']), rng.uniform(*v.get('lasting', [0, 0]))))          # those still waiting for a place no longer come either
     return dict(emptied=f'{len(hit)} of {n} houses', percent=round(100 * len(hit) / n))
 
 
