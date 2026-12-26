@@ -53,3 +53,5 @@ One line per decision, newest last. Who: **user** or the agent for a build step 
 | 47 | 2026-12-26 | user | Each era reaches a town earlier or later depending on the seed | Variety between towns |
 | 48 | 2026-12-26 | user | Plague can strike the river town after about 1340, in some towns only: houses empty, plots merge, growth takes decades to recover | Variety; proves events need no new code |
 | 49 | 2026-12-26 | user | All events are optional, including hall, market, bridge, wall, fire and wall removal; `check()` no longer requires any | Variety in generated towns is desirable |
+| 50 | 2026-12-26 | user | First churches may keep buying 2 to 5 plots near the centre | They stay close in, and the buying leaves history to find |
+| 51 | 2026-12-26 | user | Step 7 trades are tanners, dyers and smiths; no mills | Three patterns to compare; mills need weirs and channels, a new kind of feature |
