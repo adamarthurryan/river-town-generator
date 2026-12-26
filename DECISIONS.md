@@ -36,3 +36,6 @@ One line per decision, newest last. Who: **user** or the agent for a build step 
 | 30 | 2026-12-26 | step 3 | Inside and outside the wall are two fields, both 0 when no wall stands | The +0.45 and -0.25 are separate weights, and a later agent may want the outside |
 | 31 | 2026-12-26 | step 3 | `wealth` is a named field with its fixed 260 m reach, separate from `nearness`, whose reach grows with the town; `build()` reads it | Same stand-in as before, now replaceable in one place |
 | 32 | 2026-12-26 | step 3 | `pick_heart`, `lane` and `do_hall` keep their own scoring, and `settle` its cut-offs (0.95, then -0.2) | They multiply rasters or use raw height and straight-line distance, so moving them adds fields with one reader each; left for step 6 |
+| 33 | 2026-12-26 | user | A town gets one church near the heart, then more in newer districts as it grows | Later churches mark where the town spread |
+| 34 | 2026-12-26 | user | The first church may come before or after the market, varying by town | Some towns form around a church, others around a market |
+| 35 | 2026-12-26 | user | No minimum size for the great fire; a small one no longer rejects a town | More stone and brick makes fires smaller |
