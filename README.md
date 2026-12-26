@@ -15,21 +15,28 @@ To show a new town in the viewer, add its file name to `TOWNS` near the top of t
 | File | What it does |
 | --- | --- |
 | `generate.py` | The command line: grows one town from a seed and a scenario, and writes it to `web/` |
-| `rivertown/land.py` | Map size, height, river, rock, flood land, the best crossing. Agents ask it questions (`slope`, `wet`, `bank`, `sources`, `route`) |
+| `rivertown/land.py` | Map size, height, river, rock, flood land, the best crossing, which way the river runs. Agents ask it questions (`slope`, `wet`, `bank`, `sources`, `route`) |
 | `rivertown/roads.py` | Places on the map edge, and the tracks worn between them |
-| `rivertown/town.py` | Households, compounds, lanes, traffic, the turn by turn loop, and the checks on a finished history |
+| `rivertown/town.py` | Households, trades, compounds, lanes, traffic, the turn by turn loop, and the checks on a finished history |
 | `rivertown/events.py` | The verbs events are made of (`stronghold`, `enclose`, `damage`...), when an event may happen, and the checks on the scenario's events |
 | `rivertown/shapes.py` | Small helpers for shapes, shared by the town and its events |
-| `rivertown/fields.py` | The named quantities agents read about a place (`nearness`, `traffic`, `flood`...), and the weighted score |
+| `rivertown/fields.py` | The named quantities agents read about a place (`nearness`, `traffic`, `flood`...), the weighted score, and land value |
 | `rivertown/layers.py` | Eras: what each layer sets, when it reaches this town, and the value of a setting at a date |
 | `rivertown/export.py` | Woods and fields, and the plain data file: one JSON record per line |
 | `scenarios/rivertown.toml` | The scenario: map size, dates, growth, plot sizes, what each agent looks for, eras, rock layers, building materials, names and events. Change it without touching code |
 | `rivertown/scenario.py` | Reads a scenario file, and stops on names it does not know |
 
-Houses are timber, stone or brick, in shares set by the rock nearby and how far it must be carted, the date, and nearness to the centre.
+Houses are timber, stone or brick, in shares set by the rock nearby and how far it must be carted, the date, and what the household can pay.
 To try other mixes, change `[rock]` and `[materials.*]` in the scenario; `--tilt` moves the outcrops without touching the land.
 
 Households take the places that score best. What they look for is a list of weights in `[agents.household.needs]`: make `flood` more negative, say, and fewer houses stand on flood land.
+How large a town gets depends on its seed (`max_houses`) and its story: a market or a bridge draws people, and a plague may leave it smaller for good.
+
+Each household has means, from poor to rich. The rich take dear land in clean air and the poor what is left (`lean`), so the town sorts itself.
+What makes land dear is in `[land_value]`; the viewer can colour the town by it, and by any other field listed under `[[maps]]`.
+
+An agent with `project = "plot"` is a trade: a `share` of the households, with needs of their own. Tanners want water below the town, dyers water near the centre,
+smiths a busy road with room around it. What a trade gives off (`emits`), such as `nuisance`, lowers the value of the land around it. Copy a table under a new name to add another.
 
 An agent with `project = "compound"` takes one large plot, puts its buildings on it and keeps the rest open. The church is one, described wholly in `[agents.church]`:
 when it comes, how big its yard and buildings are, how many plots it may buy to make room, and the field it gives off (`sanctity`) that keeps the next church in another part of town.

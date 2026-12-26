@@ -196,12 +196,14 @@ def struck(T, where, share, least, rng):
     return [ps[i] for i in np.argsort(-s)[:n] if s[i] >= least]
 
 
-def downwind(T, share, rng):
-    """`share` of the houses round a crowded spot, reaching furthest downwind. The river and a standing wall stop it."""
+def downwind(T, share, starts, rng):
+    """`share` of the houses round a crowded spot, or one that scores high on the fields in `starts`, reaching furthest downwind. The river and a standing wall stop it."""
     ps = [p for p in T.plots.values() if p['house']]
     if not ps: return []
     cs = np.array([p['c'] for p in ps]); a = rng.uniform(0, 2 * np.pi); wv = np.array([np.cos(a), np.sin(a)])
-    o = int(rng.choice(np.argsort([(np.hypot(*(cs - c).T) < 60).sum() for c in cs])[-25:]))
+    if starts: T.find_centres(); likely = fields.score(T, starts, [T.place(p, rng) for p in ps])
+    else: likely = [(np.hypot(*(cs - c).T) < 60).sum() for c in cs]
+    o = int(rng.choice(np.argsort(likely)[-25:]))
     side = [(T.land.bank(*c), T.walled and bool(shapely.contains_xy(T.enclosure, *c))) for c in cs]
     rel = cs - cs[o]; al = rel @ wv; ac = rel @ np.array([-wv[1], wv[0]])
     val = np.where([x == side[o] for x in side], (np.where(al > 0, al / 2.4, al * -1.5)) ** 2 + ac ** 2, np.inf)
@@ -209,14 +211,14 @@ def downwind(T, share, rng):
     return [p for i, p in enumerate(ps) if i in near]
 
 
-@verb(facts=('lost', 'none'), optional=('where', 'least', 'always'), share='range', where='weights', least='number', always='property', others='number',
+@verb(facts=('lost', 'none'), optional=('where', 'starts', 'least', 'always'), share='range', where='weights', starts='weights', least='number', always='property', others='number',
       title='text', named='text', scar='number', rebuild='number')
 def damage(T, e, v, rng):
     """Houses are destroyed. It reaches `share` of them: those highest on the fields in `where`, or without that, outwards
-    from a crowded spot and furthest downwind. Of the houses reached, those of a material with the property `always` all go,
+    from a crowded spot, or one of the 25 houses highest on `starts`, and furthest downwind. Of the houses reached, those of a material with the property `always` all go,
     and `others` of the rest. Owners rebuild on their plots."""
     share = rng.uniform(*v['share']); M = T.sc['materials']
-    hit = struck(T, v['where'], share, v.get('least', -np.inf), rng) if 'where' in v else downwind(T, share, rng)
+    hit = struck(T, v['where'], share, v.get('least', -np.inf), rng) if 'where' in v else downwind(T, share, v.get('starts'), rng)
     hit = [p for p in hit if p['house'] and (M[p['house']['material']].get(v.get('always')) or rng.random() < v['others'])]
     if not hit: return dict(lost='no houses', none=True)
     area = unary_union([p['geom'] for p in hit]).buffer(12).buffer(-6)

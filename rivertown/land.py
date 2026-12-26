@@ -17,6 +17,7 @@ class Land:
         rng = np.random.default_rng([seed, 1])
         self.rng = rng
         self._river(np.random.default_rng([seed, 2]), river_shift)
+        self.flow = 1 if np.random.default_rng([seed, 11]).random() < .5 else -1       # which way the river runs along its line
         d = self.river_d
         away = 1 - np.exp(-(d / 300) ** 1.7)
         hills = noise(rng, [(190, 1), (85, .45), (35, .1)])
@@ -74,6 +75,7 @@ class Land:
         self.river_d = shapely.distance(P, self.river)
         k = np.clip(shapely.line_locate_point(self.river, P, normalized=True) * (len(t) - 1), 0, len(t) - 1).astype(int)
         self.river_w = wv[k]
+        self.river_s = shapely.line_locate_point(self.river, P)          # metres along the river
         self.water_mask = self.river_d < self.river_w / 2 + 1
 
     def _crossing(self):
@@ -105,6 +107,12 @@ class Land:
     # ---- questions agents may ask
     def cell(self, x, y): return int(np.clip(y // self.C, 0, self.NY - 1)), int(np.clip(x // self.C, 0, self.NX - 1))
     def height(self, x, y): return self.h[self.cell(x, y)]
+    def current(self, every=190):
+        """Points along the river and the way it runs there, as an angle in radians."""
+        out = []
+        for s in np.arange(every / 2, self.river.length, every):
+            a, b = (self.river.interpolate(s + k * self.flow) for k in (-6, 6)); out.append(((a.x + b.x) / 2, (a.y + b.y) / 2, float(np.arctan2(b.y - a.y, b.x - a.x))))
+        return out
     def slope(self, x, y): return self.sl[self.cell(x, y)]
     def wet(self, x, y): return bool(self.flood[self.cell(x, y)])
     def sources(self, prop, x, y):

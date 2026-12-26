@@ -27,7 +27,7 @@ button{font:600 15px Overpass,sans-serif;min-height:44px;border-radius:6px;curso
 #spot li button{display:block;width:100%;text-align:start;background:none;border:0;border-top:1px solid var(--line);border-radius:0;color:var(--ink);padding:8px 6px;font-weight:400;font-size:14px;line-height:1.35}
 #spot li b{display:block;font-weight:600;font-size:15px}#spot li.on button{background:light-dark(#fbe6ea,#46242d)}#spot li span{color:var(--mute)}
 #key{position:absolute;left:12px;bottom:48px;margin:0;padding:6px 10px;list-style:none;background:var(--card);border-radius:6px;font-size:13px;line-height:1.5;pointer-events:none}#key[hidden]{display:none}
-#key i{display:inline-block;width:12px;height:12px;margin-inline-end:7px;border:1px solid var(--mute);vertical-align:-1px}
+#key i{display:inline-block;width:12px;height:12px;margin-inline-end:7px;border:1px solid var(--mute);vertical-align:-1px}#key svg{width:12px;height:12px;margin-inline-end:7px;vertical-align:-1px;fill:currentColor}
 #load{position:absolute;inset:0;display:grid;place-items:center;background:var(--land);font-weight:600}#load[hidden]{display:none}
 footer{color:var(--on);padding:10px 16px max(10px,env(safe-area-inset-bottom))}
 #now{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:center;min-height:52px}
@@ -43,7 +43,7 @@ input::-webkit-slider-thumb{appearance:none;width:24px;height:24px;margin-top:-9
 #ticks i{position:absolute;top:28px;font-style:normal;font-size:13px;color:var(--soft);transform:translateX(-50%);white-space:nowrap;pointer-events:none}
 #ticks i::before{content:"";display:block;width:2px;height:7px;background:var(--soft);margin:0 auto}
 #chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
-#chips button{flex:none;padding:0 12px;font-size:14px;color:var(--soft);background:none}
+#chips button{flex:none;padding:0 11px;font-size:14px;color:var(--soft);background:none}
 #chips button[aria-pressed=true]{background:#e6f3f3;color:#123f4a;border-color:#e6f3f3}
 :focus-visible{outline:3px solid #ffb3c0;outline-offset:2px}
 @media(max-width:720px){#track{height:52px}#ticks i{font-size:0}h1{font-size:18px}#yr{font-size:30px}#spot{top:auto;bottom:10px;right:10px;width:calc(100% - 20px);max-height:56%}#ev{font-size:14px}#skipb,#skipf{padding:0!important}#play{min-width:60px!important}}
@@ -98,8 +98,16 @@ const once=r=>Math.min(Infinity,...(r.empty||[]).map(q=>q[1]??Infinity),...(r.re
 const shape=r=>{if(r.was)for(const w of r.was)if(year<w.until)return w;return r};
 const grade=r=>{let g=0;for(const q of r.grade||[])if(q[0]<=year)g=q[1];return g};
 const WID=[2.6,4.4,6.2,8];
+// a field the town can be coloured by, at a point and at the year shown: 0 to 1
+const level=(m,x,y)=>{let s=m.at[0][1];for(const q of m.at)if(q[0]<=year)s=q[1];const g=D.meta.mapgrid,i=v=>(v-g.first)/g.cell,a=Math.max(0,Math.min(g.nx-1.001,i(x))),b=Math.max(0,Math.min(s.length/g.nx-1.001,i(y))),c=a|0,r=b|0,at=(r,c)=>parseInt(s[r*g.nx+c],36);
+  return((at(r,c)*(1-a+c)+at(r,c+1)*(a-c))*(1-b+r)+(at(r+1,c)*(1-a+c)+at(r+1,c+1)*(a-c))*(b-r))/35};
+const RAMP=[[255,247,200],[186,228,179],[80,180,190],[38,96,168],[22,30,96]];     // low to high; the other way round on a dark map, so that high always stands out
+const mix=(R,t)=>{t=Math.max(0,Math.min(1,t))*(R.length-1);const i=Math.min(t|0,R.length-2);return`rgb(${R[i].map((v,j)=>Math.round(v+(R[i+1][j]-v)*(t-i)))})`};
+const ramp=t=>mix(RAMP,dark()?1-t:t);
+const mid=r=>{const b=r.box;return[(b[0]+b[2])/2,(b[1]+b[3])/2]};
 const AGE=[[84,13,72],[158,28,85],[214,75,64],[236,142,58],[238,200,96],[232,236,190]];   // from the first year to the last
-const ageCol=y=>{const{start:a,end:b}=D.meta,t=Math.max(0,Math.min(1,(y-a)/(b-a)))*(AGE.length-1),i=Math.min(t|0,AGE.length-2);return`rgb(${AGE[i].map((v,j)=>Math.round(v+(AGE[i+1][j]-v)*(t-i)))})`};
+const ageCol=y=>mix(AGE,(y-D.meta.start)/(D.meta.end-D.meta.start));
+const MARK=['M0-1 1 0 0 1-1 0Z','M-.8-.8H.8V.8H-.8Z','M0-1 .95.75H-.95Z','M-.9-.35H-.35V-.9H.35V-.35H.9V.35H.35V.9H-.35V.35H-.9Z'].map(p=>[p,new Path2D(p)]);     // a shape for each trade, in the order of the scenario
 
 function fit(){const w=cv.clientWidth,h=cv.clientHeight,m=D.meta;view={k:Math.max(w/m.w,h/m.h,Math.min(w,h*1.35)/900),x:m.heart[0],y:m.heart[1]};clamp()}
 function clamp(){const w=cv.clientWidth,h=cv.clientHeight,m=D.meta;view.k=Math.max(w/m.w,h/m.h,Math.min(14,view.k));const a=w/2/view.k,b=h/2/view.k;view.x=Math.max(a,Math.min(m.w-a,view.x));view.y=Math.max(b,Math.min(m.h-b,view.y))}
@@ -115,7 +123,9 @@ function draw(){raf=0;if(!D||!cv.clientWidth)return;key();if(!view)fit();if(D.th
   if(on.flood)cx.drawImage(D.floodim,0,0,m.w,m.h);
   if(on.land){cx.fillStyle=P.tree;cx.beginPath();for(const t of D.trees)if(t[2]>year){cx.moveTo(t[0]+5,t[1]);cx.arc(t[0],t[1],5,0,7)}cx.fill()}
   for(const v of D.by.river){cx.fillStyle=P.river;cx.fill(v.p);cx.strokeStyle=P.bank;cx.lineWidth=1.2;cx.stroke(v.p)}
-  const void_=[];if(on.plots)for(const p of D.by.plot)if(live(p)){const s=shape(p);if(bare(p)){void_.push(s.p);continue}cx.fillStyle=on.age?ageCol(p.root):P.plot;cx.globalAlpha=on.age?.55:1;cx.fill(s.p);cx.globalAlpha=1;cx.strokeStyle=P.plotl;cx.lineWidth=.45;cx.stroke(s.p)}
+  cx.strokeStyle=P.bank;cx.lineWidth=2;for(const[x,y,a]of m.flow||[]){const u=Math.cos(a),v=Math.sin(a),q=(f,s)=>[x+f*u-s*v,y+f*v+s*u];cx.beginPath();cx.moveTo(...q(-9,0));cx.lineTo(...q(9,0));cx.moveTo(...q(3,-5));cx.lineTo(...q(9,0));cx.lineTo(...q(3,5));cx.stroke()}      // which way the river runs
+  const shown=(D.by.map||[]).find(m=>on[m.field]),tint=r=>shown?ramp(level(shown,...mid(D.id.get(r.plot)||r))):on.age?ageCol(r.root):null;
+  const void_=[];if(on.plots)for(const p of D.by.plot)if(live(p)){const s=shape(p);if(bare(p)){void_.push(s.p);continue}const u=tint(p);cx.fillStyle=u||P.plot;cx.globalAlpha=u?.55:1;cx.fill(s.p);cx.globalAlpha=1;cx.strokeStyle=P.plotl;cx.lineWidth=.45;cx.stroke(s.p)}
   for(const q of void_){cx.fillStyle=P.waste;cx.fill(q);cx.strokeStyle=P.wastel;cx.lineWidth=.9;cx.setLineDash([2.5,2]);cx.stroke(q);cx.setLineDash([])}
   const own=new Set();for(const q of D.by.compound||[])if(live(q)){own.add(q.id);cx.fillStyle=P.yard;cx.fill(q.p);cx.strokeStyle=P.yardl;cx.lineWidth=1.1;cx.stroke(q.p)}
   const roads=D.by.road.filter(live),brs=(D.by.bridge||[]).filter(live);
@@ -126,7 +136,7 @@ function draw(){raf=0;if(!D||!cv.clientWidth)return;key();if(!view)fit();if(D.th
   for(const b of brs){cx.strokeStyle=P.road;cx.lineWidth=8;cx.stroke(b.p)}
   if(!brs.length){cx.globalAlpha=.65;cx.fillStyle=P.river;for(const v of D.by.river)cx.fill(v.p);cx.globalAlpha=1}      // a ford: the road goes under the water
   for(const q of D.by.hall||[])if(live(q)){cx.fillStyle=P.mkt;cx.fill(q.p);cx.strokeStyle=P.wall;cx.lineWidth=2.2;cx.stroke(q.p)}
-  if(on.houses){cx.lineWidth=.35;cx.strokeStyle=P.bld;for(const b of D.by.building)if(live(b)){if(bare(b)){cx.fillStyle=P.halo;cx.fill(b.p);cx.strokeStyle=P[b.material];cx.lineWidth=1.3;cx.stroke(b.p);cx.strokeStyle=P.bld;cx.lineWidth=.35;continue}cx.fillStyle=on.age?ageCol(b.root):P[b.material];cx.fill(b.p);cx.stroke(b.p)}
+  if(on.houses){cx.lineWidth=.35;cx.strokeStyle=P.bld;for(const b of D.by.building)if(live(b)){if(bare(b)){cx.fillStyle=P.halo;cx.fill(b.p);cx.strokeStyle=P[b.material];cx.lineWidth=1.3;cx.stroke(b.p);cx.strokeStyle=P.bld;cx.lineWidth=.35;continue}cx.fillStyle=tint(b)||P[b.material];cx.fill(b.p);cx.stroke(b.p)}
     cx.lineWidth=1.3;cx.strokeStyle=P.wall;for(const b of D.by.building)if(own.has(b.plot)&&live(b))cx.stroke(b.p)}
   for(const q of D.by.damage||[])if(live(q)){cx.fillStyle=P.burn;cx.globalAlpha=.45*(1-(year-q.start)/(q.end-q.start));cx.fill(q.p);cx.globalAlpha=1}
   if(on.traffic){cx.strokeStyle=P.traf;cx.globalAlpha=.75;for(const q of roads){let v=0;for(const t of q.hist||[])if(t[0]<=year)v=t[1];if(!v)continue;cx.lineWidth=Math.min(16,.6+Math.sqrt(v)*1.5);cx.stroke(q.p)}cx.globalAlpha=1}
@@ -143,27 +153,31 @@ function draw(){raf=0;if(!D||!cv.clientWidth)return;key();if(!view)fit();if(D.th
   // a name goes above its feature, or below or beside it when it would hide the building of a compound there; if no place is free, on top of one
   const name=(q,size,wt)=>{const[a,b]=S(q.box[0],q.box[1]),[c,d]=S(q.box[2],q.box[3]),x=(a+c)/2,y=(b+d)/2;if(x<0||x>w||d<0||b>h)return;
     const at=[[x,b-6,0],[x,d+size+2,0],[c+6,y+size/3,1],[a-6,y+size/3,-1]];return at.some(p=>label(q.title,p[0],p[1],size,null,wt,p[2],false))||at.some(p=>label(q.title,p[0],p[1],size,null,wt,p[2]))};
-  used.push([0,0,64,112]);
+  used.push([0,0,64,112],[0,h-34,130,h]);const K=$('key');if(!K.hidden)used.push([K.offsetLeft,K.offsetTop,K.offsetLeft+K.offsetWidth,K.offsetTop+K.offsetHeight]);      // zoom buttons, scale bar, key
+  if(on.houses&&m.trades?.length)for(const b of D.by.building)if(b.trade&&live(b)&&!bare(b)){const i=m.trades.findIndex(t=>t.id===b.trade),[x,y]=S(...mid(b)),z=Math.max(3,Math.min(11,2.2+1.9*k));if(i<0||x<-9||x>w+9||y<-9||y>h+9)continue;
+    cx.save();cx.translate(x,y);cx.beginPath();cx.arc(0,0,z*1.65,0,7);cx.fillStyle=P.halo;cx.fill();cx.lineWidth=1.2;cx.strokeStyle=P.wall;cx.stroke();cx.scale(z,z);cx.fillStyle=P.wall;cx.fill(MARK[i%MARK.length][1]);cx.restore()}
   if(spot){const[a,b]=S(...spot);cx.beginPath();cx.arc(a,b,9,0,7);cx.lineWidth=5;cx.strokeStyle=P.halo;cx.stroke();cx.lineWidth=2.5;cx.strokeStyle=P.gone;cx.stroke()}
   if(on.names){for(const q of[...(D.by.market||[]),...(D.by.hall||[]),...(D.by.bridge||[])])if(live(q))name(q,15,800);
     for(const q of D.by.gate||[])if(live(q)||on.gone&&q.end<=year){const[a,b]=S(...q.g);if(a>0&&a<w&&b>0&&b<h)label(q.title,a,b-13,14,live(q)?null:P.gone)}
     for(const q of D.by.compound||[])if(live(q))name(q,13);
-    for(const q of m.places){const[a,b]=S(...q.at);label('To '+q.name,a,b,14)}}
+    for(const q of m.places){const[a,b]=S(...q.at);label('To '+q.name,a,b,14)||label('To '+q.name,Math.max(150,a),b,14,null,0,1)}}
   const bar=[50,100,200,500].find(v=>v*k>60)||500;cx.fillStyle=P.ink;cx.strokeStyle=P.halo;cx.lineWidth=3;cx.strokeRect(14,h-14,bar*k,3);cx.fillRect(14,h-14,bar*k,3);cx.font='600 13px Overpass,sans-serif';cx.textAlign='left';cx.strokeText(bar+' m',14,h-20);cx.fillText(bar+' m',14,h-20)}
 // the key names only what is drawn: house materials found in this town, and the rock when it is shown
 let keyed='';
-function key(){const P=PAL[dark()?'dark':'light'],used=new Set(D.by.building.map(b=>b.material)),rows=[
-    ...on.houses&&!on.age?['timber','brick','stone'].filter(m=>used.has(m)).map(m=>[P[m],m[0].toUpperCase()+m.slice(1)]):[],
+function key(){const P=PAL[dark()?'dark':'light'],used=new Set(D.by.building.map(b=>b.material)),shown=(D.by.map||[]).find(m=>on[m.field]),trades=new Set(D.by.building.map(b=>b.trade)),rows=[
+    ...shown&&(on.houses||on.plots)?[[ramp(1),shown.high],[ramp(0),shown.low]]:[],
+    ...on.houses&&!on.age&&!shown?['timber','brick','stone'].filter(m=>used.has(m)).map(m=>[P[m],m[0].toUpperCase()+m.slice(1)]):[],
     ...on.houses&&D.by.building.some(b=>live(b)&&bare(b))?[[P.halo,'Empty house']]:[],
     ...on.plots&&D.by.plot.some(p=>live(p)&&bare(p))?[[P.waste,'Empty plot']]:[],
+    ...on.houses?(D.meta.trades||[]).flatMap((t,i)=>trades.has(t.id)?[[null,t.title,MARK[i%MARK.length][0]]]:[]):[],
     ...on.rock?D.meta.rock.map((n,i)=>[P.rock[i],n[0].toUpperCase()+n.slice(1)+' below']).reverse():[]];
-  const h=rows.map(r=>`<li><i style="background:${r[0]}"></i>${r[1]}</li>`).join('');if(h!==keyed){keyed=h;$('key').hidden=!h;$('key').innerHTML=h}}
+  const h=rows.map(r=>r[2]?`<li><svg viewBox="-1.2 -1.2 2.4 2.4" aria-hidden="true"><path d="${r[2]}"/></svg>${r[1]}</li>`:`<li><i style="background:${r[0]}"></i>${r[1]}</li>`).join('');if(h!==keyed){keyed=h;$('key').hidden=!h;$('key').innerHTML=h}}
 const paint=()=>{raf||=requestAnimationFrame(draw)};
 
 const inP=(g,x,y)=>{let c=false;for(let i=0,j=g.length-2;i<g.length;j=i,i+=2)if(g[i+1]>y!==g[j+1]>y&&x<(g[j]-g[i])*(y-g[i+1])/(g[j+1]-g[i+1])+g[i])c=!c;return c};
 const nearL=(g,x,y,d)=>{for(let i=2;i<g.length;i+=2){const a=g[i-2],b=g[i-1],u=g[i]-a,v=g[i+1]-b,t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v||1)));if(Math.hypot(a+t*u-x,b+t*v-y)<d)return true}return false};
 const by={household:'a household','households together':'several households',ruler:'the ruler',travellers:'travellers',accident:'accident'};
-function what(r){if(r.title)return r.title;if(r.kind==='building')return(live(r)&&bare(r)?'Empty '+r.material:r.material[0].toUpperCase()+r.material.slice(1))+' '+r.use+(r.use==='house'&&r.floors>1?`, ${r.floors} floors`:'');if(r.kind==='plot')return r.replaces?'Plot redrawn':'Plot marked out';if(r.kind==='road')return r.ring?'Ring street':r.through?'Road':'Lane';if(r.kind==='field')return r.wet?'Water meadow':'Ploughed strips';return r.kind}
+function what(r){if(r.title)return r.title;if(r.kind==='building')return(live(r)&&bare(r)?'Empty '+r.material:r.material[0].toUpperCase()+r.material.slice(1))+' '+r.use+((r.use==='house'||r.trade)&&r.floors>1?`, ${r.floors} floors`:'');if(r.kind==='plot')return r.replaces?'Plot redrawn':'Plot marked out';if(r.kind==='road')return r.ring?'Ring street':r.through?'Road':'Lane';if(r.kind==='field')return r.wet?'Water meadow':'Ploughed strips';return r.kind}
 function look(x,y){spot=[x,y];const hits=[];for(const r of D.all){if(r.id==null&&r.kind!=='field')continue;const g=r.g;let ok;if(POINTS[r.kind])ok=Math.hypot(g[0]-x,g[1]-y)<9;else{const b=r.box;if(x<b[0]-8||x>b[2]+8||y<b[1]-8||y>b[3]+8)continue;ok=LINES[r.kind]?nearL(g,x,y,r.kind==='road'?3.6:5):inP(g,x,y)||(r.was||[]).some(w=>inP(w.g,x,y))}if(ok)hits.push(r)}
   hits.sort((a,b)=>a.start-b.start||a.id-b.id);const g=D.grid,i=Math.min(g.ny-1,y/g.cell|0)*g.nx+Math.min(g.nx-1,x/g.cell|0),wet=D.by.river.some(v=>inP(v.g,x,y));
   let last=hits.filter(live).sort((a,b)=>(b.kind==='building')-(a.kind==='building')).at(0);
@@ -173,7 +187,7 @@ function look(x,y){spot=[x,y];const hits=[];for(const r of D.all){if(r.id==null&
     b.append(t,s);b.onclick=()=>go(r.start);li.append(b);li.r=r;return li}));$('spot').hidden=false;$('spot').scrollTop=0;mark();paint()}
 function mark(){for(const li of $('sl').children)li.classList.toggle('on',live(li.r))}
 function go(y){if(!D)return;const{start,end}=D.meta;year=Math.max(start,Math.min(end,y));$('year').value=year;$('yr').textContent=year;
-  const hs=D.by.building.filter(b=>b.use==='house'&&live(b)),m=hs.filter(bare).length,n=`${hs.length-m} houses`+(m?`, and ${m} standing empty`:''),e=D.story.filter(l=>l.year<=year).at(-1),b=document.createElement('b');
+  const hs=D.by.building.filter(b=>(b.use==='house'||b.trade)&&live(b)),m=hs.filter(bare).length,n=`${hs.length-m} houses`+(m?`, and ${m} standing empty`:''),e=D.story.filter(l=>l.year<=year).at(-1),b=document.createElement('b');
   b.textContent=year===end?`${n}. `:`${e.year}: ${e.title}. `;$('ev').replaceChildren(b,year===end?D.meta.closing:`${e.note} ${n}.`);mark();paint()}
 // a name on the slider that would run into another moves to the row below or to one side of its mark, or goes; events go before compounds
 function ticks(){const box=i=>i.firstChild.getBoundingClientRect(),put=[],all=[...$('ticks').children].sort((a,b)=>('minor'in a.dataset)-('minor'in b.dataset));
@@ -185,9 +199,10 @@ $('year').oninput=e=>{stop();go(+e.target.value)};
 $('skipb').onclick=()=>{stop();if(D)go(D.story.filter(l=>l.year<year).at(-1)?.year??D.meta.start)};
 $('skipf').onclick=()=>{stop();if(D)go(D.story.find(l=>l.year>year)?.year??D.meta.end)};
 $('shut').onclick=()=>{spot=null;$('spot').hidden=true;paint()};
-$('chips').innerHTML=LAYERS.map(l=>`<button data-k="${l[0]}" aria-pressed="${on[l[0]]}">${l[1]}</button>`).join('');
-const chips=()=>{for(const b of $('chips').children)b.setAttribute('aria-pressed',on[b.dataset.k])};
-$('chips').onclick=e=>{const k=e.target.dataset.k;if(k){on[k]=!on[k];chips();paint()}};
+const tints=()=>['age',...(D?.by.map||[]).map(m=>m.field)];
+const buttons=()=>{const L=LAYERS.map(l=>l.slice(0,2)),i=L.findIndex(l=>l[0]==='age');L.splice(i+1,0,...(D?.by.map||[]).map(m=>[m.field,m.title]));$('chips').innerHTML=L.map(l=>`<button data-k="${l[0]}" aria-pressed="${!!on[l[0]]}">${l[1]}</button>`).join('')};buttons();
+const chips=()=>{for(const b of $('chips').children)b.setAttribute('aria-pressed',!!on[b.dataset.k])};
+$('chips').onclick=e=>{const k=e.target.dataset.k;if(k){on[k]=!on[k];if(on[k]&&tints().includes(k))for(const o of tints())if(o!==k)on[o]=false;chips();paint()}};
 const zoom=(f,px,py)=>{const w=cv.clientWidth,h=cv.clientHeight;px??=w/2;py??=h/2;const x=view.x+(px-w/2)/view.k,y=view.y+(py-h/2)/view.k;view.k*=f;const m=D.meta;view.k=Math.max(w/m.w,h/m.h,Math.min(14,view.k));view.x=x-(px-w/2)/view.k;view.y=y-(py-h/2)/view.k;clamp();paint()};
 $('zin').onclick=()=>D&&zoom(1.5);$('zout').onclick=()=>D&&zoom(1/1.5);
 cv.addEventListener('wheel',e=>{e.preventDefault();if(D)zoom(Math.exp(-e.deltaY*.0016),e.offsetX,e.offsetY)},{passive:false});
@@ -199,7 +214,7 @@ cv.onpointerup=e=>{const one=pts.size===1;pts.delete(e.pointerId);if(D&&one&&mov
 cv.onpointercancel=e=>pts.delete(e.pointerId);
 async function open(name,keep){const me=++tok;cur=name;$('town').value=name;stop();$('load').hidden=false;$('load').textContent='Loading the town';
   try{const r=await fetch(name+'.json');if(!r.ok)throw 0;const rd=r.body.getReader(),bits=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;bits.push(value);n+=value.length;if(me===tok)$('load').textContent=`Loading the town, ${Math.round(n/1024)} KB`}
-    const rows=JSON.parse(await new Blob(bits).text());if(me!==tok)return;if(year===D?.meta.end)year=Infinity;D=prepare(rows);backdrops();view=keep||null;spot=null;$('spot').hidden=true;
+    const rows=JSON.parse(await new Blob(bits).text());if(me!==tok)return;if(year===D?.meta.end)year=Infinity;D=prepare(rows);buttons();backdrops();view=keep||null;spot=null;$('spot').hidden=true;
     const m=D.meta;Object.assign($('year'),{min:m.start,max:m.end,step:m.step});
     $('ticks').innerHTML=D.meta.log.filter(l=>l.short).map(l=>`<i style="left:calc(12px + ${(l.year-m.start)/(m.end-m.start)}*(100% - 24px))"${l.minor?' data-minor':''}><span>${l.short}</span></i>`).join('');ticks();$('load').hidden=true;go(year)}
   catch(e){if(me===tok)$('load').textContent='This town could not be loaded. Reload the page to try again.'}}

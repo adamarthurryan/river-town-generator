@@ -5,6 +5,7 @@ import numpy as np, shapely
 from shapely.geometry import Point, Polygon, MultiPoint, LineString, box
 from shapely.strtree import STRtree
 from skimage.measure import find_contours
+from . import fields as F
 
 r1 = lambda a: [round(float(v), 1) for v in np.asarray(a).ravel()]
 
@@ -60,17 +61,19 @@ def countryside(T):
 def export(T, path, title=None):
     L = T.land; out = []; W, H, C, NX, NY = L.W, L.H, L.C, L.NX, L.NY
     out.append(dict(kind='meta', name=T.name, note=title or '', seed=T.seed, w=W, h=H, start=T.time['start'], end=T.time['end'], step=T.time['step'],
-                    heart=r1(T.heart), closing=T.closing, log=T.log, layers=[{k: l[k] for k in ('id', 'kind', 'title', 'marks', 'start', 'full', 'end') if k in l} for l in T.layers.order], rock=[l['id'] for l in L.layers], places=[dict(name=d['name'], at=r1(d['at'])) for d in T.dests]))
+                    heart=r1(T.heart), closing=T.closing, trades=[dict(id=k, title=a['title']) for k, a in T.trades.items()], flow=[[round(x), round(y), round(a, 2)] for x, y, a in L.current()], log=T.log, layers=[{k: l[k] for k in ('id', 'kind', 'title', 'marks', 'start', 'full', 'end') if k in l} for l in T.layers.order], rock=[l['id'] for l in L.layers], places=[dict(name=d['name'], at=r1(d['at'])) for d in T.dests]))
+    k = max(1, round(F.GRID / C)); out[0]['mapgrid'] = dict(cell=k * C, nx=len(range(k // 2, NX, k)), first=(k // 2 + .5) * C)
     s = slice(1, None, 2)
     out.append(dict(kind='grid', cell=2 * C, nx=NX // 2, ny=NY // 2, height=np.round(L.h[s, s] * 10).astype(int).ravel().tolist(),
                     rock=''.join(map(str, L.rock[s, s].ravel())), flood=''.join('01'[int(v)] for v in L.flood[s, s].ravel())))
+    for m in T.sc.get('maps', []): out.append(dict(kind='map', field=m['field'], title=m['title'], low=m['low'], high=m['high'], at=T.charts[m['field']]))
     for z in range(4, int(L.h.max()), 4):
         for c in find_contours(np.where(L.water_mask, 2, L.h), z):
             if len(c) > 12: out.append(dict(kind='contour', z=z, g=r1(LineString((c[:, ::-1] + .5) * C).simplify(.9).coords)))
     for g in getattr(L.river_poly, 'geoms', [L.river_poly]): out.append(dict(kind='river', g=coords(g)))
     trees, fields = countryside(T)
     out.append(dict(kind='trees', g=[v for t in trees for v in t])); out += fields
-    keep = ('id', 'kind', 'start', 'end', 'maker', 'cause', 'why', 'title', 'road', 'plot', 'material', 'use', 'floors', 'replaces', 'ring', 'grade', 'hist')
+    keep = ('id', 'kind', 'start', 'end', 'maker', 'cause', 'why', 'title', 'road', 'plot', 'material', 'use', 'trade', 'floors', 'replaces', 'ring', 'grade', 'hist')
     gone = {e['id'] for e in T.f if e['end'] is not None and e['end'] <= e['start']}      # made and unmade in one step
     def before(e):
         return [k for i in e.get('replaces') or [] for k in (before(T.f[i]) if i in gone else [i])]

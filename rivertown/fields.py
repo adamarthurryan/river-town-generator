@@ -5,8 +5,10 @@ A field takes the town and a table of places, and gives one number for each plac
 maps a column name to an array: `front` and `c` (points on the street and in the plot), `road`
 (record number), `slope`, `wet` and `taste`. A field uses only the columns it needs.
 
-Agents can add fields of their own: whatever a compound `emits` is a field by that name."""
+Agents can add fields of their own: whatever a compound or a trade `emits` is a field by that name."""
 import numpy as np, shapely
+from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.spatial import cKDTree
 
 FIELDS = {}
 
@@ -14,10 +16,13 @@ FIELDS = {}
 def field(f): FIELDS[f.__name__] = f; return f
 
 
+def cells(T, xy):
+    L = T.land; x, y = np.asarray(xy).T
+    return np.clip((y // L.C).astype(int), 0, L.NY - 1), np.clip((x // L.C).astype(int), 0, L.NX - 1)
+
 def walk(T, at):
     """Metres to the heart on foot, with rough ground counted as longer."""
-    L = T.land; x, y = np.asarray(at['front']).T
-    return T.far[np.clip((y // L.C).astype(int), 0, L.NY - 1), np.clip((x // L.C).astype(int), 0, L.NX - 1)]
+    return T.far[cells(T, at['front'])]
 
 
 @field
@@ -26,8 +31,8 @@ def nearness(T, at):
     return np.exp(-walk(T, at) / (80 + 6 * np.sqrt(T.households)))
 
 @field
-def wealth(T, at):
-    """1 at the heart, fading at the same rate in any town: stands in for where the money is."""
+def centrality(T, at):
+    """1 at the heart, fading at the same rate in any town."""
     return np.exp(-walk(T, at) / 260)
 
 @field
@@ -51,6 +56,22 @@ def flood(T, at):
     return at['wet']
 
 @field
+def water(T, at):
+    """1 on the river bank, down to a third 40 m from it."""
+    k = cells(T, at['c']); return np.exp(-np.maximum(0, T.land.river_d[k] - T.land.river_w[k] / 2) / 40)
+
+@field
+def downstream(T, at):
+    """How far down the river from the heart: 0 beside it, 1 from 200 m below, -1 from 200 m above."""
+    s = T.land.river_s; return np.clip((s[cells(T, at['c'])] - s[T.land.cell(*T.heart)]) * T.land.flow / 200, -1, 1)
+
+@field
+def land_value(T, at):
+    """What land costs: 0 for the town's average plot, 1 where it is dearer than about five in six, -1 where it is as much cheaper.
+    What makes it dear or cheap is in the scenario's [land_value]."""
+    return np.clip(sample(T, T.value, at['c']), -2, 2)
+
+@field
 def neighbours(T, at):
     """Plots within 26 m, counted up to 3."""
     n = np.zeros(len(at['c']), int)
@@ -60,9 +81,8 @@ def neighbours(T, at):
 @field
 def density(T, at):
     """Households within 100 m, as a share of the 50 that fill a quarter."""
-    n = np.zeros(len(at['c']))
-    for x, y in T.centres: n += np.hypot(at['c'][:, 0] - x, at['c'][:, 1] - y) < 100
-    return n / 50
+    if not len(T.centres): return np.zeros(len(at['c']))
+    return cKDTree(T.centres).query_ball_point(at['c'], 100, return_length=True) / 50
 
 @field
 def ring_street(T, at):
@@ -89,17 +109,53 @@ def emitted(T, name, at):
     """A field made by what agents have built: each source gives its strength on the spot, fading with
     straight-line distance (to about a third at its reach), and sources add up."""
     out = np.zeros(len(at['c']))
-    for e in T.emitters:
-        s = e['emits'].get(name)
-        if s and e['end'] is None: out += s['strength'] * np.exp(-np.hypot(*(at['c'] - e['c']).T) / s['reach'])
+    for e, emits in T.emitters():
+        s = emits.get(name)
+        if s: out += s['strength'] * np.exp(-np.hypot(*(at['c'] - e['c']).T) / s['reach'])
     return out
 
 
 def score(T, needs, places):
     """The weighted sum of the fields an agent needs, for a list of places (dicts with the columns above)."""
-    if not places: return np.zeros(0)
-    at = {k: np.array([p[k] for p in places]) for k in ('front', 'c', 'road', 'slope', 'wet', 'taste')}
-    return sum(w * (FIELDS[k](T, at) if k in FIELDS else emitted(T, k, at)) for k, w in needs.items())
+    return weigh(T, needs, columns(places)) if places else np.zeros(0)
+
+
+GRID = 20              # metres between the points land is valued at, or the nearest whole number of map cells
+
+def sample(T, v, xy):
+    """A number for each point, read off a map on the land value grid."""
+    k = max(1, round(GRID / T.land.C)); j = (np.asarray(xy) / T.land.C - k // 2 - .5) / k
+    return map_coordinates(v, [j[:, 1], j[:, 0]], order=1, mode='nearest')
+
+def ground(T):
+    """Points all over the map, as places read from the nearest street: the shape of the grid, the part of the map it takes, and the table."""
+    L = T.land; k = max(1, round(GRID / L.C)); s = slice(k // 2, None, k); r, q = (i[s, s].ravel() for i in T.nearest); street = (r, q)
+    return L.XX[s, s].shape, (s, s), dict(c=np.c_[L.XX[s, s].ravel(), L.YY[s, s].ravel()], front=np.c_[L.XX[street], L.YY[street]], road=T.roadid[street],
+                                          slope=L.sl[s, s].ravel(), wet=2. * L.flood[s, s].ravel(), taste=np.zeros(len(r)))
+
+
+def appraise(T):
+    """Land value over the whole map: the weighted fields of [land_value] at each point, read from the nearest street and fading
+    away from it, then smoothed, because a street shares its name. Measured against the plots people live on."""
+    T.find_centres(); R = T.sc['land_value']; shape, part, at = ground(T)
+    v = weigh(T, R['needs'], at) * np.exp(-np.maximum(0, T.road_d[part].ravel() - 40) / 60)
+    v = gaussian_filter(v.reshape(shape), R['smooth'] / (max(1, round(GRID / T.land.C)) * T.land.C))
+    here = sample(T, v, [p['c'] for p in T.plots.values() if not p['empty']] or [T.heart]); T.value = (v - here.mean()) / max(here.std(), .1)
+
+
+def chart(T, name, lo, hi):
+    """A field over the whole map as text: one character for each point of the land value grid, row by row from the north,
+    from 0 at `lo` to z at `hi`."""
+    v = weigh(T, {name: 1}, ground(T)[2])
+    return ''.join('0123456789abcdefghijklmnopqrstuvwxyz'[i] for i in np.clip(np.round((v - lo) / (hi - lo) * 35), 0, 35).astype(int))
+
+
+def columns(places):
+    return {k: np.array([p[k] for p in places]) for k in ('front', 'c', 'road', 'slope', 'wet', 'taste')}
+
+
+def weigh(T, needs, at):
+    return sum((w * (FIELDS[k](T, at) if k in FIELDS else emitted(T, k, at)) for k, w in needs.items()), np.zeros(len(at['c'])))
 
 
 def known(agents):
@@ -107,10 +163,23 @@ def known(agents):
     return set(FIELDS) | {k for a in agents.values() for k in a.get('emits', {})}
 
 
-def check(agents):
+def check(sc):
     """Every need must name a field, built in or emitted by some agent."""
+    agents = sc['agents']
     made = {k for a in agents.values() for k in a.get('emits', {})}
     if made & set(FIELDS): raise ValueError(f'an agent emits a built-in field: {", ".join(sorted(made & set(FIELDS)))}')
+    def names(who, needs, allowed):
+        for k, w in needs.items():
+            if k not in allowed: raise ValueError(f'{who} needs an unknown field "{k}"; the fields are: {", ".join(sorted(allowed))}')
+            if type(w) not in (int, float): raise ValueError(f'{who} needs a number as the weight of "{k}", not {w!r}')
     for name, a in agents.items():
-        for k in a['needs']:
-            if k not in known(agents): raise ValueError(f'agent "{name}" needs an unknown field "{k}"; the fields are: {", ".join(sorted(known(agents)))}')
+        names(f'agent "{name}"', a['needs'], known(agents)); names(f'agent "{name}"', a.get('lean', {}), known(agents))
+    v = sc.get('land_value', {})
+    if set(v) != {'needs', 'smooth'}: raise ValueError(f'[land_value] must have "needs" and "smooth", and nothing else; it has: {", ".join(sorted(v)) or "nothing"}')
+    for m in sc.get('maps', []):
+        if set(m) != {'field', 'title', 'range', 'low', 'high'}: raise ValueError(f'[[maps]] entries hold field, title, range, low and high; one has: {", ".join(sorted(m))}')
+        if m['field'] not in known(agents) - {'taste'}: raise ValueError(f'[[maps]] cannot show the field "{m["field"]}"')
+        r = m['range']
+        if not (isinstance(r, list) and len(r) == 2 and all(type(x) in (int, float) for x in r) and r[0] < r[1]): raise ValueError(f'[[maps]] needs two numbers, [least, most], for the range of "{m["field"]}", not {r!r}')
+    names('[land_value]', v['needs'], known(agents) - {'land_value', 'taste'})
+    if type(v['smooth']) not in (int, float) or v['smooth'] < 0: raise ValueError(f'[land_value] needs a number of metres for "smooth", not {v["smooth"]!r}')

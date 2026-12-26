@@ -34,6 +34,21 @@ depth = [28, 44]    # front to back, metres (uniform range)
 # ---- who builds, and what each looks for in a place
 # needs: how much each field counts. A place scores the sum of weight x field, and the best places
 # go first; a negative weight keeps the agent away. The fields are defined in rivertown/fields.py.
+#
+# The household is everybody without a trade. Each has means, 0 to 1, drawn when it comes, which decide what its house is made of
+# and how high it is. New households all weigh a place by `needs`; the richest choose first.
+#   lean       weights added in full for the richest and turned round for the poorest; a household in the middle adds nothing.
+#              So the rich pay for dear land and clean air, and the poor go where it is cheap
+#   few_rich   the means are a random number to this power: 1 for as many rich as poor, more for fewer rich
+#   bidders    when a house wears out, so many newcomers bid for the plot against the heirs
+[agents.household]
+few_rich = 2.2
+bidders = 3
+
+[agents.household.lean]
+land_value = 1.0       # 0 for the town's average plot, 1 where land is much dearer, -1 where it is much cheaper
+nuisance = -0.8        # stench and smoke, as the trades below give it off
+
 [agents.household.needs]
 nearness = 3.2         # to the heart, 1 fading to 0; reaches further as the town grows
 distance = -10.0       # walk to the heart, hours
@@ -45,6 +60,78 @@ ring_street = 1.6      # 1 on the street that replaces the wall
 neighbours = 0.22      # plots within 26 m, up to 3
 inside_wall = 0.45     # 1 inside, while the wall stands
 outside_wall = -0.25   # 1 outside, while the wall stands
+
+# project = "plot": a trade. Its people take one plot each, like any household, but look for other things.
+#   share      of the town's households; new ones come as the town grows, and to replace any that gave up
+#   title      what one of them is called
+#   use, yard  what the records call the house, and the building behind it, which goes up at once
+#   cause      why they come to a place, for the records
+#   emits      as for a compound, below
+#   stays      when the house wears out, the household moves if another free place scores this much better
+#   lane       newcomers open a lane to ground no street reaches, if that scores this much better than any free place
+[agents.tanner]
+project = "plot"
+share = 0.035
+title = "Tanner"
+use = "tannery"
+yard = "tan yard"
+cause = "Hides need running water, and nobody upstream wants the smell"
+emits = { nuisance = { strength = 0.6, reach = 45 } }
+stays = 1.0
+lane = 0.8
+
+[agents.tanner.needs]
+water = 2.4            # 1 on the bank, a third at 40 m
+downstream = 1.2       # -1 to 1, from 200 m above the heart to 200 m below it
+nearness = 1.5
+distance = -8.0
+steepness = -9.0
+flood = -0.2
+land_value = -0.5
+taste = 0.3
+
+[agents.dyer]
+project = "plot"
+share = 0.025
+title = "Dyer"
+use = "dye house"
+yard = "drying shed"
+cause = "Cloth must be rinsed in the river, not far from the people who buy it"
+emits = { nuisance = { strength = 0.35, reach = 35 } }
+stays = 1.0
+lane = 0.8
+
+[agents.dyer.needs]
+water = 2.2
+downstream = 0.6
+nearness = 2.2
+distance = -8.0
+traffic = 0.1
+steepness = -9.0
+flood = -0.3
+nuisance = -0.5        # not right beside the tanners, who foul the water
+land_value = -0.2
+taste = 0.3
+
+[agents.smith]
+project = "plot"
+share = 0.025
+title = "Smith"
+use = "smithy"
+yard = "forge"
+cause = "Carts and horses pass here, and there is room around the fire"
+emits = { nuisance = { strength = 0.3, reach = 30 }, fire_risk = { strength = 0.5, reach = 30 } }
+stays = 1.0
+
+[agents.smith.needs]
+traffic = 0.8          # carts to mend and horses to shoe
+density = -0.8         # away from the crowd: a forge sets fire to its neighbours
+nearness = 2.4
+distance = -10.0
+steepness = -9.0
+flood = -1.1
+land_value = -0.3
+taste = 0.3
 
 # project = "compound": the agent takes one large plot, puts its buildings on it and keeps the rest open.
 #   maker             who the records say made it
@@ -95,10 +182,37 @@ use = "church"
 material = "stone"
 parts = [[0, 0, 18, 9.5], [12.5, 0, 8, 6], [-11, 0, 5.5, 6]]      # nave, chancel at the east end, tower at the west
 
+# ---- what makes land dear. The same fields as above, weighted and added up, then smoothed over `smooth` metres.
+# The result is the field `land_value`: 0 for the town's average plot at the time, 1 and -1 for much dearer and cheaper ones.
+[land_value]
+smooth = 25
+
+[land_value.needs]
+centrality = 1.0       # 1 at the heart, a third at 260 m on foot
+traffic = 0.1
+density = 0.2
+flood = -0.1
+nuisance = -0.5
+
+# ---- fields the viewer can colour the town by: `range` is where the colours start and end, `low` and `high` say what they mean
+[[maps]]
+field = "land_value"
+title = "Land value"
+range = [-2, 2]
+low = "Cheap land"
+high = "Dear land"
+
+[[maps]]
+field = "nuisance"
+title = "Nuisance"
+range = [0, 1.5]
+low = "Clean air"
+high = "Smoke and stench"
+
 # ---- settings that change with the times: their values when no layer below says otherwise
 [settings]
 trade.volume = 1.0            # outside traffic, against that of the first year
-building.max_floors = 2       # 1, 2 or 3; richer houses near the centre use them
+building.max_floors = 2       # 1, 2 or 3; richer households use them
 plot.merge_rate = 0.0         # chance that a household joins its plot to the next when its house wears out
 material.stone.pull = 0.0     # how much households want each material (see [materials])
 material.brick.pull = 0.0
@@ -131,7 +245,7 @@ marks = "Stone houses go up, most of them near the centre."
 start = 1180
 full = 1750
 spread = 50
-sets = { material.stone.pull = 1.5 }
+sets = { material.stone.pull = 1.05 }
 
 [[layers]]
 id = "upper-floors"
@@ -159,7 +273,7 @@ marks = "Brick houses go up, most of them where there is clay nearby."
 start = 1420
 full = 1700
 spread = 60
-sets = { material.brick.pull = 1.2 }
+sets = { material.brick.pull = 0.8 }
 
 [[layers]]
 id = "artillery"
@@ -197,9 +311,9 @@ id = "sandstone"
 stone = 0.7
 
 # ---- building materials. Each new house takes one, with chances in proportion to
-#   its pull at that date x (supply at the plot) x (1 + centre x nearness to the centre, 0 to 1)
+#   its pull at that date x (supply at the plot) x (1 + rich x the household's means, 0 to 1)
 # pull is a setting, `material.<name>.pull` in [settings], so that layers can change it
-# centre      extra pull near the centre, where the money is
+# rich        extra pull for those who can pay for it
 # rock        the property of a rock layer it is made from; without one, supply is always 1
 # carry       metres of level carting that cut the supply to about a third
 # imported    least supply, brought in by road or river however far the rock is
@@ -207,14 +321,14 @@ stone = 0.7
 # burns       true if a house of it always burns when the fire reaches it; others burn 55% of the time
 # life        years a house stands before it is pulled down
 [materials.stone]
-centre = 2.0
+rich = 4.0
 rock = "stone"
 carry = 120
 imported = 0.06
 life = [140, 320]
 
 [materials.brick]
-centre = 1.0
+rich = 3.0
 rock = "clay"
 carry = 300
 imported = 0.06
@@ -266,7 +380,7 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 #   attract      `houses` more households in the end, `per_year` of them a year
 #   damage       destroys houses, up to `share` of them: the highest on the fields in `where` (weights, as in an agent's needs)
 #                that score at least `least`; or, without `where`, from a crowded spot outwards and furthest downwind, as far
-#                as the river or a wall. A material with the property `always` always goes, and `others` is the share of the
+#                as the river or a wall. `starts` picks that spot instead by weights on the fields: one of the 25 highest houses. A material with the property `always` always goes, and `others` is the share of the
 #                rest that do. Its mark shows for `scar` years. Each turn, `rebuild` is the chance that an owner builds again.
 #                Fact: lost ("12 houses")
 #   depopulate   `share` of the households go, the highest on `where` (and `least`) first. Their houses stand empty and fall
@@ -392,6 +506,7 @@ named = "the great fire"
 share = [0.15, 0.35]
 always = "burns"
 others = 0.55
+starts = { density = 1.0, fire_risk = 0.3 }     # among crowded houses, sooner near a forge
 scar = 25
 rebuild = 0.35
 
