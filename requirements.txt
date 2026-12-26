@@ -1,0 +1,4 @@
+numpy
+scipy
+scikit-image
+shapely>=2.1

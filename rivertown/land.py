@@ -1,0 +1,104 @@
+"""The slow maps: height, river, rock. Agents never read these arrays directly;
+they ask questions through the methods at the bottom of Land."""
+import numpy as np, shapely
+from shapely.geometry import LineString, Point
+from shapely.ops import unary_union
+from scipy.ndimage import gaussian_filter
+from skimage.graph import route_through_array
+
+W, H, C = 1500, 1100, 5          # map size in metres, cell size in metres
+NX, NY = W // C, H // C
+XX, YY = np.meshgrid((np.arange(NX) + .5) * C, (np.arange(NY) + .5) * C)
+
+
+def noise(rng, scales):
+    out = np.zeros((NY, NX))
+    for s, a in scales:
+        g = gaussian_filter(rng.standard_normal((NY + 200, NX + 200)), s / C)[100:-100, 100:-100]
+        out += a * g / g.std()
+    return out
+
+
+class Land:
+    def __init__(self, seed, river_shift=0):
+        rng = np.random.default_rng([seed, 1])
+        self.rng = rng
+        self._river(np.random.default_rng([seed, 2]), river_shift)
+        d = self.river_d
+        away = 1 - np.exp(-(d / 300) ** 1.7)
+        hills = noise(rng, [(190, 1), (85, .45), (35, .1)])
+        # one bluff close to the river: a place a ruler would notice
+        t = rng.uniform(.36, .64); s = rng.choice([-1, 1])
+        p = self.river.interpolate(t, True); q = self.river.interpolate(t + .01, True)
+        n = np.array([-(q.y - p.y), q.x - p.x]); n = n / np.hypot(*n) * s
+        self.bluff = np.array([p.x, p.y]) + n * rng.uniform(150, 210)
+        bl = np.exp(-(((XX - self.bluff[0]) ** 2 + (YY - self.bluff[1]) ** 2) / 85 ** 2))
+        h = 2.2 + 25 * away + np.clip(hills, -1.2, 3) * 13 * away + 15 * bl
+        h = np.maximum(h, 1.6 + d / 120)
+        self.h = np.where(d < self.river_w / 2, 0, h)
+        smooth = gaussian_filter(np.where(d < self.river_w / 2, 2, h), 1.2)
+        gy, gx = np.gradient(smooth, C)
+        self.sl = np.hypot(gx, gy)
+        # rock is stored as the surfaces between layers, tilted across the map
+        a = rng.uniform(0, 2 * np.pi)
+        tilt = ((XX - W / 2) * np.cos(a) + (YY - H / 2) * np.sin(a)) * .016
+        self.rock_top = [13 + tilt, 29 + tilt]
+        self.rock = (self.h > self.rock_top[0]).astype(int) + (self.h > self.rock_top[1])
+        self.flood = (self.h < 4.6) & (d < 200)
+        self.wood = noise(rng, [(75, 1), (25, .5)]) + self.sl * 5 + (d > 260) * .3
+        self.base_cost = 1 + np.minimum((self.sl * 13) ** 2, 60) + 1.6 * self.flood
+        self.base_cost[self.water_mask] = 500
+        self.base_cost *= np.exp(noise(rng, [(45, .22), (15, .12)]))   # going is never uniform
+        self.base_cost[:6] += 5; self.base_cost[-6:] += 5; self.base_cost[:, :6] += 5; self.base_cost[:, -6:] += 5
+        self._crossing()
+
+    def _river(self, rng, shift):
+        flip = rng.random() < .4
+        t = np.linspace(-.06, 1.06, 260)
+        L, B = (W, H) if flip else (H, W)
+        mid = B * (.5 + rng.uniform(-.08, .08)) + shift
+        off = sum(a * np.sin(2 * np.pi * (f * t + rng.random())) for f, a in
+                  [(.55, rng.uniform(40, 110)), (1.3, rng.uniform(30, 75)), (2.6, rng.uniform(8, 26))])
+        a, b = t * L, mid + off
+        self.pts = np.c_[a, b] if flip else np.c_[b, a]
+        self.river = LineString(self.pts)
+        wv = 24 + 8 * np.sin(2 * np.pi * (2.1 * t + rng.random())) + 4 * np.sin(2 * np.pi * (5 * t + rng.random()))
+        self.widths = wv
+        self.river_poly = unary_union([LineString(self.pts[i:i + 2]).buffer(wv[i] / 2) for i in range(len(t) - 1)]).simplify(.4)
+        P = shapely.points(XX, YY)
+        self.river_d = shapely.distance(P, self.river)
+        k = np.clip(shapely.line_locate_point(self.river, P, normalized=True) * (len(t) - 1), 0, len(t) - 1).astype(int)
+        self.river_w = wv[k]
+        self.water_mask = self.river_d < self.river_w / 2 + 1
+
+    def _crossing(self):
+        best = None
+        for i in range(60, 200, 2):
+            p = self.pts[i]; t = self.pts[i + 1] - self.pts[i - 1]; t /= np.hypot(*t); n = np.array([-t[1], t[0]])
+            w = self.widths[i]; s = w * 1.0
+            for sgn in (-1, 1):
+                for r in (40, 80, 130):
+                    q = p + sgn * n * r
+                    s += 90 * self.slope(*q) + 5 * self.wet(*q)
+            s += .09 * np.hypot(p[0] - W / 2, p[1] - H / 2) + .04 * abs(np.hypot(*(p - self.bluff)) - 190)
+            if best is None or s < best[0]: best = (s, p, n, w)
+        _, p, n, w = best
+        self.ford, self.ford_n, self.ford_w = p, n, w
+        self.ford_line = LineString([p - n * (w / 2 + 9), p + n * (w / 2 + 9)])
+        for u in np.linspace(-1, 1, 60):
+            self.base_cost[self.cell(*(p + n * u * (w / 2 + 9)))] = 4
+
+    # ---- questions agents may ask
+    @staticmethod
+    def cell(x, y): return int(np.clip(y // C, 0, NY - 1)), int(np.clip(x // C, 0, NX - 1))
+    def height(self, x, y): return self.h[self.cell(x, y)]
+    def slope(self, x, y): return self.sl[self.cell(x, y)]
+    def wet(self, x, y): return bool(self.flood[self.cell(x, y)])
+    def bank(self, x, y): return 1 if np.dot(np.array([x, y]) - self.near_river(x, y), self.ford_n) > 0 else -1
+    def near_river(self, x, y):
+        q = self.river.interpolate(self.river.project(Point(x, y))); return np.array([q.x, q.y])
+    def route(self, a, b, cost):
+        return route_through_array(cost, self.cell(*a), self.cell(*b), fully_connected=True, geometric=True)
+
+
+def xy(cells): return np.array([[(c + .5) * C, (r + .5) * C] for r, c in cells])

@@ -1,0 +1,86 @@
+"""Writes a finished world as plain data: a JSON array with one feature per line.
+Any front end can read it; nothing in the file depends on Python."""
+import json
+import numpy as np, shapely
+from shapely.geometry import Point, Polygon, MultiPoint, LineString, box
+from shapely.strtree import STRtree
+from skimage.measure import find_contours
+from .land import W, H, C, NX, NY, noise
+
+r1 = lambda a: [round(float(v), 1) for v in np.asarray(a).ravel()]
+
+
+def coords(g):
+    if g.geom_type == 'Point': return r1(g.coords)
+    if g.geom_type == 'LineString': return r1(g.simplify(.25).coords)
+    return r1(g.simplify(.08).exterior.coords[:-1])
+
+
+def countryside(T):
+    """Woods are cleared and fields laid out as the town needs more bread."""
+    rng = np.random.default_rng([T.seed, 9]); L = T.land
+    P = [e for e in T.f if e['kind'] == 'plot']; years = np.arange(T.rules['start'], T.rules['end'] + 1, 10)
+    n = np.array([sum(p['start'] <= y and (p['end'] is None or p['end'] > y) for p in P) for y in years])
+    reach = 150 + 21 * np.sqrt(np.maximum.accumulate(n))
+    def when(d):
+        i = np.searchsorted(reach, d); return int(years[i]) if i < len(years) else None
+    solid = [e for e in T.f if e['kind'] in ('plot', 'road', 'hall', 'market', 'wall')]; tree = STRtree([e['geom'] for e in solid])
+    trees = []
+    for x in np.arange(6, W, 13):
+        for y in np.arange(6, H, 13):
+            a, b = x + rng.uniform(-6, 6), y + rng.uniform(-6, 6); c = L.cell(a, b)
+            if L.river_d[c] < L.river_w[c] / 2 + 6 or L.wood[c] + rng.uniform(-.3, .3) < .15: continue
+            d = np.hypot(a - T.heart[0], b - T.heart[1]) * rng.uniform(.93, 1.07) * (1.7 if L.sl[c] > .19 else 1)
+            t = when(d) or 9999
+            for i in tree.query(Point(a, b).buffer(9), 'intersects'): t = min(t, solid[i]['start'])
+            if t > T.rules['start']: trees.append((round(a), round(b), int(t)))
+    pts = [(x + rng.uniform(-38, 38), y + rng.uniform(-38, 38)) for x in range(-60, W + 130, 118) for y in range(-60, H + 130, 118)]
+    river = L.river_poly.buffer(16); roads = shapely.unary_union([e['geom'] for e in T.f if e['kind'] == 'road' and e['through']]).buffer(6)
+    fields = []
+    for g in shapely.voronoi_polygons(MultiPoint(pts)).geoms:
+        g = g.intersection(box(0, 0, W, H)).buffer(-5).difference(river).difference(roads)
+        for q in getattr(g, 'geoms', [g]):
+            if q.is_empty or q.geom_type != 'Polygon' or q.area < 1500: continue
+            c = q.representative_point(); k = L.cell(c.x, c.y)
+            if L.sl[k] > .17: continue
+            t = when(np.hypot(c.x - T.heart[0], c.y - T.heart[1]) * .95)
+            if t is None: continue
+            end, cov = None, 0
+            hits = sorted((solid[i] for i in tree.query(q, 'intersects') if solid[i]['kind'] != 'road'), key=lambda e: e['start'])
+            for e in hits:
+                cov += e['geom'].buffer(0).intersection(q).area
+                if cov > .22 * q.area: end = e['start']; break
+            if T.enclosure.contains(c): end = min(end or 9999, T.wall['start'])
+            if end is not None and end <= t: continue
+            gx, gy = np.gradient(L.h); an = np.arctan2(gx[k], gy[k])   # strips run down the slope
+            fields.append(dict(kind='field', start=t, end=end, wet=bool(L.flood[k]), a=round(float(an), 2), g=coords(q)))
+    return trees, fields
+
+
+def export(T, path, title=None):
+    L = T.land; out = []
+    out.append(dict(kind='meta', name=T.name, note=title or '', seed=T.seed, w=W, h=H, start=T.rules['start'], end=T.rules['end'],
+                    heart=r1(T.heart), log=T.log, places=[dict(name=d['name'], at=r1(d['at'])) for d in T.dests]))
+    s = slice(1, None, 2)
+    out.append(dict(kind='grid', cell=2 * C, nx=NX // 2, ny=NY // 2, height=np.round(L.h[s, s] * 10).astype(int).ravel().tolist(),
+                    rock=''.join(map(str, L.rock[s, s].ravel())), flood=''.join('01'[int(v)] for v in L.flood[s, s].ravel())))
+    for z in range(4, int(L.h.max()), 4):
+        for c in find_contours(np.where(L.water_mask, 2, L.h), z):
+            if len(c) > 12: out.append(dict(kind='contour', z=z, g=r1(LineString((c[:, ::-1] + .5) * C).simplify(.9).coords)))
+    for g in getattr(L.river_poly, 'geoms', [L.river_poly]): out.append(dict(kind='river', g=coords(g)))
+    trees, fields = countryside(T)
+    out.append(dict(kind='trees', g=[v for t in trees for v in t])); out += fields
+    keep = ('id', 'kind', 'start', 'end', 'maker', 'cause', 'why', 'title', 'road', 'plot', 'material', 'use', 'floors', 'replaces', 'ring', 'grade', 'hist')
+    gone = {e['id'] for e in T.f if e['end'] is not None and e['end'] <= e['start']}      # made and unmade in one step
+    def before(e):
+        return [k for i in e.get('replaces') or [] for k in (before(T.f[i]) if i in gone else [i])]
+    for e in T.f:
+        if e['id'] in gone: continue
+        if e.get('replaces'): e = {**e, 'replaces': before(e)}
+        o = {k: e[k] for k in keep if e.get(k) not in (None, [], False)}
+        if e['kind'] == 'road' and e['through']: o['through'] = round(e['through'], 1)
+        if e.get('was'): o['was'] = [[u, coords(g)] for _, g, u in e['was']]
+        o['g'] = coords(e['geom']); out.append(o)
+    with open(path, 'w') as f:
+        f.write('[\n' + ',\n'.join(json.dumps(o, separators=(',', ':'), default=lambda v: v.item()) for o in out) + '\n]\n')
+    return len(out)

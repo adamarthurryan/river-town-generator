@@ -1,0 +1,22 @@
+# River town
+
+Grows a town at a river crossing from the year 1000 to 1750, as a stack of dated maps.
+
+    pip install -r requirements.txt
+    python generate.py 3                 # one town, written to web/town-3.json
+    python generate.py 3 --river 150     # the same seed with the river moved 150 m
+    python generate.py 7 --reroll        # skip histories that fail the checks, and say why
+    python -m http.server -d web         # then open http://localhost:8000
+
+To show a new town in the viewer, add its file name to `TOWNS` near the top of the script in `web/index.html`.
+
+| File | What it does |
+| --- | --- |
+| `rivertown/land.py` | Height, river, rock, flood land, the best crossing. Agents ask it questions (`slope`, `wet`, `bank`, `route`) |
+| `rivertown/roads.py` | Places on the map edge, and the tracks worn between them |
+| `rivertown/town.py` | Households, the ruler, events, traffic, and the checks that reject a dull history |
+| `rivertown/export.py` | Woods and fields, and the plain data file: one JSON record per line |
+| `rivertown/data/` | Events, names and growth rules. Change these without touching code |
+
+Every record has a start, an end, a maker and a cause, and `replaces` lists what it took over from.
+Nothing is deleted: a year on the slider is just a filter on those dates.

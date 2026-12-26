@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>River town generator</title>
+<meta name="claude:search" content="An interactive map of invented river towns that grow from a ford in the year 1000 to a crowded town in 1750. Drag a date slider or press play, switch map layers on and off, and click any spot to read its history. Drawn like an old property survey, with red stone houses, yellow timber houses, plots, lanes, walls and fields. A procedural city generator and historical map viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bar:light-dark(#123f4a,#0b2a32);--on:#fff;--soft:#bfe0e4;--card:light-dark(#fff,#13262a);--ink:light-dark(#17282b,#e8f0ee);--mute:light-dark(#4b6165,#a5bcbd);--line:light-dark(#cfd9d6,#2d474c);--red:light-dark(#b8324a,#ee7387);--land:light-dark(#edf1e2,#1a2523)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--bar);color:var(--ink);font:16px/1.45 Overpass,"Segoe UI",sans-serif;overflow:hidden}
+header{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;padding:8px 16px;color:var(--on)}
+h1{font-size:22px;font-weight:800;margin:0;line-height:1.1}
+select{font:600 16px Overpass,sans-serif;min-height:44px;padding:0 10px;border:1px solid #4d7c86;border-radius:6px;background:#1c5360;color:#fff;max-width:100%}
+#map{position:relative;flex:1;min-height:180px;background:var(--land);overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+canvas:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+#zoom{position:absolute;left:12px;top:12px;display:grid;gap:4px}
+button{font:600 15px Overpass,sans-serif;min-height:44px;border-radius:6px;cursor:pointer}
+#zoom button{width:44px;font-size:20px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+#spot{position:absolute;right:12px;top:12px;width:min(340px,calc(100% - 80px));max-height:calc(100% - 24px);overflow:auto;background:var(--card);border-radius:8px;padding:14px 16px;box-shadow:0 2px 14px #0003}
+#spot[hidden]{display:none}
+#spot h2{font-size:18px;margin:0 40px 2px 0;line-height:1.2}#spot p{margin:0 0 8px;color:var(--mute);font-size:14px}
+#shut{position:absolute;right:4px;top:4px;width:44px;background:none;border:0;color:var(--ink);font-size:20px}
+#spot ol{list-style:none;margin:0;padding:0}
+#spot li button{display:block;width:100%;text-align:start;background:none;border:0;border-top:1px solid var(--line);border-radius:0;color:var(--ink);padding:8px 6px;font-weight:400;font-size:14px;line-height:1.35}
+#spot li b{display:block;font-weight:600;font-size:15px}#spot li.on button{background:light-dark(#fbe6ea,#46242d)}#spot li span{color:var(--mute)}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:var(--land);font-weight:600}#load[hidden]{display:none}
+footer{color:var(--on);padding:10px 16px max(10px,env(safe-area-inset-bottom))}
+#now{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:center;min-height:52px}
+#yr{font-size:38px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#ev{font-size:15px;line-height:1.3;color:var(--soft)}#ev b{color:#fff}
+#time{display:flex;gap:8px;align-items:center;margin:4px 0 2px}
+#time button,#chips button{background:#1c5360;border:1px solid #4d7c86;color:#fff}
+#time button{min-width:44px;padding:0 10px}#play{min-width:72px!important}
+#track{position:relative;flex:1;height:52px}
+#track input{position:absolute;left:0;top:0;width:100%;height:30px;margin:0;appearance:none;background:none;cursor:pointer}
+input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#5f929c}input::-moz-range-track{height:6px;border-radius:3px;background:#5f929c}
+input::-webkit-slider-thumb{appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:#fff;border:5px solid #d8455f}input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:5px solid #d8455f}
+#ticks i{position:absolute;top:28px;font-style:normal;font-size:13px;color:var(--soft);transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+#ticks i::before{content:"";display:block;width:2px;height:7px;background:var(--soft);margin:0 auto}
+#chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+#chips button{flex:none;padding:0 12px;font-size:14px;color:var(--soft);background:none}
+#chips button[aria-pressed=true]{background:#e6f3f3;color:#123f4a;border-color:#e6f3f3}
+:focus-visible{outline:3px solid #ffb3c0;outline-offset:2px}
+@media(max-width:720px){#ticks i{font-size:0}h1{font-size:18px}#yr{font-size:30px}#spot{top:auto;bottom:10px;right:10px;width:calc(100% - 20px);max-height:56%}#ev{font-size:14px}#skipb,#skipf{padding:0!important}#play{min-width:60px!important}}
+</style></head><body>
+<header><h1>River town generator</h1><select id="town" aria-label="Town"></select></header>
+<div id="map"><canvas id="cv" tabindex="0" role="img" aria-label="Map of the town. Arrow keys move, plus and minus zoom. Click a spot for its history."></canvas>
+<div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
+<section id="spot" hidden aria-label="History of this spot"><h2 id="st"></h2><button id="shut" aria-label="Close">×</button><p id="sd"></p><ol id="sl"></ol></section>
+<div id="load" role="status">Loading the town</div></div>
+<footer><div id="now"><div id="yr">1750</div><div id="ev" aria-live="polite"></div></div>
+<div id="time"><button id="play">Play</button><button id="skipb" aria-label="Previous event">◂</button><div id="track"><input id="year" type="range" min="1000" max="1750" step="5" value="1750" aria-label="Year"><div id="ticks" aria-hidden="true"></div></div><button id="skipf" aria-label="Next event">▸</button></div>
+<div id="chips" role="group" aria-label="Map layers"></div></footer>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d');
+const TOWNS=[['millford','Millford'],['millford-moved','Millford, same hills, river moved'],['harrowbridge','Harrowbridge'],['stanbridge','Stanbridge']];
+const LAYERS=[['relief','Hills',1],['rock','Rock',0],['flood','Flood land',0],['land','Woods and fields',1],['plots','Plots',1],['houses','Houses',1],['walls','Walls and gates',1],['names','Names',1],['traffic','Traffic',0],['age','Colour by age',0],['gone','What is gone',0]];
+const SHORT={hall:'Hall',market:'Market',bridge:'Bridge',wall:'Wall',fire:'Fire',unwall:'Wall down'};
+const PAL={light:{land:'#edf1e2',shade:'20,50,40',sun:'255,255,255',contour:'#b9a583',river:'#86c0d2',bank:'#4c8fa5',flood:'#4c9cc0',tree:'#8fb07f',field:'#dfe6c2',wet:'#cfe3cb',strip:'#c3cda0',plot:'#dcdcb4',plotl:'#9a9a72',road:'#ffffff',rede:'#8f8c7c',stone:'#c23d55',timber:'#d99e2f',bld:'#3a2a20',mkt:'#fbf7ea',wall:'#17282b',ink:'#17282b',halo:'#f6f8ef',gone:'#8a1fa0',traf:'#c2185b',rock:['#c9b8a0','#e8e2c4','#dba878'],burn:'#3b2f2c'},
+dark:{land:'#1a2523',shade:'0,0,0',sun:'190,230,215',contour:'#4f4a3b',river:'#2c6679',bank:'#5fa3b8',flood:'#3b8db0',tree:'#3f6344',field:'#26342a',wet:'#22393a',strip:'#3a4a37',plot:'#38402f',plotl:'#6d7355',road:'#a9b3ab',rede:'#0f1715',stone:'#e2607a',timber:'#dca744',bld:'#0f1413',mkt:'#5d614c',wall:'#f2f5ef',ink:'#eef4f0',halo:'#101917',gone:'#d98bf0',traf:'#ff7aa8',rock:['#5a4c3d','#65634d','#74502f'],burn:'#000000'}};
+let on=Object.fromEntries(LAYERS.map(l=>[l[0],!!l[2]])),D=null,year=1750,view=null,spot=null,timer=0,cur='millford',raf=0,tok=0;
+const dark=()=>getComputedStyle(document.documentElement).colorScheme==='dark'||(getComputedStyle(document.documentElement).colorScheme!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);
+const poly=(g,close)=>{const p=new Path2D();for(let i=0;i<g.length;i+=2)i?p.lineTo(g[i],g[i+1]):p.moveTo(g[0],g[1]);if(close)p.closePath();return p};
+const LINES={road:1,wall:1,bridge:1,contour:1},POINTS={gate:1,postern:1};
+
+function prepare(rows){
+  const d={by:{},id:new Map(),all:rows};
+  for(const r of rows){(d.by[r.kind]??=[]).push(r);if(r.id!=null)d.id.set(r.id,r);if(r.end==null)r.end=9999;if(r.start==null)r.start=0;
+    if(r.g&&!POINTS[r.kind]&&r.kind!=='trees'){r.p=poly(r.g,!LINES[r.kind]);if(r.was)r.was=r.was.map(w=>({until:w[0],g:w[1],p:poly(w[1],true)}));
+      let a=1e9,b=1e9,c=-1e9,e=-1e9;for(let i=0;i<r.g.length;i+=2){a=Math.min(a,r.g[i]);c=Math.max(c,r.g[i]);b=Math.min(b,r.g[i+1]);e=Math.max(e,r.g[i+1])}r.box=[a,b,c,e]}}
+  d.meta=d.by.meta[0];d.grid=d.by.grid[0];
+  const root=r=>{if(r.root)return r.root;let y=r.start;for(const i of r.replaces||[]){const q=d.id.get(i);if(q)y=Math.min(y,root(q))}return r.root=y};
+  for(const p of d.by.plot)root(p);
+  for(const b of d.by.building){const p=d.id.get(b.plot);b.root=p&&p.root||b.start}
+  const T=d.by.trees[0].g;d.trees=[];for(let i=0;i<T.length;i+=3)d.trees.push([T[i],T[i+1],T[i+2]]);
+  return d}
+
+function image(fn){const g=D.grid,c=document.createElement('canvas');c.width=g.nx;c.height=g.ny;const x=c.getContext('2d'),im=x.createImageData(g.nx,g.ny);
+  for(let r=0;r<g.ny;r++)for(let k=0;k<g.nx;k++){const v=fn(r,k,r*g.nx+k),o=4*(r*g.nx+k);if(v)for(let j=0;j<4;j++)im.data[o+j]=v[j]}x.putImageData(im,0,0);return c}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function backdrops(){const g=D.grid,P=PAL[dark()?'dark':'light'],h=(r,k)=>g.height[Math.max(0,Math.min(g.ny-1,r))*g.nx+Math.max(0,Math.min(g.nx-1,k))]/10;
+  const sh=P.shade.split(',').map(Number),su=P.sun.split(',').map(Number);
+  D.shade=image((r,k)=>{const s=((h(r,k+1)-h(r,k-1))+(h(r+1,k)-h(r-1,k)))/(4*g.cell)*-1;const v=-s*2.4;return v<0?[...sh,Math.min(95,-v*190)]:[...su,Math.min(120,v*170)]});
+  const R=P.rock.map(rgb);D.rockim=image((r,k,i)=>[...R[+g.rock[i]],255]);const F=rgb(P.flood);D.floodim=image((r,k,i)=>g.flood[i]==='1'?[...F,115]:null);D.theme=dark()}
+
+const live=r=>r.start<=year&&r.end>year;
+const shape=r=>{if(r.was)for(const w of r.was)if(year<w.until)return w;return r};
+const grade=r=>{let g=0;for(const q of r.grade||[])if(q[0]<=year)g=q[1];return g};
+const WID=[2.6,4.4,6.2,8];
+const AGE=[[1000,[84,13,72]],[1150,[158,28,85]],[1300,[214,75,64]],[1450,[236,142,58]],[1600,[238,200,96]],[1750,[232,236,190]]];
+const ageCol=y=>{for(let i=1;i<AGE.length;i++)if(y<=AGE[i][0]){const[a,A]=AGE[i-1],[b,B]=AGE[i],t=(y-a)/(b-a);return`rgb(${A.map((v,j)=>Math.round(v+(B[j]-v)*t))})`}return'#eee'};
+
+function fit(){const w=cv.clientWidth,h=cv.clientHeight,m=D.meta;view={k:Math.max(w/m.w,h/m.h,Math.min(w,h*1.35)/900),x:m.heart[0],y:m.heart[1]};clamp()}
+function clamp(){const w=cv.clientWidth,h=cv.clientHeight,m=D.meta;view.k=Math.max(w/m.w,h/m.h,Math.min(14,view.k));const a=w/2/view.k,b=h/2/view.k;view.x=Math.max(a,Math.min(m.w-a,view.x));view.y=Math.max(b,Math.min(m.h-b,view.y))}
+function draw(){raf=0;if(!D||!cv.clientWidth)return;if(!view)fit();if(D.theme!==dark())backdrops();
+  const P=PAL[dark()?'dark':'light'],w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1,m=D.meta,k=view.k;
+  if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
+  const ox=w/2-view.x*k,oy=h/2-view.y*k;cx.setTransform(r*k,0,0,r*k,r*ox,r*oy);cx.lineJoin=cx.lineCap='round';cx.setLineDash([]);cx.globalAlpha=1;
+  cx.fillStyle=P.land;cx.fillRect(0,0,m.w,m.h);cx.imageSmoothingEnabled=true;
+  if(on.rock){cx.imageSmoothingEnabled=false;cx.globalAlpha=.8;cx.drawImage(D.rockim,0,0,m.w,m.h);cx.globalAlpha=1;cx.imageSmoothingEnabled=true}
+  if(on.land){cx.lineWidth=.7;for(const f of D.by.field||[])if(live(f)){cx.fillStyle=f.wet?P.wet:P.field;cx.globalAlpha=on.rock?.35:1;cx.fill(f.p);cx.globalAlpha=1;
+      if(!f.wet&&k>.55){cx.save();cx.clip(f.p);cx.strokeStyle=P.strip;cx.beginPath();const[a,b,c,e]=f.box,X=(a+c)/2,Y=(b+e)/2,R=Math.hypot(c-a,e-b)/2,u=Math.cos(f.a),v=Math.sin(f.a);for(let s=-R;s<R;s+=9){cx.moveTo(X-v*s-u*R,Y+u*s-v*R);cx.lineTo(X-v*s+u*R,Y+u*s+v*R)}cx.stroke();cx.restore()}}}
+  if(on.relief){cx.drawImage(D.shade,0,0,m.w,m.h);cx.strokeStyle=P.contour;for(const c of D.by.contour){cx.lineWidth=(c.z%20?.7:1.5)/k;cx.stroke(c.p)}}
+  if(on.flood)cx.drawImage(D.floodim,0,0,m.w,m.h);
+  if(on.land){cx.fillStyle=P.tree;cx.beginPath();for(const t of D.trees)if(t[2]>year){cx.moveTo(t[0]+5,t[1]);cx.arc(t[0],t[1],5,0,7)}cx.fill()}
+  for(const v of D.by.river){cx.fillStyle=P.river;cx.fill(v.p);cx.strokeStyle=P.bank;cx.lineWidth=1.2;cx.stroke(v.p)}
+  if(on.plots)for(const p of D.by.plot)if(live(p)){const s=shape(p);cx.fillStyle=on.age?ageCol(p.root):P.plot;cx.globalAlpha=on.age?.55:1;cx.fill(s.p);cx.globalAlpha=1;cx.strokeStyle=P.plotl;cx.lineWidth=.45;cx.stroke(s.p)}
+  const roads=D.by.road.filter(live),brs=(D.by.bridge||[]).filter(live);
+  cx.strokeStyle=P.rede;for(const q of roads){const g=grade(q);cx.lineWidth=WID[g]+(g?1.3:.9);if(!g)cx.globalAlpha=.55;cx.stroke(q.p);cx.globalAlpha=1}
+  for(const b of brs){cx.lineCap='butt';cx.strokeStyle=P.wall;cx.lineWidth=11;cx.stroke(b.p);cx.lineCap='round'}
+  for(const q of D.by.market||[])if(live(q)){cx.fillStyle=P.road;cx.fill(q.p);cx.strokeStyle=P.rede;cx.lineWidth=.6;cx.stroke(q.p)}
+  cx.strokeStyle=P.road;for(const q of roads){cx.lineWidth=WID[grade(q)];cx.stroke(q.p)}
+  for(const b of brs){cx.strokeStyle=P.road;cx.lineWidth=8;cx.stroke(b.p)}
+  for(const q of D.by.hall||[])if(live(q)){cx.fillStyle=P.mkt;cx.fill(q.p);cx.strokeStyle=P.wall;cx.lineWidth=2.2;cx.stroke(q.p)}
+  if(on.houses){cx.lineWidth=.35;cx.strokeStyle=P.bld;for(const b of D.by.building)if(live(b)){cx.fillStyle=on.age?ageCol(b.root):b.material==='stone'?P.stone:P.timber;cx.fill(b.p);cx.stroke(b.p)}}
+  for(const q of D.by.fire||[])if(live(q)){cx.fillStyle=P.burn;cx.globalAlpha=.45*(1-(year-q.start)/25);cx.fill(q.p);cx.globalAlpha=1}
+  if(on.traffic){cx.strokeStyle=P.traf;cx.globalAlpha=.75;for(const q of roads){let v=0;for(const t of q.hist||[])if(t[0]<=year)v=t[1];if(!v)continue;cx.lineWidth=Math.min(16,.6+Math.sqrt(v)*1.5);cx.stroke(q.p)}cx.globalAlpha=1}
+  if(on.walls){for(const q of D.by.wall||[])if(live(q)){cx.lineCap='butt';cx.strokeStyle=P.wall;cx.lineWidth=4;cx.stroke(q.p);cx.lineCap='round';cx.fillStyle=P.wall;for(let i=0;i<q.g.length;i+=2){cx.beginPath();cx.arc(q.g[i],q.g[i+1],4.4,0,7);cx.fill()}}
+    for(const q of[...(D.by.gate||[]),...(D.by.postern||[])])if(live(q)){const s=q.kind==='gate'?7:3.6;cx.fillStyle=P.stone;cx.strokeStyle=P.wall;cx.lineWidth=1.6;cx.beginPath();cx.rect(q.g[0]-s,q.g[1]-s,2*s,2*s);cx.fill();cx.stroke()}}
+  if(on.gone){cx.strokeStyle=P.gone;cx.lineCap='butt';for(const q of D.by.road)if(q.end<=year){cx.globalAlpha=.5;cx.setLineDash([2,4]);cx.lineWidth=1.2;cx.stroke(q.p);cx.globalAlpha=1}
+    for(const q of D.by.fire||[])if(q.end<=year){cx.setLineDash([2,3]);cx.lineWidth=2;cx.stroke(q.p)}
+    for(const q of D.by.wall||[])if(q.end<=year){cx.setLineDash([10,5]);cx.lineWidth=4.5;cx.stroke(q.p)}cx.setLineDash([]);
+    for(const q of D.by.gate||[])if(q.end<=year){cx.lineWidth=2.4;cx.strokeRect(q.g[0]-7,q.g[1]-7,14,14)}}
+  cx.setTransform(r,0,0,r,0,0);const S=(x,y)=>[x*k+ox,y*k+oy],used=[];
+  const label=(t,x,y,size,col,wt)=>{cx.font=`${wt||600} ${size}px Overpass,sans-serif`;const tw=cx.measureText(t).width;x=Math.max(tw/2+8,Math.min(w-tw/2-8,x));y=Math.max(size+6,Math.min(h-8,y));const b=[x-tw/2-3,y-size,x+tw/2+3,y+4];if(used.some(u=>u[0]<b[2]&&u[2]>b[0]&&u[1]<b[3]&&u[3]>b[1]))return;used.push(b);cx.textAlign='center';cx.lineWidth=4;cx.lineJoin='round';cx.strokeStyle=P.halo;cx.strokeText(t,x,y);cx.fillStyle=col||P.ink;cx.fillText(t,x,y)};
+  used.push([0,0,64,112]);
+  if(spot){const[a,b]=S(...spot);cx.beginPath();cx.arc(a,b,9,0,7);cx.lineWidth=5;cx.strokeStyle=P.halo;cx.stroke();cx.lineWidth=2.5;cx.strokeStyle=P.gone;cx.stroke()}
+  if(on.names){for(const q of[...(D.by.market||[]),...(D.by.hall||[]),...(D.by.bridge||[])])if(live(q)){const[a,b]=S((q.box[0]+q.box[2])/2,q.box[1]);if(a>0&&a<w&&b>0&&b<h)label(q.title,a,b-7,15,null,800)}
+    for(const q of D.by.gate||[])if(live(q)||on.gone&&q.end<=year){const[a,b]=S(...q.g);if(a>0&&a<w&&b>0&&b<h)label(q.title,a,b-13,14,live(q)?null:P.gone)}
+    for(const q of m.places){const[a,b]=S(...q.at);label('To '+q.name,a,b,14)}}
+  const bar=[50,100,200,500].find(v=>v*k>60)||500;cx.fillStyle=P.ink;cx.strokeStyle=P.halo;cx.lineWidth=3;cx.strokeRect(14,h-14,bar*k,3);cx.fillRect(14,h-14,bar*k,3);cx.font='600 13px Overpass,sans-serif';cx.textAlign='left';cx.strokeText(bar+' m',14,h-20);cx.fillText(bar+' m',14,h-20)}
+const paint=()=>{raf||=requestAnimationFrame(draw)};
+
+const inP=(g,x,y)=>{let c=false;for(let i=0,j=g.length-2;i<g.length;j=i,i+=2)if(g[i+1]>y!==g[j+1]>y&&x<(g[j]-g[i])*(y-g[i+1])/(g[j+1]-g[i+1])+g[i])c=!c;return c};
+const nearL=(g,x,y,d)=>{for(let i=2;i<g.length;i+=2){const a=g[i-2],b=g[i-1],u=g[i]-a,v=g[i+1]-b,t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v||1)));if(Math.hypot(a+t*u-x,b+t*v-y)<d)return true}return false};
+const by={household:'a household','households together':'several households',ruler:'the ruler',travellers:'travellers',accident:'accident'};
+function what(r){if(r.title)return r.title;if(r.kind==='building')return(r.material==='stone'?'Stone ':'Timber ')+r.use+(r.use==='house'&&r.floors>1?`, ${r.floors} floors`:'');if(r.kind==='plot')return r.replaces?'Plot redrawn':'Plot marked out';if(r.kind==='road')return r.ring?'Ring street':r.through?'Road':'Lane';if(r.kind==='field')return r.wet?'Water meadow':'Ploughed strips';return r.kind}
+function look(x,y){spot=[x,y];const hits=[];for(const r of D.all){if(r.id==null&&r.kind!=='field')continue;const g=r.g;let ok;if(POINTS[r.kind])ok=Math.hypot(g[0]-x,g[1]-y)<9;else{const b=r.box;if(x<b[0]-8||x>b[2]+8||y<b[1]-8||y>b[3]+8)continue;ok=LINES[r.kind]?nearL(g,x,y,r.kind==='road'?3.6:5):inP(g,x,y)||(r.was||[]).some(w=>inP(w.g,x,y))}if(ok)hits.push(r)}
+  hits.sort((a,b)=>a.start-b.start||a.id-b.id);const g=D.grid,i=Math.min(g.ny-1,y/g.cell|0)*g.nx+Math.min(g.nx-1,x/g.cell|0),wet=D.by.river.some(v=>inP(v.g,x,y));
+  let last=hits.filter(live).sort((a,b)=>(b.kind==='building')-(a.kind==='building')).at(0);
+  $('st').textContent=last?what(last):wet?'The river':'Open ground';$('sd').textContent=wet?'':`${Math.round(g.height[i]/10)} m above the river, on ${['clay','limestone','sandstone'][+g.rock[i]]}${g.flood[i]==='1'?', and it floods':''}.`;
+  $('sl').replaceChildren(...hits.map(r=>{const li=document.createElement('li'),b=document.createElement('button'),t=document.createElement('b'),s=document.createElement('span');
+    t.textContent=`${r.start}${r.end<9999?' to '+r.end:' on'}: ${what(r)}`;s.textContent=[r.cause&&r.cause+(r.maker&&r.maker!=='accident'?`. By ${by[r.maker]||r.maker}.`:'.'),r.kind==='field'&&'Laid out to feed the growing town.',r.why&&r.kind!=='fire'&&r.why+'.'].filter(Boolean).join(' ');
+    b.append(t,s);b.onclick=()=>go(r.start);li.append(b);li.r=r;return li}));$('spot').hidden=false;$('spot').scrollTop=0;mark();paint()}
+function mark(){for(const li of $('sl').children)li.classList.toggle('on',live(li.r))}
+function go(y){year=Math.max(1000,Math.min(1750,y));$('year').value=year;$('yr').textContent=year;if(!D)return;
+  const n=D.by.building.filter(b=>b.use==='house'&&live(b)).length,e=D.meta.log.filter(l=>l.year<=year).at(-1),b=document.createElement('b');
+  b.textContent=year===1750?`${n} houses. `:`${e.year}: ${e.title}. `;$('ev').replaceChildren(b,year===1750?'Can you tell where the wall stood? Switch on “What is gone” to check, or click a house for its history.':`${e.note} ${n} houses.`);mark();paint()}
+function stop(){clearInterval(timer);timer=0;$('play').textContent='Play'}
+$('play').onclick=()=>{if(timer)return stop();if(year>=1750)go(1000);$('play').textContent='Pause';timer=setInterval(()=>{if(year>=1750)return stop();go(year+5)},110)};
+$('year').oninput=e=>{stop();go(+e.target.value)};
+$('skipb').onclick=()=>{stop();go([1000,...D.meta.log.map(l=>l.year)].filter(y=>y<year).at(-1)??1000)};
+$('skipf').onclick=()=>{stop();go([...D.meta.log.map(l=>l.year),1750].find(y=>y>year)??1750)};
+$('shut').onclick=()=>{spot=null;$('spot').hidden=true;paint()};
+$('chips').innerHTML=LAYERS.map(l=>`<button data-k="${l[0]}" aria-pressed="${on[l[0]]}">${l[1]}</button>`).join('');
+const chips=()=>{for(const b of $('chips').children)b.setAttribute('aria-pressed',on[b.dataset.k])};
+$('chips').onclick=e=>{const k=e.target.dataset.k;if(k){on[k]=!on[k];chips();paint()}};
+const zoom=(f,px,py)=>{const w=cv.clientWidth,h=cv.clientHeight;px??=w/2;py??=h/2;const x=view.x+(px-w/2)/view.k,y=view.y+(py-h/2)/view.k;view.k*=f;const m=D.meta;view.k=Math.max(w/m.w,h/m.h,Math.min(14,view.k));view.x=x-(px-w/2)/view.k;view.y=y-(py-h/2)/view.k;clamp();paint()};
+$('zin').onclick=()=>D&&zoom(1.5);$('zout').onclick=()=>D&&zoom(1/1.5);
+cv.addEventListener('wheel',e=>{e.preventDefault();if(D)zoom(Math.exp(-e.deltaY*.0016),e.offsetX,e.offsetY)},{passive:false});
+cv.onkeydown=e=>{if(!D)return;const s=60/view.k,m={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];if(m){e.preventDefault();view.x+=m[0];view.y+=m[1];clamp();paint()}else if(e.key==='+'||e.key==='=')zoom(1.4);else if(e.key==='-')zoom(1/1.4);else if(e.key==='Enter')look(view.x,view.y)};
+const pts=new Map();let moved=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.offsetX,e.offsetY]);if(pts.size===1)moved=0};
+cv.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p||!D)return;const n=[e.offsetX,e.offsetY];if(pts.size===2){const o=[...pts.entries()].find(q=>q[0]!==e.pointerId)[1],a=Math.hypot(p[0]-o[0],p[1]-o[1]),b=Math.hypot(n[0]-o[0],n[1]-o[1]);if(a>0)zoom(b/a,(n[0]+o[0])/2,(n[1]+o[1])/2);moved=99}else{moved+=Math.hypot(n[0]-p[0],n[1]-p[1]);if(moved>5){view.x-=(n[0]-p[0])/view.k;view.y-=(n[1]-p[1])/view.k;clamp();paint()}}if(moved>5||pts.size===2)pts.set(e.pointerId,n)};
+cv.onpointerup=e=>{const one=pts.size===1;pts.delete(e.pointerId);if(D&&one&&moved<=5)look(view.x+(e.offsetX-cv.clientWidth/2)/view.k,view.y+(e.offsetY-cv.clientHeight/2)/view.k)};
+cv.onpointercancel=e=>pts.delete(e.pointerId);
+async function open(name,keep){const me=++tok;cur=name;$('town').value=name;stop();$('load').hidden=false;$('load').textContent='Loading the town';
+  try{const r=await fetch(name+'.json');if(!r.ok)throw 0;const rd=r.body.getReader(),bits=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;bits.push(value);n+=value.length;if(me===tok)$('load').textContent=`Loading the town, ${Math.round(n/1024)} KB`}
+    const rows=JSON.parse(await new Blob(bits).text());if(me!==tok)return;D=prepare(rows);backdrops();view=keep||null;spot=null;$('spot').hidden=true;
+    $('ticks').innerHTML=D.meta.log.filter(l=>SHORT[l.id]).map(l=>`<i style="left:calc(12px + ${(l.year-1000)/750}*(100% - 24px))">${SHORT[l.id]}</i>`).join('');$('load').hidden=true;go(year)}
+  catch(e){if(me===tok)$('load').textContent='This town could not be loaded. Reload the page to try again.'}}
+$('town').innerHTML=TOWNS.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('');$('town').onchange=e=>open(e.target.value);
+const ro=new ResizeObserver(()=>{if(view&&D)clamp();paint()});ro.observe(cv);
+const mo=new MutationObserver(paint);mo.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paint);document.fonts?.ready.then(paint);
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({cur,year,on,view}));
+const start=s=>{if(s?.on){Object.assign(on,s.on);chips()}if(s?.year)year=s.year;open(TOWNS.some(t=>t[0]===s?.cur)?s.cur:'millford',s?.view)};
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script></body></html>
