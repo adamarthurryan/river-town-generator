@@ -38,6 +38,7 @@ def check(sc):
         if type(a.get('bidders', 1)) is not int: raise ValueError(f'agent "{name}" needs a whole number for "bidders", not {a["bidders"]!r}')
         for k in ('title', 'cause', 'use') + (('yard',) if project == 'plot' else ()):
             if k in a and not isinstance(a[k], str): raise ValueError(f'agent "{name}" needs a text for "{k}", not {a[k]!r}')
+        if a.get('ground', 'green') not in ('green', 'paved'): raise ValueError(f'agent "{name}" has an unknown "ground", {a["ground"]!r}; it can be: green, paved')
         for k, e in a.get('emits', {}).items():
             if not isinstance(e, dict) or set(e) != {'strength', 'reach'} or not all(map(num, e.values())) or e['reach'] <= 0: raise ValueError(f'agent "{name}" needs {{ strength, reach }} for what it emits, "{k}", with a reach above 0')
     for name, m in sc['materials'].items():               # true or false may stand for anything, for `damage` to go by

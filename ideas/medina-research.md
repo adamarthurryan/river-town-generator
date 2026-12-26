@@ -92,8 +92,8 @@ A chronicle's survey of Fez around 1200 counts 785 places of prayer, 93 baths, 4
 
 | Research | In the scenario |
 | --- | --- |
-| Dead ends about 2 m wide, through streets about 3.5 m | Lanes are drawn 2 m wide and keep 2.4 m clear between houses; streets keep 4.4 m |
-| Owned in common | A dead end's record names the houses on it as its makers |
+| Dead ends about 2 m wide, through streets about 3.5 m | Dead ends are drawn 2.4 m wide, which is also the gap between the houses; streets keep 4.4 m clear, more than the sources give |
+| Owned in common | A dead end's record gives "the households on it" as its makers, and it carries no passing traffic |
 | 88 m² plot, 11 m wide | Plots 8.5 to 13.5 m wide and 9 to 14 m deep, and whatever is left over beside them |
 | No door faces a neighbour's | A new door goes where it is furthest from those across the lane |
 | Upper floors over lanes | A household may build a room over the lane, more often as the town fills |
@@ -113,7 +113,7 @@ A chronicle's survey of Fez around 1200 counts 785 places of prayer, 93 baths, 4
 | Law as argument | Courts, consent and appeals become fixed rules. Nobody is refused a door or made to pull down a room |
 | Endowments | They are a line in the record. In reality they kept property out of the market for centuries |
 | Households | One house, one household. Real houses held extended families, tenants, servants and slaves, and passed by inheritance in shares |
-| People | Religious communities, among them the Jewish quarters of both cities, and migrants from al-Andalus and Kairouan, are absent. They shaped both cities |
+| People | Religious communities, among them the Jewish quarters of both cities, and migrants from al-Andalus and Kairouan, are absent. They shaped both cities. This is general knowledge, not from an extract seen here |
 | Floors | A house is one outline with a court. Rooms, galleries and roof terraces are not drawn |
 | The order of the suq | Each trade bids for a shop by weights, chosen to follow Tunis. It is a model of how an order could arise and not evidence that it did |
 

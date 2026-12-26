@@ -5,7 +5,7 @@ A verb takes the town, the event, the verb's own parameters and a random stream,
 quote. It raises Impossible, before it changes anything, when the town has no place for it."""
 import string, zlib
 import numpy as np, shapely
-from shapely.geometry import LineString, Polygon, Point
+from shapely.geometry import LineString, Polygon, Point, box
 from shapely.ops import substring, unary_union
 from . import fields, roads as R
 from .shapes import big, footprints
@@ -129,10 +129,12 @@ def market_street(T, e, v, rng):
                 q = big(q.difference(solid))
                 if q is None: continue
                 taken.append(q); c = np.array(q.centroid.coords[0]); cells.append(dict(geom=q, c=c, front=(a + b) / 2, road=r['id'], slope=L.slope(*c), wet=2 * L.wet(*c), taste=rng.random(), house=None, trade=None))
-    if len(cells) < 6: raise Impossible('no room for shops')
-    T.clear(unary_union(taken).buffer(.1), v['why'], .5)
     way = unary_union([g.buffer(back, cap_style='flat') for g, _ in lines] + [q.buffer(.4) for q in taken]).buffer(.6).buffer(-.6)
-    T.market = T.add('market', big(way.difference(unary_union([c['geom'] for c in T.compounds] or [Point(0, 0)]))), e['maker'], e['cause'], title=v['title'])
+    way = big(way.difference(unary_union([c['geom'] for c in T.compounds] or [Point(0, 0)])))
+    cells = [x for x in cells if x['geom'].difference(way).area < .3]                    # only shops on the one market street, not on a piece cut off from it
+    if len(cells) < 6: raise Impossible('no room for shops')
+    T.clear(T.form.union([x['geom'].buffer(.1) for x in cells]), v['why'], .5)
+    T.market = T.add('market', way, e['maker'], e['cause'], title=v['title'])
     T.shops = cells; T.let()
     return dict(shops=len(cells))
 
@@ -195,6 +197,7 @@ def wall_round(L, g):
     line = shapely.line_merge(line) if line.geom_type != 'LineString' else line
     parts = [q for q in getattr(line, 'geoms', [line]) if q.length > 40]
     if not parts: raise Impossible('the wall has no line')
+    if len(parts) > 1 and not box(5, 5, W - 5, H - 5).contains(line): raise Impossible('the wall would run off the map')      # and leave a side open
     line = max(parts, key=lambda q: q.length)
     if line.length < 350: raise Impossible('the wall is too short')
     return area, line

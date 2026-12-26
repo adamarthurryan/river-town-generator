@@ -9,7 +9,7 @@ from scipy.ndimage import distance_transform_edt
 from skimage.draw import polygon as fillpoly
 from .land import Land
 from .plots import FORMS, Frame
-from .shapes import big, footprints
+from .shapes import big, common, footprints, less, within
 from . import roads as R, events, fields, layers, scenario
 
 PARTS = 'house', 'rear', 'over'          # what may stand on a plot, or reach out from it over the lane
@@ -37,7 +37,7 @@ class Town:
         self.closed = sc['lanes'].get('closed')                                   # how dead ends are laid out, where people do that on purpose
         self.charts = {m['field']: [] for m in sc.get('maps', [])}
         self.compounds = []; self.yards = np.zeros((self.land.NY, self.land.NX), bool)
-        self.nobuild = None
+        self.nobuild = None; self.widened = {}
         self.fates = {e['id']: events.Fate(e, seed, self.time['step']) for e in sc['events']}
         self.base = np.random.default_rng([seed, 10]).uniform(*sc['growth']['max_houses']); self.size = self.base          # households the town heads for: by its own luck, and with what events add
         self.ruins, self.booms, self.slumps, self.goal = {}, [], [], 0            # plots to rebuild after damage; what events add to the town's growth, and take from it
@@ -223,16 +223,22 @@ class Town:
 
     def blocked(self, q, skip=()):
         near = [p['geom'] for k, p in self.plots.items() if k not in skip and abs(p['c'][0] - q.centroid.x) < 75 and abs(p['c'][1] - q.centroid.y) < 75]
-        return unary_union([g for g in near if g.intersects(q)] + self.fixed(q))
+        return self.form.union([g for g in near if g.intersects(q)] + self.fixed(q), q)
+
+    def wide(self, g, r):
+        """A shape and `r` metres round it, worked out once for shapes that stay as they are."""
+        k = id(g), r
+        if k not in self.widened: self.widened[k] = g, g.buffer(r)           # keeping g keeps its id from being used again
+        return self.widened[k][1]
 
     def fixed(self, q):
         """Everything but plots that keeps q from being built on."""
-        b = [c['geom'].buffer(.5) for c in self.compounds]
-        b.append(self.land.river_poly.buffer(5) if self.land.river_d[self.land.cell(q.centroid.x, q.centroid.y)] < 90 else None)
-        b.append(self.open_union.intersection(q.buffer(6)).buffer(self.sc['streets']['keep']))
-        if not self.closed_union.is_empty: b.append(self.closed_union.intersection(q.buffer(6)).buffer(self.closed['keep']))
-        if self.market: b.append(self.market['geom'].buffer(.5))
-        if self.hall: b.append(self.hall['geom'].buffer(3))
+        b = [self.wide(c['geom'], .5) for c in self.compounds]
+        b.append(self.wide(self.land.river_poly, 5) if self.land.river_d[self.land.cell(q.centroid.x, q.centroid.y)] < 90 else None)
+        near = q.buffer(6); b.append(within(self.open_union, near).buffer(self.sc['streets']['keep']))
+        if not self.closed_union.is_empty: b.append(within(self.closed_union, near).buffer(self.closed['keep']))
+        if self.market: b.append(self.wide(self.market['geom'], .5))
+        if self.hall: b.append(self.wide(self.hall['geom'], 3))
         if self.nobuild is not None: b.append(self.nobuild)
         return [x for x in b if x is not None]
 
@@ -252,12 +258,16 @@ class Town:
 
     def plot(self, g, fr, road, maker, cause, replaces=(), house=None, trade=None, means=0.):
         p = self.add('plot', g, maker, cause, road=road, replaces=list(replaces))
-        p.update(fr=fr, c=np.array(g.centroid.coords[0]), front=fr.at(.5, 0), house=None, rear=None, over=None, empty=None, trade=trade, means=means)
-        x, y = g.exterior.xy; C = self.land.C; p['ras'] = fillpoly(np.array(y) / C - .5, np.array(x) / C - .5, (self.land.NY, self.land.NX))
-        self.plots[p['id']] = p
+        p.update(fr=fr, front=fr.at(.5, 0), house=None, rear=None, over=None, empty=None, trade=trade, means=means)
+        self.cover(p, g); self.plots[p['id']] = p
         if house: p.update(house)                                     # one that stands there already
         else: self.build(p)
         return p
+
+    def cover(self, p, g):
+        """The ground a plot takes, and the map cells under it."""
+        x, y = g.exterior.xy; C = self.land.C
+        p.update(geom=g, c=np.array(g.centroid.coords[0]), ras=fillpoly(np.array(y) / C - .5, np.array(x) / C - .5, (self.land.NY, self.land.NX)))
 
     def supply(self, m, x, y):
         """How easily a material is had at a place, 0 to 1: the best source after the haul, or what is brought in from outside."""
@@ -304,7 +314,9 @@ class Town:
                     if p[b]: self.close(p[b], 'Cleared with the old house'); p[b] = None
                 if near and p['fr'].width > self.sc['plots']['split_over'] and not p['trade'] and rng.random() < .3 * press: self.split(p, h); continue
                 if merging > 0 and not p['trade'] and rng.random() < merging and self.merge(p, h): continue
-                self.build(p, self.handover(p), h['id'])
+                cause = self.handover(p); g = self.form.grow(self, p)
+                if g is not None: self.redraw(p, g); cause += ', with the open ground beside it'
+                self.build(p, cause, h['id'])
             elif cover > 0 and p['over'] is None and rng.random() < cover * press: self.span(p)
             elif self.form.yards and p['rear'] is None and self.t - p['start'] > 50 and rng.random() < .05 * press * (2 if self.far[self.land.cell(*p['front'])] < 220 else .6):
                 self.yard(p, 'workshop or store', 'The yard is built over as the town fills')
@@ -320,10 +332,10 @@ class Town:
         if r['grade'][-1][1] > 1: return                                                # loaded animals need the height
         n = self.rng.uniform(3, 5); a = fr.a + v * self.rng.uniform(.2, max(.3, w - n - .2)); far = 2 * (self.closed if r.get('closed') else self.sc['streets'])['setback'] + 1.2
         q = Polygon([a - out, a + v * n - out, a + v * n + out * far, a + out * far]); near = [o for o in self.plots.values() if o['geom'].distance(q) < 12]
-        g = big(q.difference(unary_union([o['geom'] for o in near]))); end = Point(a + v * n / 2 + out * far)
+        g = big(q.difference(self.form.union([o['geom'] for o in near]))); end = Point(a + v * n / 2 + out * far)
         if g is None or g.distance(p['geom']) > .1 or not any(o is not p and o['house'] and o['geom'].distance(end) < .3 for o in near): return
         if any(o['over'] and o['over']['geom'].distance(g) < 7 for o in near) or any(c['geom'].intersects(g) for c in self.compounds) or self.market and self.market['geom'].intersects(g): return
-        p['over'] = self.add('building', g, 'household', self.texts['cover'], plot=p['id'], material=p['house']['material'], use=self.texts['cover_use'], floors=1, replaces=[], over=True)
+        p['over'] = self.add('building', g, 'household', self.texts['cover'], plot=p['id'], material=p['house']['material'], use=self.texts['cover_use'], floors=1, replaces=[], spans=True)
 
     def split(self, p, h):
         del self.plots[p['id']]; self.close(p, self.texts['split']); n = 0
@@ -340,6 +352,7 @@ class Town:
                 if np.hypot(*(x.b - y.a)) < .6 and x.width + y.width < self.sc['plots']['join_up_to']:
                     g = big(unary_union([p['geom'].buffer(.15), o['geom'].buffer(.15)]).buffer(-.15))
                     g = g and big(Polygon(g.exterior))                        # no slits left between the two
+                    if g and not self.form.yards: g = less(g, self.form.union(self.fixed(g) + [q['geom'] for q in self.plots.values() if q is not p and q is not o and q['geom'].intersects(g)], g))
                     return (o, Frame(x.a, y.b, y.c, x.d), g) if g is not None and g.area >= .93 * (p['geom'].area + o['geom'].area) else None
 
     def join(self, p, o, f, g, cause, keep=None):
@@ -408,15 +421,20 @@ class Town:
             if g is None or hit or g.area < keep * p['geom'].area: self.close(p, why); del self.plots[k]
             else: p.setdefault('was', []).append([p['start'] if not p.get('was') else p['was'][-1][2], p['geom'], self.t]); p['geom'] = g
 
+    def redraw(self, p, g):
+        """The plot changes shape but stays the same plot; what it was is kept."""
+        p.setdefault('was', []).append([p['start'] if not p.get('was') else p['was'][-1][2], p['geom'], self.t]); self.cover(p, g)
+
     def cut_back(self, area, why, keep):
         """The same where a house fills its plot: it is rebuilt on what is left, if that is enough, or goes."""
         for k, p in list(self.plots.items()):
             if p['geom'].intersection(area).area < .3: continue
-            g = big(p['geom'].difference(area)); go = g is None or g.area < max(self.form.half * .8, keep * p['geom'].area); old = p['house']
+            g = less(p['geom'], area); g = g and big(common(g, g.buffer(-.4).buffer(.6, join_style='mitre')))      # no thin strip left in front of a shop
+            go = g is None or g.area < max(self.form.half * .8, keep * p['geom'].area); old = p['house']
             for b in PARTS:
                 if p[b]: self.close(p[b], why); p[b] = None
             if go: self.close(p, why); del self.plots[k]; continue
-            p.setdefault('was', []).append([p['start'] if not p.get('was') else p['was'][-1][2], p['geom'], self.t]); p['geom'] = g
+            self.redraw(p, g)
             if old: self.build(p, 'Rebuilt on the ground that was left', old['id'])
 
     # ---- compounds: an agent takes one large plot, puts its buildings on it and keeps the rest open
@@ -489,10 +507,10 @@ class Town:
         blds = footprints(a['buildings'], angle, scale=k); hull = unary_union(blds).convex_hull; e = np.array(hull.exterior.coords); s = -(e @ into)
         at = p['front'] + into * (s.max() + .3) - v * (e[s > s.max() - .5] @ v).mean() * (1 if 'facing' in a else 0); blds, hull = [affinity.translate(g, *at) for g in blds], affinity.translate(hull, *at)
         ground = unary_union([hull.buffer(.5, join_style='mitre'), unary_union([LineString([p['front'] - v * 1.5, p['front'] + v * 1.5]), hull.centroid]).convex_hull])
-        solid = unary_union(self.fixed(ground)); near = {i: o['geom'] for i, o in self.plots.items() if o['geom'].intersects(ground)}
+        solid = self.form.union(self.fixed(ground), ground); near = {i: o['geom'] for i, o in self.plots.items() if o['geom'].intersects(ground)}
         taken = [i for i, g in near.items() if g.intersection(hull).area > 1]
         if len(taken) > a.get('buys', {}).get('most', 0): return
-        ground = big(ground.difference(unary_union([solid] + [g for i, g in near.items() if i not in taken])))
+        ground = big(ground.difference(self.form.union([solid] + [g for i, g in near.items() if i not in taken])))
         if ground is None or ground.distance(Point(p['front'])) > .8 or any(g.difference(ground).area > 1 for g in blds): return
         return ground, [Polygon(g.exterior, g.interiors).intersection(ground) if not ground.contains(g) else g for g in blds], taken
 
@@ -520,7 +538,7 @@ class Town:
         if self.hall: v = v * self.offhall
         v = v * self.lane_tabu * ~self.yards
         if v.max() < 9 * N['gap'] / 44: return False
-        return self.cut(*np.unravel_index(int(np.argmax(v)), v.shape), self.texts['lane'])
+        return self.cut(*np.unravel_index(int(np.argmax(v)), v.shape), self.texts['lane'], bool(self.closed) and self.lane_rng.random() < self.closed['share'])
 
     def way(self, name, a):
         """A trade that is short of people opens a lane to ground nobody can reach yet, if that would suit it better than any free place by `lane`."""

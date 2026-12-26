@@ -4,11 +4,11 @@ in [plots]; the shapes are here, and the sizes and tendencies are its data.
 strips      long plots that hang from a street: a house on the front, a yard behind it that may be built over
 courtyards  compact plots wall to wall, with a house round an open court. A plot takes in the scraps of ground
             left beside it, so plots fill a block to its core"""
-import numpy as np
+import numpy as np, shapely
 from shapely import affinity
 from shapely.geometry import Point, Polygon, box
 from shapely.ops import unary_union
-from .shapes import big
+from .shapes import big, common, joined, less, minus
 
 
 class Frame:
@@ -30,11 +30,15 @@ class Strips:
     least, half = 90, 60                      # square metres: the smallest plot, and the smallest half of one
     breaks, gap = .12, (2.5, 5)               # how often a row of plots stops, and the metres left open there
     touch = .15, .85                          # the part of the front that must lie on the street
+    detail = .08                              # metres an outline may be off by in the exported file
     ends, yards = False, True                 # whether a plot closes the end of a lane, and whether yards are built over
 
     def __init__(self, sc): self.p = sc['plots']
 
+    union = staticmethod(lambda gs, by=None: unary_union(gs))
+
     def outline(self, T, q, g, fr): return g
+    def grow(self, T, p): return None
 
     def house(self, T, p, near):
         """On the street front, across most of the plot; away from the centre it may stand back a little."""
@@ -58,21 +62,31 @@ class Courtyards:
     least, half = 45, 45
     breaks, gap = .3, (0, 0)
     touch = .3, .7
+    detail = .15
     ends, yards = True, False
+    union = staticmethod(joined)
 
     def __init__(self, sc): self.p = sc['plots']
 
-    def outline(self, T, q, g, fr):
+    def outline(self, T, q, g, fr, own=None, most=.5):
         """The plot, with the scraps beside it that are too narrow for anybody else: up to `fill` metres between it and the
-        next plot, street or yard."""
-        r = self.p['fill'] / 2; around = [o['geom'] for o in T.plots.values() if o['geom'].distance(g) < 2 * r]
-        fixed = unary_union(T.fixed(q.buffer(2 * r)) + around); near = fixed.intersection(g.buffer(4 * r))
-        scraps = unary_union([near, g]).buffer(r, join_style='mitre').buffer(-r, join_style='mitre').difference(near).difference(g).intersection(g.buffer(2 * r))
-        got = [s for s in getattr(scraps, 'geoms', [scraps]) if s.geom_type == 'Polygon' and .3 < s.area < .5 * g.area and s.buffer(.05).intersection(g).area > .05]
+        next plot, street or yard, and together no more than the share `most` of the plot."""
+        r = self.p['fill'] / 2; g = big(shapely.set_precision(g, .01)); x, y = g.centroid.x, g.centroid.y
+        around = [o['geom'] for o in T.plots.values() if o is not own and abs(o['c'][0] - x) < 60 and abs(o['c'][1] - y) < 60 and o['geom'].distance(g) < 2 * r]
+        fixed = joined(T.fixed(g.buffer(2 * r)) + around, g.buffer(4 * r)); near = common(fixed, g.buffer(4 * r))
+        shut = joined([near, g]).buffer(r, join_style='mitre').buffer(-r, join_style='mitre')
+        scraps = common(minus(minus(shut, near), g), g.buffer(2 * r)); room = most * g.area; got = []
+        for s in sorted((s for s in getattr(scraps, 'geoms', [scraps]) if s.geom_type == 'Polygon' and s.area > .3), key=lambda s: s.area):
+            if s.area < room and s.buffer(.05).intersection(g).area > .05: got.append(s); room -= s.area
         if not got: return g
-        w = big(unary_union([s.buffer(.06) for s in got] + [g]).difference(fixed))
-        w = w and big(Polygon(w.exterior).buffer(-.5, join_style='mitre').buffer(.5, join_style='mitre').intersection(w))     # no spikes
+        w = less(joined([s.buffer(.06) for s in got] + [g]), fixed)
+        w = w and less(big(Polygon(w.exterior).buffer(-.5, join_style='mitre').buffer(.5, join_style='mitre')), fixed)       # no spikes
         return w if w is not None and w.area >= g.area * .97 else g
+
+    def grow(self, T, p):
+        """When a house is rebuilt it takes in what scraps are left beside it, so in the end a block is full."""
+        g = self.outline(T, p['geom'], p['geom'], p['fr'], p, .3)
+        return g if g.area > p['geom'].area + 3 and g.area < 1.3 * self.p['width'][1] * self.p['depth'][1] else None
 
     def house(self, T, p, near):
         """The whole plot is built on, round a court open to the sky. Where the wings would be thinner than `wing` metres, there is no court."""
@@ -103,7 +117,7 @@ class Courtyards:
         fr = p['fr']; m, k = fr.at(.5, 0), fr.at(.5, 1); v = (k - m) / np.hypot(*(k - m)); s = np.array([v[1], -v[0]])
         if (fr.a - m) @ s < 0: s = -s
         for u0, u1, w in ((0, .5, s), (.5, 1, -s)):
-            side = Polygon([m - v * 60, m + v * 60, m + v * 60 + w * 60, m - v * 60 + w * 60]); yield fr.sub(u0, u1), big(p['geom'].intersection(side))
+            side = Polygon([m - v * 60, m + v * 60, m + v * 60 + w * 60, m - v * 60 + w * 60]); yield fr.sub(u0, u1), big(common(p['geom'], side))
 
 
 FORMS = {'strips': Strips, 'courtyards': Courtyards}
@@ -134,5 +148,6 @@ def check(sc):
     if not (isinstance(w := sc['streets']['widths'], list) and len(w) == 4 and all(map(num, w))): raise ValueError(f'[streets] needs four numbers for "widths", from the quietest lane to the busiest street, not {w!r}')
     table('lanes', sc.get('lanes'), LANES, ('closed',))
     if 'closed' in sc['lanes']: table('lanes.closed', sc['lanes']['closed'], CLOSED, texts=('title', 'maker', 'cause'))
+    if sc['lanes'].get('closed', {}).get('share', 0) > 1: raise ValueError(f'[lanes.closed] needs a share between 0 and 1, not {sc["lanes"]["closed"]["share"]!r}')
     for name, a in sc['agents'].items():
         if 'yard' in a and a.get('project') == 'plot' and not FORMS[form].yards: raise ValueError(f'agent "{name}" has a "yard" building, but plots of the form "{form}" have no yards')

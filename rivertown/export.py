@@ -10,10 +10,10 @@ from . import fields as F
 r1 = lambda a: [round(float(v), 1) for v in np.asarray(a).ravel()]
 
 
-def coords(g):
+def coords(g, detail=.08):
     if g.geom_type == 'Point': return r1(g.coords)
     if g.geom_type == 'LineString': return r1(g.simplify(.25).coords)
-    return r1(g.simplify(.08).exterior.coords[:-1])
+    return r1(g.simplify(detail).exterior.coords[:-1])
 
 
 def countryside(T):
@@ -73,7 +73,7 @@ def export(T, path, title=None):
     for g in getattr(L.river_poly, 'geoms', [L.river_poly]): out.append(dict(kind='river', g=coords(g)))
     trees, fields = countryside(T)
     out.append(dict(kind='trees', g=[v for t in trees for v in t])); out += fields
-    keep = ('id', 'kind', 'start', 'end', 'maker', 'cause', 'why', 'title', 'road', 'plot', 'material', 'use', 'trade', 'floors', 'replaces', 'ring', 'grade', 'hist', 'closed', 'door', 'over', 'shop', 'ground')
+    keep = ('id', 'kind', 'start', 'end', 'maker', 'cause', 'why', 'title', 'road', 'plot', 'material', 'use', 'trade', 'floors', 'replaces', 'ring', 'grade', 'hist', 'closed', 'door', 'spans', 'shop', 'ground')
     gone = {e['id'] for e in T.f if e['end'] is not None and e['end'] <= e['start']}      # made and unmade in one step
     def before(e):
         return [k for i in e.get('replaces') or [] for k in (before(T.f[i]) if i in gone else [i])]
@@ -83,9 +83,10 @@ def export(T, path, title=None):
         o = {k: e[k] for k in keep if e.get(k) is not None and e[k] is not False and e[k] != []}     # not `in`: 0 == False, and 0 is a good id
         if e['kind'] == 'road' and e['through']: o['through'] = round(e['through'], 1)
         if e.get('gaps'): o['empty'] = e['gaps']
-        if e.get('was'): o['was'] = [[u, coords(g)] for _, g, u in e['was']]
-        o['g'] = coords(e['geom'])
-        if e['kind'] == 'building' and e['geom'].interiors: o['holes'] = [r1(Polygon(h).simplify(.08).exterior.coords[:-1]) for h in e['geom'].interiors]      # courts, open to the sky
+        if e.get('was'): o['was'] = [[u, coords(g, T.form.detail)] for _, g, u in e['was']]
+        if 'door' in o: o['door'] = r1(o['door'])
+        o['g'] = coords(e['geom'], T.form.detail)
+        if e['kind'] == 'building' and e['geom'].interiors: o['holes'] = [r1(Polygon(h).simplify(T.form.detail).exterior.coords[:-1]) for h in e['geom'].interiors]      # courts, open to the sky
         out.append(o)
     with open(path, 'w') as f:
         f.write('[\n' + ',\n'.join(json.dumps(o, separators=(',', ':'), default=lambda v: v.item()) for o in out) + '\n]\n')
