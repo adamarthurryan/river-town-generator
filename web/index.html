@@ -124,6 +124,7 @@ function draw(){raf=0;if(!D||!cv.clientWidth)return;key();if(!view)fit();if(D.th
   for(const q of D.by.market||[])if(live(q)){cx.fillStyle=P.road;cx.fill(q.p);cx.strokeStyle=P.rede;cx.lineWidth=.6;cx.stroke(q.p)}
   cx.strokeStyle=P.road;for(const q of roads){cx.lineWidth=WID[grade(q)];cx.stroke(q.p)}
   for(const b of brs){cx.strokeStyle=P.road;cx.lineWidth=8;cx.stroke(b.p)}
+  if(!brs.length){cx.globalAlpha=.65;cx.fillStyle=P.river;for(const v of D.by.river)cx.fill(v.p);cx.globalAlpha=1}      // a ford: the road goes under the water
   for(const q of D.by.hall||[])if(live(q)){cx.fillStyle=P.mkt;cx.fill(q.p);cx.strokeStyle=P.wall;cx.lineWidth=2.2;cx.stroke(q.p)}
   if(on.houses){cx.lineWidth=.35;cx.strokeStyle=P.bld;for(const b of D.by.building)if(live(b)){if(bare(b)){cx.fillStyle=P.halo;cx.fill(b.p);cx.strokeStyle=P[b.material];cx.lineWidth=1.3;cx.stroke(b.p);cx.strokeStyle=P.bld;cx.lineWidth=.35;continue}cx.fillStyle=on.age?ageCol(b.root):P[b.material];cx.fill(b.p);cx.stroke(b.p)}
     cx.lineWidth=1.3;cx.strokeStyle=P.wall;for(const b of D.by.building)if(own.has(b.plot)&&live(b))cx.stroke(b.p)}
