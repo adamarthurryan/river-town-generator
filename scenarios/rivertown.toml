@@ -4,6 +4,8 @@
 # reads this file; pass --scenario PATH to use another.
 
 name = "River town"
+# asked at the end year, unless an event that happened has its own `closing`
+closing = "This town never had a wall, so nothing marks where the old part ends. Can you tell? Switch on “Colour by age” to check."
 
 # ---- the ground
 [map]
@@ -169,6 +171,7 @@ spread = 50
 # ---- traffic
 [traffic]
 through_weight = 1.0   # how much outside traffic counts against local walkers when roads are graded
+ford_wait = 150        # metres of walking that crossing the ford costs, until there is a bridge
 
 # ---- the rock under the town, in layers from the bottom up
 [rock]
@@ -232,51 +235,66 @@ place = ["Saltmere", "Highfold", "Corran", "Westerby", "Dunmoor", "Ashwick", "To
 church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nicholas's Church", "Holy Cross Church",
           "St John's Church", "Trinity Church", "St Michael's Church", "St Margaret's Church"]
 
-# ---- events: each happens at most once. Each turn, the first one whose conditions hold and whose chance comes up.
-# Agents with a project act only in turns without an event.
+# ---- events: each happens at most once, and none has to happen. Each turn, the first one whose conditions hold and whose
+# chance comes up. Agents with a project act only in turns without an event. An event draws from the seed and its own id,
+# so adding, removing or moving one leaves the others' chances alone.
 #   maker      who does it
 #   cause      why, for the records
 #   note       what the log says about it; {names} are facts given by its verbs
 #   note_none  the note when nothing was hit
+#   short      label on the time slider; without it there is none
+#   closing    asked at the end year if this happened; the last such event in this list wins
 # [events.when]: all of these must hold
-#   earliest   first year it may happen
-#   houses     the town must have at least this many
+#   earliest, latest  first and last year it may happen
+#   spread     each town has both up to this many years earlier or later, by its seed
+#   houses     the town must have at least this many households
 #   layer      a layer that must hold at the time
 #   after, gap another event that must have happened, at least `gap` years before
+#   odds       share of towns in which it can happen at all (1 if left out)
 #   chance     of happening in a turn when all the rest holds (1 if left out)
-# [[events.do]]: what it does, in order. The verbs are defined in rivertown/events.py. In all of them
-# `title` names what is made and `why` is written on what goes to make room.
-#   stronghold   a ruler's seat on high ground: `away` from the heart and `radius`, metres; `buildings`, each with
-#                its middle `at` and `size` in metres; `way` names the road up to it
+# [[events.do]]: what it does, in order. If the town has no place for the first verb, the event does not happen.
+# The verbs are defined in rivertown/events.py. `title` names what is made, `why` is written on what goes to make room, and
+# `named` is what later records call the event.
+#   stronghold   a ruler's seat on high ground: `away` from the heart and `radius`, metres; `buildings` as for a church,
+#                but measured from the middle of the ring; `way` names the road up to it
 #   open_square  the street at the heart is widened: `length` and `width`, metres
 #   bridge       takes the place of the ford; `traffic` multiplies outside traffic on the roads there
 #   enclose      a wall round `takes_in` of the houses on the heart's bank. Facts: gates, inside (%)
 #   unenclose    the wall comes down. Fact: outside (% of houses)
 #   wall_street  a street on the line of a wall that is gone
 #   attract      `houses` more households in the end, `per_year` of them a year
-#   damage       spreads downwind from a crowded spot, over `share` of the houses. A material with the property
-#                `always` always goes, and `others` is the share of the rest that do. Its mark shows for `scar` years.
-#                Each turn, `rebuild` is the chance that an owner builds again. Fact: lost ("12 houses")
+#   damage       destroys houses, up to `share` of them: the highest on the fields in `where` (weights, as in an agent's needs)
+#                that score at least `least`; or, without `where`, from a crowded spot outwards and furthest downwind, as far
+#                as the river or a wall. A material with the property `always` always goes, and `others` is the share of the
+#                rest that do. Its mark shows for `scar` years. Each turn, `rebuild` is the chance that an owner builds again.
+#                Fact: lost ("12 houses")
+#   depopulate   `share` of the households go, the highest on `where` (and `least`) first. Their houses stand empty and fall
+#                after `decay` years; each turn, `joined` is the chance that a neighbour buys the plot; after `lapse` years it
+#                goes back to open ground. The town makes up the loss over `recover` years.
+#                Facts: emptied ("90 of 300 houses"), percent
 
 [[events]]
 id = "hall"
 maker = "ruler"
 title = "The ruler builds a hall"
+short = "Hall"
 cause = "To hold the crossing and take tolls"
 note = "It stands on the high ground above the crossing."
 [events.when]
 earliest = 1060
+spread = 50
 houses = 10
-chance = 0.4
+odds = 0.93
+chance = 0.12
 [[events.do]]
 verb = "stronghold"
 title = "The hall"
 away = [85, 220]
 radius = [29, 36]
 buildings = [
-  { use = "keep", material = "stone", floors = 3, at = [-9, -6], size = [16, 14] },
-  { use = "great hall", material = "timber", at = [12, 6], size = [10, 20] },
-  { use = "stables", material = "timber", at = [-8, 16], size = [18, 7] },
+  { use = "keep", material = "stone", floors = 3, parts = [[-9, -6, 16, 14]] },
+  { use = "great hall", material = "timber", parts = [[12, 6, 10, 20]] },
+  { use = "stables", material = "timber", parts = [[-8, 16, 18, 7]] },
 ]
 way = "The way up to the hall"
 why = "Cleared for the hall"
@@ -285,12 +303,15 @@ why = "Cleared for the hall"
 id = "market"
 maker = "ruler"
 title = "A market is chartered"
+short = "Market"
 cause = "The ruler wants rents and tolls from traders"
 note = "The street is widened, and the houses in the way go."
 [events.when]
 earliest = 1120
+spread = 70
 houses = 28
-chance = 0.4
+odds = 0.92
+chance = 0.1
 [[events.do]]
 verb = "open_square"
 title = "Market place"
@@ -302,12 +323,15 @@ why = "Cleared for the market place"
 id = "bridge"
 maker = "ruler"
 title = "A bridge replaces the ford"
+short = "Bridge"
 cause = "Carts were waiting on high water"
 note = "More carts come this way, and the main street gets busier."
 [events.when]
 earliest = 1170
-houses = 55
-chance = 0.4
+spread = 80
+houses = 40
+odds = 0.9
+chance = 0.1
 [[events.do]]
 verb = "bridge"
 title = "Bridge"
@@ -317,12 +341,17 @@ traffic = 1.35
 id = "wall"
 maker = "ruler"
 title = "The town is walled"
+short = "Wall"
 cause = "Raids, and a ruler who wants gates to tax"
 note = "It has {gates} gates. {inside}% of the houses are inside."
+closing = "The wall still stands. Which streets had to bend to reach a gate? Click a house for its history."
 [events.when]
-earliest = 1230
-houses = 120
-chance = 0.4
+earliest = 1220
+latest = 1450
+spread = 80
+houses = 90
+odds = 0.78
+chance = 0.08
 [[events.do]]
 verb = "enclose"
 title = "Town wall"
@@ -333,37 +362,61 @@ why = "Cleared for the wall and its ditch"
 id = "fire"
 maker = "accident"
 title = "The great fire"
+short = "Fire"
 cause = "A dry summer and a hard wind"
-note = "{lost} burn. Owners rebuild on their old plots, more often in stone or brick."
+note = "It takes {lost}. Owners rebuild on their old plots, more often in stone or brick."
 note_none = "It is put out before it spreads."
 [events.when]
-earliest = 1410
-houses = 200
-after = "wall"
-gap = 60
-chance = 0.4
+earliest = 1200
+latest = 1720
+houses = 100
+chance = 0.012
 [[events.do]]
 verb = "damage"
 title = "Burned in the great fire"
-share = 0.3
+named = "the great fire"
+share = [0.15, 0.35]
 always = "burns"
 others = 0.55
 scar = 25
 rebuild = 0.35
-rebuilt = "Rebuilt after the great fire"
+
+[[events]]
+id = "plague"
+maker = "accident"
+title = "Plague"
+short = "Plague"
+cause = "Sickness came up the road with the traders"
+note = "{emptied} stand empty. Growth takes decades to recover."
+closing = "Plague once emptied part of this town. Can you tell where? Wide plots may be two that were joined. Switch on “What is gone” to check."
+[events.when]
+earliest = 1340
+latest = 1600
+houses = 80
+odds = 0.58
+chance = 0.04
+[[events.do]]
+verb = "depopulate"
+named = "the plague"
+share = [0.25, 0.5]
+where = { density = 0.6, flood = 0.4, taste = 1.5 }
+decay = [10, 60]
+joined = 0.06
+lapse = 90
+recover = [80, 160]
 
 [[events]]
 id = "unwall"
 maker = "ruler"
 title = "The wall comes down"
+short = "Wall down"
 cause = "Cannon have made it useless, and the stone is wanted"
 note = "Its line becomes a ring street. {outside}% of houses were already outside."
+closing = "Can you tell where the wall stood? Switch on “What is gone” to check, or click a house for its history."
 [events.when]
 layer = "artillery"
-houses = 280
-after = "fire"
-gap = 60
-chance = 0.4
+odds = 0.75
+chance = 0.08
 [[events.do]]
 verb = "unenclose"
 why = "Pulled down with the wall"
@@ -378,6 +431,4 @@ per_year = 1.1
 
 # ---- histories that are thrown away
 [checks]
-events = ["hall", "market", "bridge", "wall", "fire", "unwall"]    # all of these must happen
-houses = 260                   # least at the end
-outside_wall = [0.12, 0.8]     # share of houses outside the wall when it comes down
+houses = 150        # fewest households at the end

@@ -19,6 +19,7 @@ To show a new town in the viewer, add its file name to `TOWNS` near the top of t
 | `rivertown/roads.py` | Places on the map edge, and the tracks worn between them |
 | `rivertown/town.py` | Households, compounds, lanes, traffic, the turn by turn loop, and the checks on a finished history |
 | `rivertown/events.py` | The verbs events are made of (`stronghold`, `enclose`, `damage`...), when an event may happen, and the checks on the scenario's events |
+| `rivertown/shapes.py` | Small helpers for shapes, shared by the town and its events |
 | `rivertown/fields.py` | The named quantities agents read about a place (`nearness`, `traffic`, `flood`...), and the weighted score |
 | `rivertown/layers.py` | Eras: what each layer sets, when it reaches this town, and the value of a setting at a date |
 | `rivertown/export.py` | Woods and fields, and the plain data file: one JSON record per line |
@@ -36,6 +37,10 @@ Copy that table under a new name to add another kind, such as a hospital.
 
 Eras are `[[layers]]` in the scenario: masonry, brick, higher houses, a market in plots, growing trade, cannon. Each has a start and changes some of the `[settings]`,
 and reaches a town up to `spread` years early or late, depending on the seed. Years are written only in the scenario: add 300 to all of them and the same town grows 300 years later.
+
+Events are `[[events]]` in the scenario: conditions under `when`, and under `do` the verbs that carry it out, such as `enclose` or `damage`.
+None has to happen, so one town keeps its wall, another never had one, and some lose a third of their people to plague. `odds` is the share of towns an event can reach at all,
+`chance` how likely it is each turn, and `spread` how far its years move from town to town. To add a flood or a raid, add a table; the verbs and their parameters are listed above the first event.
 
 Every record has a start, an end, a maker and a cause, and `replaces` lists what it took over from.
 Nothing is deleted: a year on the slider is just a filter on those dates.

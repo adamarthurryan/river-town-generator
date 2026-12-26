@@ -23,7 +23,7 @@ def walk(T, at):
 @field
 def nearness(T, at):
     """1 at the heart, fading with the walk; the fade is slower in a bigger town."""
-    return np.exp(-walk(T, at) / (80 + 6 * np.sqrt(len(T.plots))))
+    return np.exp(-walk(T, at) / (80 + 6 * np.sqrt(T.households)))
 
 @field
 def wealth(T, at):
@@ -102,10 +102,15 @@ def score(T, needs, places):
     return sum(w * (FIELDS[k](T, at) if k in FIELDS else emitted(T, k, at)) for k, w in needs.items())
 
 
+def known(agents):
+    """The names that can be read: the built-in fields and what agents emit."""
+    return set(FIELDS) | {k for a in agents.values() for k in a.get('emits', {})}
+
+
 def check(agents):
     """Every need must name a field, built in or emitted by some agent."""
     made = {k for a in agents.values() for k in a.get('emits', {})}
     if made & set(FIELDS): raise ValueError(f'an agent emits a built-in field: {", ".join(sorted(made & set(FIELDS)))}')
     for name, a in agents.items():
         for k in a['needs']:
-            if k not in FIELDS and k not in made: raise ValueError(f'agent "{name}" needs an unknown field "{k}"; the fields are: {", ".join(sorted(made | set(FIELDS)))}')
+            if k not in known(agents): raise ValueError(f'agent "{name}" needs an unknown field "{k}"; the fields are: {", ".join(sorted(known(agents)))}')

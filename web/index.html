@@ -36,7 +36,7 @@ footer{color:var(--on);padding:10px 16px max(10px,env(safe-area-inset-bottom))}
 #time{display:flex;gap:8px;align-items:center;margin:4px 0 2px}
 #time button,#chips button{background:#1c5360;border:1px solid #4d7c86;color:#fff}
 #time button{min-width:44px;padding:0 10px}#play{min-width:72px!important}
-#track{position:relative;flex:1;height:52px}
+#track{position:relative;flex:1;height:64px}
 #track input{position:absolute;left:0;top:0;width:100%;height:30px;margin:0;appearance:none;background:none;cursor:pointer}
 input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#5f929c}input::-moz-range-track{height:6px;border-radius:3px;background:#5f929c}
 input::-webkit-slider-thumb{appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:#fff;border:5px solid #d8455f}input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:5px solid #d8455f}
@@ -46,7 +46,7 @@ input::-webkit-slider-thumb{appearance:none;width:24px;height:24px;margin-top:-9
 #chips button{flex:none;padding:0 12px;font-size:14px;color:var(--soft);background:none}
 #chips button[aria-pressed=true]{background:#e6f3f3;color:#123f4a;border-color:#e6f3f3}
 :focus-visible{outline:3px solid #ffb3c0;outline-offset:2px}
-@media(max-width:720px){#ticks i{font-size:0}h1{font-size:18px}#yr{font-size:30px}#spot{top:auto;bottom:10px;right:10px;width:calc(100% - 20px);max-height:56%}#ev{font-size:14px}#skipb,#skipf{padding:0!important}#play{min-width:60px!important}}
+@media(max-width:720px){#track{height:52px}#ticks i{font-size:0}h1{font-size:18px}#yr{font-size:30px}#spot{top:auto;bottom:10px;right:10px;width:calc(100% - 20px);max-height:56%}#ev{font-size:14px}#skipb,#skipf{padding:0!important}#play{min-width:60px!important}}
 #ticks span{display:inline-block}
 </style></head><body>
 <header><h1>River town generator</h1><select id="town" aria-label="Town"></select></header>
@@ -63,9 +63,8 @@ input::-webkit-slider-thumb{appearance:none;width:24px;height:24px;margin-top:-9
 const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d');
 const TOWNS=[['millford','Millford'],['millford-moved','Millford, same hills, river moved'],['harrowbridge','Harrowbridge'],['stanbridge','Stanbridge']];
 const LAYERS=[['relief','Hills',1],['rock','Rock',0],['flood','Flood land',0],['land','Woods and fields',1],['plots','Plots',1],['houses','Houses',1],['walls','Walls and gates',1],['names','Names',1],['traffic','Traffic',0],['age','Colour by age',0],['gone','What is gone',0]];
-const SHORT={hall:'Hall',market:'Market',bridge:'Bridge',wall:'Wall',fire:'Fire',unwall:'Wall down'};
-const PAL={light:{land:'#edf1e2',shade:'20,50,40',sun:'255,255,255',contour:'#b9a583',river:'#86c0d2',bank:'#4c8fa5',flood:'#4c9cc0',tree:'#8fb07f',field:'#dfe6c2',wet:'#cfe3cb',strip:'#c3cda0',plot:'#dcdcb4',plotl:'#9a9a72',road:'#ffffff',rede:'#8f8c7c',stone:'#5d7288',brick:'#c23d55',timber:'#d99e2f',gate:'#c23d55',bld:'#3a2a20',mkt:'#fbf7ea',yard:'#a9c98f',yardl:'#4d6f3e',wall:'#17282b',ink:'#17282b',halo:'#f6f8ef',gone:'#8a1fa0',traf:'#c2185b',rock:['#c9b8a0','#e8e2c4','#dba878'],burn:'#3b2f2c'},
-dark:{land:'#1a2523',shade:'0,0,0',sun:'190,230,215',contour:'#4f4a3b',river:'#2c6679',bank:'#5fa3b8',flood:'#3b8db0',tree:'#3f6344',field:'#26342a',wet:'#22393a',strip:'#3a4a37',plot:'#38402f',plotl:'#6d7355',road:'#a9b3ab',rede:'#0f1715',stone:'#9db4cc',brick:'#dd4f6a',timber:'#dca744',gate:'#e2607a',bld:'#0f1413',mkt:'#5d614c',yard:'#3f6b48',yardl:'#9cc79a',wall:'#f2f5ef',ink:'#eef4f0',halo:'#101917',gone:'#d98bf0',traf:'#ff7aa8',rock:['#5a4c3d','#65634d','#74502f'],burn:'#000000'}};
+const PAL={light:{land:'#edf1e2',shade:'20,50,40',sun:'255,255,255',contour:'#b9a583',river:'#86c0d2',bank:'#4c8fa5',flood:'#4c9cc0',tree:'#8fb07f',field:'#dfe6c2',wet:'#cfe3cb',strip:'#c3cda0',plot:'#dcdcb4',plotl:'#9a9a72',road:'#ffffff',rede:'#8f8c7c',stone:'#5d7288',brick:'#c23d55',timber:'#d99e2f',gate:'#c23d55',bld:'#3a2a20',mkt:'#fbf7ea',waste:'#d3cbb8',wastel:'#8b7a5c',yard:'#a9c98f',yardl:'#4d6f3e',wall:'#17282b',ink:'#17282b',halo:'#f6f8ef',gone:'#8a1fa0',traf:'#c2185b',rock:['#c9b8a0','#e8e2c4','#dba878'],burn:'#3b2f2c'},
+dark:{land:'#1a2523',shade:'0,0,0',sun:'190,230,215',contour:'#4f4a3b',river:'#2c6679',bank:'#5fa3b8',flood:'#3b8db0',tree:'#3f6344',field:'#26342a',wet:'#22393a',strip:'#3a4a37',plot:'#38402f',plotl:'#6d7355',road:'#a9b3ab',rede:'#0f1715',stone:'#9db4cc',brick:'#dd4f6a',timber:'#dca744',gate:'#e2607a',bld:'#0f1413',mkt:'#5d614c',waste:'#453f35',wastel:'#a3936f',yard:'#3f6b48',yardl:'#9cc79a',wall:'#f2f5ef',ink:'#eef4f0',halo:'#101917',gone:'#d98bf0',traf:'#ff7aa8',rock:['#5a4c3d','#65634d','#74502f'],burn:'#000000'}};
 let on=Object.fromEntries(LAYERS.map(l=>[l[0],!!l[2]])),D=null,year=Infinity,view=null,spot=null,timer=0,cur='millford',raf=0,tok=0;
 const dark=()=>getComputedStyle(document.documentElement).colorScheme==='dark'||(getComputedStyle(document.documentElement).colorScheme!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);
 const poly=(g,close)=>{const p=new Path2D();for(let i=0;i<g.length;i+=2)i?p.lineTo(g[i],g[i+1]):p.moveTo(g[0],g[1]);if(close)p.closePath();return p};
@@ -94,6 +93,8 @@ function backdrops(){const g=D.grid,P=PAL[dark()?'dark':'light'],h=(r,k)=>g.heig
   const R=P.rock.map(rgb);D.rockim=image((r,k,i)=>[...R[+g.rock[i]],255]);const F=rgb(P.flood);D.floodim=image((r,k,i)=>g.flood[i]==='1'?[...F,115]:null);D.theme=dark()}
 
 const live=r=>r.start<=year&&r.end>year;
+const bare=r=>(r.empty||[]).some(q=>q[0]<=year&&(q[1]==null||q[1]>year));     // nobody lives there
+const once=r=>Math.min(Infinity,...(r.empty||[]).map(q=>q[1]??Infinity),...(r.replaces||[]).map(i=>D.id.get(i)).filter(q=>q?.empty?.at(-1)[1]===null).map(()=>r.start));     // when a plot, or one joined into it, stopped standing empty
 const shape=r=>{if(r.was)for(const w of r.was)if(year<w.until)return w;return r};
 const grade=r=>{let g=0;for(const q of r.grade||[])if(q[0]<=year)g=q[1];return g};
 const WID=[2.6,4.4,6.2,8];
@@ -114,7 +115,8 @@ function draw(){raf=0;if(!D||!cv.clientWidth)return;key();if(!view)fit();if(D.th
   if(on.flood)cx.drawImage(D.floodim,0,0,m.w,m.h);
   if(on.land){cx.fillStyle=P.tree;cx.beginPath();for(const t of D.trees)if(t[2]>year){cx.moveTo(t[0]+5,t[1]);cx.arc(t[0],t[1],5,0,7)}cx.fill()}
   for(const v of D.by.river){cx.fillStyle=P.river;cx.fill(v.p);cx.strokeStyle=P.bank;cx.lineWidth=1.2;cx.stroke(v.p)}
-  if(on.plots)for(const p of D.by.plot)if(live(p)){const s=shape(p);cx.fillStyle=on.age?ageCol(p.root):P.plot;cx.globalAlpha=on.age?.55:1;cx.fill(s.p);cx.globalAlpha=1;cx.strokeStyle=P.plotl;cx.lineWidth=.45;cx.stroke(s.p)}
+  const void_=[];if(on.plots)for(const p of D.by.plot)if(live(p)){const s=shape(p);if(bare(p)){void_.push(s.p);continue}cx.fillStyle=on.age?ageCol(p.root):P.plot;cx.globalAlpha=on.age?.55:1;cx.fill(s.p);cx.globalAlpha=1;cx.strokeStyle=P.plotl;cx.lineWidth=.45;cx.stroke(s.p)}
+  for(const q of void_){cx.fillStyle=P.waste;cx.fill(q);cx.strokeStyle=P.wastel;cx.lineWidth=.9;cx.setLineDash([2.5,2]);cx.stroke(q);cx.setLineDash([])}
   const own=new Set();for(const q of D.by.compound||[])if(live(q)){own.add(q.id);cx.fillStyle=P.yard;cx.fill(q.p);cx.strokeStyle=P.yardl;cx.lineWidth=1.1;cx.stroke(q.p)}
   const roads=D.by.road.filter(live),brs=(D.by.bridge||[]).filter(live);
   cx.strokeStyle=P.rede;for(const q of roads){const g=grade(q);cx.lineWidth=WID[g]+(g?1.3:.9);if(!g)cx.globalAlpha=.55;cx.stroke(q.p);cx.globalAlpha=1}
@@ -123,14 +125,15 @@ function draw(){raf=0;if(!D||!cv.clientWidth)return;key();if(!view)fit();if(D.th
   cx.strokeStyle=P.road;for(const q of roads){cx.lineWidth=WID[grade(q)];cx.stroke(q.p)}
   for(const b of brs){cx.strokeStyle=P.road;cx.lineWidth=8;cx.stroke(b.p)}
   for(const q of D.by.hall||[])if(live(q)){cx.fillStyle=P.mkt;cx.fill(q.p);cx.strokeStyle=P.wall;cx.lineWidth=2.2;cx.stroke(q.p)}
-  if(on.houses){cx.lineWidth=.35;cx.strokeStyle=P.bld;for(const b of D.by.building)if(live(b)){cx.fillStyle=on.age?ageCol(b.root):P[b.material];cx.fill(b.p);cx.stroke(b.p)}
+  if(on.houses){cx.lineWidth=.35;cx.strokeStyle=P.bld;for(const b of D.by.building)if(live(b)){if(bare(b)){cx.fillStyle=P.halo;cx.fill(b.p);cx.strokeStyle=P[b.material];cx.lineWidth=1.3;cx.stroke(b.p);cx.strokeStyle=P.bld;cx.lineWidth=.35;continue}cx.fillStyle=on.age?ageCol(b.root):P[b.material];cx.fill(b.p);cx.stroke(b.p)}
     cx.lineWidth=1.3;cx.strokeStyle=P.wall;for(const b of D.by.building)if(own.has(b.plot)&&live(b))cx.stroke(b.p)}
-  for(const q of D.by.fire||[])if(live(q)){cx.fillStyle=P.burn;cx.globalAlpha=.45*(1-(year-q.start)/25);cx.fill(q.p);cx.globalAlpha=1}
+  for(const q of D.by.damage||[])if(live(q)){cx.fillStyle=P.burn;cx.globalAlpha=.45*(1-(year-q.start)/(q.end-q.start));cx.fill(q.p);cx.globalAlpha=1}
   if(on.traffic){cx.strokeStyle=P.traf;cx.globalAlpha=.75;for(const q of roads){let v=0;for(const t of q.hist||[])if(t[0]<=year)v=t[1];if(!v)continue;cx.lineWidth=Math.min(16,.6+Math.sqrt(v)*1.5);cx.stroke(q.p)}cx.globalAlpha=1}
   if(on.walls){for(const q of D.by.wall||[])if(live(q)){cx.lineCap='butt';cx.strokeStyle=P.wall;cx.lineWidth=4;cx.stroke(q.p);cx.lineCap='round';cx.fillStyle=P.wall;for(let i=0;i<q.g.length;i+=2){cx.beginPath();cx.arc(q.g[i],q.g[i+1],4.4,0,7);cx.fill()}}
     for(const q of[...(D.by.gate||[]),...(D.by.postern||[])])if(live(q)){const s=q.kind==='gate'?7:3.6;cx.fillStyle=P.gate;cx.strokeStyle=P.wall;cx.lineWidth=1.6;cx.beginPath();cx.rect(q.g[0]-s,q.g[1]-s,2*s,2*s);cx.fill();cx.stroke()}}
   if(on.gone){cx.strokeStyle=P.gone;cx.lineCap='butt';for(const q of D.by.road)if(q.end<=year){cx.globalAlpha=.5;cx.setLineDash([2,4]);cx.lineWidth=1.2;cx.stroke(q.p);cx.globalAlpha=1}
-    for(const q of D.by.fire||[])if(q.end<=year){cx.setLineDash([2,3]);cx.lineWidth=2;cx.stroke(q.p)}
+    cx.setLineDash([3,2]);cx.lineWidth=1.3;for(const q of D.by.plot)if(q.end>year&&(q.lost??=once(q))<=year&&!bare(q))cx.stroke(shape(q).p);
+    for(const q of D.by.damage||[])if(q.end<=year){cx.setLineDash([2,3]);cx.lineWidth=2;cx.stroke(q.p)}
     for(const q of D.by.wall||[])if(q.end<=year){cx.setLineDash([10,5]);cx.lineWidth=4.5;cx.stroke(q.p)}cx.setLineDash([]);
     for(const q of D.by.gate||[])if(q.end<=year){cx.lineWidth=2.4;cx.strokeRect(q.g[0]-7,q.g[1]-7,14,14)}}
   cx.setTransform(r,0,0,r,0,0);const S=(x,y)=>[x*k+ox,y*k+oy],used=[];
@@ -146,6 +149,8 @@ function draw(){raf=0;if(!D||!cv.clientWidth)return;key();if(!view)fit();if(D.th
 let keyed='';
 function key(){const P=PAL[dark()?'dark':'light'],used=new Set(D.by.building.map(b=>b.material)),rows=[
     ...on.houses&&!on.age?['timber','brick','stone'].filter(m=>used.has(m)).map(m=>[P[m],m[0].toUpperCase()+m.slice(1)]):[],
+    ...on.houses&&D.by.building.some(b=>live(b)&&bare(b))?[[P.halo,'Empty house']]:[],
+    ...on.plots&&D.by.plot.some(p=>live(p)&&bare(p))?[[P.waste,'Empty plot']]:[],
     ...on.rock?D.meta.rock.map((n,i)=>[P.rock[i],n[0].toUpperCase()+n.slice(1)+' below']).reverse():[]];
   const h=rows.map(r=>`<li><i style="background:${r[0]}"></i>${r[1]}</li>`).join('');if(h!==keyed){keyed=h;$('key').hidden=!h;$('key').innerHTML=h}}
 const paint=()=>{raf||=requestAnimationFrame(draw)};
@@ -153,20 +158,22 @@ const paint=()=>{raf||=requestAnimationFrame(draw)};
 const inP=(g,x,y)=>{let c=false;for(let i=0,j=g.length-2;i<g.length;j=i,i+=2)if(g[i+1]>y!==g[j+1]>y&&x<(g[j]-g[i])*(y-g[i+1])/(g[j+1]-g[i+1])+g[i])c=!c;return c};
 const nearL=(g,x,y,d)=>{for(let i=2;i<g.length;i+=2){const a=g[i-2],b=g[i-1],u=g[i]-a,v=g[i+1]-b,t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v||1)));if(Math.hypot(a+t*u-x,b+t*v-y)<d)return true}return false};
 const by={household:'a household','households together':'several households',ruler:'the ruler',travellers:'travellers',accident:'accident'};
-function what(r){if(r.title)return r.title;if(r.kind==='building')return r.material[0].toUpperCase()+r.material.slice(1)+' '+r.use+(r.use==='house'&&r.floors>1?`, ${r.floors} floors`:'');if(r.kind==='plot')return r.replaces?'Plot redrawn':'Plot marked out';if(r.kind==='road')return r.ring?'Ring street':r.through?'Road':'Lane';if(r.kind==='field')return r.wet?'Water meadow':'Ploughed strips';return r.kind}
+function what(r){if(r.title)return r.title;if(r.kind==='building')return(live(r)&&bare(r)?'Empty '+r.material:r.material[0].toUpperCase()+r.material.slice(1))+' '+r.use+(r.use==='house'&&r.floors>1?`, ${r.floors} floors`:'');if(r.kind==='plot')return r.replaces?'Plot redrawn':'Plot marked out';if(r.kind==='road')return r.ring?'Ring street':r.through?'Road':'Lane';if(r.kind==='field')return r.wet?'Water meadow':'Ploughed strips';return r.kind}
 function look(x,y){spot=[x,y];const hits=[];for(const r of D.all){if(r.id==null&&r.kind!=='field')continue;const g=r.g;let ok;if(POINTS[r.kind])ok=Math.hypot(g[0]-x,g[1]-y)<9;else{const b=r.box;if(x<b[0]-8||x>b[2]+8||y<b[1]-8||y>b[3]+8)continue;ok=LINES[r.kind]?nearL(g,x,y,r.kind==='road'?3.6:5):inP(g,x,y)||(r.was||[]).some(w=>inP(w.g,x,y))}if(ok)hits.push(r)}
   hits.sort((a,b)=>a.start-b.start||a.id-b.id);const g=D.grid,i=Math.min(g.ny-1,y/g.cell|0)*g.nx+Math.min(g.nx-1,x/g.cell|0),wet=D.by.river.some(v=>inP(v.g,x,y));
   let last=hits.filter(live).sort((a,b)=>(b.kind==='building')-(a.kind==='building')).at(0);
   $('st').textContent=last?what(last):wet?'The river':'Open ground';$('sd').textContent=wet?'':`${Math.round(g.height[i]/10)} m above the river, on ${D.meta.rock[+g.rock[i]]}${g.flood[i]==='1'?', and it floods':''}.`;
   $('sl').replaceChildren(...hits.map(r=>{const li=document.createElement('li'),b=document.createElement('button'),t=document.createElement('b'),s=document.createElement('span');
-    t.textContent=`${r.start}${r.end<Infinity?' to '+r.end:' on'}: ${what(r)}`;s.textContent=[r.cause&&r.cause+(r.maker&&r.maker!=='accident'?`. By ${by[r.maker]||r.maker}.`:'.'),r.kind==='field'&&'Laid out to feed the growing town.',r.why&&r.kind!=='fire'&&r.why+'.'].filter(Boolean).join(' ');
+    t.textContent=`${r.start}${r.end<Infinity?' to '+r.end:' on'}: ${what(r)}`;s.textContent=[r.cause&&r.cause+(r.maker&&r.maker!=='accident'?`. By ${by[r.maker]||r.maker}.`:'.'),r.kind==='field'&&'Laid out to feed the growing town.',...(r.empty||[]).filter(q=>q[1]!==q[0]).map(q=>`Stood empty from ${q[0]}${q[1]??(r.end<Infinity)?' to '+(q[1]??r.end):''}.`),r.why&&r.kind!=='damage'&&r.why+'.'].filter(Boolean).join(' ');
     b.append(t,s);b.onclick=()=>go(r.start);li.append(b);li.r=r;return li}));$('spot').hidden=false;$('spot').scrollTop=0;mark();paint()}
 function mark(){for(const li of $('sl').children)li.classList.toggle('on',live(li.r))}
 function go(y){if(!D)return;const{start,end}=D.meta;year=Math.max(start,Math.min(end,y));$('year').value=year;$('yr').textContent=year;
-  const n=D.by.building.filter(b=>b.use==='house'&&live(b)).length,e=D.story.filter(l=>l.year<=year).at(-1),b=document.createElement('b');
-  b.textContent=year===end?`${n} houses. `:`${e.year}: ${e.title}. `;$('ev').replaceChildren(b,year===end?'Can you tell where the wall stood? Switch on “What is gone” to check, or click a house for its history.':`${e.note} ${n} houses.`);mark();paint()}
-// a compound's name on the slider moves to one side of its mark, or goes, where it would run into an event's
-function ticks(){const all=[...$('ticks').children],box=i=>i.firstChild.getBoundingClientRect();for(const i of all)if('extra'in i.dataset){const s=i.firstChild.style,w=i.offsetWidth/2+7,hit=()=>{const a=box(i);return all.some(o=>o!==i&&box(o).left<a.right+4&&box(o).right>a.left-4)};s.visibility='';if(!['','-','+'].some(d=>{s.transform=d&&`translateX(${d+w}px)`;return!hit()}))s.visibility='hidden'}}
+  const hs=D.by.building.filter(b=>b.use==='house'&&live(b)),m=hs.filter(bare).length,n=`${hs.length-m} houses`+(m?`, and ${m} standing empty`:''),e=D.story.filter(l=>l.year<=year).at(-1),b=document.createElement('b');
+  b.textContent=year===end?`${n}. `:`${e.year}: ${e.title}. `;$('ev').replaceChildren(b,year===end?D.meta.closing:`${e.note} ${n}.`);mark();paint()}
+// a name on the slider that would run into another moves to the row below or to one side of its mark, or goes; events go before compounds
+function ticks(){const box=i=>i.firstChild.getBoundingClientRect(),put=[],all=[...$('ticks').children].sort((a,b)=>('minor'in a.dataset)-('minor'in b.dataset));
+  for(const i of all){const s=i.firstChild.style,hit=()=>{const a=box(i);return put.some(o=>{const b=box(o);return b.left<a.right+5&&b.right>a.left-5&&Math.abs(a.top-b.top)<10})};s.transform=s.visibility='';const w=i.offsetWidth/2+3;
+    if([[0,0],[0,14],[-w,0],[w,0],[-w,14],[w,14]].some(d=>{s.transform=d.some(v=>v)?`translate(${d[0]}px,${d[1]}px)`:'';return!hit()}))put.push(i);else s.visibility='hidden'}}
 function stop(){clearInterval(timer);timer=0;$('play').textContent='Play'}
 $('play').onclick=()=>{if(timer)return stop();if(!D)return;if(year>=D.meta.end)go(D.meta.start);$('play').textContent='Pause';timer=setInterval(()=>{if(year>=D.meta.end)return stop();go(year+D.meta.step)},110)};
 $('year').oninput=e=>{stop();go(+e.target.value)};
@@ -189,7 +196,7 @@ async function open(name,keep){const me=++tok;cur=name;$('town').value=name;stop
   try{const r=await fetch(name+'.json');if(!r.ok)throw 0;const rd=r.body.getReader(),bits=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;bits.push(value);n+=value.length;if(me===tok)$('load').textContent=`Loading the town, ${Math.round(n/1024)} KB`}
     const rows=JSON.parse(await new Blob(bits).text());if(me!==tok)return;if(year===D?.meta.end)year=Infinity;D=prepare(rows);backdrops();view=keep||null;spot=null;$('spot').hidden=true;
     const m=D.meta;Object.assign($('year'),{min:m.start,max:m.end,step:m.step});
-    $('ticks').innerHTML=D.meta.log.filter(l=>SHORT[l.id]||l.short).map(l=>`<i style="left:calc(12px + ${(l.year-m.start)/(m.end-m.start)}*(100% - 24px))"${l.short?' data-extra':''}><span>${SHORT[l.id]||l.short}</span></i>`).join('');ticks();$('load').hidden=true;go(year)}
+    $('ticks').innerHTML=D.meta.log.filter(l=>l.short).map(l=>`<i style="left:calc(12px + ${(l.year-m.start)/(m.end-m.start)}*(100% - 24px))"${l.minor?' data-minor':''}><span>${l.short}</span></i>`).join('');ticks();$('load').hidden=true;go(year)}
   catch(e){if(me===tok)$('load').textContent='This town could not be loaded. Reload the page to try again.'}}
 $('town').innerHTML=TOWNS.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('');$('town').onchange=e=>open(e.target.value);
 const ro=new ResizeObserver(()=>{if(view&&D){clamp();ticks()}paint()});ro.observe(cv);

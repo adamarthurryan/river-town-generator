@@ -35,7 +35,7 @@ def countryside(T):
             if t > T.time['start']: trees.append((round(a), round(b), int(t)))
     pts = [(x + rng.uniform(-38, 38), y + rng.uniform(-38, 38)) for x in range(-60, W + 130, 118) for y in range(-60, H + 130, 118)]
     river = L.river_poly.buffer(16); roads = shapely.unary_union([e['geom'] for e in T.f if e['kind'] == 'road' and e['through']]).buffer(6)
-    fields = []
+    fields = []; walls = [e for e in T.f if e['kind'] == 'wall']
     for g in shapely.voronoi_polygons(MultiPoint(pts)).geoms:
         g = g.intersection(box(0, 0, W, H)).buffer(-5).difference(river).difference(roads)
         for q in getattr(g, 'geoms', [g]):
@@ -49,7 +49,8 @@ def countryside(T):
             for e in hits:
                 cov += e['geom'].buffer(0).intersection(q).area
                 if cov > .22 * q.area: end = e['start']; break
-            if T.enclosure.contains(c): end = min(end or T.wall['start'], T.wall['start'])
+            for e in walls:
+                if e['area'].contains(c): end = min(end or e['start'], e['start'])
             if end is not None and end <= t: continue
             gx, gy = np.gradient(L.h); an = np.arctan2(gx[k], gy[k])   # strips run down the slope
             fields.append(dict(kind='field', start=t, end=end, wet=bool(L.flood[k]), a=round(float(an), 2), g=coords(q)))
@@ -59,7 +60,7 @@ def countryside(T):
 def export(T, path, title=None):
     L = T.land; out = []; W, H, C, NX, NY = L.W, L.H, L.C, L.NX, L.NY
     out.append(dict(kind='meta', name=T.name, note=title or '', seed=T.seed, w=W, h=H, start=T.time['start'], end=T.time['end'], step=T.time['step'],
-                    heart=r1(T.heart), log=T.log, layers=[{k: l[k] for k in ('id', 'kind', 'title', 'marks', 'start', 'full', 'end') if k in l} for l in T.layers.order], rock=[l['id'] for l in L.layers], places=[dict(name=d['name'], at=r1(d['at'])) for d in T.dests]))
+                    heart=r1(T.heart), closing=T.closing, log=T.log, layers=[{k: l[k] for k in ('id', 'kind', 'title', 'marks', 'start', 'full', 'end') if k in l} for l in T.layers.order], rock=[l['id'] for l in L.layers], places=[dict(name=d['name'], at=r1(d['at'])) for d in T.dests]))
     s = slice(1, None, 2)
     out.append(dict(kind='grid', cell=2 * C, nx=NX // 2, ny=NY // 2, height=np.round(L.h[s, s] * 10).astype(int).ravel().tolist(),
                     rock=''.join(map(str, L.rock[s, s].ravel())), flood=''.join('01'[int(v)] for v in L.flood[s, s].ravel())))
@@ -78,6 +79,7 @@ def export(T, path, title=None):
         if e.get('replaces'): e = {**e, 'replaces': before(e)}
         o = {k: e[k] for k in keep if e.get(k) is not None and e[k] is not False and e[k] != []}     # not `in`: 0 == False, and 0 is a good id
         if e['kind'] == 'road' and e['through']: o['through'] = round(e['through'], 1)
+        if e.get('gaps'): o['empty'] = e['gaps']
         if e.get('was'): o['was'] = [[u, coords(g)] for _, g, u in e['was']]
         o['g'] = coords(e['geom']); out.append(o)
     with open(path, 'w') as f:

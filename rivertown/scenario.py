@@ -9,7 +9,7 @@ DEFAULT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 def load(path=None):
     with open(path or DEFAULT, 'rb') as f:
         sc = tomllib.load(f)
-    fields.check(sc['agents'])
+    sc.setdefault('events', []); fields.check(sc['agents'])
     for name, a in sc['agents'].items():
         if a.get('project', 'compound') != 'compound': raise ValueError(f'agent "{name}" has an unknown project "{a["project"]}"; the only one is "compound"')
     layers.check(sc)

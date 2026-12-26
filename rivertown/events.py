@@ -1,17 +1,17 @@
 """Events: things that happen to the whole town, each at most once. The scenario says when an event may happen
 and which verbs it uses; the verbs are here, and none of them knows which event called it.
 
-A verb takes the town, the event and the verb's own parameters, and returns the facts the event's note may
+A verb takes the town, the event, the verb's own parameters and a random stream, and returns the facts the event's note may
 quote. It raises Impossible, before it changes anything, when the town has no place for it."""
-import string
+import string, zlib
 import numpy as np, shapely
 from shapely.geometry import LineString, Polygon, Point
 from shapely.ops import unary_union
-from . import roads as R
-from .shapes import big
+from . import fields, roads as R
+from .shapes import big, footprints
 
-KEYS = {'id', 'maker', 'title', 'cause', 'note', 'note_none', 'when', 'do'}
-WHEN = {'earliest', 'houses', 'layer', 'after', 'gap', 'chance'}
+KEYS = {'id', 'maker', 'title', 'short', 'cause', 'note', 'note_none', 'closing', 'when', 'do'}
+WHEN = {'earliest', 'latest', 'spread', 'houses', 'layer', 'after', 'gap', 'odds', 'chance'}
 VERBS = {}
 
 
@@ -25,18 +25,27 @@ def verb(facts=(), optional=(), **params):
 
 
 # ---- when an event happens, and what it leaves in the log
-def ready(T, e):
-    """Whether the event's conditions hold now, apart from chance."""
-    w = e['when']
-    return (T.t >= w.get('earliest', T.t) and len(T.plots) >= w.get('houses', 0) and ('layer' not in w or T.layers.holds(w['layer'], T.t))
-            and ('after' not in w or T.t >= T.done.get(w['after'], np.inf) + w.get('gap', 0)))
+class Fate:
+    """What is settled for one town about one event before it starts: whether it can happen here at all, and how early
+    or late. Drawn from the seed and the event's id only, as is all the event does later, so events leave each other alone."""
+    def __init__(self, e, seed, step):
+        self.rng = np.random.default_rng([seed, 8, zlib.crc32(e['id'].encode())]); w = e['when']
+        self.may = self.rng.random() < w.get('odds', 1)
+        self.by = step * round(self.rng.uniform(-1, 1) * w.get('spread', 0) / step)
+
+    def ready(self, T, e):
+        """Whether the event happens now, if the town has a place for it."""
+        w = e['when']; t = T.t - self.by
+        return (self.may and w.get('earliest', t) <= t <= w.get('latest', t) and T.households >= w.get('houses', 0)
+                and ('layer' not in w or T.layers.holds(w['layer'], T.t))
+                and ('after' not in w or T.t >= T.done.get(w['after'], np.inf) + w.get('gap', 0)) and self.rng.random() < w.get('chance', 1))
 
 
-def happen(T, e):
+def happen(T, e, rng):
     """Carry out the event's verbs in order. If the first cannot be done the event does not happen; a later one is left out."""
     facts = {}
     for i, v in enumerate(e['do']):
-        try: facts.update(VERBS[v['verb']]['run'](T, e, v) or {})
+        try: facts.update(VERBS[v['verb']]['run'](T, e, v, rng) or {})
         except Impossible:
             if i == 0: raise
     note = e['note_none'] if facts.get('none') and 'note_none' in e else e.get('note', '')
@@ -45,10 +54,11 @@ def happen(T, e):
 
 # ---- the verbs
 @verb(away='range', radius='range', title='text', buildings='buildings', way='text', why='text')
-def stronghold(T, e, v):
+def stronghold(T, e, v, rng):
     """A ruler's seat: a walled ring on the highest good ground near the heart, its buildings, and a way up to it.
     Unlike an agent's compound it wants height and distance from the streets, and takes land without paying."""
-    L = T.land; W, H = L.W, L.H; best = None; rng = T.rng
+    L = T.land; W, H = L.W, L.H; best = None
+    if T.hall: raise Impossible('there is one already')
     for i in range(500):
         a, r = rng.uniform(0, 2 * np.pi), rng.uniform(*v['away']); p = T.heart + r * np.array([np.cos(a), np.sin(a)])
         if not (70 < p[0] < W - 70 and 70 < p[1] < H - 70) or L.bank(*p) != T.bank or L.river_d[L.cell(*p)] < 60: continue
@@ -59,10 +69,7 @@ def stronghold(T, e, v):
     p = best[1]; a0 = rng.uniform(0, 1.5)
     ring = Polygon([p + rng.uniform(*v['radius']) * np.array([np.cos(a0 + k * np.pi / 5), np.sin(a0 + k * np.pi / 5)]) for k in range(10)])
     T.hall = T.add('hall', ring, e['maker'], e['cause'], title=v['title']); T.clear(ring.buffer(3), v['why'])
-    c, s = np.cos(a0), np.sin(a0)
-    for b in v['buildings']:
-        cx, cy, w, h = b['at'][0], b['at'][1], b['size'][0] / 2, b['size'][1] / 2
-        g = Polygon([(p[0] + (cx + x) * c - (cy + y) * s, p[1] + (cx + x) * s + (cy + y) * c) for x, y in ((-w, -h), (w, -h), (w, h), (-w, h))])
+    for b, g in zip(v['buildings'], footprints(v['buildings'], np.degrees(a0), p)):
         T.add('building', g, e['maker'], e['cause'], plot=T.hall['id'], material=b['material'], use=b['use'], floors=b.get('floors', 1), replaces=[])
     T.offhall = (np.hypot(L.XX - p[0], L.YY - p[1]) > 52).astype(float)
     cost = L.base_cost.copy()
@@ -71,15 +78,16 @@ def stronghold(T, e, v):
     path, _ = L.route(p, T.heart, cost); i = next((i for i, c in enumerate(path) if T.roadmask[c]), len(path) - 1)
     pts = T.trim(path[:i + 1]); line = LineString(R.smooth(pts, 4)).difference(ring.buffer(1))
     line = max(getattr(line, 'geoms', [line]), key=lambda g: g.length)
-    if line.length > 8:
+    if line.length > 8 and not line.intersects(L.river_poly):
         T.clear(line.buffer(3.4), f'Cleared for {v["way"][0].lower() + v["way"][1:]}')
         for r in T.add_road(line, e['maker'], v['way']): r['kept'] = True
 
 
 @verb(length='range', width='range', title='text', why='text')
-def open_square(T, e, v):
+def open_square(T, e, v, rng):
     """The street at the heart is widened into an open place, with new frontage around it."""
-    t = T.heart_dir; n = np.array([-t[1], t[0]]); L, w = T.rng.uniform(*v['length']) / 2, T.rng.uniform(*v['width']) / 2; o = T.rng.choice([-1, 1]) * 5
+    if T.market: raise Impossible('there is one already')
+    t = T.heart_dir; n = np.array([-t[1], t[0]]); L, w = rng.uniform(*v['length']) / 2, rng.uniform(*v['width']) / 2; o = rng.choice([-1, 1]) * 5
     off = unary_union([T.land.river_poly.buffer(8)] + [c['geom'].buffer(.5) for c in T.compounds])
     def place(o):
         P = lambda a, b: T.heart + t * a + n * (b + o)
@@ -93,19 +101,22 @@ def open_square(T, e, v):
 
 
 @verb(title='text', traffic='number')
-def bridge(T, e, v):
+def bridge(T, e, v, rng):
     """A bridge takes the place of the ford, and multiplies the outside traffic on the roads that meet there."""
-    L = T.land; T.add('bridge', LineString([L.ford - L.ford_n * (L.ford_w / 2 + 5), L.ford + L.ford_n * (L.ford_w / 2 + 5)]), e['maker'], e['cause'], title=v['title'])
+    if T.bridge: raise Impossible('there is one already')
+    L = T.land; T.stale = True
+    T.bridge = T.add('bridge', LineString([L.ford - L.ford_n * (L.ford_w / 2 + 5), L.ford + L.ford_n * (L.ford_w / 2 + 5)]), e['maker'], e['cause'], title=v['title'])
     for r in T.roads:
         if r['geom'].distance(Point(L.ford)) < 60: r['through'] *= v['traffic']
 
 
 @verb(facts=('gates', 'inside'), takes_in='number', title='text', why='text')
-def enclose(T, e, v):
+def enclose(T, e, v, rng):
     """A wall round the nearest houses on the heart's bank, with a gate wherever a road goes through."""
     L = T.land
     if T.walled: raise Impossible('a wall stands already')
     ps = [p for p in T.plots.values() if L.bank(*p['c']) == T.bank]
+    if len(ps) < 10: raise Impossible('too few houses to wall')
     d = np.array([T.far[L.cell(*p['front'])] for p in ps]); cut = np.quantile(d, v['takes_in'])
     g = unary_union([p['geom'] for p, x in zip(ps, d) if x <= cut] + ([T.market['geom']] if T.market else []) + [Point(T.heart).buffer(70)])
     if T.hall and T.hall['geom'].distance(g) < 130: g = unary_union([g, T.hall['geom'].union(LineString([T.hall['geom'].centroid, Point(T.heart)]).buffer(30))])
@@ -123,7 +134,7 @@ def enclose(T, e, v):
     if len(ways) < 2: raise Impossible('fewer than two gates')
     T.enclosure = area; T.clear(line.buffer(7), v['why'], .5)
     T.nobuild = line.buffer(9).union(line.buffer(17).difference(area))
-    T.wall = T.add('wall', line, e['maker'], e['cause'], title=v['title'])
+    T.wall = T.add('wall', line, e['maker'], e['cause'], title=v['title'], area=area)
     T.gates = []; free = {d['name']: d for d in T.dests}
     for i, (q, r) in enumerate(ways):
         main = r['through'] > 0 and r['grade'][-1][1] > 0 or i < 2; nm = None
@@ -153,76 +164,110 @@ def wall_round(L, g):
 
 
 @verb(facts=('outside',), why='text')
-def unenclose(T, e, v):
+def unenclose(T, e, v, rng):
     """The wall and its gates are pulled down, and the ground along them can be built on."""
     if not T.walled: raise Impossible('no wall stands')
-    out = T.outside_before = T.outside(); T.close(T.wall, e['cause'])
+    out = T.outside(); T.close(T.wall, e['cause'])
     for g in T.gates: T.close(g, v['why'])
     T.nobuild = None; T.lane_tabu[:] = 1; T.stale = True
     return dict(outside=round(100 * out))
 
 
 @verb(cause='text', why='text')
-def wall_street(T, e, v):
+def wall_street(T, e, v, rng):
     """A street is laid on the line of a wall that is gone."""
     if not T.wall or T.walled: raise Impossible('no wall has been pulled down')
-    for s in (2.5, 1, .1):                                             # a smoother street, unless it would clip a yard
+    for s in (2.5, 1, .1):                                             # a smoother street, unless it would clip a yard or the river
         g = LineString(R.smooth(np.array(T.wall['geom'].coords), s))
-        if all(g.distance(c['geom']) > 4 for c in T.compounds): break
+        if not g.intersects(T.land.river_poly) and all(g.distance(c['geom']) > 4 for c in T.compounds): break
     T.clear(g.buffer(3.6), v['why']); T.add_road(g, e['maker'], v['cause'], kind='ring')
 
 
 @verb(houses='number', per_year='number')
-def attract(T, e, v):
+def attract(T, e, v, rng):
     """More households want to live here: `houses` more in the end, arriving at `per_year`."""
     T.booms.append((T.t, v['houses'], v['per_year']))
 
 
-@verb(facts=('lost', 'none'), share='number', always='property', others='number', title='text', scar='number', rebuild='number', rebuilt='text')
-def damage(T, e, v):
-    """Houses are destroyed from a crowded spot outwards, furthest downwind. `share` of the houses are in its reach;
-    those of a material with the property `always` all go, and `others` of the rest. Owners rebuild on their plots."""
-    nothing = dict(lost='no houses', none=True); rng = T.rng
-    ins = [p for p in T.plots.values() if (T.enclosure is None or T.enclosure.contains(Point(p['c']))) and p['house']]
-    if not ins: return nothing
-    cs = np.array([p['c'] for p in ins]); a = rng.uniform(0, 2 * np.pi); wv = np.array([np.cos(a), np.sin(a)])
-    dens = [(np.hypot(*(cs - c).T) < 60).sum() for c in cs]; o = cs[int(rng.choice(np.argsort(dens)[-25:]))]
-    rel = cs - o; al = rel @ wv; ac = rel @ np.array([-wv[1], wv[0]])
-    val = (np.where(al > 0, al / 2.4, al * -1.5)) ** 2 + ac ** 2; rad = np.sort(val)[int(len(ins) * v['share'])]
-    hit = [p for p, x in zip(ins, val) if x <= rad and (T.sc['materials'][p['house']['material']].get(v['always']) or rng.random() < v['others'])]
-    if not hit: return nothing
-    area = big(unary_union([p['geom'] for p in hit]).buffer(12).buffer(-6))
-    for c in T.compounds:                                                    # stone walls and an open yard: it goes round
-        if not area.intersects(c['geom']): continue
-        m = c['geom'].centroid; edge = min(area.exterior.interpolate(np.linspace(0, 1, 60), True), key=m.distance)
-        area = big(area.difference(unary_union([c['geom'], LineString([m, edge]).buffer(.3)])))      # a slit, so the outline alone shows the hole
-    T.add('fire', area, e['maker'], e['cause'], title=v['title'])['end'] = T.t + v['scar']
+def struck(T, where, share, least, rng):
+    """The households that score highest on the fields in `where`: at most `share` of them, and none that scores under `least`."""
+    ps = [p for p in T.plots.values() if not p['empty']]; T.find_centres()
+    s = fields.score(T, where, [T.place(p, rng) for p in ps]); n = round(share * len(ps))
+    return [ps[i] for i in np.argsort(-s)[:n] if s[i] >= least]
+
+
+def downwind(T, share, rng):
+    """`share` of the houses round a crowded spot, reaching furthest downwind. The river and a standing wall stop it."""
+    ps = [p for p in T.plots.values() if p['house']]
+    if not ps: return []
+    cs = np.array([p['c'] for p in ps]); a = rng.uniform(0, 2 * np.pi); wv = np.array([np.cos(a), np.sin(a)])
+    o = int(rng.choice(np.argsort([(np.hypot(*(cs - c).T) < 60).sum() for c in cs])[-25:]))
+    side = [(T.land.bank(*c), T.walled and bool(shapely.contains_xy(T.enclosure, *c))) for c in cs]
+    rel = cs - cs[o]; al = rel @ wv; ac = rel @ np.array([-wv[1], wv[0]])
+    val = np.where([x == side[o] for x in side], (np.where(al > 0, al / 2.4, al * -1.5)) ** 2 + ac ** 2, np.inf)
+    near = np.argsort(val)[:round(share * len(ps))]; near = set(near[np.isfinite(val[near])].tolist())
+    return [p for i, p in enumerate(ps) if i in near]
+
+
+@verb(facts=('lost', 'none'), optional=('where', 'least', 'always'), share='range', where='weights', least='number', always='property', others='number',
+      title='text', named='text', scar='number', rebuild='number')
+def damage(T, e, v, rng):
+    """Houses are destroyed. It reaches `share` of them: those highest on the fields in `where`, or without that, outwards
+    from a crowded spot and furthest downwind. Of the houses reached, those of a material with the property `always` all go,
+    and `others` of the rest. Owners rebuild on their plots."""
+    share = rng.uniform(*v['share']); M = T.sc['materials']
+    hit = struck(T, v['where'], share, v.get('least', -np.inf), rng) if 'where' in v else downwind(T, share, rng)
+    hit = [p for p in hit if p['house'] and (M[p['house']['material']].get(v.get('always')) or rng.random() < v['others'])]
+    if not hit: return dict(lost='no houses', none=True)
+    area = unary_union([p['geom'] for p in hit]).buffer(12).buffer(-6)
+    for g in getattr(area, 'geoms', [area]):
+        for c in T.compounds:                                                    # stone walls and an open yard: it goes round
+            if not g.intersects(c['geom']): continue
+            m = c['geom'].centroid; edge = min(g.exterior.interpolate(np.linspace(0, 1, 60), True), key=m.distance)
+            g = big(g.difference(unary_union([c['geom'], LineString([m, edge]).buffer(.3)])))      # a slit, so the outline alone shows the hole
+        if g: T.add('damage', g, e['maker'], e['cause'], title=v['title'])['end'] = T.t + v['scar']
     for p in hit:
+        p['last'] = p['house']['id']
         for b in ('house', 'rear'):
-            if p[b]: T.close(p[b], v['title'])
-        T.ruins[p['id']] = dict(old=p['house']['id'], chance=v['rebuild'], cause=v['rebuilt'], shun=v['always'])
-        p['house'] = p['rear'] = None
+            if p[b]: T.close(p[b], v['title']); p[b] = None
+        if not p['empty']: T.ruins[p['id']] = dict(chance=v['rebuild'], cause=f'Rebuilt after {v["named"]}', shun=v.get('always'))
     return dict(lost=f'{len(hit)} house' + 's' * (len(hit) != 1))
 
 
+@verb(facts=('emptied', 'percent'), optional=('least', 'lapse'), share='range', where='weights', least='number', named='text', decay='range', joined='number', lapse='number', recover='range')
+def depopulate(T, e, v, rng):
+    """Households are lost: `share` of them, those highest on the fields in `where`. Their houses stand empty until they are
+    pulled down, after `decay` years. New households may move in, a neighbour may buy the plot (`joined`, the chance each turn),
+    and after `lapse` years it goes back to open ground. The town wants that many fewer households, and makes up the
+    difference over `recover` years."""
+    n = T.households; hit = struck(T, v['where'], rng.uniform(*v['share']), v.get('least', -np.inf), rng)
+    if not hit: raise Impossible('nobody to lose')
+    for p in hit: T.vacate(p, dict(named=v['named'], falls=T.t + rng.uniform(*v['decay']), joined=v['joined'], lapses=T.t + v.get('lapse', np.inf)))
+    T.slumps.append((T.t, len(hit) + max(0, T.goal - n), rng.uniform(*v['recover'])))          # those still waiting for a place no longer come either
+    return dict(emptied=f'{len(hit)} of {n} houses', percent=round(100 * len(hit) / n))
+
+
 # ---- reading the scenario
-def kind(v, k, materials):
+def kind(v, k, materials, known):
     """Whether v is a value of kind k."""
     num = lambda x: type(x) in (int, float)
     if k == 'number': return num(v)
     if k == 'range': return isinstance(v, list) and len(v) == 2 and all(map(num, v)) and v[0] <= v[1]
     if k == 'property': return isinstance(v, str) and any(v in m for m in materials.values())
-    if k == 'buildings': return isinstance(v, list) and all(isinstance(b, dict) and {'use', 'material', 'at', 'size'} <= set(b) and b['material'] in materials for b in v)
+    if k == 'weights': return isinstance(v, dict) and v and all(f in known and num(w) for f, w in v.items())
+    if k == 'buildings': return isinstance(v, list) and all(isinstance(b, dict) and {'use', 'material', 'parts'} <= set(b) and b['material'] in materials for b in v)
     return isinstance(v, str) and v != ''
 
 
 SAY = dict(number='a number', range='two numbers, [least, most]', property='a property of some material', text='a text',
-           buildings='a list of { use, material, at, size } with known materials')
+           weights='a table of field = weight',
+           buildings='a list of { use, material, parts } with known materials')
 
 
 def check(sc):
     """Stop on any unknown key, verb, parameter or name, before the town is grown."""
     ids = set(); all_ids = {e.get('id') for e in sc['events']}; layers = {l['id'] for l in sc.get('layers', [])}; listed = lambda s: ', '.join(sorted(s))
+    places = fields.known(sc['agents'])
     for e in sc['events']:
         name = f'event "{e.get("id", "?")}"'
         def known(what, got, keys):
@@ -235,6 +280,8 @@ def check(sc):
             if k == 'layer' and x not in layers: raise ValueError(f'{name} waits for an unknown layer "{x}"; the layers are: {listed(layers)}')
             if k == 'after' and x not in all_ids - {e['id']}: raise ValueError(f'{name} waits for an unknown event "{x}"; the others are: {listed(all_ids - {e["id"]})}')
             if k not in ('layer', 'after') and type(x) not in (int, float): raise ValueError(f'{name} needs a number for "{k}", not {x!r}')
+        if not 0 < w.get('odds', 1) <= 1 or not 0 < w.get('chance', 1) <= 1: raise ValueError(f'{name} needs "odds" and "chance" above 0 and up to 1')
+        if w.get('earliest', -np.inf) > w.get('latest', np.inf): raise ValueError(f'{name} is over before it may happen')
         if 'gap' in w and 'after' not in w: raise ValueError(f'{name} has a "gap" but no "after"')
         if not e['do']: raise ValueError(f'{name} does nothing')
         facts = set()
@@ -243,7 +290,9 @@ def check(sc):
             if odd := set(v) - {'verb'} - set(V['params']): raise ValueError(f'{at} has an unknown parameter "{sorted(odd)[0]}"; the parameters are: {listed(V["params"])}')
             if missing := set(V['params']) - V['optional'] - set(v): raise ValueError(f'{at} has no {listed(missing)}')
             for k, x in v.items():
-                if k != 'verb' and not kind(x, V['params'][k], sc['materials']): raise ValueError(f'{at} needs {SAY[V["params"][k]]} for "{k}", not {x!r}')
+                if k == 'verb': continue
+                if V['params'][k] == 'weights' and isinstance(x, dict) and set(x) - places: raise ValueError(f'{at} reads an unknown field "{sorted(set(x) - places)[0]}"; the fields are: {listed(places)}')
+                if not kind(x, V['params'][k], sc['materials'], places): raise ValueError(f'{at} needs {SAY[V["params"][k]]} for "{k}", not {x!r}')
         for k in ('note', 'note_none'):
             for _, f, _, _ in string.Formatter().parse(e.get(k, '')):
                 if f is not None and f not in facts: raise ValueError(f'{name} quotes an unknown fact "{{{f}}}" in its {k}; its verbs give: {listed(facts) or "none"}')
