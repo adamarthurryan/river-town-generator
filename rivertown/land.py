@@ -172,12 +172,14 @@ class Harbour(Land):
         W, H, C = self.W, self.H, self.C; r = np.random.default_rng([seed, 2]); way = int(r.integers(4)); x, y = self.XX, self.YY
         self.seaward = [(0, 1), (0, -1), (1, 0), (-1, 0)][way]                     # where the open sea is: south, north, east or west
         u, v, L, B = [(x, H - y, W, H), (x, y, W, H), (y, W - x, H, W), (y, x, H, W)][way]
-        s = B * r.uniform(.27, .34) + sum(a * np.sin(2 * np.pi * (f * u / L + r.random())) for f, a in ((.6, r.uniform(15, 45)), (1.7, r.uniform(8, 24))))
-        bay = L * r.uniform(.36, .64); wide = r.uniform(105, 175); s = s + r.uniform(90, 150) * np.exp(-((u - bay) / wide) ** 2)
+        k = np.sqrt(W * H / 1.65e6)                                                # a smaller map has a smaller bay
+        s = B * r.uniform(.3, .37) + sum(a * np.sin(2 * np.pi * (f * u / L + r.random())) for f, a in ((.6, r.uniform(15, 45)), (1.7, r.uniform(8, 24))))
+        bay = L * r.uniform(.36, .64); wide = L * r.uniform(.11, .19); s = s + k * r.uniform(70, 150) * np.exp(-((u - bay) / wide) ** 2)
         capes = 0
-        for sd, reach, width in ((sign := r.choice([-1, 1]), r.uniform(110, 210), r.uniform(55, 85)), (-sign, r.uniform(20, 120), r.uniform(45, 75))):
-            root = bay + sd * (wide * 1.15 + width * .6); lean = -sd * r.uniform(.1, .55)              # it bends towards the bay
-            cape = np.exp(-((u - root - lean * np.maximum(0, s - v)) / width) ** 2); s = s - reach * cape; capes = capes + cape * min(1, reach / 110)
+        for sd, reach, width in ((sign := r.choice([-1, 1]), k * r.uniform(120, 230), k * r.uniform(55, 95)), (-sign, k * r.uniform(0, 130), k * r.uniform(45, 90))):
+            root = bay + sd * (wide * 1.1 + width * r.uniform(.6, 1.2)); lean = -sd * r.uniform(.1, .9)              # it bends towards the bay
+            cape = np.exp(-((u - root - lean * np.maximum(0, s - v)) / width) ** 2)
+            capes = capes + cape * min(1, reach / 110) * np.exp(-(np.maximum(0, v - s) / 130) ** 2); s = s - reach * cape
         land = v - s + self.noise(rng, [(60, 9), (25, 4)]) > 0
         lab, n = label(~land); edge = np.argmax(np.bincount(lab[~land])); land = lab != edge       # one sea, and no lakes
         lab, n = label(land); land = lab == np.argmax(np.bincount(lab[land]))                      # and no islands
@@ -223,7 +225,7 @@ class Harbour(Land):
     def landings(self, near=None, within=None):
         """Places on the shore where a ship could come in, best first, as (score, place, inland): sheltered water, depth close to the
         shore, dry ground behind with room for a town, and an easy way inland."""
-        s = self.shoreline(110); out = []; room = gaussian_filter((~self.water_mask).astype(float) * (self.sl < .2), 170 / self.C)
+        s = self.shoreline(170); out = []; room = gaussian_filter((~self.water_mask).astype(float) * (self.sl < .2), 170 / self.C)
         if self.behind is None:
             far = np.argwhere((self.d > 300) & ~self.water_mask); far = far if len(far) else np.argwhere(self.d >= self.d.max())
             self.behind = MCP_Geometric(self.base_cost, fully_connected=True).find_costs(far)[0] * self.C
@@ -232,7 +234,7 @@ class Harbour(Land):
             if near is not None and np.hypot(*(p - near)) > within: continue
             n = self.inland(*p); w = self.cell(*(p - n * 12)); up = [p + n * r for r in (45, 80, 130)]; a = self.cell(*(p + n * 15))
             v = 3 * self.shelter[w] - self.to_deep[self.cell(*p)] / 60 + 3 * room[self.cell(*(p + n * 120))] - 5 * np.mean([self.slope(*u) for u in up]) - .5 * np.mean([self.wet(*u) for u in up])
-            v -= .4 * max(0, self.behind[a] / max(60, 300 - self.d[a]) - 1); out.append((v - .0012 * np.hypot(*(p - [self.W / 2, self.H / 2])), p, n))
+            v -= .4 * max(0, self.behind[a] / max(60, 300 - self.d[a]) - 1); out.append((v - .002 * np.hypot(*(p - [self.W / 2, self.H / 2])), p, n))
         return sorted(out, key=lambda o: -o[0])
 
     def begin(self):
@@ -258,6 +260,11 @@ class Harbour(Land):
         k = np.isfinite(self.born) & (self.born + self.site['drains'] <= t)
         if not k.any(): return False
         self.flood[k] = False; self.base_cost[k] = self.rough[k]; self.h[k] = np.maximum(self.h[k], 2); self.born[k] = -np.inf; return True
+
+    def depth(self):
+        """How deep the sea is on a coarse grid, as text: one character for each point, row by row from the north, from 0 on the shore to z at 9 m and more."""
+        k = max(1, round(20 / self.C)); s = slice(k // 2, None, k); v = np.clip(-(self.level + self.fill)[s, s] / 9 * 35, 0, 35).round().astype(int)
+        return ''.join('0123456789abcdefghijklmnopqrstuvwxyz'[i] for i in v.ravel())
 
     def offing(self, rng):
         """Points on the edge of the map out at sea, for the places ships come from."""

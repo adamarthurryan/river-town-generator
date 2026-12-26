@@ -78,6 +78,16 @@ def downstream(T, at):
     """How far down the river from the heart: 0 beside it, 1 from 200 m below, -1 from 200 m above."""
     s = T.land.river_s; return np.clip((s[cells(T, at['c'])] - s[T.land.cell(*T.heart)]) * T.land.flow / 200, -1, 1)
 
+@field(only='sea')
+def landing(T, at):
+    """1 where ships come in now, fading to a third 90 m from it."""
+    return np.exp(-np.hypot(*(np.asarray(at['c']) - T.landing).T) / 90)
+
+@field(only='sea')
+def exposed(T, at):
+    """How far a high sea would reach: 1 on the lowest ground by the shore, 0 from 4.5 m up, and a third as much 60 m inland."""
+    k = cells(T, at['c']); return np.exp(-T.land.to_water[k] / 60) * np.clip((4.5 - T.land.h[k]) / 3, 0, 1)
+
 @field
 def land_value(T, at):
     """What land costs: 0 for the town's average plot, 1 where it is dearer than about five in six, -1 where it is as much cheaper.

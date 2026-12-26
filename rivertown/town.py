@@ -9,7 +9,7 @@ from scipy.ndimage import distance_transform_edt
 from skimage.draw import polygon as fillpoly
 from .plots import FORMS, Frame
 from .shapes import big, common, footprints, less, within
-from . import roads as R, events, fields, land, layers, scenario
+from . import roads as R, events, fields, land, layers, scenario, shore
 
 PARTS = 'house', 'rear', 'over'          # what may stand on a plot, or reach out from it over the lane
 
@@ -40,9 +40,12 @@ class Town:
         self.fates = {e['id']: events.Fate(e, seed, self.time['step']) for e in sc['events']}
         self.base = np.random.default_rng([seed, 10]).uniform(*sc['growth']['max_houses']); self.size = self.base          # households the town heads for: by its own luck, and with what events add
         self.ruins, self.booms, self.slumps, self.goal = {}, [], [], 0            # plots to rebuild after damage; what events add to the town's growth, and take from it
+        if 'sea' in self.land.offers: shore.begin(self)
         for line, w, sea in R.tracks(self.land, self.dests):
             self.add_road(LineString(line), 'travellers', self.texts['track'], w, **({'sea': sea} if sea else {}))
         self.pick_heart()
+
+    port = 1.                             # how well ships reach the town, 0 to 1; without a sea, trade never hangs on it
 
     since = property(lambda self: self.t - self.time['start'])          # years since the town began
     def now(self, setting): return self.layers.value(setting, self.t)
@@ -57,14 +60,14 @@ class Town:
         if e['end'] is None: e['end'], e['why'] = self.t, why
 
     # ---- roads
-    def add_road(self, line, maker, cause, through=0., kind='road', **kw):
+    def add_road(self, line, maker, cause, through=0., kind='road', sides=(1, -1), **kw):
         n = max(1, round(line.length / 110)); made = []
         for i in range(n):
             g = substring(line, i / n, (i + 1) / n, normalized=True)
             if g.length < 3: continue
             e = self.add('road', g, maker, cause, through=through, grade=[[self.t, 0]], ring=kind == 'ring', **kw)
             e['cells'] = np.array([self.land.cell(*g.interpolate(s).coords[0]) for s in np.arange(0, g.length + 1, 3)])
-            self.roads.append(e); made.append(e); self.make_slots(e)
+            self.roads.append(e); made.append(e); self.make_slots(e, sides=sides)
         self.join_roads(); self.stale = True
         return made
 
@@ -154,7 +157,7 @@ class Town:
             for r, c in self.mcp.traceback(self.land.cell(*p['front'])): n[r, c] += 1
         for r in self.roads:
             if r['end'] is not None: continue
-            k = r['cells']; v = float(np.median(n[k[:, 0], k[:, 1]])) * .22 + r['through'] * u * self.sc['traffic']['through_weight']
+            k = r['cells']; v = float(np.median(n[k[:, 0], k[:, 1]])) * .22 + (r['through'] - r.get('sea', 0) * (1 - self.port)) * u * self.sc['traffic']['through_weight']
             r['flow'] = v; r['walkers'] = float(np.max(n[k[:, 0], k[:, 1]]))
             if self.since % 50 == 0: r.setdefault('hist', []).append([self.t, round(v, 1)])
             g = int(v > 5) + int(v > 14) + int(v > 30)
@@ -633,6 +636,7 @@ class Town:
         self.log.append(dict(year=self.t, title=self.texts['founded'], note=self.texts['founded_note'], id='found'))
         for t in range(T_['start'], T_['end'] + 1, T_['step']):
             self.t = t
+            if 'sea' in self.land.offers: shore.tide(self)
             fields.appraise(self)
             if t > T_['start']: self.rebuild(); self.vacant(); self.age()
             self.events(); self.act()

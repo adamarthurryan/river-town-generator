@@ -1,0 +1,150 @@
+# Site: a coast with a bay and headlands, and hills inland. The town starts at the best place to land: sheltered, close to deep
+# water, with dry ground behind and an easy way inland. The coast is not fixed: a harbour may silt up, and storms take the lowest houses.
+# Sources and what they do not settle: ideas/harbour-research.md
+
+[site]
+kind = "harbour"
+water = "the sea"
+places = 2              # how many places ships come from; their names are in [names], under `sea`
+weight = [1.2, 2.4]     # trade with each, where a place inland has 0.5 to 1.6 (uniform range)
+drains = 60             # years until ground the sea has left is dry enough to build on
+
+[rock]
+tilt = 0.016
+
+[[rock.layers]]
+id = "clay"
+top = 13
+clay = 1.0
+
+[[rock.layers]]
+id = "limestone"
+top = 29
+stone = 1.0
+
+[[rock.layers]]
+id = "sandstone"
+stone = 0.7
+
+# ---- people who live by the water, in any culture. What they are called, and what they build, belongs to the scenario
+[agents.merchant]
+project = "plot"
+share = 0.05
+stays = 1.5
+[agents.merchant.needs]
+landing = 3.6           # 1 where ships come in, a third at 90 m
+water = 0.2
+nearness = 1.5
+distance = -14.0
+traffic = 0.2
+steepness = -9.0
+flood = -0.2
+nuisance = -0.8
+taste = 0.3
+
+[agents.fisher]
+project = "plot"
+share = 0.045
+stays = 1.2
+lane = 0.8
+[agents.fisher.needs]
+water = 2.6             # boats are pulled up on the open shore
+landing = -1.4          # but not where the ships lie
+density = -0.6
+distance = -11.0
+steepness = -9.0
+flood = 0.0
+land_value = -0.6
+taste = 0.3
+
+[agents.shipwright]
+project = "plot"
+share = 0.012
+stays = 1.2
+lane = 0.8
+[agents.shipwright.needs]
+water = 2.8
+landing = -0.4
+density = -1.2          # long timbers need room
+distance = -11.0
+steepness = -9.0
+flood = 0.0
+taste = 0.3
+
+# ---- what the sea does. The years are the scenario's
+[[events]]
+id = "storm"
+maker = "accident"
+title = "A storm surge"
+short = "Storm"
+cause = "A gale on top of a spring tide drives the sea into the streets"
+note = "It wrecks {lost} on the low ground by the shore. Some people never come back to it."
+note_none = "The sea comes over the quay, but the houses hold."
+[events.when]
+houses = 60
+odds = 0.75
+chance = 0.02
+[[events.do]]
+verb = "damage"
+title = "Wrecked by the storm"
+named = "the storm"
+share = [0.06, 0.18]
+where = { exposed = 1.0, taste = 0.25 }
+least = 0.3
+others = 0.75
+scar = 20
+rebuild = 0.25
+[[events.do]]
+verb = "depopulate"
+named = "the storm"
+share = [0.01, 0.05]
+where = { exposed = 1.0, taste = 0.3 }
+least = 0.45
+decay = [5, 20]
+joined = 0.05
+lapse = 70
+recover = [40, 90]
+
+[[events]]
+id = "silting"
+maker = "the sea"
+title = "The harbour begins to silt up"
+short = "Silting"
+cause = "Sand and mud settle in the quiet water of the bay"
+note = "The shore creeps outwards, and ships must lie further off."
+[events.when]
+odds = 0.5
+chance = 0.05
+[[events.do]]
+verb = "silt"
+metres = [3.0, 6.5]     # how much the bed rises in still water, over `years`
+years = [120, 220]
+title = "Ground the sea has left"
+stranded = "The quay is left dry"
+stranded_note = "Ships can no longer reach it, and goods go over the mud in small boats."
+
+[[events]]
+id = "decline"
+maker = "accident"
+title = "Trade goes to other ports"
+short = "Decline"
+cause = "Ships that cannot come close go elsewhere"
+note = "{emptied} stand empty, most of them near the old landing."
+closing = "This harbour silted up, and its trade went elsewhere. Can you find the old shore? Switch on “What is gone” to check."
+[events.when]
+after = "silting"
+gap = 40
+houses = 80
+port_below = 0.33       # how well ships reach the town: 1 at a quay with deep water beside it, less as deep water moves off
+odds = 0.8
+chance = 0.05
+[[events.do]]
+verb = "depopulate"
+named = "the loss of the port"
+share = [0.08, 0.22]
+where = { landing = 1.5, taste = 0.8 }
+decay = [10, 50]
+joined = 0.05
+lapse = 80
+recover = [100, 200]
+lasting = [0.4, 1.0]

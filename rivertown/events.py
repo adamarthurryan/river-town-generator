@@ -7,20 +7,21 @@ import string, zlib
 import numpy as np, shapely
 from shapely.geometry import LineString, Polygon, Point, box
 from shapely.ops import substring, unary_union
-from . import fields, roads as R
+from . import fields, land, roads as R
 from .shapes import big, footprints
 
 KEYS = {'id', 'maker', 'title', 'short', 'cause', 'note', 'note_none', 'closing', 'when', 'do'}
-WHEN = {'earliest', 'latest', 'spread', 'houses', 'layer', 'after', 'gap', 'odds', 'chance'}
+WHEN = {'earliest', 'latest', 'spread', 'houses', 'layer', 'after', 'gap', 'odds', 'chance', 'port_below'}
 VERBS = {}
 
 
 class Impossible(Exception): pass
 
 
-def verb(facts=(), optional=(), **params):
-    """Registers a verb: its parameters with the kind of value each takes, those that may be left out, and its facts."""
-    def reg(f): VERBS[f.__name__] = dict(run=f, params=params, optional=set(optional), facts=set(facts)); return f
+def verb(facts=(), optional=(), only=None, only_with=None, **params):
+    """Registers a verb: its parameters with the kind of value each takes, those that may be left out, and its facts. `only` is what a site must
+    have for the verb to mean anything, and `only_with` the same for some of its parameters."""
+    def reg(f): VERBS[f.__name__] = dict(run=f, only=only, only_with=only_with or {}, params=params, optional=set(optional), facts=set(facts)); return f
     return reg
 
 
@@ -38,6 +39,7 @@ class Fate:
         w = e['when']; t = T.t - self.by
         return (self.may and w.get('earliest', t) <= t <= w.get('latest', t) and T.households >= w.get('houses', 0)
                 and ('layer' not in w or T.layers.holds(w['layer'], T.t))
+                and ('port_below' not in w or T.port < w['port_below'])
                 and ('after' not in w or T.t >= T.done.get(w['after'], np.inf) + w.get('gap', 0)) and self.rng.random() < w.get('chance', 1))
 
 
@@ -139,7 +141,7 @@ def market_street(T, e, v, rng):
     return dict(shops=len(cells))
 
 
-@verb(title='text', traffic='number')
+@verb(only='river', title='text', traffic='number')
 def bridge(T, e, v, rng):
     """A bridge takes the place of the ford, and multiplies the outside traffic on the roads that meet there."""
     if T.bridge: raise Impossible('there is one already')
@@ -149,21 +151,21 @@ def bridge(T, e, v, rng):
         if r['geom'].distance(Point(L.ford)) < 60: r['through'] *= v['traffic']
 
 
-@verb(facts=('gates', 'inside'), takes_in='number', title='text', why='text')
+@verb(facts=('gates', 'inside'), optional=('sea_gate', 'at_least'), only_with={'sea_gate': 'sea'}, takes_in='number', at_least='number', title='text', why='text', sea_gate='text')
 def enclose(T, e, v, rng):
-    """A wall round the nearest houses on the heart's side of the water, with a gate wherever a road goes through."""
+    """A wall round the nearest houses on the heart's side of the water, with a gate wherever a road goes through. It stops short of the water;
+    but with a `sea_gate` it runs on along the shore, and the gate nearest the landing has that name. Where there is no line for a wall
+    that size, it takes in fewer houses, down to the share `at_least`."""
     L = T.land
     if T.walled: raise Impossible('a wall stands already')
     ps = [p for p in T.plots.values() if L.side(*p['c']) == T.side]
     if len(ps) < 10: raise Impossible('too few houses to wall')
-    d = np.array([T.far[L.cell(*p['front'])] for p in ps]); cut = np.quantile(d, v['takes_in'])
-    g = unary_union([p['geom'] for p, x in zip(ps, d) if x <= cut] + ([T.market['geom']] if T.market else []) + [Point(T.heart).buffer(70)])
-    if T.hall and T.hall['geom'].distance(g) < 130: g = unary_union([g, T.hall['geom'].union(LineString([T.hall['geom'].centroid, Point(T.heart)]).buffer(30))])
-    for k in range(5):
-        area, line = wall_round(L, g); cut = [c['geom'] for c in T.compounds if c['geom'].distance(line) < 9]
-        if not cut: break
-        g = unary_union([g] + [c.buffer(8 * k) for c in cut])               # the wall goes round a yard, and takes it in
-    else: raise Impossible('the wall would cut through a yard')
+    d = np.array([T.far[L.cell(*p['front'])] for p in ps]); share = v['takes_in']
+    while True:
+        try: area, line = round_houses(T, [p['geom'] for p, x in zip(ps, d) if x <= np.quantile(d, share)], 'sea_gate' in v); break
+        except Impossible:
+            share -= .1
+            if share < v.get('at_least', v['takes_in']): raise
     ways = []
     for r in sorted(T.roads, key=lambda r: -r.get('flow', 0)):
         x = r['geom'].intersection(line)
@@ -181,18 +183,40 @@ def enclose(T, e, v, rng):
             u = np.array([q.x, q.y]) - T.heart; u /= np.hypot(*u)
             nm = max(free, key=lambda k: np.dot(u, (np.array(free[k]['at']) - T.heart) / np.hypot(*(np.array(free[k]['at']) - T.heart)))); del free[nm]
         T.gates.append(T.add('gate' if main else 'postern', q, e['maker'], T.texts['gate_cause' if main else 'postern_cause'], title=T.texts['gate'].format(place=nm) if nm else T.texts['postern']))
+    if 'sea_gate' in v:
+        g = min(T.gates, key=lambda g: g['geom'].distance(Point(T.landing)))
+        if g['geom'].distance(L.water_poly) < 60: g.update(kind='gate', title=v['sea_gate'])
     T.wallmask = np.zeros((L.NY, L.NX), bool)
     for s in np.arange(0, line.length, 1.5): T.wallmask[L.cell(*line.interpolate(s).coords[0])] = True
     T.inside = shapely.contains_xy(area, L.XX, L.YY); T.stale = True
     return dict(gates=sum(g['kind'] == 'gate' for g in T.gates), inside=round(100 * (1 - T.outside())))
 
 
-def wall_round(L, g):
-    """The ground a wall round g would enclose, and its line, which stops short of the water."""
+def round_houses(T, houses, shut):
+    """The ground and the line of a wall round some houses, the market, the heart and a hall nearby, which cuts through no yard."""
+    L = T.land; g = unary_union(houses + ([T.market['geom']] if T.market else []) + [Point(T.heart).buffer(70)])
+    if T.hall and T.hall['geom'].distance(g) < 130: g = unary_union([g, T.hall['geom'].union(LineString([T.hall['geom'].centroid, Point(T.heart)]).buffer(30))])
+    by = [c['geom'] for c in T.compounds if c['geom'].distance(L.water_poly) < 30]; clear = 4 if shut else 9
+    keep = shut and ([c.buffer(5) for c in by if c.distance(L.water_poly) >= 9], [c.buffer(10) for c in by if c.distance(L.water_poly) < 9])
+    for k in range(5):
+        area, line = wall_round(L, g, keep); cut = [c['geom'] for c in T.compounds if c['geom'].distance(line) < clear]
+        if not cut: return area, line
+        g = unary_union([g] + [c.buffer(8 * k) for c in cut])               # the wall goes round a yard, and takes it in
+    raise Impossible('the wall would cut through a yard')
+
+
+def wall_round(L, g, keep=None):
+    """The ground a wall round g would enclose, and its line, which stops short of the water or runs along it if there are two lists
+    to `keep`: ground close to the water that it takes in, and ground that it leaves outside."""
+    shut = keep not in (None, False)
     water = L.water_poly; W, H = L.W, L.H
     g = big(g.buffer(125).buffer(-103)); g = Polygon(g.exterior)
     ex = g.exterior; n = max(10, round(ex.length / 46)); g = Polygon([ex.interpolate(i / n, True) for i in range(n)]).buffer(0)
-    area = Polygon(big(g.difference(water.buffer(9))).exterior)
+    area = Polygon(big(g.difference(water.buffer(16 if shut else 9))).exterior)
+    if shut:
+        area = Polygon(big(unary_union([area] + [c for c in keep[0] if c.distance(area) < 20]).buffer(8).buffer(-8).difference(unary_union([water.buffer(3)] + keep[1])).buffer(-3).buffer(3)).exterior)
+        if not box(5, 5, W - 5, H - 5).contains(area): raise Impossible('the wall would run off the map')
+        return area, LineString(area.exterior.coords)
     line = area.exterior.difference(water.buffer(26)).intersection(Polygon([(4, 4), (W - 4, 4), (W - 4, H - 4), (4, H - 4)]))
     line = shapely.line_merge(line) if line.geom_type != 'LineString' else line
     parts = [q for q in getattr(line, 'geoms', [line]) if q.length > 40]
@@ -318,6 +342,7 @@ def check(sc):
         if missing := {'id', 'maker', 'title', 'cause', 'when', 'do'} - set(e): raise ValueError(f'{name} has no {listed(missing)}')
         if e['id'] in ids: raise ValueError(f'{name} is there twice')
         ids.add(e['id']); w = e['when']; known('condition', set(w), WHEN)
+        land.needs(f'{name} has the condition "port_below"', 'sea' if 'port_below' in w else None, sc)
         for k, x in w.items():
             if k == 'layer' and x not in layers: raise ValueError(f'{name} waits for an unknown layer "{x}"; the layers are: {listed(layers)}')
             if k == 'after' and x not in all_ids - {e['id']}: raise ValueError(f'{name} waits for an unknown event "{x}"; the others are: {listed(all_ids - {e["id"]})}')
@@ -329,6 +354,10 @@ def check(sc):
         facts = set()
         for v in e['do']:
             known('verb', {v.get('verb', '(none)')}, VERBS); V = VERBS[v['verb']]; facts |= V['facts']; at = f'{name}, verb "{v["verb"]}"'
+            land.needs(f'{name} uses the verb "{v["verb"]}"', V['only'], sc)
+            for k, x in V['only_with'].items(): land.needs(f'{at} has "{k}"', x if k in v else None, sc)
+            for w in v.values():
+                for k in w if isinstance(w, dict) else (): land.needs(f'{at} reads the field "{k}"', fields.ONLY.get(k), sc)
             if odd := set(v) - {'verb'} - set(V['params']): raise ValueError(f'{at} has an unknown parameter "{sorted(odd)[0]}"; the parameters are: {listed(V["params"])}')
             if missing := set(V['params']) - V['optional'] - set(v): raise ValueError(f'{at} has no {listed(missing)}')
             for k, x in v.items():

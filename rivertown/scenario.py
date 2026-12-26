@@ -2,7 +2,7 @@
 layers that change them, materials, names and the event list. It is one TOML file, usually put together from two others:
 a site (what kind of land) and a culture (who builds, and how), with the scenario's own changes on top."""
 import os, string, tomllib
-from . import events, fields, land, layers, plots
+from . import events, fields, land, layers, plots, shore      # shore adds its verbs to those in events
 
 DEFAULT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scenarios', 'rivertown.toml')
 
