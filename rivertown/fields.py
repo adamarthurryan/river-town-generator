@@ -3,7 +3,9 @@ how much an agent cares is a weight in the scenario's [agents.<name>.needs].
 
 A field takes the town and a table of places, and gives one number for each place. The table
 maps a column name to an array: `front` and `c` (points on the street and in the plot), `road`
-(record number), `slope`, `wet` and `taste`. A field uses only the columns it needs."""
+(record number), `slope`, `wet` and `taste`. A field uses only the columns it needs.
+
+Agents can add fields of their own: whatever a compound `emits` is a field by that name."""
 import numpy as np, shapely
 
 FIELDS = {}
@@ -56,6 +58,13 @@ def neighbours(T, at):
     return np.minimum(n, 3)
 
 @field
+def density(T, at):
+    """Households within 100 m, as a share of the 50 that fill a quarter."""
+    n = np.zeros(len(at['c']))
+    for x, y in T.centres: n += np.hypot(at['c'][:, 0] - x, at['c'][:, 1] - y) < 100
+    return n / 50
+
+@field
 def ring_street(T, at):
     """1 on the street that took the line of the wall: wide, level, and newly for sale."""
     return np.array([T.f[i]['ring'] for i in at['road']], float)
@@ -76,15 +85,27 @@ def taste(T, at):
     return at['taste']
 
 
+def emitted(T, name, at):
+    """A field made by what agents have built: each source gives its strength on the spot, fading with
+    straight-line distance (to about a third at its reach), and sources add up."""
+    out = np.zeros(len(at['c']))
+    for e in T.emitters:
+        s = e['emits'].get(name)
+        if s and e['end'] is None: out += s['strength'] * np.exp(-np.hypot(*(at['c'] - e['c']).T) / s['reach'])
+    return out
+
+
 def score(T, needs, places):
     """The weighted sum of the fields an agent needs, for a list of places (dicts with the columns above)."""
     if not places: return np.zeros(0)
     at = {k: np.array([p[k] for p in places]) for k in ('front', 'c', 'road', 'slope', 'wet', 'taste')}
-    return sum(w * FIELDS[k](T, at) for k, w in needs.items())
+    return sum(w * (FIELDS[k](T, at) if k in FIELDS else emitted(T, k, at)) for k, w in needs.items())
 
 
 def check(agents):
-    """Every need must name a field."""
+    """Every need must name a field, built in or emitted by some agent."""
+    made = {k for a in agents.values() for k in a.get('emits', {})}
+    if made & set(FIELDS): raise ValueError(f'an agent emits a built-in field: {", ".join(sorted(made & set(FIELDS)))}')
     for name, a in agents.items():
         for k in a['needs']:
-            if k not in FIELDS: raise ValueError(f'agent "{name}" needs an unknown field "{k}"; the fields are: {", ".join(sorted(FIELDS))}')
+            if k not in FIELDS and k not in made: raise ValueError(f'agent "{name}" needs an unknown field "{k}"; the fields are: {", ".join(sorted(made | set(FIELDS)))}')

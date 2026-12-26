@@ -23,7 +23,7 @@ def countryside(T):
     reach = 150 + 21 * np.sqrt(np.maximum.accumulate(n))
     def when(d):
         i = np.searchsorted(reach, d); return int(years[i]) if i < len(years) else None
-    solid = [e for e in T.f if e['kind'] in ('plot', 'road', 'hall', 'market', 'wall')]; tree = STRtree([e['geom'] for e in solid])
+    solid = [e for e in T.f if e['kind'] in ('plot', 'road', 'hall', 'market', 'wall', 'compound')]; tree = STRtree([e['geom'] for e in solid])
     trees = []
     for x in np.arange(6, W, 13):
         for y in np.arange(6, H, 13):

@@ -42,6 +42,55 @@ neighbours = 0.22      # plots within 26 m, up to 3
 inside_wall = 0.45     # 1 inside, while the wall stands
 outside_wall = -0.25   # 1 outside, while the wall stands
 
+# project = "compound": the agent takes one large plot, puts its buildings on it and keeps the rest open.
+#   maker             who the records say made it
+#   title, cause      for the log and the records; title_again and cause_again for later ones
+#   short             label on the time slider for the first one
+#   names             the list in [names] each one takes its name from
+#   when              each turn, the chance of founding one is `chance` x the households without one;
+#                     each compound serves `serves` households
+#   yard              width along the street and depth, metres (uniform ranges)
+#   buys              plots it may buy and clear to make room: at most `most`, each taking `price` off the
+#                     site's score. Without this it builds on free ground only.
+#   emits             fields it gives off for any agent to read in its needs: `strength` on the spot, and
+#                     `reach`, the metres over which that falls to about a third
+#   facing, sway      compass bearing its buildings point to, give or take `sway` degrees; without
+#                     `facing` they point away from the street
+#   scale             size of the buildings against the figures below (uniform range)
+#   buildings         each is a union of boxes, `parts` = [along, across, length, breadth] in metres:
+#                     the middle of the box from the middle of the yard, then its size
+[agents.church]
+project = "compound"
+maker = "the parish"
+title = "A church is founded"
+title_again = "Another church is founded"
+short = "Church"
+cause = "The households want a place to worship and to bury their dead"
+cause_again = "The town has outgrown the churches it has"
+names = "church"
+when = { chance = 0.001, serves = 160 }
+yard = { width = [42, 52], depth = [40, 48] }
+buys = { most = 5, price = 0.4, why = "Bought and cleared for a churchyard" }
+emits = { sanctity = { strength = 1.0, reach = 170 } }
+facing = 90
+sway = 9
+scale = [0.85, 1.1]
+
+[agents.church.needs]
+nearness = 3.0
+distance = -8.0
+density = 2.5          # among households, near and far
+traffic = 0.1
+steepness = -9.0
+flood = -2.0
+taste = 0.3
+sanctity = -6.0        # keeps later churches away from the ones the town has
+
+[[agents.church.buildings]]
+use = "church"
+material = "stone"
+parts = [[0, 0, 18, 9.5], [12.5, 0, 8, 6], [-11, 0, 5.5, 6]]      # nave, chancel at the east end, tower at the west
+
 # ---- traffic
 [traffic]
 through_weight = 1.0   # how much outside traffic counts against local walkers when roads are graded
@@ -113,8 +162,12 @@ town_b = ["ford", "wade", "bridge", "hythe"]
 place = ["Saltmere", "Highfold", "Corran", "Westerby", "Dunmoor", "Ashwick", "Tolland", "Fenmarch",
          "Grayholt", "Pellow", "Ironside", "Larkham", "Oxley", "Skarn", "Netherby"]
 
+church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nicholas's Church", "Holy Cross Church",
+          "St John's Church", "Trinity Church", "St Michael's Church", "St Margaret's Church"]
+
 # ---- events, in order of precedence: each turn the first one whose conditions hold
 # may happen (a 40% chance), and at most one happens per turn.
+# Agents with a project act only in turns without an event.
 #   id        names the method that carries it out (Town.do_<id>)
 #   maker     who does it
 #   earliest  first year it may happen
