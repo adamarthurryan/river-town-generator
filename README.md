@@ -22,3 +22,10 @@ To show a new town in the viewers, add its file name to `TOWNS` near the top of 
 
 Every record has a start, an end, a maker and a cause, and `replaces` lists what it took over from.
 Nothing is deleted: a year on the slider is just a filter on those dates.
+
+## Ideas
+
+The thinking behind this demo, and where it could go:
+
+- [Settlement generator: a world made of maps](ideas/settlement-generator.md), which this demo starts to build
+- [Procedural dungeon generator: vision and MVP](ideas/dungeon-generator.md), the underground idea it grew from
