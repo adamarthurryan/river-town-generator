@@ -26,4 +26,5 @@ Nothing is deleted: a year on the slider is just a filter on those dates.
 The thinking behind this demo, and where it could go:
 
 - [Settlement generator: a world made of maps](ideas/settlement-generator.md), which this demo starts to build
+- [Generalizing the river town](ideas/generalizing-the-generator.md): more agents, other cultures and periods, other terrain and resources
 - [Procedural dungeon generator: vision and MVP](ideas/dungeon-generator.md), the underground idea it grew from
