@@ -129,3 +129,5 @@ One line per decision, newest last. Who: **user** or the agent for a build step 
 | 123 | 2026-12-26 | step 8 | A wall is not built if part of it would run off the map | One town in 24 had a wall with a whole side missing. The rule holds for river towns too; the seven in the viewer are unchanged |
 | 124 | 2026-12-26 | step 8 | Viewer: courts are left light, doors are ticks when zoomed in, shops are purple, rooms over lanes see-through; street widths and countryside come from the file | The plan can be read without the key |
 | 125 | 2026-12-26 | step 8 | The medina towns in the viewer are seeds 9 (Ayn al-Qasab: walls torn down and rebuilt) and 8 (Wadi al-Kharrub: two banks, never walled) | Different stories, and among the smaller files |
+| 127 | 2026-12-26 | user | Step 9 has two harbour scenarios: the river-town people on a coast, and the medina people on a coast | Strongest test that site and culture are separate |
+| 128 | 2026-12-26 | user | The coast changes: in some towns the harbour silts up and trade falls or moves; storms flood or destroy low waterfront plots | A landscape that changes leaves traces |
