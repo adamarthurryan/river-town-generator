@@ -76,7 +76,7 @@ def export(T, path, title=None):
     for e in T.f:
         if e['id'] in gone: continue
         if e.get('replaces'): e = {**e, 'replaces': before(e)}
-        o = {k: e[k] for k in keep if e.get(k) not in (None, [], False)}
+        o = {k: e[k] for k in keep if e.get(k) is not None and e[k] is not False and e[k] != []}     # not `in`: 0 == False, and 0 is a good id
         if e['kind'] == 'road' and e['through']: o['through'] = round(e['through'], 1)
         if e.get('was'): o['was'] = [[u, coords(g)] for _, g, u in e['was']]
         o['g'] = coords(e['geom']); out.append(o)
