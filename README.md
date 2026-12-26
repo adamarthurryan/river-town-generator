@@ -8,7 +8,9 @@ Grows a town at a river crossing from the year 1000 to 1750, as a stack of dated
     python generate.py 7 --reroll        # skip histories that fail the checks, and say why
     python -m http.server -d web         # then open http://localhost:8000
 
-To show a new town in the viewer, add its file name to `TOWNS` near the top of the script in `web/index.html`.
+`web/3d.html` shows the same towns as a 3D model you can zoom, pan and turn (it loads three.js from a CDN). Pick a building style: pitched roofs, the map's colours, a white clay model, or colour by age. Open a town directly with `3d.html?town=harrowbridge`.
+
+To show a new town in the viewers, add its file name to `TOWNS` near the top of the script in `web/index.html` and `web/3d.html`.
 
 | File | What it does |
 | --- | --- |
