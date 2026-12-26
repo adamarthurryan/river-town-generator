@@ -3,6 +3,7 @@ Any front end can read it; nothing in the file depends on Python."""
 import json
 import numpy as np, shapely
 from shapely.geometry import Point, Polygon, MultiPoint, LineString, box
+from shapely.ops import nearest_points
 from shapely.strtree import STRtree
 from skimage.measure import find_contours
 from . import fields as F
@@ -36,6 +37,7 @@ def countryside(T):
             if t > T.time['start']: trees.append((round(a), round(b), int(t)))
     pts = [(x + rng.uniform(-38, 38), y + rng.uniform(-38, 38)) for x in range(-60, W + 130, 118) for y in range(-60, H + 130, 118)]
     river = L.river_poly.buffer(16); roads = shapely.unary_union([e['geom'] for e in T.f if e['kind'] == 'road' and e['through']]).buffer(6)
+    lanes = [(e, e['geom'].buffer(3.8)) for e in T.f if e['kind'] == 'road' and not e['through'] and e['end'] != e['start']]
     fields = []; walls = [e for e in T.f if e['kind'] == 'wall']
     for g in shapely.voronoi_polygons(MultiPoint(pts)).geoms:
         g = g.intersection(box(0, 0, W, H)).buffer(-5).difference(river).difference(roads)
@@ -54,8 +56,26 @@ def countryside(T):
                 if e['area'].contains(c): end = min(end or e['start'], e['start'])
             if end is not None and end <= t: continue
             gx, gy = np.gradient(L.h); an = np.arctan2(gx[k], gy[k])   # strips run down the slope
-            fields.append(dict(kind='field', start=t, end=end, wet=bool(L.flood[k]), a=round(float(an), 2), g=coords(q)))
+            for t0, t1, part in give_way(q, t, end, lanes): fields.append(dict(kind='field', start=t0, end=t1, wet=bool(L.flood[k]), a=round(float(an), 2), g=coords(part)))
     return trees, fields
+
+
+def give_way(q, start, end, lanes):
+    """A field as the lanes leave it: (start, end, piece) for each piece, from one change to the next. A field is laid out round the
+    lanes that are there, gives way to a new one, and takes the ground back when a lane is given up."""
+    near = [(e, g) for e, g in lanes if g.intersects(q) and (e['end'] is None or e['end'] > start) and (end is None or e['start'] < end)]
+    turns = sorted({start} | {y for e, _ in near for y in (e['start'], e['end']) if y is not None and y > start and (end is None or y < end)})
+    held = {}; out = []                                                        # pieces under the plough now, by outline, and since when
+    for t in turns + [end]:
+        now = {}
+        if t != end:
+            here = [g for e, g in near if e['start'] <= t and (e['end'] is None or e['end'] > t)]; left = q.difference(shapely.unary_union(here)) if here else q
+            slits = [LineString(nearest_points(Polygon(h), g.exterior)).buffer(.3) for g in getattr(left, 'geoms', [left]) for h in getattr(g, 'interiors', [])]
+            if slits: left = left.difference(shapely.unary_union(slits))               # only outlines are written, so a lane inside a field needs a way to its edge
+            now = {g.wkb: g for g in getattr(left, 'geoms', [left]) if g.geom_type == 'Polygon' and g.area >= 600}
+        out += [(t0, t, g) for k, (t0, g) in held.items() if k not in now]
+        held = {k: held.get(k, (t, g)) for k, g in now.items()}
+    return out
 
 
 def export(T, path, title=None):
