@@ -30,7 +30,7 @@ def countryside(T):
             a, b = x + rng.uniform(-6, 6), y + rng.uniform(-6, 6); c = L.cell(a, b)
             if L.river_d[c] < L.river_w[c] / 2 + 6 or L.wood[c] + rng.uniform(-.3, .3) < .15: continue
             d = np.hypot(a - T.heart[0], b - T.heart[1]) * rng.uniform(.93, 1.07) * (1.7 if L.sl[c] > .19 else 1)
-            t = when(d) or 9999
+            t = when(d) or T.time['end'] + 1                                # still standing at the end
             for i in tree.query(Point(a, b).buffer(9), 'intersects'): t = min(t, solid[i]['start'])
             if t > T.time['start']: trees.append((round(a), round(b), int(t)))
     pts = [(x + rng.uniform(-38, 38), y + rng.uniform(-38, 38)) for x in range(-60, W + 130, 118) for y in range(-60, H + 130, 118)]
@@ -49,7 +49,7 @@ def countryside(T):
             for e in hits:
                 cov += e['geom'].buffer(0).intersection(q).area
                 if cov > .22 * q.area: end = e['start']; break
-            if T.enclosure.contains(c): end = min(end or 9999, T.wall['start'])
+            if T.enclosure.contains(c): end = min(end or T.wall['start'], T.wall['start'])
             if end is not None and end <= t: continue
             gx, gy = np.gradient(L.h); an = np.arctan2(gx[k], gy[k])   # strips run down the slope
             fields.append(dict(kind='field', start=t, end=end, wet=bool(L.flood[k]), a=round(float(an), 2), g=coords(q)))
@@ -58,8 +58,8 @@ def countryside(T):
 
 def export(T, path, title=None):
     L = T.land; out = []; W, H, C, NX, NY = L.W, L.H, L.C, L.NX, L.NY
-    out.append(dict(kind='meta', name=T.name, note=title or '', seed=T.seed, w=W, h=H, start=T.time['start'], end=T.time['end'],
-                    heart=r1(T.heart), log=T.log, rock=[l['id'] for l in L.layers], places=[dict(name=d['name'], at=r1(d['at'])) for d in T.dests]))
+    out.append(dict(kind='meta', name=T.name, note=title or '', seed=T.seed, w=W, h=H, start=T.time['start'], end=T.time['end'], step=T.time['step'],
+                    heart=r1(T.heart), log=T.log, layers=[{k: l[k] for k in ('id', 'kind', 'title', 'marks', 'start', 'full', 'end') if k in l} for l in T.layers.order], rock=[l['id'] for l in L.layers], places=[dict(name=d['name'], at=r1(d['at'])) for d in T.dests]))
     s = slice(1, None, 2)
     out.append(dict(kind='grid', cell=2 * C, nx=NX // 2, ny=NY // 2, height=np.round(L.h[s, s] * 10).astype(int).ravel().tolist(),
                     rock=''.join(map(str, L.rock[s, s].ravel())), flood=''.join('01'[int(v)] for v in L.flood[s, s].ravel())))

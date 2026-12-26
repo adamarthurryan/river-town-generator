@@ -1,4 +1,5 @@
 # The river town: a crossing in a temperate, wooded land, grown from 1000 to 1750.
+# To move it to another period, shift every year in it: [time], growth.mid, the layers and the events.
 # Everything here can be changed without touching code. `python generate.py SEED`
 # reads this file; pass --scenario PATH to use another.
 
@@ -91,6 +92,80 @@ use = "church"
 material = "stone"
 parts = [[0, 0, 18, 9.5], [12.5, 0, 8, 6], [-11, 0, 5.5, 6]]      # nave, chancel at the east end, tower at the west
 
+# ---- settings that change with the times: their values when no layer below says otherwise
+[settings]
+trade.volume = 1.0            # outside traffic, against that of the first year
+building.max_floors = 2       # 1, 2 or 3; richer houses near the centre use them
+plot.merge_rate = 0.0         # chance that a household joins its plot to the next when its house wears out
+material.stone.pull = 0.0     # how much households want each material (see [materials])
+material.brick.pull = 0.0
+material.timber.pull = 1.0
+
+# ---- layers over the town: techniques and markets that arrive from outside and change the settings
+#   title, marks  what arrives, and what it leaves to see; shown in the viewer
+#   kind          technology or economy; a label only
+#   start         the usual first year. Each town gets it up to `spread` years earlier or later, by its seed
+#   full          fully established; the settings move evenly to their new values from `start` until then.
+#                 Without it they change at once
+#   end           after this the layer changes nothing. Without it the layer lasts
+#   sets          the settings it changes. Where two layers set the same one, the later start goes on top
+# The later years move with `start`. Keep spreads well under the gap to any layer that should come before.
+[[layers]]
+id = "trade"
+kind = "economy"
+title = "Trade picks up"
+marks = "More carts pass through, and the main roads widen."
+start = 1000
+full = 2050                   # still growing when the town's story ends
+spread = 40
+sets = { trade.volume = 4.0 }
+
+[[layers]]
+id = "masonry"
+kind = "technology"
+title = "Townspeople begin to build in stone"
+marks = "Stone houses go up, most of them near the centre."
+start = 1180
+full = 1750
+spread = 50
+sets = { material.stone.pull = 1.5 }
+
+[[layers]]
+id = "upper-floors"
+kind = "technology"
+title = "Carpenters learn to build higher"
+marks = "New houses near the centre may have three floors."
+start = 1255
+spread = 40
+sets = { building.max_floors = 3 }
+
+[[layers]]
+id = "land-market"
+kind = "economy"
+title = "Plots begin to be bought and joined"
+marks = "Some old houses are replaced by one house across two plots."
+start = 1335
+spread = 40
+sets = { plot.merge_rate = 0.22 }
+
+[[layers]]
+id = "brickmaking"
+kind = "technology"
+title = "Brick comes into use"
+marks = "Brick houses go up, most of them where there is clay nearby."
+start = 1420
+full = 1700
+spread = 60
+sets = { material.brick.pull = 1.2 }
+
+[[layers]]
+id = "artillery"
+kind = "technology"
+title = "Cannon make the wall useless"
+marks = "The ruler no longer needs it."
+start = 1590
+spread = 50
+
 # ---- traffic
 [traffic]
 through_weight = 1.0   # how much outside traffic counts against local walkers when roads are graded
@@ -118,9 +193,8 @@ id = "sandstone"
 stone = 0.7
 
 # ---- building materials. Each new house takes one, with chances in proportion to
-#   pull x (how established it is by that date) x (supply at the plot) x (1 + centre x nearness to the centre, 0 to 1)
-# pull        how much households want it
-# from, full  years: unknown before `from`, fully established at `full`
+#   its pull at that date x (supply at the plot) x (1 + centre x nearness to the centre, 0 to 1)
+# pull is a setting, `material.<name>.pull` in [settings], so that layers can change it
 # centre      extra pull near the centre, where the money is
 # rock        the property of a rock layer it is made from; without one, supply is always 1
 # carry       metres of level carting that cut the supply to about a third
@@ -129,9 +203,6 @@ stone = 0.7
 # burns       true if a house of it always burns when the fire reaches it; others burn 55% of the time
 # life        years a house stands before it is pulled down
 [materials.stone]
-pull = 1.5
-from = 1180
-full = 1750
 centre = 2.0
 rock = "stone"
 carry = 120
@@ -139,9 +210,6 @@ imported = 0.06
 life = [140, 320]
 
 [materials.brick]
-pull = 1.2
-from = 1420
-full = 1700
 centre = 1.0
 rock = "clay"
 carry = 300
@@ -149,7 +217,6 @@ imported = 0.06
 life = [110, 260]
 
 [materials.timber]
-pull = 1.0
 burns = true
 after_fire = 0.5
 life = [45, 130]
@@ -170,7 +237,8 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 # Agents with a project act only in turns without an event.
 #   id        names the method that carries it out (Town.do_<id>)
 #   maker     who does it
-#   earliest  first year it may happen
+#   earliest  first year it may happen, if any
+#   layer     a layer that must have reached the town first
 #   needs     state the town must have reached (houses = number of plots)
 #   after     another event that must have happened at least 60 years before
 # Every event must happen, or the history is rejected.
@@ -219,7 +287,7 @@ cause = "A dry summer and a hard wind"
 [[events]]
 id = "unwall"
 maker = "ruler"
-earliest = 1590
+layer = "artillery"
 needs = { houses = 280 }
 after = "fire"
 title = "The wall comes down"

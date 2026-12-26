@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>River town generator</title>
-<meta name="claude:search" content="An interactive map of invented river towns that grow from a ford in the year 1000 to a crowded town in 1750. Drag a date slider or press play, switch map layers on and off, and click any spot to read its history. Drawn like an old property survey, with grey stone houses, red brick houses, yellow timber houses, plots, lanes, walls and fields. A procedural city generator and historical map viewer.">
+<meta name="claude:search" content="An interactive map of invented river towns that grow from a few houses at a ford to a crowded town over the centuries. Drag a date slider or press play, switch map layers on and off, and click any spot to read its history. Drawn like an old property survey, with grey stone houses, red brick houses, yellow timber houses, plots, lanes, walls and fields. A procedural city generator and historical map viewer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -55,8 +55,8 @@ input::-webkit-slider-thumb{appearance:none;width:24px;height:24px;margin-top:-9
 <ul id="key" aria-label="Key to the colours" hidden></ul>
 <section id="spot" hidden aria-label="History of this spot"><h2 id="st"></h2><button id="shut" aria-label="Close">×</button><p id="sd"></p><ol id="sl"></ol></section>
 <div id="load" role="status">Loading the town</div></div>
-<footer><div id="now"><div id="yr">1750</div><div id="ev" aria-live="polite"></div></div>
-<div id="time"><button id="play">Play</button><button id="skipb" aria-label="Previous event">◂</button><div id="track"><input id="year" type="range" min="1000" max="1750" step="5" value="1750" aria-label="Year"><div id="ticks" aria-hidden="true"></div></div><button id="skipf" aria-label="Next event">▸</button></div>
+<footer><div id="now"><div id="yr"></div><div id="ev" aria-live="polite"></div></div>
+<div id="time"><button id="play">Play</button><button id="skipb" aria-label="Previous event">◂</button><div id="track"><input id="year" type="range" aria-label="Year"><div id="ticks" aria-hidden="true"></div></div><button id="skipf" aria-label="Next event">▸</button></div>
 <div id="chips" role="group" aria-label="Map layers"></div></footer>
 <script>
 {
@@ -66,17 +66,19 @@ const LAYERS=[['relief','Hills',1],['rock','Rock',0],['flood','Flood land',0],['
 const SHORT={hall:'Hall',market:'Market',bridge:'Bridge',wall:'Wall',fire:'Fire',unwall:'Wall down'};
 const PAL={light:{land:'#edf1e2',shade:'20,50,40',sun:'255,255,255',contour:'#b9a583',river:'#86c0d2',bank:'#4c8fa5',flood:'#4c9cc0',tree:'#8fb07f',field:'#dfe6c2',wet:'#cfe3cb',strip:'#c3cda0',plot:'#dcdcb4',plotl:'#9a9a72',road:'#ffffff',rede:'#8f8c7c',stone:'#5d7288',brick:'#c23d55',timber:'#d99e2f',gate:'#c23d55',bld:'#3a2a20',mkt:'#fbf7ea',yard:'#a9c98f',yardl:'#4d6f3e',wall:'#17282b',ink:'#17282b',halo:'#f6f8ef',gone:'#8a1fa0',traf:'#c2185b',rock:['#c9b8a0','#e8e2c4','#dba878'],burn:'#3b2f2c'},
 dark:{land:'#1a2523',shade:'0,0,0',sun:'190,230,215',contour:'#4f4a3b',river:'#2c6679',bank:'#5fa3b8',flood:'#3b8db0',tree:'#3f6344',field:'#26342a',wet:'#22393a',strip:'#3a4a37',plot:'#38402f',plotl:'#6d7355',road:'#a9b3ab',rede:'#0f1715',stone:'#9db4cc',brick:'#dd4f6a',timber:'#dca744',gate:'#e2607a',bld:'#0f1413',mkt:'#5d614c',yard:'#3f6b48',yardl:'#9cc79a',wall:'#f2f5ef',ink:'#eef4f0',halo:'#101917',gone:'#d98bf0',traf:'#ff7aa8',rock:['#5a4c3d','#65634d','#74502f'],burn:'#000000'}};
-let on=Object.fromEntries(LAYERS.map(l=>[l[0],!!l[2]])),D=null,year=1750,view=null,spot=null,timer=0,cur='millford',raf=0,tok=0;
+let on=Object.fromEntries(LAYERS.map(l=>[l[0],!!l[2]])),D=null,year=Infinity,view=null,spot=null,timer=0,cur='millford',raf=0,tok=0;
 const dark=()=>getComputedStyle(document.documentElement).colorScheme==='dark'||(getComputedStyle(document.documentElement).colorScheme!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);
 const poly=(g,close)=>{const p=new Path2D();for(let i=0;i<g.length;i+=2)i?p.lineTo(g[i],g[i+1]):p.moveTo(g[0],g[1]);if(close)p.closePath();return p};
 const LINES={road:1,wall:1,bridge:1,contour:1},POINTS={gate:1,postern:1};
 
 function prepare(rows){
   const d={by:{},id:new Map(),all:rows};
-  for(const r of rows){(d.by[r.kind]??=[]).push(r);if(r.id!=null)d.id.set(r.id,r);if(r.end==null)r.end=9999;if(r.start==null)r.start=0;
+  for(const r of rows){(d.by[r.kind]??=[]).push(r);if(r.id!=null)d.id.set(r.id,r);if(r.end==null)r.end=Infinity;if(r.start==null)r.start=0;
     if(r.g&&!POINTS[r.kind]&&r.kind!=='trees'){r.p=poly(r.g,!LINES[r.kind]);if(r.was)r.was=r.was.map(w=>({until:w[0],g:w[1],p:poly(w[1],true)}));
       let a=1e9,b=1e9,c=-1e9,e=-1e9;for(let i=0;i<r.g.length;i+=2){a=Math.min(a,r.g[i]);c=Math.max(c,r.g[i]);b=Math.min(b,r.g[i+1]);e=Math.max(e,r.g[i+1])}r.box=[a,b,c,e]}}
-  d.meta=d.by.meta[0];d.grid=d.by.grid[0];
+  const m=d.meta=d.by.meta[0];d.grid=d.by.grid[0];
+  // what the reader is told as time passes: events, and the layers that reach the town while it stands
+  d.story=[...m.layers.filter(l=>l.start>m.start&&l.start<=m.end).map(l=>({year:l.start,title:l.title,note:l.marks||''})),...m.log].sort((a,b)=>a.year-b.year);
   const root=r=>{if(r.root)return r.root;let y=r.start;for(const i of r.replaces||[]){const q=d.id.get(i);if(q)y=Math.min(y,root(q))}return r.root=y};
   for(const p of d.by.plot)root(p);
   for(const b of d.by.building){const p=d.id.get(b.plot);b.root=p&&p.root||b.start}
@@ -95,8 +97,8 @@ const live=r=>r.start<=year&&r.end>year;
 const shape=r=>{if(r.was)for(const w of r.was)if(year<w.until)return w;return r};
 const grade=r=>{let g=0;for(const q of r.grade||[])if(q[0]<=year)g=q[1];return g};
 const WID=[2.6,4.4,6.2,8];
-const AGE=[[1000,[84,13,72]],[1150,[158,28,85]],[1300,[214,75,64]],[1450,[236,142,58]],[1600,[238,200,96]],[1750,[232,236,190]]];
-const ageCol=y=>{for(let i=1;i<AGE.length;i++)if(y<=AGE[i][0]){const[a,A]=AGE[i-1],[b,B]=AGE[i],t=(y-a)/(b-a);return`rgb(${A.map((v,j)=>Math.round(v+(B[j]-v)*t))})`}return'#eee'};
+const AGE=[[84,13,72],[158,28,85],[214,75,64],[236,142,58],[238,200,96],[232,236,190]];   // from the first year to the last
+const ageCol=y=>{const{start:a,end:b}=D.meta,t=Math.max(0,Math.min(1,(y-a)/(b-a)))*(AGE.length-1),i=Math.min(t|0,AGE.length-2);return`rgb(${AGE[i].map((v,j)=>Math.round(v+(AGE[i+1][j]-v)*(t-i)))})`};
 
 function fit(){const w=cv.clientWidth,h=cv.clientHeight,m=D.meta;view={k:Math.max(w/m.w,h/m.h,Math.min(w,h*1.35)/900),x:m.heart[0],y:m.heart[1]};clamp()}
 function clamp(){const w=cv.clientWidth,h=cv.clientHeight,m=D.meta;view.k=Math.max(w/m.w,h/m.h,Math.min(14,view.k));const a=w/2/view.k,b=h/2/view.k;view.x=Math.max(a,Math.min(m.w-a,view.x));view.y=Math.max(b,Math.min(m.h-b,view.y))}
@@ -157,19 +159,19 @@ function look(x,y){spot=[x,y];const hits=[];for(const r of D.all){if(r.id==null&
   let last=hits.filter(live).sort((a,b)=>(b.kind==='building')-(a.kind==='building')).at(0);
   $('st').textContent=last?what(last):wet?'The river':'Open ground';$('sd').textContent=wet?'':`${Math.round(g.height[i]/10)} m above the river, on ${D.meta.rock[+g.rock[i]]}${g.flood[i]==='1'?', and it floods':''}.`;
   $('sl').replaceChildren(...hits.map(r=>{const li=document.createElement('li'),b=document.createElement('button'),t=document.createElement('b'),s=document.createElement('span');
-    t.textContent=`${r.start}${r.end<9999?' to '+r.end:' on'}: ${what(r)}`;s.textContent=[r.cause&&r.cause+(r.maker&&r.maker!=='accident'?`. By ${by[r.maker]||r.maker}.`:'.'),r.kind==='field'&&'Laid out to feed the growing town.',r.why&&r.kind!=='fire'&&r.why+'.'].filter(Boolean).join(' ');
+    t.textContent=`${r.start}${r.end<Infinity?' to '+r.end:' on'}: ${what(r)}`;s.textContent=[r.cause&&r.cause+(r.maker&&r.maker!=='accident'?`. By ${by[r.maker]||r.maker}.`:'.'),r.kind==='field'&&'Laid out to feed the growing town.',r.why&&r.kind!=='fire'&&r.why+'.'].filter(Boolean).join(' ');
     b.append(t,s);b.onclick=()=>go(r.start);li.append(b);li.r=r;return li}));$('spot').hidden=false;$('spot').scrollTop=0;mark();paint()}
 function mark(){for(const li of $('sl').children)li.classList.toggle('on',live(li.r))}
-function go(y){year=Math.max(1000,Math.min(1750,y));$('year').value=year;$('yr').textContent=year;if(!D)return;
-  const n=D.by.building.filter(b=>b.use==='house'&&live(b)).length,e=D.meta.log.filter(l=>l.year<=year).at(-1),b=document.createElement('b');
-  b.textContent=year===1750?`${n} houses. `:`${e.year}: ${e.title}. `;$('ev').replaceChildren(b,year===1750?'Can you tell where the wall stood? Switch on “What is gone” to check, or click a house for its history.':`${e.note} ${n} houses.`);mark();paint()}
+function go(y){if(!D)return;const{start,end}=D.meta;year=Math.max(start,Math.min(end,y));$('year').value=year;$('yr').textContent=year;
+  const n=D.by.building.filter(b=>b.use==='house'&&live(b)).length,e=D.story.filter(l=>l.year<=year).at(-1),b=document.createElement('b');
+  b.textContent=year===end?`${n} houses. `:`${e.year}: ${e.title}. `;$('ev').replaceChildren(b,year===end?'Can you tell where the wall stood? Switch on “What is gone” to check, or click a house for its history.':`${e.note} ${n} houses.`);mark();paint()}
 // a compound's name on the slider moves to one side of its mark, or goes, where it would run into an event's
 function ticks(){const all=[...$('ticks').children],box=i=>i.firstChild.getBoundingClientRect();for(const i of all)if('extra'in i.dataset){const s=i.firstChild.style,w=i.offsetWidth/2+7,hit=()=>{const a=box(i);return all.some(o=>o!==i&&box(o).left<a.right+4&&box(o).right>a.left-4)};s.visibility='';if(!['','-','+'].some(d=>{s.transform=d&&`translateX(${d+w}px)`;return!hit()}))s.visibility='hidden'}}
 function stop(){clearInterval(timer);timer=0;$('play').textContent='Play'}
-$('play').onclick=()=>{if(timer)return stop();if(year>=1750)go(1000);$('play').textContent='Pause';timer=setInterval(()=>{if(year>=1750)return stop();go(year+5)},110)};
+$('play').onclick=()=>{if(timer)return stop();if(!D)return;if(year>=D.meta.end)go(D.meta.start);$('play').textContent='Pause';timer=setInterval(()=>{if(year>=D.meta.end)return stop();go(year+D.meta.step)},110)};
 $('year').oninput=e=>{stop();go(+e.target.value)};
-$('skipb').onclick=()=>{stop();go([1000,...D.meta.log.map(l=>l.year)].filter(y=>y<year).at(-1)??1000)};
-$('skipf').onclick=()=>{stop();go([...D.meta.log.map(l=>l.year),1750].find(y=>y>year)??1750)};
+$('skipb').onclick=()=>{stop();if(D)go(D.story.filter(l=>l.year<year).at(-1)?.year??D.meta.start)};
+$('skipf').onclick=()=>{stop();if(D)go(D.story.find(l=>l.year>year)?.year??D.meta.end)};
 $('shut').onclick=()=>{spot=null;$('spot').hidden=true;paint()};
 $('chips').innerHTML=LAYERS.map(l=>`<button data-k="${l[0]}" aria-pressed="${on[l[0]]}">${l[1]}</button>`).join('');
 const chips=()=>{for(const b of $('chips').children)b.setAttribute('aria-pressed',on[b.dataset.k])};
@@ -185,8 +187,9 @@ cv.onpointerup=e=>{const one=pts.size===1;pts.delete(e.pointerId);if(D&&one&&mov
 cv.onpointercancel=e=>pts.delete(e.pointerId);
 async function open(name,keep){const me=++tok;cur=name;$('town').value=name;stop();$('load').hidden=false;$('load').textContent='Loading the town';
   try{const r=await fetch(name+'.json');if(!r.ok)throw 0;const rd=r.body.getReader(),bits=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;bits.push(value);n+=value.length;if(me===tok)$('load').textContent=`Loading the town, ${Math.round(n/1024)} KB`}
-    const rows=JSON.parse(await new Blob(bits).text());if(me!==tok)return;D=prepare(rows);backdrops();view=keep||null;spot=null;$('spot').hidden=true;
-    $('ticks').innerHTML=D.meta.log.filter(l=>SHORT[l.id]||l.short).map(l=>`<i style="left:calc(12px + ${(l.year-1000)/750}*(100% - 24px))"${l.short?' data-extra':''}><span>${SHORT[l.id]||l.short}</span></i>`).join('');ticks();$('load').hidden=true;go(year)}
+    const rows=JSON.parse(await new Blob(bits).text());if(me!==tok)return;if(year===D?.meta.end)year=Infinity;D=prepare(rows);backdrops();view=keep||null;spot=null;$('spot').hidden=true;
+    const m=D.meta;Object.assign($('year'),{min:m.start,max:m.end,step:m.step});
+    $('ticks').innerHTML=D.meta.log.filter(l=>SHORT[l.id]||l.short).map(l=>`<i style="left:calc(12px + ${(l.year-m.start)/(m.end-m.start)}*(100% - 24px))"${l.short?' data-extra':''}><span>${SHORT[l.id]||l.short}</span></i>`).join('');ticks();$('load').hidden=true;go(year)}
   catch(e){if(me===tok)$('load').textContent='This town could not be loaded. Reload the page to try again.'}}
 $('town').innerHTML=TOWNS.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('');$('town').onchange=e=>open(e.target.value);
 const ro=new ResizeObserver(()=>{if(view&&D){clamp();ticks()}paint()});ro.observe(cv);

@@ -19,9 +19,10 @@ To show a new town in the viewer, add its file name to `TOWNS` near the top of t
 | `rivertown/roads.py` | Places on the map edge, and the tracks worn between them |
 | `rivertown/town.py` | Households, the ruler, compounds, events, traffic, and the checks that reject a dull history |
 | `rivertown/fields.py` | The named quantities agents read about a place (`nearness`, `traffic`, `flood`...), and the weighted score |
+| `rivertown/layers.py` | Eras: what each layer sets, when it reaches this town, and the value of a setting at a date |
 | `rivertown/export.py` | Woods and fields, and the plain data file: one JSON record per line |
-| `scenarios/rivertown.toml` | The scenario: map size, dates, growth, plot sizes, what each agent looks for, rock layers, building materials, names and events. Change it without touching code |
-| `rivertown/scenario.py` | Reads a scenario file |
+| `scenarios/rivertown.toml` | The scenario: map size, dates, growth, plot sizes, what each agent looks for, eras, rock layers, building materials, names and events. Change it without touching code |
+| `rivertown/scenario.py` | Reads a scenario file, and stops on names it does not know |
 
 Houses are timber, stone or brick, in shares set by the rock nearby and how far it must be carted, the date, and nearness to the centre.
 To try other mixes, change `[rock]` and `[materials.*]` in the scenario; `--tilt` moves the outcrops without touching the land.
@@ -31,6 +32,9 @@ Households take the places that score best. What they look for is a list of weig
 An agent with `project = "compound"` takes one large plot, puts its buildings on it and keeps the rest open. The church is one, described wholly in `[agents.church]`:
 when it comes, how big its yard and buildings are, how many plots it may buy to make room, and the field it gives off (`sanctity`) that keeps the next church in another part of town.
 Copy that table under a new name to add another kind, such as a hospital.
+
+Eras are `[[layers]]` in the scenario: masonry, brick, higher houses, a market in plots, growing trade, cannon. Each has a start and changes some of the `[settings]`,
+and reaches a town up to `spread` years early or late, depending on the seed. Years are written only in the scenario: add 300 to all of them and the same town grows 300 years later.
 
 Every record has a start, an end, a maker and a cause, and `replaces` lists what it took over from.
 Nothing is deleted: a year on the slider is just a filter on those dates.
