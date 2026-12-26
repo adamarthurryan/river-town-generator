@@ -137,13 +137,17 @@ function draw(){raf=0;if(!D||!cv.clientWidth)return;key();if(!view)fit();if(D.th
     for(const q of D.by.damage||[])if(q.end<=year){cx.setLineDash([2,3]);cx.lineWidth=2;cx.stroke(q.p)}
     for(const q of D.by.wall||[])if(q.end<=year){cx.setLineDash([10,5]);cx.lineWidth=4.5;cx.stroke(q.p)}cx.setLineDash([]);
     for(const q of D.by.gate||[])if(q.end<=year){cx.lineWidth=2.4;cx.strokeRect(q.g[0]-7,q.g[1]-7,14,14)}}
-  cx.setTransform(r,0,0,r,0,0);const S=(x,y)=>[x*k+ox,y*k+oy],used=[];
-  const label=(t,x,y,size,col,wt)=>{cx.font=`${wt||600} ${size}px Overpass,sans-serif`;const tw=cx.measureText(t).width;x=Math.max(tw/2+8,Math.min(w-tw/2-8,x));y=Math.max(size+6,Math.min(h-8,y));const b=[x-tw/2-3,y-size,x+tw/2+3,y+4];if(used.some(u=>u[0]<b[2]&&u[2]>b[0]&&u[1]<b[3]&&u[3]>b[1]))return false;used.push(b);cx.textAlign='center';cx.lineWidth=4;cx.lineJoin='round';cx.strokeStyle=P.halo;cx.strokeText(t,x,y);cx.fillStyle=col||P.ink;cx.fillText(t,x,y);return true};
+  cx.setTransform(r,0,0,r,0,0);const S=(x,y)=>[x*k+ox,y*k+oy],used=[],solid=[];
+  if(on.houses)for(const b of D.by.building)if(own.has(b.plot)&&live(b))solid.push([...S(b.box[0],b.box[1]),...S(b.box[2],b.box[3])]);
+  const label=(t,x,y,size,col,wt,side=0,over=true)=>{cx.font=`${wt||600} ${size}px Overpass,sans-serif`;const tw=cx.measureText(t).width;x+=side*tw/2;x=Math.max(tw/2+8,Math.min(w-tw/2-8,x));y=Math.max(size+6,Math.min(h-8,y));const b=[x-tw/2-3,y-size,x+tw/2+3,y+4],hit=u=>u[0]<b[2]&&u[2]>b[0]&&u[1]<b[3]&&u[3]>b[1];if(used.some(hit)||!over&&solid.some(hit))return false;used.push(b);cx.textAlign='center';cx.lineWidth=4;cx.lineJoin='round';cx.strokeStyle=P.halo;cx.strokeText(t,x,y);cx.fillStyle=col||P.ink;cx.fillText(t,x,y);return true};
+  // a name goes above its feature, or below or beside it when it would hide the building of a compound there; if no place is free, on top of one
+  const name=(q,size,wt)=>{const[a,b]=S(q.box[0],q.box[1]),[c,d]=S(q.box[2],q.box[3]),x=(a+c)/2,y=(b+d)/2;if(x<0||x>w||d<0||b>h)return;
+    const at=[[x,b-6,0],[x,d+size+2,0],[c+6,y+size/3,1],[a-6,y+size/3,-1]];return at.some(p=>label(q.title,p[0],p[1],size,null,wt,p[2],false))||at.some(p=>label(q.title,p[0],p[1],size,null,wt,p[2]))};
   used.push([0,0,64,112]);
   if(spot){const[a,b]=S(...spot);cx.beginPath();cx.arc(a,b,9,0,7);cx.lineWidth=5;cx.strokeStyle=P.halo;cx.stroke();cx.lineWidth=2.5;cx.strokeStyle=P.gone;cx.stroke()}
-  if(on.names){for(const q of[...(D.by.market||[]),...(D.by.hall||[]),...(D.by.bridge||[])])if(live(q)){const[a,b]=S((q.box[0]+q.box[2])/2,q.box[1]);if(a>0&&a<w&&b>0&&b<h)label(q.title,a,b-7,15,null,800)}
+  if(on.names){for(const q of[...(D.by.market||[]),...(D.by.hall||[]),...(D.by.bridge||[])])if(live(q))name(q,15,800);
     for(const q of D.by.gate||[])if(live(q)||on.gone&&q.end<=year){const[a,b]=S(...q.g);if(a>0&&a<w&&b>0&&b<h)label(q.title,a,b-13,14,live(q)?null:P.gone)}
-    for(const q of D.by.compound||[])if(live(q)){const[a,b]=S((q.box[0]+q.box[2])/2,q.box[1]),c=b+(q.box[3]-q.box[1])*k;if(a>0&&a<w&&b>0&&b<h)label(q.title,a,b-5,13)||label(q.title,a,c+15,13)}
+    for(const q of D.by.compound||[])if(live(q))name(q,13);
     for(const q of m.places){const[a,b]=S(...q.at);label('To '+q.name,a,b,14)}}
   const bar=[50,100,200,500].find(v=>v*k>60)||500;cx.fillStyle=P.ink;cx.strokeStyle=P.halo;cx.lineWidth=3;cx.strokeRect(14,h-14,bar*k,3);cx.fillRect(14,h-14,bar*k,3);cx.font='600 13px Overpass,sans-serif';cx.textAlign='left';cx.strokeText(bar+' m',14,h-20);cx.fillText(bar+' m',14,h-20)}
 // the key names only what is drawn: house materials found in this town, and the rock when it is shown
