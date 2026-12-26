@@ -9,11 +9,17 @@ Agents can add fields of their own: whatever a compound or a trade `emits` is a 
 import numpy as np, shapely
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
+from . import land
 
 FIELDS = {}
+ONLY = {}                                 # fields that only some kinds of site have, and what they need
 
 
-def field(f): FIELDS[f.__name__] = f; return f
+def field(f=None, *, only=None):
+    if f is None: return lambda f: field(f, only=only)
+    FIELDS[f.__name__] = f
+    if only: ONLY[f.__name__] = only
+    return f
 
 
 def cells(T, xy):
@@ -64,10 +70,10 @@ def flood(T, at):
 
 @field
 def water(T, at):
-    """1 on the river bank, down to a third 40 m from it."""
-    k = cells(T, at['c']); return np.exp(-np.maximum(0, T.land.river_d[k] - T.land.river_w[k] / 2) / 40)
+    """1 on the river bank or the shore, down to a third 40 m from it."""
+    return np.exp(-T.land.to_water[cells(T, at['c'])] / 40)
 
-@field
+@field(only='river')
 def downstream(T, at):
     """How far down the river from the heart: 0 beside it, 1 from 200 m below, -1 from 200 m above."""
     s = T.land.river_s; return np.clip((s[cells(T, at['c'])] - s[T.land.cell(*T.heart)]) * T.land.flow / 200, -1, 1)
@@ -183,6 +189,7 @@ def check(sc):
     if made & set(FIELDS): raise ValueError(f'an agent emits a built-in field: {", ".join(sorted(made & set(FIELDS)))}')
     def names(who, needs, allowed):
         for k, w in needs.items():
+            land.needs(f'{who} needs the field "{k}"', ONLY.get(k), sc)
             if k not in allowed: raise ValueError(f'{who} needs an unknown field "{k}"; the fields are: {", ".join(sorted(allowed))}')
             if type(w) not in (int, float): raise ValueError(f'{who} needs a number as the weight of "{k}", not {w!r}')
     for name, a in agents.items():
@@ -191,6 +198,7 @@ def check(sc):
     if set(v) != {'needs', 'smooth'}: raise ValueError(f'[land_value] must have "needs" and "smooth", and nothing else; it has: {", ".join(sorted(v)) or "nothing"}')
     for m in sc.get('maps', []):
         if set(m) != {'field', 'title', 'range', 'low', 'high'}: raise ValueError(f'[[maps]] entries hold field, title, range, low and high; one has: {", ".join(sorted(m))}')
+        land.needs(f'[[maps]] shows the field "{m["field"]}"', ONLY.get(m['field']), sc)
         if m['field'] not in known(agents) - {'taste'}: raise ValueError(f'[[maps]] cannot show the field "{m["field"]}"')
         r = m['range']
         if not (isinstance(r, list) and len(r) == 2 and all(type(x) in (int, float) for x in r) and r[0] < r[1]): raise ValueError(f'[[maps]] needs two numbers, [least, most], for the range of "{m["field"]}", not {r!r}')

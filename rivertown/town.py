@@ -7,10 +7,9 @@ from shapely.ops import unary_union, substring, nearest_points
 from skimage.graph import MCP_Geometric
 from scipy.ndimage import distance_transform_edt
 from skimage.draw import polygon as fillpoly
-from .land import Land
 from .plots import FORMS, Frame
 from .shapes import big, common, footprints, less, within
-from . import roads as R, events, fields, layers, scenario
+from . import roads as R, events, fields, land, layers, scenario
 
 PARTS = 'house', 'rear', 'over'          # what may stand on a plot, or reach out from it over the lane
 
@@ -24,12 +23,12 @@ class Town:
         self.seed, self.names, self.time = seed, sc['names'], sc['time']
         self.rng = np.random.default_rng([seed, 5])
         self.agent_rng = np.random.default_rng([seed, 6])           # compounds draw apart from households, so adding an agent shifts less
-        m = sc['map']; self.land = Land(seed, river_shift, (m['width'], m['height'], m['cell']), sc['rock'], tilt)
+        self.land = land.make(sc, seed, river_shift, tilt)
         r = np.random.default_rng([seed, 3])
         self.name = str(r.choice(self.names['town_a'])) + str(r.choice(self.names['town_b']))
         self.f, self.log, self.done = [], [], {}
         self.t = self.time['start']; self.layers = layers.Layers(sc, seed)
-        self.dests = R.destinations(self.land, r, self.names['place'])
+        self.dests = R.destinations(self.land, r, self.names)
         self.plots, self.roads, self.slots = {}, [], []
         self.market = self.hall = self.bridge = self.wall = self.enclosure = self.gates = None
         self.trades = {k: a for k, a in sc['agents'].items() if a.get('project') == 'plot' and 'share' in a}          # households with a craft
@@ -41,8 +40,8 @@ class Town:
         self.fates = {e['id']: events.Fate(e, seed, self.time['step']) for e in sc['events']}
         self.base = np.random.default_rng([seed, 10]).uniform(*sc['growth']['max_houses']); self.size = self.base          # households the town heads for: by its own luck, and with what events add
         self.ruins, self.booms, self.slumps, self.goal = {}, [], [], 0            # plots to rebuild after damage; what events add to the town's growth, and take from it
-        for line, w in R.tracks(self.land, self.dests):
-            self.add_road(LineString(line), 'travellers', self.texts['track'], w)
+        for line, w, sea in R.tracks(self.land, self.dests):
+            self.add_road(LineString(line), 'travellers', self.texts['track'], w, **({'sea': sea} if sea else {}))
         self.pick_heart()
 
     since = property(lambda self: self.t - self.time['start'])          # years since the town began
@@ -107,20 +106,20 @@ class Town:
                 if self.rng.random() < F.breaks: s += self.rng.uniform(*F.gap); depth = self.rng.uniform(*self.sc['plots']['depth'])
 
     def pick_heart(self):
-        """The busiest dry ground close to the crossing."""
-        best = None
+        """The busiest dry ground close to where the town starts."""
+        best = None; L = self.land
         for r in self.roads:
             for s in np.arange(5, r['geom'].length, 10):
-                p = np.array(r['geom'].interpolate(s).coords[0]); d = np.hypot(*(p - self.land.ford))
-                if d > 260 or self.land.river_d[self.land.cell(*p)] < 45: continue
-                v = r['through'] * .35 - 14 * self.land.slope(*p) - 2.2 * self.land.wet(*p) - d / 90
-                v += 1.2 * (np.hypot(*(p - self.land.bluff)) < 260)
+                p = np.array(r['geom'].interpolate(s).coords[0]); d = np.hypot(*(p - L.start))
+                if d > 260 or L.away[L.cell(*p)] < L.clear: continue
+                v = r['through'] * .35 - 14 * L.slope(*p) - 2.2 * L.wet(*p) - d / 90
+                v += L.promise(*p)
                 if best is None or v > best[0]: best = (v, p, r, s)
-        if best is None: raise Reject('no dry ground by the crossing')
+        if best is None: raise Reject('no dry ground where the town would start')
         _, self.heart, self.heart_road, s = best
         g = self.heart_road['geom']; a, b = g.interpolate(max(0, s - 6)), g.interpolate(s + 6)
         self.heart_dir = np.array([b.x - a.x, b.y - a.y]); self.heart_dir /= np.hypot(*self.heart_dir)
-        self.bank = self.land.bank(*self.heart)
+        self.side = L.side(*self.heart)
 
     walled = property(lambda self: self.wall is not None and self.wall['end'] is None)
 
@@ -133,7 +132,7 @@ class Town:
         c[self.yards] += 25
         if self.wall and self.wall['end'] is None: c[self.wallmask] = 4000
         for r in self.roads:
-            k = r['cells']; c[k[:, 0], k[:, 1]] = 1 if self.bridge else np.where(L.water_mask[k[:, 0], k[:, 1]], 1 + self.sc['traffic']['ford_wait'] / L.ford_w, 1); self.roadmask[k[:, 0], k[:, 1]] = True; self.roadid[k[:, 0], k[:, 1]] = r['id']
+            k = r['cells']; c[k[:, 0], k[:, 1]] = 1 if self.bridge else np.where(L.water_mask[k[:, 0], k[:, 1]], 1 + L.wait, 1); self.roadmask[k[:, 0], k[:, 1]] = True; self.roadid[k[:, 0], k[:, 1]] = r['id']
         self.travel = c
         self.mcp = MCP_Geometric(c, fully_connected=True)
         self.far, _ = self.mcp.find_costs([self.land.cell(*self.heart)])
@@ -234,7 +233,7 @@ class Town:
     def fixed(self, q):
         """Everything but plots that keeps q from being built on."""
         b = [self.wide(c['geom'], .5) for c in self.compounds]
-        b.append(self.wide(self.land.river_poly, 5) if self.land.river_d[self.land.cell(q.centroid.x, q.centroid.y)] < 90 else None)
+        b.append(self.wide(self.land.water_poly, 5) if self.land.away[self.land.cell(q.centroid.x, q.centroid.y)] < 67 else None)
         near = q.buffer(6); b.append(within(self.open_union, near).buffer(self.sc['streets']['keep']))
         if not self.closed_union.is_empty: b.append(within(self.closed_union, near).buffer(self.closed['keep']))
         if self.market: b.append(self.wide(self.market['geom'], .5))
@@ -533,7 +532,7 @@ class Town:
     # ---- lanes: cut into the deepest land that has no way in
     def lane(self):
         reach = 85 + 6.5 * np.sqrt(self.households); L = self.land; N = self.sc['lanes']
-        v = np.minimum(self.road_d, N['deepest']) * np.exp(-self.road_far / reach) * (self.road_d > N['gap']) * (L.sl < .2) * ~L.flood * (L.river_d > N['bank'] + 23)
+        v = np.minimum(self.road_d, N['deepest']) * np.exp(-self.road_far / reach) * (self.road_d > N['gap']) * (L.sl < .2) * ~L.flood * (L.away > N['bank'])
         v = v * (self.road_far < 2.1 * reach)
         if self.walled: v = v * np.where(self.inside, 1.7, .8)
         if self.hall: v = v * self.offhall
@@ -545,7 +544,7 @@ class Town:
         """A trade that is short of people opens a lane to ground nobody can reach yet, if that would suit it better than any free place by `lane`."""
         L = self.land; shape, part, at = fields.ground(self); gap = self.road_d[part]
         v = fields.weigh(self, a['needs'], at).reshape(shape)
-        N = self.sc['lanes']; ok = (gap > N['gap']) & (gap < N['farthest']) & (L.sl[part] < .2) & (L.river_d[part] > L.river_w[part] / 2 + N['bank']) & (self.lane_tabu[part] > 0) & ~self.yards[part]
+        N = self.sc['lanes']; ok = (gap > N['gap']) & (gap < N['farthest']) & (L.sl[part] < .2) & (L.to_water[part] > N['bank']) & (self.lane_tabu[part] > 0) & ~self.yards[part]
         if self.hall: ok &= self.offhall[part] > 0
         if self.nobuild is not None: ok &= ~shapely.contains_xy(self.nobuild, at['c']).reshape(shape)
         v = np.where(ok, v, -np.inf); free = fields.score(self, a['needs'], self.free())
@@ -559,7 +558,7 @@ class Town:
         L, N, D, C = self.land, self.sc['lanes'], self.closed, self.land.C; built = self.roadmask | self.yards | L.water_mask
         for p in self.plots.values(): built[p['ras']] = True
         room = distance_transform_edt(~built) * C
-        ok = (self.road_d > N['gap']) & (self.road_d < N['deepest']) & (room > D['room']) & (L.sl < .2) & (L.river_d > L.river_w / 2 + N['bank']) & (self.lane_tabu > 0)
+        ok = (self.road_d > N['gap']) & (self.road_d < N['deepest']) & (room > D['room']) & (L.sl < .2) & (L.to_water > N['bank']) & (self.lane_tabu > 0)
         if self.hall: ok &= self.offhall > 0
         if self.nobuild is not None: ok &= ~shapely.contains_xy(self.nobuild, L.XX, L.YY)
         k = np.argwhere(ok)
@@ -591,7 +590,7 @@ class Town:
         pts = half[0][::-1] + (half[1][1:] if len(half) > 1 else [])
         if len(pts) < 2: return False
         a = R.smooth(pts, N['bend']); line = LineString(a)
-        if line.length < N['shortest'] or line.intersects(L.river_poly) or any(line.distance(c['geom']) < (self.closed if closed else self.sc['streets'])['setback'] - .2 for c in self.compounds): return False
+        if line.length < N['shortest'] or line.intersects(L.water_poly) or any(line.distance(c['geom']) < (self.closed if closed else self.sc['streets'])['setback'] - .2 for c in self.compounds): return False
         if closed:
             q = line.buffer(self.closed['keep'])
             if line.length > most or any(o['geom'].intersection(q).area > 5 for o in self.plots.values()): return False
@@ -671,4 +670,4 @@ class Town:
         least = self.sc.get('checks', {}).get('houses', 0)
         if self.households < least: raise Reject(f'only {self.households} houses')
         for q in self.f:
-            if q['kind'] == 'road' and not q['through'] and q['geom'].intersects(self.land.river_poly): raise Reject('a lane crosses open water')
+            if q['kind'] == 'road' and not q['through'] and q['geom'].intersects(self.land.water_poly): raise Reject('a lane crosses open water')

@@ -30,17 +30,17 @@ def countryside(T):
     for x in np.arange(6, W, 13):
         for y in np.arange(6, H, 13):
             a, b = x + rng.uniform(-6, 6), y + rng.uniform(-6, 6); c = L.cell(a, b)
-            if L.river_d[c] < L.river_w[c] / 2 + 6 or L.wood[c] + rng.uniform(-.3, .3) < .15: continue
+            if L.to_water[c] < 6 or L.water_mask[c] or L.wood[c] + rng.uniform(-.3, .3) < .15: continue
             d = np.hypot(a - T.heart[0], b - T.heart[1]) * rng.uniform(.93, 1.07) * (1.7 if L.sl[c] > .19 else 1)
             t = when(d) or T.time['end'] + 1                                # still standing at the end
             for i in tree.query(Point(a, b).buffer(9), 'intersects'): t = min(t, solid[i]['start'])
             if t > T.time['start']: trees.append((round(a), round(b), int(t)))
     pts = [(x + rng.uniform(-38, 38), y + rng.uniform(-38, 38)) for x in range(-60, W + 130, 118) for y in range(-60, H + 130, 118)]
-    river = L.river_poly.buffer(16); roads = shapely.unary_union([e['geom'] for e in T.f if e['kind'] == 'road' and e['through']]).buffer(6)
+    water = L.water_poly.buffer(16); roads = shapely.unary_union([e['geom'] for e in T.f if e['kind'] == 'road' and e['through']]).buffer(6)
     lanes = [(e, e['geom'].buffer(3.8)) for e in T.f if e['kind'] == 'road' and not e['through'] and e['end'] != e['start']]
     fields = []; walls = [e for e in T.f if e['kind'] == 'wall']
     for g in shapely.voronoi_polygons(MultiPoint(pts)).geoms:
-        g = g.intersection(box(0, 0, W, H)).buffer(-5).difference(river).difference(roads)
+        g = g.intersection(box(0, 0, W, H)).buffer(-5).difference(water).difference(roads)
         for q in getattr(g, 'geoms', [g]):
             if q.is_empty or q.geom_type != 'Polygon' or q.area < 1500: continue
             c = q.representative_point(); k = L.cell(c.x, c.y)
@@ -90,7 +90,8 @@ def export(T, path, title=None):
     for z in range(4, int(L.h.max()), 4):
         for c in find_contours(np.where(L.water_mask, 2, L.h), z):
             if len(c) > 12: out.append(dict(kind='contour', z=z, g=r1(LineString((c[:, ::-1] + .5) * C).simplify(.9).coords)))
-    for g in getattr(L.river_poly, 'geoms', [L.river_poly]): out.append(dict(kind='river', g=coords(g)))
+    if 'river' in L.offers:
+        for g in getattr(L.water_poly, 'geoms', [L.water_poly]): out.append(dict(kind='river', g=coords(g)))
     trees, fields = countryside(T)
     out.append(dict(kind='trees', g=[v for t in trees for v in t])); out += fields
     keep = ('id', 'kind', 'start', 'end', 'maker', 'cause', 'why', 'title', 'road', 'plot', 'material', 'use', 'trade', 'floors', 'replaces', 'ring', 'grade', 'hist', 'closed', 'door', 'spans', 'shop', 'ground')

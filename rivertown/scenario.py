@@ -1,7 +1,8 @@
-"""A scenario is one TOML file holding everything about a town that is data, not code:
-map size, dates, growth, plots, agents, settings and the layers that change them, materials, names and the event list."""
+"""A scenario is everything about a town that is data, not code: the land, map size, dates, growth, plots, agents, settings and the
+layers that change them, materials, names and the event list. It is one TOML file, usually put together from two others:
+a site (what kind of land) and a culture (who builds, and how), with the scenario's own changes on top."""
 import os, string, tomllib
-from . import events, fields, layers, plots
+from . import events, fields, land, layers, plots
 
 DEFAULT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scenarios', 'rivertown.toml')
 
@@ -58,10 +59,65 @@ def check(sc):
         if c[k] not in ok: raise ValueError(f'[country] has an unknown "{k}", "{c[k]}"; it can be: {", ".join(sorted(ok))}')
 
 
+PARTS = ('site', 'culture')
+BY_ID = {'events', 'layers'}                              # lists whose entries a later part can change one by one
+
+
+def read(path):
+    try:
+        with open(path, 'rb') as f: return tomllib.load(f)
+    except FileNotFoundError: raise ValueError(f'there is no file {path}') from None
+    except tomllib.TOMLDecodeError as why: raise ValueError(f'{path} cannot be read: {why}') from None
+
+
+def place(items, key, value, before, at):
+    """Put a new entry into a list of (key, value) pairs, in front of the one named in `before` if there is one."""
+    names = [k for k, _ in items]
+    if before is not None and before not in names: raise ValueError(f'{at} should go before "{before}", which is not there; there are: {", ".join(names)}')
+    items.insert(names.index(before) if before is not None else len(items), (key, value))
+
+
+def lay(under, over, at='', own=None):
+    """One set of tables laid over another. Tables combine key by key, and events and layers entry by entry; anything else is
+    replaced. With `own` (what the two are called) neither may replace what the other has set."""
+    out = dict(under)
+    for k, v in over.items():
+        here = f'{at}{k}'
+        if at == '' and k in BY_ID:
+            items = [(e.get('id'), e) for e in out.get(k, [])]
+            for e in v:
+                i = next((i for i, (n, _) in enumerate(items) if n == e.get('id')), None); rest = {q: x for q, x in e.items() if q != 'before'}; name = f'{k[:-1]} "{e.get("id", "?")}"'
+                if i is None: place(items, e.get('id'), rest, e.get('before'), name)
+                elif own: raise ValueError(f'{own[0]} and {own[1]} both hold the {name}')
+                elif 'before' in e: raise ValueError(f'{name} is there already, so it cannot be put before another')
+                else: items[i] = (e['id'], lay(items[i][1], {q: x for q, x in rest.items() if q != 'id'}, f'{name}, '))
+            out[k] = [e for _, e in items]
+        elif k in out and isinstance(v, dict) and isinstance(out[k], dict): out[k] = lay(out[k], v, f'{here}.', own)
+        elif k in out and own: raise ValueError(f'{own[0]} and {own[1]} both set "{here}"; a site and a culture must not overlap, so move it to one of them or to the scenario')
+        elif at == 'agents.' and isinstance(v, dict) and k not in out:
+            items = list(out.items()); place(items, k, {q: x for q, x in v.items() if q != 'before'}, v.get('before'), f'agent "{k}"'); out = dict(items)
+        else: out[k] = v
+    return out
+
+
+def combine(path):
+    """The scenario file with its parts under it. Paths in [parts] start from the folder the scenario is in."""
+    top = read(path); parts = top.pop('parts', None)
+    if parts is None: return top
+    if not isinstance(parts, dict) or set(parts) != set(PARTS) or not all(isinstance(p, str) for p in parts.values()): raise ValueError('[parts] must name a "site" file and a "culture" file, and nothing else')
+    got = {}
+    for k in PARTS:
+        try: got[k] = read(os.path.join(os.path.dirname(os.path.abspath(path)), parts[k]))
+        except ValueError as why: raise ValueError(f'[parts] {k}: {why}') from None
+        if 'parts' in got[k]: raise ValueError(f'[parts] {k}: {parts[k]} is put together from parts itself; only a scenario can be')
+    if 'site' not in got['site']: raise ValueError(f'{parts["site"]} has no [site], so it is not a site')
+    if 'site' in got['culture']: raise ValueError(f'{parts["culture"]} has a [site], so it is not a culture')
+    return lay(lay(got['site'], got['culture'], own=(parts['site'], parts['culture'])), top)
+
+
 def load(path=None):
-    with open(path or DEFAULT, 'rb') as f:
-        sc = tomllib.load(f)
-    sc.setdefault('events', []); check(sc); plots.check(sc); fields.check(sc)
+    sc = combine(path or DEFAULT)
+    sc.setdefault('events', []); land.check(sc); check(sc); plots.check(sc); fields.check(sc)
     layers.check(sc)
     events.check(sc)
     return sc

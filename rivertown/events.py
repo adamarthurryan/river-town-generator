@@ -61,7 +61,7 @@ def stronghold(T, e, v, rng):
     if T.hall: raise Impossible('there is one already')
     for i in range(500):
         a, r = rng.uniform(0, 2 * np.pi), rng.uniform(*v['away']); p = T.heart + r * np.array([np.cos(a), np.sin(a)])
-        if not (70 < p[0] < W - 70 and 70 < p[1] < H - 70) or L.bank(*p) != T.bank or L.river_d[L.cell(*p)] < 60: continue
+        if not (70 < p[0] < W - 70 and 70 < p[1] < H - 70) or L.side(*p) != T.side or L.away[L.cell(*p)] < 37: continue
         if T.road_union.distance(Point(p)) < 42 or any(c['geom'].distance(Point(p)) < 42 for c in T.compounds): continue
         s = L.height(*p) - 25 * L.slope(*p) - r / 14
         if best is None or s > best[0]: best = (s, p)
@@ -78,7 +78,7 @@ def stronghold(T, e, v, rng):
     path, _ = L.route(p, T.heart, cost); i = next((i for i, c in enumerate(path) if T.roadmask[c]), len(path) - 1)
     pts = T.trim(path[:i + 1]); line = LineString(R.smooth(pts, 4)).difference(ring.buffer(1))
     line = max(getattr(line, 'geoms', [line]), key=lambda g: g.length)
-    if line.length > 8 and not line.intersects(L.river_poly):
+    if line.length > 8 and not line.intersects(L.water_poly):
         T.clear(line.buffer(T.sc['streets']['cut']), f'Cleared for {v["way"][0].lower() + v["way"][1:]}')
         for r in T.add_road(line, e['maker'], v['way']): r['kept'] = True
 
@@ -88,7 +88,7 @@ def open_square(T, e, v, rng):
     """The street at the heart is widened into an open place, with new frontage around it."""
     if T.market: raise Impossible('there is one already')
     t = T.heart_dir; n = np.array([-t[1], t[0]]); L, w = rng.uniform(*v['length']) / 2, rng.uniform(*v['width']) / 2; o = rng.choice([-1, 1]) * 5
-    off = unary_union([T.land.river_poly.buffer(8)] + [c['geom'].buffer(.5) for c in T.compounds])
+    off = unary_union([T.land.water_poly.buffer(8)] + [c['geom'].buffer(.5) for c in T.compounds])
     def place(o):
         P = lambda a, b: T.heart + t * a + n * (b + o)
         return big(Polygon([P(-L, -3 - o), P(-L * .5, -w), P(L * .6, -w * .9), P(L, -3 - o), P(L, 3 - o), P(L * .5, w), P(-L * .6, w), P(-L, 3 - o)]).difference(off))
@@ -115,7 +115,7 @@ def market_street(T, e, v, rng):
             if j - k > 4: lines.append((substring(g, S[k], S[j - 1]), r))
             k = j + 1
     if sum(g.length for g, _ in lines) < 60: raise Impossible('no busy street')
-    solid = [L.river_poly.buffer(4), T.open_union.buffer(back - .15)] + [c['geom'].buffer(.1) for c in T.compounds] + ([T.hall['geom'].buffer(2)] if T.hall else [])
+    solid = [L.water_poly.buffer(4), T.open_union.buffer(back - .15)] + [c['geom'].buffer(.1) for c in T.compounds] + ([T.hall['geom'].buffer(2)] if T.hall else [])
     if not T.closed_union.is_empty: solid.append(T.closed_union.buffer(T.closed['keep']))
     solid = unary_union(solid); doors = [Point(p['house']['door']) for p in T.plots.values() if p['house'] and 'door' in p['house']]; taken = []
     for g, r in lines:
@@ -151,10 +151,10 @@ def bridge(T, e, v, rng):
 
 @verb(facts=('gates', 'inside'), takes_in='number', title='text', why='text')
 def enclose(T, e, v, rng):
-    """A wall round the nearest houses on the heart's bank, with a gate wherever a road goes through."""
+    """A wall round the nearest houses on the heart's side of the water, with a gate wherever a road goes through."""
     L = T.land
     if T.walled: raise Impossible('a wall stands already')
-    ps = [p for p in T.plots.values() if L.bank(*p['c']) == T.bank]
+    ps = [p for p in T.plots.values() if L.side(*p['c']) == T.side]
     if len(ps) < 10: raise Impossible('too few houses to wall')
     d = np.array([T.far[L.cell(*p['front'])] for p in ps]); cut = np.quantile(d, v['takes_in'])
     g = unary_union([p['geom'] for p, x in zip(ps, d) if x <= cut] + ([T.market['geom']] if T.market else []) + [Point(T.heart).buffer(70)])
@@ -188,12 +188,12 @@ def enclose(T, e, v, rng):
 
 
 def wall_round(L, g):
-    """The ground a wall round g would enclose, and its line, which stops short of the river."""
-    river = L.river_poly; W, H = L.W, L.H
+    """The ground a wall round g would enclose, and its line, which stops short of the water."""
+    water = L.water_poly; W, H = L.W, L.H
     g = big(g.buffer(125).buffer(-103)); g = Polygon(g.exterior)
     ex = g.exterior; n = max(10, round(ex.length / 46)); g = Polygon([ex.interpolate(i / n, True) for i in range(n)]).buffer(0)
-    area = Polygon(big(g.difference(river.buffer(9))).exterior)
-    line = area.exterior.difference(river.buffer(26)).intersection(Polygon([(4, 4), (W - 4, 4), (W - 4, H - 4), (4, H - 4)]))
+    area = Polygon(big(g.difference(water.buffer(9))).exterior)
+    line = area.exterior.difference(water.buffer(26)).intersection(Polygon([(4, 4), (W - 4, 4), (W - 4, H - 4), (4, H - 4)]))
     line = shapely.line_merge(line) if line.geom_type != 'LineString' else line
     parts = [q for q in getattr(line, 'geoms', [line]) if q.length > 40]
     if not parts: raise Impossible('the wall has no line')
@@ -219,7 +219,7 @@ def wall_street(T, e, v, rng):
     if not T.wall or T.walled: raise Impossible('no wall has been pulled down')
     for s in (2.5, 1, .1):                                             # a smoother street, unless it would clip a yard or the river
         g = LineString(R.smooth(np.array(T.wall['geom'].coords), s))
-        if not g.intersects(T.land.river_poly) and all(g.distance(c['geom']) > 4 for c in T.compounds): break
+        if not g.intersects(T.land.water_poly) and all(g.distance(c['geom']) > 4 for c in T.compounds): break
     T.clear(g.buffer(3.6), v['why']); T.add_road(g, e['maker'], v['cause'], kind='ring')
 
 
@@ -244,7 +244,7 @@ def downwind(T, share, starts, rng):
     if starts: T.find_centres(); likely = fields.score(T, starts, [T.place(p, rng) for p in ps])
     else: likely = [(np.hypot(*(cs - c).T) < 60).sum() for c in cs]
     o = int(rng.choice(np.argsort(likely)[-25:]))
-    side = [(T.land.bank(*c), T.walled and bool(shapely.contains_xy(T.enclosure, *c))) for c in cs]
+    side = [(T.land.side(*c), T.walled and bool(shapely.contains_xy(T.enclosure, *c))) for c in cs]
     rel = cs - cs[o]; al = rel @ wv; ac = rel @ np.array([-wv[1], wv[0]])
     val = np.where([x == side[o] for x in side], (np.where(al > 0, al / 2.4, al * -1.5)) ** 2 + ac ** 2, np.inf)
     near = np.argsort(val)[:round(share * len(ps))]; near = set(near[np.isfinite(val[near])].tolist())

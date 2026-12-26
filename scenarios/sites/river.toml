@@ -1,0 +1,31 @@
+# Site: a valley in hilly, wooded land, with one river. The town starts at the best place to cross it.
+# kind names the recipe for the land, in rivertown/land.py; `water` is what the reader is told the open water is.
+
+[site]
+kind = "river"
+water = "the river"
+
+[traffic]
+ford_wait = 150     # metres of walking that crossing the ford costs, until there is a bridge
+
+# ---- the rock under the town, in layers from the bottom up
+[rock]
+tilt = 0.016        # metres the layers rise per metre across the map; the direction comes from the seed, or --tilt
+
+# id     name shown to the reader
+# top    height of the layer's upper surface at the map centre, metres above the river (none for the last)
+# stone  how good its building stone is, 0 to 1
+# clay   how good its clay is for brick, 0 to 1
+[[rock.layers]]
+id = "clay"
+top = 13
+clay = 1.0
+
+[[rock.layers]]
+id = "limestone"
+top = 29
+stone = 1.0
+
+[[rock.layers]]
+id = "sandstone"
+stone = 0.7

@@ -19,47 +19,51 @@ def smooth(p, s=2.2):
 
 
 def destinations(land, rng, names):
-    """Outside places sit on the map edge where the going is easiest."""
+    """Outside places sit on the map edge where the going is easiest, and out at sea."""
     out = []; W, H = land.W, land.H
     edge = [(x, y) for x in (8, W - 8) for y in range(60, H - 40, 20)] + [(x, y) for y in (8, H - 8) for x in range(60, W - 40, 20)]
-    edge = [e for e in edge if land.river_d[land.cell(*e)] > 70]
-    side = lambda e: land.bank(*e)
-    names = list(rng.permutation(names))
-    for want in (1, -1, 1, -1, 1, -1):
-        c = [e for e in edge if side(e) == want and all(np.hypot(e[0] - o['at'][0], e[1] - o['at'][1]) > 420 for o in out)]
+    edge = [e for e in edge if land.away[land.cell(*e)] > 47]
+    far = list(rng.permutation(names['place']))
+    for want in land.sides:
+        c = [e for e in edge if land.side(*e) == want and all(np.hypot(e[0] - o['at'][0], e[1] - o['at'][1]) > 420 for o in out)]
         if not c: continue
         s = [land.height(*e) * .05 + rng.random() * 2 for e in c]
         e = c[int(np.argmin(s))]
-        out.append(dict(at=e, name=names.pop(), weight=float(rng.uniform(.5, 1.6)), bank=want))
+        out.append(dict(at=e, name=far.pop(), weight=float(rng.uniform(.5, 1.6)), side=want))
+    if 'sea' in land.offers:
+        ports = list(rng.permutation(names['sea']))
+        for p in land.offing(rng): out.append(dict(at=p, name=ports.pop(), weight=float(rng.uniform(*land.site['weight'])), side=1, sea=True))
     return out
 
 
 def tracks(land, dests):
-    """Send traffic between every pair of places; worn ground attracts later travellers."""
+    """Send traffic between every pair of places; worn ground attracts later travellers.
+    Trade by sea comes ashore where the town starts, and goes on by land. Gives each track, its traffic, and how much of that came by sea."""
     cost = land.base_cost.copy() + .5 * (land.wood > .6)
     G = nx.Graph(); used = np.zeros((land.NY, land.NX), bool)
-    pairs = [(a['weight'] * b['weight'] * (1.6 if a['bank'] != b['bank'] else .5), i, j)
-             for i, a in enumerate(dests) for j, b in enumerate(dests) if i < j]
+    pairs = [(a['weight'] * b['weight'] * (1.6 if a['side'] != b['side'] or 'sea' in b else .5), i, j)
+             for i, a in enumerate(dests) for j, b in enumerate(dests) if i < j and 'sea' not in a]
     for w, i, j in sorted(pairs, reverse=True):
-        path, _ = land.route(dests[i]['at'], dests[j]['at'], np.where(used, cost * .3, cost))
+        sea = w if 'sea' in dests[j] else 0; path, _ = land.route(dests[i]['at'], land.start if sea else dests[j]['at'], np.where(used, cost * .3, cost))
         for a, b in zip(path, path[1:]):
-            if G.has_edge(a, b): G[a][b]['w'] += w
-            else: G.add_edge(a, b, w=w)
+            if G.has_edge(a, b): G[a][b]['w'] += w; G[a][b]['sea'] += sea
+            else: G.add_edge(a, b, w=w, sea=sea)
         for c in path: used[c] = True
     for a in list(G):                                 # drop the long side of tiny triangles
         for b in list(G[a]) if a in G else []:
             if G.has_edge(a, b) and abs(a[0] - b[0]) + abs(a[1] - b[1]) == 2:
                 for m in ((a[0], b[1]), (b[0], a[1])):
                     if G.has_edge(a, m) and G.has_edge(m, b):
-                        w = G[a][b]['w']; G[a][m]['w'] += w; G[m][b]['w'] += w; G.remove_edge(a, b); break
+                        for k in ('w', 'sea'): w = G[a][b][k]; G[a][m][k] += w; G[m][b][k] += w
+                        G.remove_edge(a, b); break
     chains, seen = [], set()
     for n in [n for n in G if G.degree(n) != 2]:
         for m in G[n]:
             if frozenset((n, m)) in seen: continue
-            ch, ws, a, b = [n, m], [G[n][m]['w']], n, m
+            ch, ws, a, b = [n, m], [G[n][m]], n, m
             seen.add(frozenset((a, b)))
             while G.degree(b) == 2:
                 c = [k for k in G[b] if k != a][0]
-                seen.add(frozenset((b, c))); ws.append(G[b][c]['w']); ch.append(c); a, b = b, c
-            chains.append((ch, float(np.median(ws))))
-    return [(smooth(land.xy(ch), 5), w) for ch, w in chains if len(ch) > 1]
+                seen.add(frozenset((b, c))); ws.append(G[b][c]); ch.append(c); a, b = b, c
+            chains.append((ch, *(float(np.median([e[k] for e in ws])) for k in ('w', 'sea'))))
+    return [(smooth(land.xy(ch), 5), w, sea) for ch, w, sea in chains if len(ch) > 1]
