@@ -229,7 +229,7 @@ The land is the slowest map, but not fixed. Some of its changes are what make ol
 
 ### Scale
 
-`W`, `H` and `C` are global constants, and `survey()` runs a full cost-distance pass over the grid every few steps. A larger place, or a city of several cores, needs these to be per-world settings, and probably two levels: a coarse regional pass that picks sites and routes between them, and the existing fine pass for each town. The regional level is also where cultures, trade and war between towns would live.
+`W`, `H` and `C` are global constants, and `survey()` runs a full cost-distance pass over the grid every few steps. A larger place, or a city of several cores, needs these to be per-world settings. A regional level above the town is out of scope for this project (see [DECISIONS.md](../DECISIONS.md)); the outside world stays as weighted destinations on the map edge.
 
 ## Changes to the code
 
@@ -287,5 +287,5 @@ Steps 1 to 3 change nothing a user can see in the current towns, which is the po
 - [ ] Where is the line between data and code? Weights and verbs are clearly each side; plot forms and site kinds could go either way.
 - [ ] How do we tune many scenarios? Every new culture brings numbers like the ones `rules.json` already needed, and seeds that pass for one may fail for another.
 - [ ] How carefully must real cultures be modelled? A sketch that reads well may still misrepresent a real place. Invented cultures built from the same parts may be safer for play, with real ones as references.
-- [ ] Is the regional level part of this project, or a separate one that hands sites to it?
+- [x] Is the regional level part of this project? No: out of scope.
 - [ ] Should eras and leaders share the dungeon generator's layer format from the start, so the two projects converge on one schema?
