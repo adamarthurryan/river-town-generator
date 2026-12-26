@@ -59,7 +59,7 @@ def countryside(T):
 def export(T, path, title=None):
     L = T.land; out = []; W, H, C, NX, NY = L.W, L.H, L.C, L.NX, L.NY
     out.append(dict(kind='meta', name=T.name, note=title or '', seed=T.seed, w=W, h=H, start=T.time['start'], end=T.time['end'],
-                    heart=r1(T.heart), log=T.log, places=[dict(name=d['name'], at=r1(d['at'])) for d in T.dests]))
+                    heart=r1(T.heart), log=T.log, rock=[l['id'] for l in L.layers], places=[dict(name=d['name'], at=r1(d['at'])) for d in T.dests]))
     s = slice(1, None, 2)
     out.append(dict(kind='grid', cell=2 * C, nx=NX // 2, ny=NY // 2, height=np.round(L.h[s, s] * 10).astype(int).ravel().tolist(),
                     rock=''.join(map(str, L.rock[s, s].ravel())), flood=''.join('01'[int(v)] for v in L.flood[s, s].ravel())))

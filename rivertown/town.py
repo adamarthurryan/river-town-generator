@@ -36,11 +36,11 @@ class Frame:
 
 
 class Town:
-    def __init__(self, seed, river_shift=0, sc=None):
+    def __init__(self, seed, river_shift=0, sc=None, tilt=None):
         sc = sc or scenario.load(); self.sc = sc
         self.seed, self.names, self.time = seed, sc['names'], sc['time']
         self.rng = np.random.default_rng([seed, 5])
-        m = sc['map']; self.land = Land(seed, river_shift, (m['width'], m['height'], m['cell']))
+        m = sc['map']; self.land = Land(seed, river_shift, (m['width'], m['height'], m['cell']), sc['rock'], tilt)
         r = np.random.default_rng([seed, 3])
         self.name = str(r.choice(self.names['town_a'])) + str(r.choice(self.names['town_b']))
         self.f, self.log, self.done = [], [], {}
@@ -202,12 +202,25 @@ class Town:
         x, y = g.exterior.xy; C = self.land.C; p['ras'] = fillpoly(np.array(y) / C - .5, np.array(x) / C - .5, (self.land.NY, self.land.NX))
         self.plots[p['id']] = p; self.build(p); return p
 
+    def supply(self, m, x, y):
+        """How easily a material is had at a place, 0 to 1: the best source after the haul, or what is brought in from outside."""
+        if 'rock' not in m: return 1.
+        return max([m['imported']] + [q * np.exp(-haul / m['carry']) for q, haul in self.land.sources(m['rock'], x, y)])
+
+    def material(self, at, near, burnt=False):
+        """Each material pulls with its supply here, how established it is by now, and nearness to the
+        centre (which stands in for wealth). The pulls are shares, so no material ever takes everything."""
+        M = self.sc['materials']; pull = []
+        for m in M.values():
+            known = np.clip((self.t - m['from']) / (m['full'] - m['from']), 0, 1) if 'from' in m else 1
+            pull.append(m['pull'] * known * self.supply(m, *at) * (1 + m.get('centre', 0) * near) * (m.get('after_fire', 1) if burnt else 1))
+        return list(M)[int(np.searchsorted(np.cumsum(pull), self.rng.random() * sum(pull), 'right'))]      # one draw, always
+
     def build(self, p, cause=None, old=None):
-        """A house on the street front. Stone spreads with time, trade and nearby rock."""
+        """A house on the street front, in whatever the household can get and afford."""
         fr, rng = p['fr'], self.rng
         near = np.exp(-self.far[self.land.cell(*p['front'])] / 260)
-        st = np.clip((self.t - 1180) / 700, 0, .75) * (.5 + near) + (.25 if self.t > 1400 and cause and 'fire' in cause else 0)
-        mat = 'stone' if rng.random() < st else 'timber'
+        mat = self.material(p['front'], near, bool(cause) and 'fire' in cause)
         d = min(rng.uniform(8, 13.5) / fr.depth, .5); v = 0 if near > .25 else rng.uniform(0, .1)
         i = min(.09, .5 / fr.width) if near > .3 else .11
         g = big(fr.box(i, 1 - i, v, v + d).intersection(p['geom'].buffer(-.25)))
@@ -407,7 +420,7 @@ class Town:
         dens = [(np.hypot(*(cs - c).T) < 60).sum() for c in cs]; o = cs[int(self.rng.choice(np.argsort(dens)[-25:]))]
         rel = cs - o; al = rel @ wv; ac = rel @ np.array([-wv[1], wv[0]])
         val = (np.where(al > 0, al / 2.4, al * -1.5)) ** 2 + ac ** 2; rad = np.sort(val)[int(len(ins) * .3)]
-        hit = [p for p, v in zip(ins, val) if v <= rad and (p['house']['material'] == 'timber' or self.rng.random() < .55)]
+        hit = [p for p, v in zip(ins, val) if v <= rad and (self.sc['materials'][p['house']['material']].get('burns') or self.rng.random() < .55)]
         area = big(unary_union([p['geom'] for p in hit]).buffer(12).buffer(-6))
         self.add('fire', area, 'accident', e['cause'], title='Burned in the great fire')['end'] = self.t + 25
         for p in hit:
@@ -415,7 +428,7 @@ class Town:
                 if p[b]: self.close(p[b], 'Burned in the great fire')
             p['rear'] = None; p['burnt'] = p['house']['id']; p['house'] = None
         self.ashes = [p['id'] for p in hit]; self.nburn = len(hit)
-        return f'{len(hit)} houses burn. Owners rebuild on their old plots, more often in stone.'
+        return f'{len(hit)} houses burn. Owners rebuild on their old plots, more often in stone or brick.'
 
     def rebuild(self):
         for k in list(getattr(self, 'ashes', [])):

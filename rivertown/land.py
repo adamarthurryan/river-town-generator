@@ -4,10 +4,11 @@ import numpy as np, shapely
 from shapely.geometry import LineString, Point
 from shapely.ops import unary_union
 from scipy.ndimage import gaussian_filter
-from skimage.graph import route_through_array
+from skimage.graph import route_through_array, MCP_Geometric
+from . import scenario
 
 class Land:
-    def __init__(self, seed, river_shift=0, size=(1500, 1100, 5)):
+    def __init__(self, seed, river_shift=0, size=(1500, 1100, 5), rock=None, tilt=None):
         # map size in metres and cell size in metres, from the scenario's [map]
         self.W, self.H, self.C = W, H, C = size
         self.NX, self.NY = NX, NY = W // C, H // C
@@ -31,11 +32,14 @@ class Land:
         smooth = gaussian_filter(np.where(d < self.river_w / 2, 2, h), 1.2)
         gy, gx = np.gradient(smooth, C)
         self.sl = np.hypot(gx, gy)
-        # rock is stored as the surfaces between layers, tilted across the map
+        # rock is stored as the surfaces between layers, tilted across the map; the direction is
+        # always drawn, so setting it by hand leaves the rest of the land as it was
+        rock = rock or scenario.load()['rock']; self.layers = rock['layers']
         a = rng.uniform(0, 2 * np.pi)
-        tilt = ((XX - W / 2) * np.cos(a) + (YY - H / 2) * np.sin(a)) * .016
-        self.rock_top = [13 + tilt, 29 + tilt]
-        self.rock = (self.h > self.rock_top[0]).astype(int) + (self.h > self.rock_top[1])
+        if tilt is not None: a = np.radians(tilt - 90)                 # compass bearing the layers rise towards
+        tilt = ((XX - W / 2) * np.cos(a) + (YY - H / 2) * np.sin(a)) * rock['tilt']
+        self.rock_top = [l['top'] + tilt for l in self.layers[:-1]]
+        self.rock = sum(((self.h > top).astype(int) for top in self.rock_top), np.zeros((NY, NX), int))
         self.flood = (self.h < 4.6) & (d < 200)
         self.wood = noise(rng, [(75, 1), (25, .5)]) + self.sl * 5 + (d > 260) * .3
         self.base_cost = 1 + np.minimum((self.sl * 13) ** 2, 60) + 1.6 * self.flood
@@ -43,6 +47,7 @@ class Land:
         self.base_cost *= np.exp(noise(rng, [(45, .22), (15, .12)]))   # going is never uniform
         self.base_cost[:6] += 5; self.base_cost[-6:] += 5; self.base_cost[:, :6] += 5; self.base_cost[:, -6:] += 5
         self._crossing()
+        self._haul()
 
     def noise(self, rng, scales):
         out = np.zeros((self.NY, self.NX))
@@ -88,11 +93,23 @@ class Land:
         for u in np.linspace(-1, 1, 60):
             self.base_cost[self.cell(*(p + n * u * (w / 2 + 9)))] = 4
 
+    def _haul(self):
+        """Cost of carting from the nearest outcrop of each rock layer, in metres of level going.
+        Loads go over the ground, so hills count against them and the river is crossed at the ford.
+        River silt buries the rock on flood land, so nothing is dug there."""
+        bare = ~self.flood & ~self.water_mask; self.haul = []
+        for i in range(len(self.layers)):
+            at = np.argwhere((self.rock == i) & bare)
+            self.haul.append(MCP_Geometric(self.base_cost, fully_connected=True).find_costs(at)[0] * self.C if len(at) else np.full_like(self.h, np.inf))
+
     # ---- questions agents may ask
     def cell(self, x, y): return int(np.clip(y // self.C, 0, self.NY - 1)), int(np.clip(x // self.C, 0, self.NX - 1))
     def height(self, x, y): return self.h[self.cell(x, y)]
     def slope(self, x, y): return self.sl[self.cell(x, y)]
     def wet(self, x, y): return bool(self.flood[self.cell(x, y)])
+    def sources(self, prop, x, y):
+        """Rock layers that yield something (`stone`, `clay`): how good it is, and how far to cart it here."""
+        c = self.cell(x, y); return [(l[prop], float(h[c])) for l, h in zip(self.layers, self.haul) if l.get(prop)]
     def bank(self, x, y): return 1 if np.dot(np.array([x, y]) - self.near_river(x, y), self.ford_n) > 0 else -1
     def near_river(self, x, y):
         q = self.river.interpolate(self.river.project(Point(x, y))); return np.array([q.x, q.y])
