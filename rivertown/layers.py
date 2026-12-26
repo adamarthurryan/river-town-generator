@@ -59,5 +59,3 @@ def check(sc):
         numbers(name, sets)
         if not l['start'] < l.get('full', l['start'] + 1): raise ValueError(f'{name} is full before it starts')
         if not l.get('full', l['start']) < l.get('end', float('inf')): raise ValueError(f'{name} ends before it is there')
-    for e in sc['events']:
-        if 'layer' in e and e['layer'] not in ids: raise ValueError(f'event "{e["id"]}" waits for an unknown layer "{e["layer"]}"; the layers are: {", ".join(sorted(ids))}')

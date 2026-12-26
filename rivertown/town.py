@@ -1,4 +1,4 @@
-"""The fast maps. Households, a ruler and accident redraw roads, plots and buildings.
+"""The fast maps. Households, compounds and events redraw roads, plots and buildings.
 Nothing is ever erased: a feature gets an end date, and its successor points back to it."""
 import numpy as np, shapely
 from shapely import affinity
@@ -8,15 +8,8 @@ from skimage.graph import MCP_Geometric
 from scipy.ndimage import distance_transform_edt
 from skimage.draw import polygon as fillpoly
 from .land import Land
-from . import roads as R, fields, layers, scenario
-
-
-def big(g):
-    """Largest polygon in whatever a geometry operation returned."""
-    if g is None or g.is_empty: return None
-    if not g.is_valid: g = g.buffer(0)
-    ps = [p for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and not p.is_empty]
-    return max(ps, key=lambda p: p.area) if ps else None
+from .shapes import big
+from . import roads as R, events, fields, layers, scenario
 
 
 class Reject(Exception): pass
@@ -51,7 +44,8 @@ class Town:
         self.plots, self.roads, self.slots = {}, [], []
         self.market = self.hall = self.wall = self.enclosure = self.gates = None
         self.compounds, self.emitters = [], []; self.yards = np.zeros((self.land.NY, self.land.NX), bool)
-        self.wall_band = None; self.wall_line = None; self.nobuild = None
+        self.nobuild = self.outside_before = None
+        self.ruins, self.booms = {}, []                             # plots to rebuild after damage; what events add to the town's growth
         for line, w in R.tracks(self.land, self.dests):
             self.add_road(LineString(line), 'travellers', 'The easiest way between places further off', w)
         self.pick_heart()
@@ -156,7 +150,7 @@ class Town:
         """Lanes nobody settled go back under the plough."""
         used = {p['road'] for p in [*self.plots.values(), *self.compounds]}
         for r in list(self.roads):
-            if r['through'] or r['ring'] or r['id'] in used or self.t - r['start'] < 55 or r.get('walkers', 0) > 0 or 'hall' in r['cause']: continue
+            if r['through'] or r['ring'] or r['id'] in used or self.t - r['start'] < 55 or r.get('walkers', 0) > 0 or r.get('kept'): continue
             self.close(r, 'Nobody built here, and it went back to field'); self.roads.remove(r); self.stale = True
         if self.stale: self.road_union = unary_union([r['geom'] for r in self.roads])
 
@@ -213,19 +207,20 @@ class Town:
         if 'rock' not in m: return 1.
         return max([m['imported']] + [q * np.exp(-haul / m['carry']) for q, haul in self.land.sources(m['rock'], x, y)])
 
-    def material(self, at, near, burnt=False):
+    def material(self, at, near, shun=None):
         """Each material has a pull, which layers change over time, its supply here, and nearness to the
-        centre (which stands in for wealth). The pulls are shares, so no material ever takes everything."""
+        centre (which stands in for wealth). The pulls are shares, so no material ever takes everything.
+        `shun` is a property people avoid after damage, such as `burns`."""
         M = self.sc['materials']; pull = []
         for name, m in M.items():
-            pull.append(self.now(f'material.{name}.pull') * self.supply(m, *at) * (1 + m.get('centre', 0) * near) * (m.get('after_fire', 1) if burnt else 1))
+            pull.append(self.now(f'material.{name}.pull') * self.supply(m, *at) * (1 + m.get('centre', 0) * near) * (m['after_loss'] if m.get(shun) else 1))
         return list(M)[int(np.searchsorted(np.cumsum(pull), self.rng.random() * sum(pull), 'right'))]      # one draw, always
 
-    def build(self, p, cause=None, old=None):
+    def build(self, p, cause=None, old=None, shun=None):
         """A house on the street front, in whatever the household can get and afford."""
         fr, rng = p['fr'], self.rng
         near = fields.wealth(self, dict(front=[p['front']]))[0]; top = self.now('building.max_floors')
-        mat = self.material(p['front'], near, bool(cause) and 'fire' in cause)
+        mat = self.material(p['front'], near, shun)
         d = min(rng.uniform(8, 13.5) / fr.depth, .5); v = 0 if near > .25 else rng.uniform(0, .1)
         i = min(.09, .5 / fr.width) if near > .3 else .11
         g = big(fr.box(i, 1 - i, v, v + d).intersection(p['geom'].buffer(-.25)))
@@ -387,168 +382,33 @@ class Town:
         q = nearest_points(self.road_union, Point(out[-1]))[0]
         return [o for o in out if np.hypot(o[0] - q.x, o[1] - q.y) > 6] + [(q.x, q.y)]
 
-    # ---- events
+    # ---- events: what happens and when is in the scenario, and the verbs that carry it out in events.py
     def outside(self):
         return sum(not self.enclosure.contains(Point(p['c'])) for p in self.plots.values()) / max(1, len(self.plots))
 
     def events(self):
-        for e in self.lib:
-            if e['id'] in self.done or self.t < e.get('earliest', self.t) or len(self.plots) < e['needs']['houses']: continue
-            if 'layer' in e and not self.layers.holds(e['layer'], self.t): continue
-            if e.get('after') and self.t < self.done.get(e['after'], np.inf) + 60: continue
-            if self.rng.random() > .4: continue
-            self.done[e['id']] = self.t; note = getattr(self, 'do_' + e['id'])(e)
-            self.log.append(dict(year=self.t, title=e['title'], note=note, id=e['id'])); return
-
-    def do_hall(self, e):
-        L = self.land; W, H = L.W, L.H; best = None
-        for i in range(500):
-            a, r = self.rng.uniform(0, 2 * np.pi), self.rng.uniform(85, 220); p = self.heart + r * np.array([np.cos(a), np.sin(a)])
-            if not (70 < p[0] < W - 70 and 70 < p[1] < H - 70) or L.bank(*p) != self.bank or L.river_d[L.cell(*p)] < 60: continue
-            if self.road_union.distance(Point(p)) < 42 or any(c['geom'].distance(Point(p)) < 42 for c in self.compounds): continue
-            v = L.height(*p) - 25 * L.slope(*p) - r / 14
-            if best is None or v > best[0]: best = (v, p)
-        if best is None: raise Reject('nowhere for a hall')
-        p = best[1]; a0 = self.rng.uniform(0, 1.5)
-        ring = Polygon([p + self.rng.uniform(29, 36) * np.array([np.cos(a0 + k * np.pi / 5), np.sin(a0 + k * np.pi / 5)]) for k in range(10)])
-        self.hall = self.add('hall', ring, 'ruler', e['cause'], title='The hall'); self.clear(ring.buffer(3), 'Cleared for the hall')
-        def sq(cx, cy, w, h, m, u):
-            c, s = np.cos(a0), np.sin(a0); g = Polygon([(p[0] + (cx + x) * c - (cy + y) * s, p[1] + (cx + x) * s + (cy + y) * c) for x, y in ((-w, -h), (w, -h), (w, h), (-w, h))])
-            self.add('building', g, 'ruler', e['cause'], plot=self.hall['id'], material=m, use=u, floors=3 if u == 'keep' else 1, replaces=[])
-        sq(-9, -6, 8, 7, 'stone', 'keep'); sq(12, 6, 5, 10, 'timber', 'great hall'); sq(-8, 16, 9, 3.5, 'timber', 'stables')
-        self.offhall = (np.hypot(L.XX - p[0], L.YY - p[1]) > 52).astype(float)
-        cost = L.base_cost.copy()
-        for q in self.plots.values(): cost[q['ras']] += 12
-        cost[self.yards] = 300; cost[self.roadmask] = .4
-        path, _ = L.route(p, self.heart, cost); i = next((i for i, c in enumerate(path) if self.roadmask[c]), len(path) - 1)
-        pts = self.trim(path[:i + 1]); line = LineString(R.smooth(pts, 4)).difference(ring.buffer(1))
-        line = max(getattr(line, 'geoms', [line]), key=lambda g: g.length)
-        if line.length > 8:
-            self.clear(line.buffer(3.4), 'Cleared for the way up to the hall'); self.add_road(line, 'ruler', 'The way up to the hall')
-        return 'It stands on the high ground above the crossing.'
-
-    def do_market(self, e):
-        t = self.heart_dir; n = np.array([-t[1], t[0]]); L, w = self.rng.uniform(27, 36), self.rng.uniform(11, 15); o = self.rng.choice([-1, 1]) * 5
-        off = unary_union([self.land.river_poly.buffer(8)] + [c['geom'].buffer(.5) for c in self.compounds])
-        def place(o):
-            P = lambda a, b: self.heart + t * a + n * (b + o)
-            return big(Polygon([P(-L, -3 - o), P(-L * .5, -w), P(L * .6, -w * .9), P(L, -3 - o), P(L, 3 - o), P(L * .5, w), P(-L * .6, w), P(-L, 3 - o)]).difference(off))
-        g = place(o)
-        if any(c['geom'].distance(g) < 1 for c in self.compounds): g = max(g, place(-o), key=lambda g: g.area)       # it opens beside a yard, on the roomier side
-        self.clear(g.buffer(.5), 'Cleared for the market place', .5)
-        self.market = self.add('market', g, 'ruler', e['cause'], title='Market place'); self.heart_open = True
-        ring = shapely.geometry.polygon.orient(g.buffer(.8)).exterior          # new frontage around it
-        self.make_slots(self.heart_road, LineString(ring.coords), .2, (-1,))
-        return 'The street is widened, and the houses in the way go.'
-
-    def do_bridge(self, e):
-        L = self.land; s = L.ford_line
-        self.add('bridge', LineString([L.ford - L.ford_n * (L.ford_w / 2 + 5), L.ford + L.ford_n * (L.ford_w / 2 + 5)]), 'ruler', e['cause'], title='Bridge')
-        for r in self.roads:
-            if r['geom'].distance(Point(L.ford)) < 60: r['through'] *= 1.35
-        return 'More carts come this way, and the main street gets busier.'
-
-    def wall_round(self, g):
-        """The line of a wall that takes in g, short of the river; sets the enclosure."""
-        L = self.land; river = L.river_poly; W, H = L.W, L.H
-        g = big(g.buffer(125).buffer(-103)); g = Polygon(g.exterior)
-        ex = g.exterior; n = max(10, round(ex.length / 46)); g = Polygon([ex.interpolate(i / n, True) for i in range(n)]).buffer(0)
-        g = big(g.difference(river.buffer(9))); self.enclosure = Polygon(g.exterior)
-        line = self.enclosure.exterior.difference(river.buffer(26)).intersection(Polygon([(4, 4), (W - 4, 4), (W - 4, H - 4), (4, H - 4)]))
-        line = shapely.line_merge(line) if line.geom_type != 'LineString' else line
-        parts = [q for q in getattr(line, 'geoms', [line]) if q.length > 40]
-        if not parts: raise Reject('wall has no line')
-        line = max(parts, key=lambda q: q.length)
-        if line.length < 350: raise Reject('wall too short')
-        return line
-
-    def do_wall(self, e):
-        L = self.land
-        ps = [p for p in self.plots.values() if L.bank(*p['c']) == self.bank]
-        d = np.array([self.far[L.cell(*p['front'])] for p in ps]); cut = np.quantile(d, .84)
-        g = unary_union([p['geom'] for p, x in zip(ps, d) if x <= cut] + [self.market['geom'], Point(self.heart).buffer(70)])
-        if self.hall['geom'].distance(g) < 130: g = unary_union([g, self.hall['geom'].union(LineString([self.hall['geom'].centroid, Point(self.heart)]).buffer(30))])
-        for k in range(5):
-            line = self.wall_round(g); cut = [c['geom'] for c in self.compounds if c['geom'].distance(line) < 9]
-            if not cut: break
-            g = unary_union([g] + [c.buffer(8 * k) for c in cut])               # the wall goes round a yard, and takes it in
-        else: raise Reject('the wall would cut through a yard')
-        self.wall_line = line; self.clear(line.buffer(7), 'Cleared for the wall and its ditch', .5)
-        self.nobuild = line.buffer(9).union(line.buffer(17).difference(self.enclosure))
-        self.wall = self.add('wall', line, 'ruler', e['cause'], title='Town wall')
-        gates = []
-        for r in sorted(self.roads, key=lambda r: -r.get('flow', 0)):
-            x = r['geom'].intersection(line)
-            for q in getattr(x, 'geoms', [x]):
-                if q.is_empty or q.geom_type != 'Point' or any(q.distance(o[0]) < 45 for o in gates): continue
-                gates.append((q, r))
-        if len(gates) < 2: raise Reject('fewer than two gates')
-        self.gates = []; free = {d['name']: d for d in self.dests}
-        for i, (q, r) in enumerate(gates):
-            main = r['through'] > 0 and r['grade'][-1][1] > 0 or i < 2; nm = None
-            if main and free:
-                c = Point(self.heart); v = np.array([q.x, q.y]) - self.heart; v /= np.hypot(*v)
-                nm = max(free, key=lambda k: np.dot(v, (np.array(free[k]['at']) - self.heart) / np.hypot(*(np.array(free[k]['at']) - self.heart)))); del free[nm]
-            self.gates.append(self.add('gate' if main else 'postern', q, 'ruler', 'Every way in is a place to take a toll' if main else 'A small door so a lane is not cut off', title=nm + ' Gate' if nm else 'Postern'))
-        self.wallmask = np.zeros((L.NY, L.NX), bool)
-        for s in np.arange(0, line.length, 1.5): self.wallmask[L.cell(*line.interpolate(s).coords[0])] = True
-        self.inside = shapely.contains_xy(self.enclosure, L.XX, L.YY); self.stale = True
-        m = sum(g['kind'] == 'gate' for g in self.gates)
-        return f'It has {m} gates. {round(100 * (1 - self.outside()))}% of the houses are inside.'
-
-    def do_fire(self, e):
-        out = 'It is put out before it spreads.'; self.ashes = []
-        ins = [p for p in self.plots.values() if self.enclosure.contains(Point(p['c'])) and p['house']]
-        if not ins: return out
-        cs = np.array([p['c'] for p in ins]); a = self.rng.uniform(0, 2 * np.pi); wv = np.array([np.cos(a), np.sin(a)])
-        dens = [(np.hypot(*(cs - c).T) < 60).sum() for c in cs]; o = cs[int(self.rng.choice(np.argsort(dens)[-25:]))]
-        rel = cs - o; al = rel @ wv; ac = rel @ np.array([-wv[1], wv[0]])
-        val = (np.where(al > 0, al / 2.4, al * -1.5)) ** 2 + ac ** 2; rad = np.sort(val)[int(len(ins) * .3)]
-        hit = [p for p, v in zip(ins, val) if v <= rad and (self.sc['materials'][p['house']['material']].get('burns') or self.rng.random() < .55)]
-        if not hit: return out
-        area = big(unary_union([p['geom'] for p in hit]).buffer(12).buffer(-6))
-        for c in self.compounds:                                                    # stone walls and an open yard: the fire goes round
-            if not area.intersects(c['geom']): continue
-            m = c['geom'].centroid; edge = min(area.exterior.interpolate(np.linspace(0, 1, 60), True), key=m.distance)
-            area = big(area.difference(unary_union([c['geom'], LineString([m, edge]).buffer(.3)])))      # a slit, so the outline alone shows the hole
-        self.add('fire', area, 'accident', e['cause'], title='Burned in the great fire')['end'] = self.t + 25
-        for p in hit:
-            for b in ('house', 'rear'):
-                if p[b]: self.close(p[b], 'Burned in the great fire')
-            p['rear'] = None; p['burnt'] = p['house']['id']; p['house'] = None
-        self.ashes = [p['id'] for p in hit]
-        return f'{len(hit)} house' + (' burns' if len(hit) == 1 else 's burn') + '. Owners rebuild on their old plots, more often in stone or brick.'
+        """The first event whose conditions hold and whose chance comes up; one at most in a turn."""
+        for e in self.sc['events']:
+            if e['id'] in self.done or not events.ready(self, e) or self.rng.random() > e['when'].get('chance', 1): continue
+            try: note = events.happen(self, e)
+            except events.Impossible: continue
+            self.done[e['id']] = self.t; self.log.append(dict(year=self.t, title=e['title'], note=note, id=e['id'])); return
 
     def rebuild(self):
-        for k in list(getattr(self, 'ashes', [])):
+        """Owners of ruined houses build again, a few each turn."""
+        for k, r in list(self.ruins.items()):
             p = self.plots.get(k)
-            if p is None or p['house']: self.ashes.remove(k); continue
-            if self.rng.random() < .35:
-                self.ashes.remove(k)
-                self.build(p, 'Rebuilt after the great fire', p['burnt'])
-
-    def do_unwall(self, e):
-        self.out_before = self.outside()
-        self.close(self.wall, e['cause'])
-        for g in self.gates: self.close(g, 'Pulled down with the wall')
-        self.nobuild = None; self.lane_tabu[:] = 1
-        line = self.wall_line
-        for s in (2.5, 1, .1):                                             # a smoother street, unless it would clip a yard
-            g = LineString(R.smooth(np.array(line.coords), s))
-            if all(g.distance(c['geom']) > 4 for c in self.compounds): break
-        ends = [Point(g.coords[0]), Point(g.coords[-1])]
-        self.clear(g.buffer(3.6), 'Cleared for the ring street')
-        self.add_road(g, 'ruler', 'The cleared line of the wall and ditch made a ready street', kind='ring')
-        return f'Its line becomes a ring street. {round(100 * self.out_before)}% of houses were already outside.'
+            if p is None or p['house']: del self.ruins[k]; continue
+            if self.rng.random() < r['chance']: del self.ruins[k]; self.build(p, r['cause'], r['old'], r['shun'])
 
     # ---- the loop
     def run(self):
-        T_, G_, rng = self.time, self.sc['growth'], self.rng; self.lib = self.sc['events']; self.lane_tabu = np.ones((self.land.NY, self.land.NX)); self.survey(); self.traffic()
+        T_, G_, rng = self.time, self.sc['growth'], self.rng; self.lane_tabu = np.ones((self.land.NY, self.land.NX)); self.survey(); self.traffic()
         self.log.append(dict(year=self.t, title='A few houses at the ford', note='Travellers already cross here.', id='found'))
         for t in range(T_['start'], T_['end'] + 1, T_['step']):
             self.t = t
             goal = 5 + G_['max_houses'] / (1 + np.exp(-(t - G_['mid']) / G_['width']))
-            if 'unwall' in self.done: goal += min(95, 1.1 * (t - self.done['unwall']))
+            goal += sum(min(n, rate * (t - t0)) for t0, n, rate in self.booms)
             if t > T_['start']: self.age_step()
             self.events(); self.act()
             if self.since % 15 == 5: self.abandon()
@@ -565,13 +425,14 @@ class Town:
         self.check()
         return self
 
-    def age_step(self): self.rebuild(); ashes = set(getattr(self, 'ashes', [])); held = {k: self.plots.pop(k) for k in ashes if k in self.plots}; self.age(); self.plots.update(held)
+    def age_step(self): self.rebuild(); held = {k: self.plots.pop(k) for k in set(list(self.ruins)) if k in self.plots}; self.age(); self.plots.update(held)
 
     def check(self):
         """Some histories don't make a readable town. Say why, and let the caller reroll."""
-        miss = [e['id'] for e in self.lib if e['id'] not in self.done]
+        c = self.sc['checks']; miss = [i for i in c['events'] if i not in self.done]
         if miss: raise Reject('never happened: ' + ', '.join(miss))
-        if len(self.plots) < 260: raise Reject(f'only {len(self.plots)} plots')
-        if not .12 < self.out_before < .8: raise Reject(f'{self.out_before:.0%} outside the wall')
+        if len(self.plots) < c['houses']: raise Reject(f'only {len(self.plots)} plots')
+        lo, hi = c['outside_wall']
+        if self.outside_before is not None and not lo < self.outside_before < hi: raise Reject(f'{self.outside_before:.0%} outside the wall')
         for q in self.f:
             if q['kind'] == 'road' and not q['through'] and q['geom'].intersects(self.land.river_poly): raise Reject('a lane crosses open water')

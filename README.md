@@ -17,7 +17,8 @@ To show a new town in the viewer, add its file name to `TOWNS` near the top of t
 | `generate.py` | The command line: grows one town from a seed and a scenario, and writes it to `web/` |
 | `rivertown/land.py` | Map size, height, river, rock, flood land, the best crossing. Agents ask it questions (`slope`, `wet`, `bank`, `sources`, `route`) |
 | `rivertown/roads.py` | Places on the map edge, and the tracks worn between them |
-| `rivertown/town.py` | Households, the ruler, compounds, events, traffic, and the checks that reject a dull history |
+| `rivertown/town.py` | Households, compounds, lanes, traffic, the turn by turn loop, and the checks on a finished history |
+| `rivertown/events.py` | The verbs events are made of (`stronghold`, `enclose`, `damage`...), when an event may happen, and the checks on the scenario's events |
 | `rivertown/fields.py` | The named quantities agents read about a place (`nearness`, `traffic`, `flood`...), and the weighted score |
 | `rivertown/layers.py` | Eras: what each layer sets, when it reaches this town, and the value of a setting at a date |
 | `rivertown/export.py` | Woods and fields, and the plain data file: one JSON record per line |
