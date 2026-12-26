@@ -79,3 +79,8 @@ One line per decision, newest last. Who: **user** or the agent for a build step 
 | 73 | 2026-12-26 | step 6 | `[checks]` keeps only `houses = 150`; the code still rejects a lane over open water, but lanes and the ring street now avoid it at the source | Any history is fine if the map can be read |
 | 74 | 2026-12-26 | step 6 | Viewer: empty plots are dashed and empty houses hollow; “What is gone” outlines plots that once stood empty; slider labels use a second row before any is dropped, church first. Without a bridge the road is drawn under the water | Plague is hard to see by 1750 without help |
 | 75 | 2026-12-26 | step 6 | Slider labels (`short`) and the closing line (`closing`) come from the scenario; the last event in the list that happened and has one wins, or else the scenario's own | The wall question shows only where a wall came down |
+| 76 | 2026-12-26 | user | River town event rates are "mostly familiar": hall, market, bridge about 9 in 10, wall 3 in 4, fire 2 in 3, plague half | Most towns still read as river towns |
+| 77 | 2026-12-26 | user | Final size varies by seed and by history: market, bridge and hall draw people, a plague can leave a town smaller for good; roughly 200 to 600 houses | Different histories should end differently |
+| 78 | 2026-12-26 | user | Add three towns to the viewer: a wall removed (seed 2), few events (seed 11), a wall still standing (seed 7) | Shows the variety; the original four no longer have a lost wall |
+| 79 | 2026-12-26 | user | The step 8 courtyard culture is modelled on a real one, researched and cited | More instructive than an invented one |
+| 80 | 2026-12-26 | user | The step 9 site kind is a harbour | Biggest contrast with a river crossing |
