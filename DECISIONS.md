@@ -17,3 +17,5 @@ One line per decision, newest last. Who: **user** or the agent for a build step 
 | 11 | 2026-12-26 | step 1 | Map globals removed: `Land` holds `W, H, C, NX, NY, XX, YY`; `noise`, `cell`, `xy` became `Land` methods; others read `self.land` | Per-world size, as the plan's Scale section asks; small change |
 | 12 | 2026-12-26 | step 1 | `rivertown/data/*.json` deleted | Nothing reads them; one source of truth |
 | 13 | 2026-12-26 | step 1 | Year literals in code (1000, 1180, 1250, 1330, 1400) and the founding log line left in code | Step 5 and step 6 own them |
+| 14 | 2026-12-26 | user | River town materials are timber, stone and brick; no earth | Brick gives clay towns their own look |
+| 15 | 2026-12-26 | user | Rock effect is "clear but shared": rock, haul distance, date and wealth all count; every town stays mixed | Visible geology without uniform towns |
