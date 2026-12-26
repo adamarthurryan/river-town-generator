@@ -50,3 +50,6 @@ One line per decision, newest last. Who: **user** or the agent for a build step 
 | 44 | 2026-12-26 | step 4 | The market shares its edge with a yard already there and opens on the roomier side; the wall goes out round a yard it would touch; the ring street is smoothed less if it would clip one | Nothing cuts a yard |
 | 45 | 2026-12-26 | step 4 | A fire that burns nothing leaves a log line and no burnt area | Follows from dropping the minimum |
 | 46 | 2026-12-26 | step 4 | Viewer: any compound is drawn green with its buildings outlined, and named after the gates and events, below its yard if there is no room above; only the first of each kind is marked on the slider, by the log's `short` | Any new kind shows without viewer changes; labels do not crowd |
+| 47 | 2026-12-26 | user | Each era reaches a town earlier or later depending on the seed | Variety between towns |
+| 48 | 2026-12-26 | user | Plague can strike the river town after about 1340, in some towns only: houses empty, plots merge, growth takes decades to recover | Variety; proves events need no new code |
+| 49 | 2026-12-26 | user | All events are optional, including hall, market, bridge, wall, fire and wall removal; `check()` no longer requires any | Variety in generated towns is desirable |
