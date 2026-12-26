@@ -5,7 +5,7 @@ import zlib
 import numpy as np
 
 # the settings the code reads; besides these, every building material has a `material.<name>.pull`
-SETTINGS = {'trade.volume', 'building.max_floors', 'plot.merge_rate'}
+SETTINGS = {'trade.volume', 'building.max_floors', 'plot.merge_rate', 'lane.cover_rate'}
 KEYS = {'id', 'kind', 'title', 'marks', 'start', 'full', 'end', 'spread', 'sets'}
 
 

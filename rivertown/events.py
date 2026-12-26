@@ -6,7 +6,7 @@ quote. It raises Impossible, before it changes anything, when the town has no pl
 import string, zlib
 import numpy as np, shapely
 from shapely.geometry import LineString, Polygon, Point
-from shapely.ops import unary_union
+from shapely.ops import substring, unary_union
 from . import fields, roads as R
 from .shapes import big, footprints
 
@@ -53,9 +53,9 @@ def happen(T, e, rng):
 
 
 # ---- the verbs
-@verb(away='range', radius='range', title='text', buildings='buildings', way='text', why='text')
+@verb(optional=('corners',), away='range', radius='range', corners='number', title='text', buildings='buildings', way='text', why='text')
 def stronghold(T, e, v, rng):
-    """A ruler's seat: a walled ring on the highest good ground near the heart, its buildings, and a way up to it.
+    """A ruler's seat: a walled ring, or a yard with `corners`, on the highest good ground near the heart, its buildings, and a way up to it.
     Unlike an agent's compound it wants height and distance from the streets, and takes land without paying."""
     L = T.land; W, H = L.W, L.H; best = None
     if T.hall: raise Impossible('there is one already')
@@ -66,8 +66,8 @@ def stronghold(T, e, v, rng):
         s = L.height(*p) - 25 * L.slope(*p) - r / 14
         if best is None or s > best[0]: best = (s, p)
     if best is None: raise Impossible('no high ground near the centre')
-    p = best[1]; a0 = rng.uniform(0, 1.5)
-    ring = Polygon([p + rng.uniform(*v['radius']) * np.array([np.cos(a0 + k * np.pi / 5), np.sin(a0 + k * np.pi / 5)]) for k in range(10)])
+    p = best[1]; a0 = rng.uniform(0, 1.5); n = int(v.get('corners', 10))
+    ring = Polygon([p + rng.uniform(*v['radius']) * np.array([np.cos(a0 + k * np.pi / (n / 2)), np.sin(a0 + k * np.pi / (n / 2))]) for k in range(n)])
     T.hall = T.add('hall', ring, e['maker'], e['cause'], title=v['title']); T.clear(ring.buffer(3), v['why'])
     for b, g in zip(v['buildings'], footprints(v['buildings'], np.degrees(a0), p)):
         T.add('building', g, e['maker'], e['cause'], plot=T.hall['id'], material=b['material'], use=b['use'], floors=b.get('floors', 1), replaces=[])
@@ -79,7 +79,7 @@ def stronghold(T, e, v, rng):
     pts = T.trim(path[:i + 1]); line = LineString(R.smooth(pts, 4)).difference(ring.buffer(1))
     line = max(getattr(line, 'geoms', [line]), key=lambda g: g.length)
     if line.length > 8 and not line.intersects(L.river_poly):
-        T.clear(line.buffer(3.4), f'Cleared for {v["way"][0].lower() + v["way"][1:]}')
+        T.clear(line.buffer(T.sc['streets']['cut']), f'Cleared for {v["way"][0].lower() + v["way"][1:]}')
         for r in T.add_road(line, e['maker'], v['way']): r['kept'] = True
 
 
@@ -98,6 +98,43 @@ def open_square(T, e, v, rng):
     T.market = T.add('market', g, e['maker'], e['cause'], title=v['title'])
     ring = shapely.geometry.polygon.orient(g.buffer(.8)).exterior
     T.make_slots(T.heart_road, LineString(ring.coords), .2, (-1,))
+
+
+@verb(facts=('shops',), reach='number', front='range', depth='range', title='text', why='text')
+def market_street(T, e, v, rng):
+    """The busier streets within `reach` metres' walk of the heart are lined with small shops on both sides. They take the front
+    rooms of the houses there, but leave the doors free. Agents with the project "shop" then bid for them."""
+    if T.market: raise Impossible('there is one already')
+    back = T.sc['streets']['setback']; L = T.land; lines = []; cells = []
+    for r in T.roads:
+        if r.get('closed') or not (r['through'] or r.get('flow', 0) > 4): continue
+        g = r['geom']; S = np.arange(0, g.length + 1, 2); near = [T.far[L.cell(*g.interpolate(x).coords[0])] <= v['reach'] for x in S]; k = 0
+        while k < len(S):
+            j = k
+            while j < len(S) and near[j]: j += 1
+            if j - k > 4: lines.append((substring(g, S[k], S[j - 1]), r))
+            k = j + 1
+    if sum(g.length for g, _ in lines) < 60: raise Impossible('no busy street')
+    solid = [L.river_poly.buffer(4), T.open_union.buffer(back - .15)] + [c['geom'].buffer(.1) for c in T.compounds] + ([T.hall['geom'].buffer(2)] if T.hall else [])
+    if not T.closed_union.is_empty: solid.append(T.closed_union.buffer(T.closed['keep']))
+    solid = unary_union(solid); doors = [Point(p['house']['door']) for p in T.plots.values() if p['house'] and 'door' in p['house']]; taken = []
+    for g, r in lines:
+        P = lambda s: np.array(g.interpolate(np.clip(s, 0, g.length)).coords[0])
+        for sd in (1, -1):
+            s = rng.uniform(.5, 2)
+            while (w := rng.uniform(*v['front'])) + s < g.length:
+                t = P(s + w) - P(s); t /= max(np.hypot(*t), 1e-6); n = sd * np.array([-t[1], t[0]]); a, b, d = P(s) + n * back, P(s + w - .15) + n * back, rng.uniform(*v['depth'])
+                q = Polygon([a, b, b + n * d, a + n * d]); s += w
+                if not q.is_valid or q.intersection(solid).area > .3 or any(q.distance(o) < .9 for o in doors) or any(q.intersection(o).area > .2 for o in taken[-90:]): continue
+                q = big(q.difference(solid))
+                if q is None: continue
+                taken.append(q); c = np.array(q.centroid.coords[0]); cells.append(dict(geom=q, c=c, front=(a + b) / 2, road=r['id'], slope=L.slope(*c), wet=2 * L.wet(*c), taste=rng.random(), house=None, trade=None))
+    if len(cells) < 6: raise Impossible('no room for shops')
+    T.clear(unary_union(taken).buffer(.1), v['why'], .5)
+    way = unary_union([g.buffer(back, cap_style='flat') for g, _ in lines] + [q.buffer(.4) for q in taken]).buffer(.6).buffer(-.6)
+    T.market = T.add('market', big(way.difference(unary_union([c['geom'] for c in T.compounds] or [Point(0, 0)]))), e['maker'], e['cause'], title=v['title'])
+    T.shops = cells; T.let()
+    return dict(shops=len(cells))
 
 
 @verb(title='text', traffic='number')
@@ -141,7 +178,7 @@ def enclose(T, e, v, rng):
         if main and free:
             u = np.array([q.x, q.y]) - T.heart; u /= np.hypot(*u)
             nm = max(free, key=lambda k: np.dot(u, (np.array(free[k]['at']) - T.heart) / np.hypot(*(np.array(free[k]['at']) - T.heart)))); del free[nm]
-        T.gates.append(T.add('gate' if main else 'postern', q, e['maker'], 'Every way in is a place to take a toll' if main else 'A small door so a lane is not cut off', title=nm + ' Gate' if nm else 'Postern'))
+        T.gates.append(T.add('gate' if main else 'postern', q, e['maker'], T.texts['gate_cause' if main else 'postern_cause'], title=T.texts['gate'].format(place=nm) if nm else T.texts['postern']))
     T.wallmask = np.zeros((L.NY, L.NX), bool)
     for s in np.arange(0, line.length, 1.5): T.wallmask[L.cell(*line.interpolate(s).coords[0])] = True
     T.inside = shapely.contains_xy(area, L.XX, L.YY); T.stale = True
@@ -230,7 +267,7 @@ def damage(T, e, v, rng):
         if g: T.add('damage', g, e['maker'], e['cause'], title=v['title'])['end'] = T.t + v['scar']
     for p in hit:
         p['last'] = p['house']['id']
-        for b in ('house', 'rear'):
+        for b in ('house', 'rear', 'over'):
             if p[b]: T.close(p[b], v['title']); p[b] = None
         if not p['empty']: T.ruins[p['id']] = dict(chance=v['rebuild'], cause=f'Rebuilt after {v["named"]}', shun=v.get('always'))
     return dict(lost=f'{len(hit)} house' + 's' * (len(hit) != 1))

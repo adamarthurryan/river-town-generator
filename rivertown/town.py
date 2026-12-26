@@ -8,30 +8,19 @@ from skimage.graph import MCP_Geometric
 from scipy.ndimage import distance_transform_edt
 from skimage.draw import polygon as fillpoly
 from .land import Land
+from .plots import FORMS, Frame
 from .shapes import big, footprints
 from . import roads as R, events, fields, layers, scenario
+
+PARTS = 'house', 'rear', 'over'          # what may stand on a plot, or reach out from it over the lane
 
 
 class Reject(Exception): pass
 
 
-class Frame:
-    """The street edge a plot hangs from: two front corners and two back corners."""
-    def __init__(s, a, b, c, d): s.a, s.b, s.c, s.d = map(np.asarray, (a, b, c, d))   # front a-b, back d-c
-    width = property(lambda s: float(np.hypot(*(s.b - s.a))))
-    depth = property(lambda s: float(np.hypot(*((s.c + s.d) / 2 - (s.a + s.b) / 2))))
-    def at(s, u, v):
-        f, k = s.a + (s.b - s.a) * u, s.d + (s.c - s.d) * u
-        return f + (k - f) * v
-    def box(s, u0, u1, v0, v1):
-        g = Polygon([s.at(u0, v0), s.at(u1, v0), s.at(u1, v1), s.at(u0, v1)])
-        return g if g.is_valid else g.buffer(0)
-    def sub(s, u0, u1): return Frame(s.at(u0, 0), s.at(u1, 0), s.at(u1, 1), s.at(u0, 1))
-
-
 class Town:
     def __init__(self, seed, river_shift=0, sc=None, tilt=None):
-        sc = sc or scenario.load(); self.sc = sc
+        sc = sc or scenario.load(); self.sc = sc; self.form = FORMS[sc['plots']['form']](sc); self.texts = sc['texts']
         self.seed, self.names, self.time = seed, sc['names'], sc['time']
         self.rng = np.random.default_rng([seed, 5])
         self.agent_rng = np.random.default_rng([seed, 6])           # compounds draw apart from households, so adding an agent shifts less
@@ -44,7 +33,8 @@ class Town:
         self.plots, self.roads, self.slots = {}, [], []
         self.market = self.hall = self.bridge = self.wall = self.enclosure = self.gates = None
         self.trades = {k: a for k, a in sc['agents'].items() if a.get('project') == 'plot' and 'share' in a}          # households with a craft
-        self.means_rng = np.random.default_rng([seed, 12])
+        self.means_rng = np.random.default_rng([seed, 12]); self.lane_rng = np.random.default_rng([seed, 13]); self.shops = []
+        self.closed = sc['lanes'].get('closed')                                   # how dead ends are laid out, where people do that on purpose
         self.charts = {m['field']: [] for m in sc.get('maps', [])}
         self.compounds = []; self.yards = np.zeros((self.land.NY, self.land.NX), bool)
         self.nobuild = None
@@ -52,7 +42,7 @@ class Town:
         self.base = np.random.default_rng([seed, 10]).uniform(*sc['growth']['max_houses']); self.size = self.base          # households the town heads for: by its own luck, and with what events add
         self.ruins, self.booms, self.slumps, self.goal = {}, [], [], 0            # plots to rebuild after damage; what events add to the town's growth, and take from it
         for line, w in R.tracks(self.land, self.dests):
-            self.add_road(LineString(line), 'travellers', 'The easiest way between places further off', w)
+            self.add_road(LineString(line), 'travellers', self.texts['track'], w)
         self.pick_heart()
 
     since = property(lambda self: self.t - self.time['start'])          # years since the town began
@@ -68,24 +58,42 @@ class Town:
         if e['end'] is None: e['end'], e['why'] = self.t, why
 
     # ---- roads
-    def add_road(self, line, maker, cause, through=0., kind='road'):
+    def add_road(self, line, maker, cause, through=0., kind='road', **kw):
         n = max(1, round(line.length / 110)); made = []
         for i in range(n):
             g = substring(line, i / n, (i + 1) / n, normalized=True)
             if g.length < 3: continue
-            e = self.add('road', g, maker, cause, through=through, grade=[[self.t, 0]], ring=kind == 'ring')
+            e = self.add('road', g, maker, cause, through=through, grade=[[self.t, 0]], ring=kind == 'ring', **kw)
             e['cells'] = np.array([self.land.cell(*g.interpolate(s).coords[0]) for s in np.arange(0, g.length + 1, 3)])
             self.roads.append(e); made.append(e); self.make_slots(e)
-        self.road_union = unary_union([r['geom'] for r in self.roads])
-        self.stale = True
+        self.join_roads(); self.stale = True
         return made
 
-    def make_slots(self, road, g=None, back=4.2, sides=(1, -1)):
-        g = g or road['geom']; L = g.length
+    def join_roads(self):
+        self.road_union = unary_union([r['geom'] for r in self.roads]); shut = [r for r in self.roads if r.get('closed')]
+        self.closed_union = unary_union([r['geom'] for r in shut])
+        self.open_union = unary_union([r['geom'] for r in self.roads if not r.get('closed')]) if shut else self.road_union
+        if self.closed: self.branch_union = unary_union([r['geom'] for r in self.roads if r.get('closed', 0) < self.closed['branches']])      # what a new dead end may start from
+
+    def make_slots(self, road, g=None, back=None, sides=(1, -1)):
+        """Marks out places for plots along both sides of a road, or along another line."""
+        g = g or road['geom']; L = g.length; F = self.form
+        if back is None: back = (self.closed if road.get('closed') else self.sc['streets'])['setback']
         P = lambda s: np.array(g.interpolate(np.clip(s, 0, L)).coords[0])
         def nrm(s):
             t = P(s + 5) - P(s - 5); t /= max(np.hypot(*t), 1e-6); return np.array([-t[1], t[0]])
         W, H = self.land.W, self.land.H; lo, hi = self.sc['plots']['width']
+        def slot(fr, sd):
+            q = fr.box(0, 1, 0, 1)
+            if q.geom_type == 'Polygon' and len(q.exterior.coords) == 5 and q.area > F.least:
+                c = fr.at(.5, .4)
+                if 6 < c[0] < W - 6 and 6 < c[1] < H - 6:
+                    self.slots.append(dict(fr=fr, q=q, road=road['id'], c=c, side=sd, front=fr.at(.5, 0),
+                                           taste=self.rng.random(), slope=self.land.slope(*c), wet=self.land.wet(*c) + self.land.wet(*fr.at(.5, .1)),
+                                           h=self.land.height(*c), used=False, bad=-99))
+        if F.ends and road.get('closed'):                                          # a house closes the end, which is where the line starts
+            t = P(0) - P(4); t /= np.hypot(*t); n = np.array([-t[1], t[0]]); w, d = self.rng.uniform(lo, hi), self.rng.uniform(*self.sc['plots']['depth']); a = P(0) + t * .4
+            slot(Frame(a - n * w / 2, a + n * w / 2, a + n * w / 2 + t * d, a - n * w / 2 + t * d), 1)
         for sd in sides:
             s = self.rng.uniform(0, 3); k = 0; depth = self.rng.uniform(*self.sc['plots']['depth'])
             while True:
@@ -94,15 +102,9 @@ class Town:
                 a, b = P(s) + sd * nrm(s) * back, P(s + w) + sd * nrm(s + w) * back
                 d = depth + self.rng.uniform(-1.5, 1.5)
                 fr = Frame(a, b, b + sd * nrm(s + w) * d, a + sd * nrm(s) * d)
-                q = fr.box(0, 1, 0, 1)
-                if q.geom_type == 'Polygon' and len(q.exterior.coords) == 5 and q.area > 90:
-                    c = fr.at(.5, .4)
-                    if 6 < c[0] < W - 6 and 6 < c[1] < H - 6:
-                        self.slots.append(dict(fr=fr, q=q, road=road['id'], c=c, side=sd, front=fr.at(.5, 0),
-                                               taste=self.rng.random(), slope=self.land.slope(*c), wet=self.land.wet(*c) + self.land.wet(*fr.at(.5, .1)),
-                                               h=self.land.height(*c), used=False, bad=-99))
+                slot(fr, sd)
                 s += w; k += 1
-                if self.rng.random() < .12: s += self.rng.uniform(2.5, 5); depth = self.rng.uniform(*self.sc['plots']['depth'])
+                if self.rng.random() < F.breaks: s += self.rng.uniform(*F.gap); depth = self.rng.uniform(*self.sc['plots']['depth'])
 
     def pick_heart(self):
         """The busiest dry ground close to the crossing."""
@@ -138,6 +140,11 @@ class Town:
         self.far = self.far * L.C
         d, (ri, ci) = distance_transform_edt(~self.roadmask, return_indices=True)
         self.road_d = d * L.C; self.road_far = self.far[ri, ci]; self.nearest = ri, ci
+        if self.closed:
+            shut = np.zeros_like(self.roadmask); self.branch = self.roadmask.copy()
+            for r in sorted(self.roads, key=lambda r: -r.get('closed', 0)):                 # streets last, so a junction counts as street
+                k = tuple(r['cells'].T); shut[k] = bool(r.get('closed')); self.branch[k] = r.get('closed', 0) < self.closed['branches']
+            self.open_d = distance_transform_edt(~(self.roadmask & ~shut)) * L.C
         self.stale = False
 
     def traffic(self):
@@ -160,7 +167,7 @@ class Town:
         for r in list(self.roads):
             if r['through'] or r['ring'] or r['id'] in used or self.t - r['start'] < 55 or r.get('walkers', 0) > 0 or r.get('kept'): continue
             self.close(r, 'Nobody built here, and it went back to field'); self.roads.remove(r); self.stale = True
-        if self.stale: self.road_union = unary_union([r['geom'] for r in self.roads])
+        if self.stale: self.join_roads()
 
     # ---- households
     def emitters(self):
@@ -222,7 +229,8 @@ class Town:
         """Everything but plots that keeps q from being built on."""
         b = [c['geom'].buffer(.5) for c in self.compounds]
         b.append(self.land.river_poly.buffer(5) if self.land.river_d[self.land.cell(q.centroid.x, q.centroid.y)] < 90 else None)
-        b.append(self.road_union.intersection(q.buffer(6)).buffer(3.6))
+        b.append(self.open_union.intersection(q.buffer(6)).buffer(self.sc['streets']['keep']))
+        if not self.closed_union.is_empty: b.append(self.closed_union.intersection(q.buffer(6)).buffer(self.closed['keep']))
         if self.market: b.append(self.market['geom'].buffer(.5))
         if self.hall: b.append(self.hall['geom'].buffer(3))
         if self.nobuild is not None: b.append(self.nobuild)
@@ -230,21 +238,21 @@ class Town:
 
     def claim(self, s, trade, means):
         q = s['q']; g = big(q.difference(self.blocked(q)))
-        fr = s['fr']
-        if g is None or g.area < max(90, .5 * q.area) or not g.buffer(.3).contains(LineString([fr.at(.15, .04), fr.at(.85, .04), fr.at(.5, .28)])):
+        fr = s['fr']; u, v = self.form.touch
+        if g is None or g.area < max(self.form.least, .5 * q.area) or not g.buffer(.3).contains(LineString([fr.at(u, .04), fr.at(v, .04), fr.at(.5, .28)])):
             s['bad'] = self.t; return False
         s['used'] = True
         r = self.f[s['road']]
         out = self.walled and not self.enclosure.contains(Point(s['c']))
-        cause = (self.trades[trade]['cause'] if trade else 'Cheap ground along the road outside the gate' if out else 'Frontage on the ring street, where the wall and ditch had been' if r['ring']
-                 else 'Frontage on a busy street' if r.get('flow', 0) > 10 else 'Room on a quieter lane, close to the market' if self.market else 'A dry spot near the crossing')
-        p = self.plot(g, fr, s['road'], 'household', cause, trade=trade, means=means); p['slot'] = s
+        x = self.texts; cause = (self.trades[trade]['cause'] if trade else x['plot_outside'] if out else x['plot_ring'] if r['ring'] else x['plot_busy'] if r.get('flow', 0) > 10
+                                 else x['plot_closed'] if r.get('closed') else x['plot_market'] if self.market else x['plot_first'])
+        p = self.plot(self.form.outline(self, q, g, fr), fr, s['road'], 'household', cause, trade=trade, means=means); p['slot'] = s
         self.centres = np.vstack([self.centres, p['c']])
         return True
 
     def plot(self, g, fr, road, maker, cause, replaces=(), house=None, trade=None, means=0.):
         p = self.add('plot', g, maker, cause, road=road, replaces=list(replaces))
-        p.update(fr=fr, c=np.array(g.centroid.coords[0]), front=fr.at(.5, 0), house=None, rear=None, empty=None, trade=trade, means=means)
+        p.update(fr=fr, c=np.array(g.centroid.coords[0]), front=fr.at(.5, 0), house=None, rear=None, over=None, empty=None, trade=trade, means=means)
         x, y = g.exterior.xy; C = self.land.C; p['ras'] = fillpoly(np.array(y) / C - .5, np.array(x) / C - .5, (self.land.NY, self.land.NX))
         self.plots[p['id']] = p
         if house: p.update(house)                                     # one that stands there already
@@ -266,23 +274,25 @@ class Town:
         return list(M)[int(np.searchsorted(np.cumsum(pull), self.rng.random() * sum(pull), 'right'))]      # one draw, always
 
     def build(self, p, cause=None, old=None, shun=None):
-        """A house on the street front, in whatever the household can get and afford."""
-        fr, rng, means, a = p['fr'], self.rng, p['means'], self.trades.get(p['trade'], {})
+        """A house, in the shape its kind of plot asks for and in whatever the household can get and afford."""
+        rng, means, a = self.rng, p['means'], self.trades.get(p['trade'], {})
         near = fields.centrality(self, dict(front=[p['front']]))[0]; top = self.now('building.max_floors')
         mat = self.material(p['front'], means, shun)
-        d = min(rng.uniform(8, 13.5) / fr.depth, .5); v = 0 if near > .25 else rng.uniform(0, .1)
-        i = min(.09, .5 / fr.width) if near > .3 else .11
-        g = big(fr.box(i, 1 - i, v, v + d).intersection(p['geom'].buffer(-.25)))
-        if g is None or g.area < 22: return
+        g = self.form.house(self, p, near)
+        if g is None: return
         h = self.add('building', g, 'household', cause or (f'Built for a {a["title"].lower()}' if a else 'A house for a new household'), plot=p['id'], material=mat, trade=p['trade'],
                      use=a.get('use', 'house'), floors=int(1 + (rng.random() < means + .1 and top > 1) + (rng.random() < means * .7 and top > 2)), replaces=[old] if old else [])
-        h['life'] = rng.uniform(*self.sc['materials'][mat]['life']); p['house'] = h; p['hv'] = v + d
+        h['life'] = rng.uniform(*self.sc['materials'][mat]['life']); p['house'] = h
+        if door := self.form.door(self, p): h['door'] = door
         if 'yard' in a and p['rear'] is None: self.yard(p, a['yard'], f'The {a["title"].lower()} needs room to work')
         return h
 
     def age(self):
-        """Houses wear out; back yards fill in; plots merge and split."""
-        rng = self.rng; press = self.households / self.size; merging = self.now('plot.merge_rate')
+        """Houses and shops wear out; back yards fill in; plots merge and split."""
+        for s in self.shops:
+            if s['house'] and self.t - s['house']['start'] > s['house']['life']: self.close(s['house'], 'Worn out and pulled down'); s.update(last=s['house']['id'], house=None)
+        self.let()
+        rng = self.rng; press = self.households / self.size; merging = self.now('plot.merge_rate'); cover = self.now('lane.cover_rate')
         for k, p in list(self.plots.items()):
             if k not in self.plots or p['empty'] or k in self.ruins: continue
             h = p['house']
@@ -290,11 +300,13 @@ class Town:
             if self.t - h['start'] > h['life']:
                 self.close(h, 'Worn out and pulled down')
                 near = self.far[self.land.cell(*p['front'])] < 330
-                if p['rear']: self.close(p['rear'], 'Cleared with the old house'); p['rear'] = None
-                if near and p['fr'].width > 10.4 and not p['trade'] and rng.random() < .3 * press: self.split(p, h); continue
+                for b in PARTS[1:]:
+                    if p[b]: self.close(p[b], 'Cleared with the old house'); p[b] = None
+                if near and p['fr'].width > self.sc['plots']['split_over'] and not p['trade'] and rng.random() < .3 * press: self.split(p, h); continue
                 if merging > 0 and not p['trade'] and rng.random() < merging and self.merge(p, h): continue
                 self.build(p, self.handover(p), h['id'])
-            elif p['rear'] is None and self.t - p['start'] > 50 and rng.random() < .05 * press * (2 if self.far[self.land.cell(*p['front'])] < 220 else .6):
+            elif cover > 0 and p['over'] is None and rng.random() < cover * press: self.span(p)
+            elif self.form.yards and p['rear'] is None and self.t - p['start'] > 50 and rng.random() < .05 * press * (2 if self.far[self.land.cell(*p['front'])] < 220 else .6):
                 self.yard(p, 'workshop or store', 'The yard is built over as the town fills')
 
     def yard(self, p, use, cause):
@@ -302,11 +314,21 @@ class Town:
         v = p['hv'] + rng.uniform(0, .06); g = big(fr.box(a, b, v, min(.94, v + rng.uniform(.2, .42))).intersection(p['geom'].buffer(-.3)))
         if g and g.area > 14: p['rear'] = self.add('building', g, 'household', cause, plot=p['id'], material='timber', use=use, floors=1, replaces=[])
 
+    def span(self, p):
+        """The household builds a room over the lane, from its own front to the house across it, if there is one there."""
+        r = self.f[p['road']]; fr = p['fr']; v = fr.b - fr.a; w = float(np.hypot(*v)); v = v / w; out = fr.at(.5, 0) - fr.at(.5, 1); out /= np.hypot(*out)
+        if r['grade'][-1][1] > 1: return                                                # loaded animals need the height
+        n = self.rng.uniform(3, 5); a = fr.a + v * self.rng.uniform(.2, max(.3, w - n - .2)); far = 2 * (self.closed if r.get('closed') else self.sc['streets'])['setback'] + 1.2
+        q = Polygon([a - out, a + v * n - out, a + v * n + out * far, a + out * far]); near = [o for o in self.plots.values() if o['geom'].distance(q) < 12]
+        g = big(q.difference(unary_union([o['geom'] for o in near]))); end = Point(a + v * n / 2 + out * far)
+        if g is None or g.distance(p['geom']) > .1 or not any(o is not p and o['house'] and o['geom'].distance(end) < .3 for o in near): return
+        if any(o['over'] and o['over']['geom'].distance(g) < 7 for o in near) or any(c['geom'].intersects(g) for c in self.compounds) or self.market and self.market['geom'].intersects(g): return
+        p['over'] = self.add('building', g, 'household', self.texts['cover'], plot=p['id'], material=p['house']['material'], use=self.texts['cover_use'], floors=1, replaces=[], over=True)
+
     def split(self, p, h):
-        fr = p['fr']; del self.plots[p['id']]; self.close(p, 'Split in two as rents rose'); n = 0
-        for u0, u1 in ((0, .5), (.5, 1)):
-            f = fr.sub(u0, u1); g = big(p['geom'].intersection(f.box(-.02 if u0 == 0 else 0, 1 if u0 == 0 else 1.02, -.05, 1.1)))
-            if g and g.area > 60: self.plot(g, f, p['road'], 'household', 'Half of an older, wider plot', [p['id']], means=self.arrive(1)[0]); n += 1
+        del self.plots[p['id']]; self.close(p, self.texts['split']); n = 0
+        for f, g in self.form.halves(p):
+            if g and g.area > self.form.half: self.plot(g, f, p['road'], 'household', 'Half of an older, wider plot', [p['id']], means=self.arrive(1)[0]); n += 1
 
     def beside(self, p, ok):
         """The first neighbour in the row for which `ok` holds, with the frame and outline of the two plots as one."""
@@ -315,7 +337,7 @@ class Town:
             if o is p or o['road'] != p['road'] or not ok(o): continue
             of = o['fr']
             for x, y in ((fr, of), (of, fr)):
-                if np.hypot(*(x.b - y.a)) < .6 and x.width + y.width < 24:
+                if np.hypot(*(x.b - y.a)) < .6 and x.width + y.width < self.sc['plots']['join_up_to']:
                     g = big(unary_union([p['geom'].buffer(.15), o['geom'].buffer(.15)]).buffer(-.15))
                     g = g and big(Polygon(g.exterior))                        # no slits left between the two
                     return (o, Frame(x.a, y.b, y.c, x.d), g) if g is not None and g.area >= .93 * (p['geom'].area + o['geom'].area) else None
@@ -323,10 +345,10 @@ class Town:
     def join(self, p, o, f, g, cause, keep=None):
         """Two plots become one. The house of `keep` stays; without it all is pulled down and a new house built."""
         for z in (p, o):
-            for b in ('house', 'rear'):
+            for b in PARTS:
                 if z[b] and z is not keep: self.close(z[b], 'Pulled down when the plots were joined')
             self.close(z, 'Joined to its neighbour'); del self.plots[z['id']]
-        self.plot(g, f, p['road'], 'household', cause, [p['id'], o['id']], keep and {k: keep[k] for k in ('house', 'rear', 'hv')}, (keep or p)['trade'], (keep or p)['means'])
+        self.plot(g, f, p['road'], 'household', cause, [p['id'], o['id']], keep and {k: keep.get(k) for k in PARTS + ('hv',)}, (keep or p)['trade'], (keep or p)['means'])
 
     def merge(self, p, h):
         two = self.beside(p, lambda o: (o['house'] or o['empty']) and not o['trade'])
@@ -357,7 +379,7 @@ class Town:
         """The same walls, put to another use."""
         h = p['house']; a = self.trades.get(p['trade'], {}); self.close(h, 'Put to another use')
         n = self.add('building', h['geom'], 'household', f'A new household put a building left empty by {named} to another use', plot=p['id'], material=h['material'], trade=p['trade'],
-                     use=a.get('use', 'house'), floors=h['floors'], replaces=[h['id']]); n['life'] = h['life'] - (self.t - h['start']); p['house'] = n
+                     use=a.get('use', 'house'), floors=h['floors'], replaces=[h['id']], **({'door': h['door']} if 'door' in h else {})); n['life'] = h['life'] - (self.t - h['start']); p['house'] = n
 
     def vacant(self):
         """Empty houses fall down; neighbours buy empty plots; the rest go back to open ground in the end."""
@@ -365,25 +387,37 @@ class Town:
             how = p['empty']; h = p['house']
             if h and self.t >= how['falls']:
                 p['last'] = h['id']
-                for b in ('house', 'rear'):
+                for b in PARTS:
                     if p[b]: self.close(p[b], f'Stood empty after {how["named"]}, and was pulled down'); p[b] = None
             two = self.rng.random() < how['joined'] and self.beside(p, lambda o: o['house'] and not o['empty'])
             if two: self.join(p, *two, f'A neighbour bought a plot left empty by {how["named"]}', two[0])
             elif self.t >= how['lapses']:
-                for b in ('house', 'rear'):
+                for b in PARTS:
                     if p[b]: self.close(p[b], f'Stood empty after {how["named"]}, and was pulled down')
                 self.close(p, f'Left empty by {how["named"]}, and went back to open ground'); del self.plots[k]
                 if 'slot' in p: p['slot']['used'] = False
 
     def clear(self, area, why, keep=.62):
         """Someone stronger needs the ground: trim plots, or remove them."""
+        if not self.form.yards: return self.cut_back(area, why, keep)
         for k, p in list(self.plots.items()):
             if not p['geom'].intersects(area): continue
             g = big(p['geom'].difference(area)); hit = p['house'] and p['house']['geom'].intersection(area).area > 4
-            for b in ('house', 'rear'):
-                if p[b] and (g is None or hit or g.area < keep * p['geom'].area or p[b]['geom'].intersects(area)): self.close(p[b], why); p[b] = None if b == 'rear' else p[b]
+            for b in PARTS:
+                if p[b] and (g is None or hit or g.area < keep * p['geom'].area or p[b]['geom'].intersects(area)): self.close(p[b], why); p[b] = p[b] if b == 'house' else None
             if g is None or hit or g.area < keep * p['geom'].area: self.close(p, why); del self.plots[k]
             else: p.setdefault('was', []).append([p['start'] if not p.get('was') else p['was'][-1][2], p['geom'], self.t]); p['geom'] = g
+
+    def cut_back(self, area, why, keep):
+        """The same where a house fills its plot: it is rebuilt on what is left, if that is enough, or goes."""
+        for k, p in list(self.plots.items()):
+            if p['geom'].intersection(area).area < .3: continue
+            g = big(p['geom'].difference(area)); go = g is None or g.area < max(self.form.half * .8, keep * p['geom'].area); old = p['house']
+            for b in PARTS:
+                if p[b]: self.close(p[b], why); p[b] = None
+            if go: self.close(p, why); del self.plots[k]; continue
+            p.setdefault('was', []).append([p['start'] if not p.get('was') else p['was'][-1][2], p['geom'], self.t]); p['geom'] = g
+            if old: self.build(p, 'Rebuilt on the ground that was left', old['id'])
 
     # ---- compounds: an agent takes one large plot, puts its buildings on it and keeps the rest open
     def act(self):
@@ -395,33 +429,34 @@ class Town:
 
     def found(self, name, a, n):
         """Take the best site: its score, less the price of the plots that must be bought to make room."""
-        rng = self.agent_rng; w, d = rng.uniform(*a['yard']['width']), rng.uniform(*a['yard']['depth']); k = rng.uniform(*a.get('scale', [1, 1]))
+        rng = self.agent_rng; w, d = (rng.uniform(*a['yard'][x]) for x in ('width', 'depth')) if 'yard' in a else (0, 0); k = rng.uniform(*a.get('scale', [1, 1]))
         turn = rng.uniform(-1, 1) * a.get('sway', 0); L = self.land; places = []
         for s in self.slots:
             if self.f[s['road']]['end'] is not None: continue
             v = s['fr'].b - s['fr'].a; v = v / np.hypot(*v); into = s['side'] * np.array([-v[1], v[0]]); c = s['front'] + into * d / 2
             if not (30 < c[0] < L.W - 30 and 30 < c[1] < L.H - 30): continue
             places.append(dict(front=s['front'], c=c, road=s['road'], slope=L.slope(*c), wet=L.wet(*c) + L.wet(*(s['front'] + into * 3)), taste=s['taste'], along=v, into=into))
-        self.find_centres(); sc = fields.score(self, a['needs'], places); best = None
+        self.find_centres(); sc = fields.score(self, a['needs'], places); best = None; look = self.site if 'yard' in a else self.fit
         cost = lambda site: a.get('buys', {}).get('price', 0) * sum(not self.plots[i]['empty'] for i in site[2])      # empty plots go for nothing
-        for i in np.argsort(-sc):
+        for i in np.argsort(-sc)[:None if 'yard' in a else 400]:
             if best and sc[i] <= best[0]: break
-            site = self.site(a, places[i], w, d, k, turn)
+            site = look(a, places[i], w, d, k, turn)
             if site and (best is None or sc[i] - cost(site) > best[0]): best = (sc[i] - cost(site), places[i], *site)
         if best is None: return
         _, p, yard, blds, taken = best; cause = a['cause_again'] if n and 'cause_again' in a else a['cause']
         for i in taken:
             q = self.plots.pop(i)
-            for b in ('house', 'rear'):
+            if 'yard' not in a and 'slot' in q: q['slot'].update(used=False, bad=-99)          # what is left over can be built on again
+            for b in PARTS:
                 if q[b]: self.close(q[b], a['buys']['why'])
             self.close(q, a['buys']['why'])
         free = [x for x in self.names.get(a.get('names'), []) if all(x != c['title'] for c in self.compounds)]
-        title = str(rng.choice(free)) if free else name.capitalize()
-        e = self.add('compound', yard, a['maker'], cause, title=title, agent=name, road=p['road'], replaces=taken, c=np.array(yard.centroid.coords[0]), emits=a.get('emits', {}))
+        title = str(rng.choice(free)) if free else name.replace('_', ' ').capitalize()
+        e = self.add('compound', yard, a['maker'], cause, title=title, agent=name, road=p['road'], replaces=taken, c=np.array(yard.centroid.coords[0]), emits=a.get('emits', {}), **({'ground': a['ground']} if 'ground' in a else {}))
         for b, g in zip(a['buildings'], blds):
             self.add('building', g, a['maker'], cause, plot=e['id'], material=b['material'], use=b['use'], floors=b.get('floors', 1), replaces=[])
         self.compounds.append(e)
-        self.yards |= shapely.contains_xy(yard.buffer(6), L.XX, L.YY); self.stale = True
+        self.yards |= shapely.contains_xy(yard.buffer(6 if 'yard' in a else 1), L.XX, L.YY); self.stale = True
         room = f'{len(taken)} plots are bought and cleared to make room' if len(taken) > 1 else 'One plot is bought and cleared to make room' if taken else 'It takes open ground'
         self.log.append(dict(year=self.t, title=a['title_again'] if n and 'title_again' in a else a['title'], id=name, minor=True, short='' if n else a.get('short', ''),
                              note=f'{title}. {room}, {round(np.hypot(*(e["c"] - self.heart)), -1):.0f} m from the centre.'))
@@ -447,58 +482,112 @@ class Town:
             put = [affinity.translate(g, c.x + x, c.y + y) for g in blds]
             if all(room.contains(g) for g in put): return yard, put, taken
 
+    def fit(self, a, p, w, d, k, turn):
+        """The same for an agent without a yard: its ground is cut round its buildings, which may stand askew to the street,
+        with a corner on it. All plots they touch are bought, and what is left of those can be built on again."""
+        v, into = p['along'], p['into']; angle = a['facing'] - 90 + turn if 'facing' in a else np.degrees(np.arctan2(*into[::-1])) + turn
+        blds = footprints(a['buildings'], angle, scale=k); hull = unary_union(blds).convex_hull; e = np.array(hull.exterior.coords); s = -(e @ into)
+        at = p['front'] + into * (s.max() + .3) - v * (e[s > s.max() - .5] @ v).mean() * (1 if 'facing' in a else 0); blds, hull = [affinity.translate(g, *at) for g in blds], affinity.translate(hull, *at)
+        ground = unary_union([hull.buffer(.5, join_style='mitre'), unary_union([LineString([p['front'] - v * 1.5, p['front'] + v * 1.5]), hull.centroid]).convex_hull])
+        solid = unary_union(self.fixed(ground)); near = {i: o['geom'] for i, o in self.plots.items() if o['geom'].intersects(ground)}
+        taken = [i for i, g in near.items() if g.intersection(hull).area > 1]
+        if len(taken) > a.get('buys', {}).get('most', 0): return
+        ground = big(ground.difference(unary_union([solid] + [g for i, g in near.items() if i not in taken])))
+        if ground is None or ground.distance(Point(p['front'])) > .8 or any(g.difference(ground).area > 1 for g in blds): return
+        return ground, [Polygon(g.exterior, g.interiors).intersection(ground) if not ground.contains(g) else g for g in blds], taken
+
+    # ---- shops: small cells along a market street, let to one trade or another
+    def let(self):
+        """Each empty shop goes to the trade that bids most for it, while that trade wants another. A bid is the score of the place on the trade's own needs."""
+        T = {k: a for k, a in self.sc['agents'].items() if a.get('project') == 'shop'}; empty = [s for s in self.shops if s['house'] is None]
+        if not T or not empty: return
+        self.find_centres(); names = list(T); want = {k: round(T[k]['share'] * len(self.shops)) - sum(s['trade'] == k and s['house'] is not None for s in self.shops) for k in names}
+        bid = np.array([fields.score(self, T[k]['needs'], empty) for k in names]) + self.means_rng.normal(0, .25, (len(names), len(empty))); done = set()
+        for strict in (True, False):
+            for i in np.argsort(-bid, axis=None):
+                k, j = np.unravel_index(i, bid.shape); a = T[names[k]]; s = empty[j]
+                if j in done or strict and want[names[k]] <= 0: continue
+                done.add(j); want[names[k]] -= 1; mat = self.material(s['front'], .6); old = s.get('last')
+                h = self.add('building', s['geom'], self.market['maker'], a['cause'], plot=self.market['id'], material=mat, use=a['use'], floors=1, replaces=[old] if old is not None else [], shop=names[k])
+                h['life'] = self.means_rng.uniform(*self.sc['materials'][mat]['life']); s.update(house=h, trade=names[k])
+
     # ---- lanes: cut into the deepest land that has no way in
     def lane(self):
-        reach = 85 + 6.5 * np.sqrt(self.households); L = self.land
-        v = np.minimum(self.road_d, 80) * np.exp(-self.road_far / reach) * (self.road_d > 44) * (L.sl < .2) * ~L.flood * (L.river_d > 55)
+        reach = 85 + 6.5 * np.sqrt(self.households); L = self.land; N = self.sc['lanes']
+        v = np.minimum(self.road_d, N['deepest']) * np.exp(-self.road_far / reach) * (self.road_d > N['gap']) * (L.sl < .2) * ~L.flood * (L.river_d > N['bank'] + 23)
         v = v * (self.road_far < 2.1 * reach)
         if self.walled: v = v * np.where(self.inside, 1.7, .8)
         if self.hall: v = v * self.offhall
         v = v * self.lane_tabu * ~self.yards
-        if v.max() < 9: return False
-        return self.cut(*np.unravel_index(int(np.argmax(v)), v.shape), 'A way in to unbuilt land behind the streets')
+        if v.max() < 9 * N['gap'] / 44: return False
+        return self.cut(*np.unravel_index(int(np.argmax(v)), v.shape), self.texts['lane'])
 
     def way(self, name, a):
         """A trade that is short of people opens a lane to ground nobody can reach yet, if that would suit it better than any free place by `lane`."""
         L = self.land; shape, part, at = fields.ground(self); gap = self.road_d[part]
         v = fields.weigh(self, a['needs'], at).reshape(shape)
-        ok = (gap > 44) & (gap < 130) & (L.sl[part] < .2) & (L.river_d[part] > L.river_w[part] / 2 + 32) & (self.lane_tabu[part] > 0) & ~self.yards[part]
+        N = self.sc['lanes']; ok = (gap > N['gap']) & (gap < N['farthest']) & (L.sl[part] < .2) & (L.river_d[part] > L.river_w[part] / 2 + N['bank']) & (self.lane_tabu[part] > 0) & ~self.yards[part]
         if self.hall: ok &= self.offhall[part] > 0
         if self.nobuild is not None: ok &= ~shapely.contains_xy(self.nobuild, at['c']).reshape(shape)
         v = np.where(ok, v, -np.inf); free = fields.score(self, a['needs'], self.free())
         if v.max() < (free.max() if len(free) else -np.inf) + a['lane'] or not ok.any(): return False
         r, c = np.unravel_index(int(np.argmax(v)), shape); k = part[0]
-        return self.cut(k.start + r * k.step, k.start + c * k.step, f'A way to ground that suits a {a["title"].lower()}')
+        return self.cut(k.start + r * k.step, k.start + c * k.step, self.texts['lane_trade'].format(trade=a['title'].lower()))
 
-    def cut(self, r, c, cause):
-        """A lane from the nearest street to a point on the map, and on to a street on the far side if there is one."""
-        L = self.land; p = ((c + .5) * L.C, (r + .5) * L.C)
-        cost = L.base_cost.copy()
-        for q in self.plots.values(): cost[q['ras']] += 0 if q['empty'] else 3
+    def nook(self, want):
+        """Newcomers may lay out a dead end together, on ground behind the streets, if a home there would suit them better by `bid`
+        than the last of the free places they would otherwise take. Now and then (1 - `share`) they open a through street instead."""
+        L, N, D, C = self.land, self.sc['lanes'], self.closed, self.land.C; built = self.roadmask | self.yards | L.water_mask
+        for p in self.plots.values(): built[p['ras']] = True
+        room = distance_transform_edt(~built) * C
+        ok = (self.road_d > N['gap']) & (self.road_d < N['deepest']) & (room > D['room']) & (L.sl < .2) & (L.river_d > L.river_w / 2 + N['bank']) & (self.lane_tabu > 0)
+        if self.hall: ok &= self.offhall > 0
+        if self.nobuild is not None: ok &= ~shapely.contains_xy(self.nobuild, L.XX, L.YY)
+        k = np.argwhere(ok)
+        if not len(k): return False
+        k = k[np.argsort(self.road_far[tuple(k.T)])[:1200]]; needs = self.sc['agents']['household']['needs']; self.find_centres()
+        v = fields.weigh(self, needs, fields.behind(self, k)); free = np.sort(fields.score(self, needs, self.free()))[::-1]; i = int(np.argmax(v))
+        if len(free) and v[i] < free[min(want, len(free)) - 1] + D['bid']: return False
+        return self.cut(*k[i], None, self.lane_rng.random() < D['share'])
+
+    def cut(self, r, c, cause, closed=False):
+        """A lane from the nearest street to a point on the map, and on to a street on the far side if there is one, unless the
+        people who lay it out want it closed. A closed lane goes round houses, and belongs to those who live on it."""
+        L = self.land; N = self.sc['lanes']; p = ((c + .5) * L.C, (r + .5) * L.C); most = self.closed['longest'] if closed else 60
+        cost = L.base_cost.copy(); house = 60 if closed else 3 if self.form.yards else 12
+        for q in self.plots.values(): cost[q['ras']] += 0 if q['empty'] and not closed else house
         if self.hall: cost[~self.offhall.astype(bool)] = 300
         cost[self.yards] = 300
         if self.wall and self.wall['end'] is None: cost[self.wallmask] = 4000
         m = MCP_Geometric(cost, fully_connected=True); d, _ = m.find_costs([(r, c)])
-        k = np.argwhere(self.roadmask); dd = d[k[:, 0], k[:, 1]]; vec = (k - [r, c]) / np.maximum(1, np.hypot(*(k - [r, c]).T))[:, None]
+        k = np.argwhere(self.branch if closed else self.roadmask); dd = d[k[:, 0], k[:, 1]]; vec = (k - [r, c]) / np.maximum(1, np.hypot(*(k - [r, c]).T))[:, None]
         i = int(np.argmin(dd)); away = vec @ vec[i] < -.35
         ends = [i]
-        if away.any():
+        if away.any() and not closed:
             j = int(np.where(away)[0][np.argmin(dd[away])])
             if dd[j] < 60: ends.append(j)
-        self.lane_tabu[np.hypot(L.XX - p[0], L.YY - p[1]) < 28] = 0
-        if dd[i] > 60: return False
-        half = [self.trim(m.traceback(tuple(k[e]))) for e in ends]
+        self.lane_tabu[np.hypot(L.XX - p[0], L.YY - p[1]) < 28 * N['gap'] / 44] = 0
+        if dd[i] > most: return False
+        half = [self.trim(m.traceback(tuple(k[e])), closed) for e in ends]
         pts = half[0][::-1] + (half[1][1:] if len(half) > 1 else [])
-        a = R.smooth(pts, 4); line = LineString(a)
-        if line.length < 35 or line.intersects(L.river_poly) or any(line.distance(c['geom']) < 4 for c in self.compounds): return False
-        self.clear(line.buffer(3.4), 'A new lane was cut through')
-        self.add_road(line, 'household' if len(self.plots) < 60 else 'ruler' if self.rng.random() < .25 else 'households together', cause)
+        if len(pts) < 2: return False
+        a = R.smooth(pts, N['bend']); line = LineString(a)
+        if line.length < N['shortest'] or line.intersects(L.river_poly) or any(line.distance(c['geom']) < (self.closed if closed else self.sc['streets'])['setback'] - .2 for c in self.compounds): return False
+        if closed:
+            q = line.buffer(self.closed['keep'])
+            if line.length > most or any(o['geom'].intersection(q).area > 5 for o in self.plots.values()): return False
+            if self.nobuild is not None and self.nobuild.intersects(line) or self.market and self.market['geom'].distance(line) < 1 and self.market['geom'].intersection(line).length > 4: return False
+            off = min((r for r in self.roads if r.get('closed', 0) < self.closed['branches']), key=lambda r: r['geom'].distance(Point(a[0])))
+            self.clear(q, self.texts['lane_cut'])
+            self.add_road(LineString(a[::-1]), self.closed['maker'], self.closed['cause'], closed=1 + off.get('closed', 0), title=self.closed['title']); return True
+        self.clear(line.buffer(self.sc['streets']['cut']), self.texts['lane_cut'])
+        self.add_road(line, 'household' if len(self.plots) < 60 else 'ruler' if self.rng.random() < .25 else 'households together', cause or self.texts['lane'])
         return True
 
-    def trim(self, cells):
+    def trim(self, cells, closed=False):
         C = self.land.C; out = [((c + .5) * C, (r + .5) * C) for r, c in cells]
-        q = nearest_points(self.road_union, Point(out[-1]))[0]
-        return [o for o in out if np.hypot(o[0] - q.x, o[1] - q.y) > 6] + [(q.x, q.y)]
+        q = nearest_points(self.branch_union if closed else self.road_union, Point(out[-1]))[0]
+        return [o for o in out if np.hypot(o[0] - q.x, o[1] - q.y) > (3 if closed else 6)] + [(q.x, q.y)]
 
     # ---- events: what happens and when is in the scenario, and the verbs that carry it out in events.py
     def outside(self):
@@ -523,7 +612,7 @@ class Town:
     # ---- the loop
     def run(self):
         T_, G_, rng = self.time, self.sc['growth'], self.rng; self.lane_tabu = np.ones((self.land.NY, self.land.NX)); self.survey(); self.traffic()
-        self.log.append(dict(year=self.t, title='A few houses at the ford', note='Travellers already cross here.', id='found'))
+        self.log.append(dict(year=self.t, title=self.texts['founded'], note=self.texts['founded_note'], id='found'))
         for t in range(T_['start'], T_['end'] + 1, T_['step']):
             self.t = t
             fields.appraise(self)
@@ -538,6 +627,9 @@ class Town:
             want = int(round(goal - self.households + rng.uniform(-1, 1)))
             if want > 0:
                 if any(self.short(n, want) > 0 and self.way(n, a) for n, a in self.trades.items() if 'lane' in a): self.survey(); self.traffic()
+                for _ in range(3):                                                 # dead ends, where people want them
+                    if not self.closed or not self.nook(want): break
+                    self.survey(); self.traffic()
                 got = self.settle(min(want, 22))
                 for _ in range(3):
                     if got >= want * .75 or len(self.plots) < 22: break

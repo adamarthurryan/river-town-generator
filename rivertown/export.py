@@ -61,7 +61,7 @@ def countryside(T):
 def export(T, path, title=None):
     L = T.land; out = []; W, H, C, NX, NY = L.W, L.H, L.C, L.NX, L.NY
     out.append(dict(kind='meta', name=T.name, note=title or '', seed=T.seed, w=W, h=H, start=T.time['start'], end=T.time['end'], step=T.time['step'],
-                    heart=r1(T.heart), closing=T.closing, trades=[dict(id=k, title=a['title']) for k, a in T.trades.items()], flow=[[round(x), round(y), round(a, 2)] for x, y, a in L.current()], log=T.log, layers=[{k: l[k] for k in ('id', 'kind', 'title', 'marks', 'start', 'full', 'end') if k in l} for l in T.layers.order], rock=[l['id'] for l in L.layers], places=[dict(name=d['name'], at=r1(d['at'])) for d in T.dests]))
+                    heart=r1(T.heart), closing=T.closing, widths=T.sc['streets']['widths'], country=T.sc['country'], trades=[dict(id=k, title=a['title']) for k, a in T.trades.items()], flow=[[round(x), round(y), round(a, 2)] for x, y, a in L.current()], log=T.log, layers=[{k: l[k] for k in ('id', 'kind', 'title', 'marks', 'start', 'full', 'end') if k in l} for l in T.layers.order], rock=[l['id'] for l in L.layers], places=[dict(name=d['name'], at=r1(d['at'])) for d in T.dests]))
     k = max(1, round(F.GRID / C)); out[0]['mapgrid'] = dict(cell=k * C, nx=len(range(k // 2, NX, k)), first=(k // 2 + .5) * C)
     s = slice(1, None, 2)
     out.append(dict(kind='grid', cell=2 * C, nx=NX // 2, ny=NY // 2, height=np.round(L.h[s, s] * 10).astype(int).ravel().tolist(),
@@ -73,7 +73,7 @@ def export(T, path, title=None):
     for g in getattr(L.river_poly, 'geoms', [L.river_poly]): out.append(dict(kind='river', g=coords(g)))
     trees, fields = countryside(T)
     out.append(dict(kind='trees', g=[v for t in trees for v in t])); out += fields
-    keep = ('id', 'kind', 'start', 'end', 'maker', 'cause', 'why', 'title', 'road', 'plot', 'material', 'use', 'trade', 'floors', 'replaces', 'ring', 'grade', 'hist')
+    keep = ('id', 'kind', 'start', 'end', 'maker', 'cause', 'why', 'title', 'road', 'plot', 'material', 'use', 'trade', 'floors', 'replaces', 'ring', 'grade', 'hist', 'closed', 'door', 'over', 'shop', 'ground')
     gone = {e['id'] for e in T.f if e['end'] is not None and e['end'] <= e['start']}      # made and unmade in one step
     def before(e):
         return [k for i in e.get('replaces') or [] for k in (before(T.f[i]) if i in gone else [i])]
@@ -84,7 +84,9 @@ def export(T, path, title=None):
         if e['kind'] == 'road' and e['through']: o['through'] = round(e['through'], 1)
         if e.get('gaps'): o['empty'] = e['gaps']
         if e.get('was'): o['was'] = [[u, coords(g)] for _, g, u in e['was']]
-        o['g'] = coords(e['geom']); out.append(o)
+        o['g'] = coords(e['geom'])
+        if e['kind'] == 'building' and e['geom'].interiors: o['holes'] = [r1(Polygon(h).simplify(.08).exterior.coords[:-1]) for h in e['geom'].interiors]      # courts, open to the sky
+        out.append(o)
     with open(path, 'w') as f:
         f.write('[\n' + ',\n'.join(json.dumps(o, separators=(',', ':'), default=lambda v: v.item()) for o in out) + '\n]\n')
     return len(out)

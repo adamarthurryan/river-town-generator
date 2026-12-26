@@ -27,9 +27,30 @@ mid = 1300          # year growth is fastest (middle of the logistic curve)
 width = 78          # years; larger spreads the growth over a longer time
 
 # ---- the plots households take
+# form: "strips" hang from a street, with a house on the front and a yard behind; "courtyards" are compact and wall to wall,
+# with a house round an open court, and need four more keys (see scenarios/medina.toml)
 [plots]
+form = "strips"
 width = [7, 12.5]   # street frontage, metres (uniform range)
 depth = [28, 44]    # front to back, metres (uniform range)
+split_over = 10.4   # a plot wider than this may be split in two when its house wears out
+join_up_to = 24     # two plots may be joined if together they are no wider than this
+
+# ---- streets and lanes, in metres
+[streets]
+setback = 4.2       # from the middle of a street to the house fronts
+keep = 3.6          # nothing is built closer to the middle than this
+cut = 3.4           # what a new street clears on each side
+widths = [2.6, 4.4, 6.2, 8]     # as drawn, from the quietest lane to the busiest street
+
+# New lanes go to ground no street reaches. A [lanes.closed] table would add dead ends (see scenarios/medina.toml)
+[lanes]
+gap = 44            # only ground at least this far from any street needs a lane
+deepest = 80        # ground further off than this is no more wanted than ground at this distance
+farthest = 130      # how far a trade will open a lane of its own
+shortest = 35       # shortest lane worth making
+bend = 4            # how much the bends are smoothed; less makes a more crooked lane
+bank = 32           # room to leave between a lane and the river
 
 # ---- who builds, and what each looks for in a place
 # needs: how much each field counts. A place scores the sum of weight x field, and the best places
@@ -213,6 +234,7 @@ high = "Smoke and stench"
 [settings]
 trade.volume = 1.0            # outside traffic, against that of the first year
 building.max_floors = 2       # 1, 2 or 3; richer households use them
+lane.cover_rate = 0.0         # chance each turn, in a full town, that a household builds a room over the lane
 plot.merge_rate = 0.0         # chance that a household joins its plot to the next when its house wears out
 material.stone.pull = 0.0     # how much households want each material (see [materials])
 material.brick.pull = 0.0
@@ -339,6 +361,36 @@ burns = true
 after_loss = 0.5
 life = [45, 130]
 
+# ---- the country round the town, as drawn: `ground` is green or dry, `fields` are strips or trees
+[country]
+ground = "green"
+fields = "strips"
+dry_title = "Ploughed strips"
+wet_title = "Water meadow"
+
+# ---- words the records use for things that are not one agent's or one event's
+[texts]
+founded = "A few houses at the ford"
+founded_note = "Travellers already cross here."
+track = "The easiest way between places further off"
+# why a household takes a plot: the first of these that fits
+plot_outside = "Cheap ground along the road outside the gate"
+plot_ring = "Frontage on the ring street, where the wall and ditch had been"
+plot_busy = "Frontage on a busy street"
+plot_closed = "A quiet place on a dead end"
+plot_market = "Room on a quieter lane, close to the market"
+plot_first = "A dry spot near the crossing"
+split = "Split in two as rents rose"
+lane = "A way in to unbuilt land behind the streets"
+lane_trade = "A way to ground that suits a {trade}"
+lane_cut = "A new lane was cut through"
+gate = "{place} Gate"
+gate_cause = "Every way in is a place to take a toll"
+postern = "Postern"
+postern_cause = "A small door so a lane is not cut off"
+cover = "Built over the lane to gain a room"
+cover_use = "room over the lane"
+
 # ---- names
 [names]
 town_a = ["Harrow", "Ald", "Wen", "Mill", "Oster", "Bram", "Kels", "Thorn", "Eller", "Stan", "Marl", "Cope"]
@@ -371,8 +423,10 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 # The verbs are defined in rivertown/events.py. `title` names what is made, `why` is written on what goes to make room, and
 # `named` is what later records call the event.
 #   stronghold   a ruler's seat on high ground: `away` from the heart and `radius`, metres; `buildings` as for a church,
-#                but measured from the middle of the ring; `way` names the road up to it
+#                but measured from the middle of the ring; `way` names the road up to it. `corners` sets its shape (10 if left out)
 #   open_square  the street at the heart is widened: `length` and `width`, metres
+#   market_street  the busier streets within `reach` metres' walk of the heart are lined with shops, `front` wide and `depth` deep,
+#                which agents with project = "shop" bid for (see scenarios/medina.toml). Fact: shops
 #   bridge       takes the place of the ford; `traffic` multiplies outside traffic on the roads there
 #   enclose      a wall round `takes_in` of the houses on the heart's bank. Facts: gates, inside (%)
 #   unenclose    the wall comes down. Fact: outside (% of houses)

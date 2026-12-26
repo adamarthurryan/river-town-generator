@@ -43,7 +43,14 @@ def distance(T, at):
 @field
 def traffic(T, at):
     """Flow on the road in front, on a log scale: the first passers-by matter most."""
-    return np.log1p([T.f[i].get('flow', 1) for i in at['road']])
+    return np.log1p([T.f[i].get('flow', 1) for i in at['road']]) if 'new' not in at else np.zeros(len(at['c']))
+
+@field
+def privacy(T, at):
+    """1 far down a dead end where only the people who live there pass; 0 on a street. Where nobody lays out dead ends it is 0 everywhere."""
+    if not T.closed: return np.zeros(len(at['c']))
+    if 'new' in at: return 1 - np.exp(-T.road_d[cells(T, at['c'])] / 15)
+    return (1 - np.exp(-T.open_d[cells(T, at['front'])] / 15)) * np.exp(-np.array([T.f[i].get('flow', 0) for i in at['road']]) / 8)
 
 @field
 def steepness(T, at):
@@ -132,6 +139,12 @@ def ground(T):
     L = T.land; k = max(1, round(GRID / L.C)); s = slice(k // 2, None, k); r, q = (i[s, s].ravel() for i in T.nearest); street = (r, q)
     return L.XX[s, s].shape, (s, s), dict(c=np.c_[L.XX[s, s].ravel(), L.YY[s, s].ravel()], front=np.c_[L.XX[street], L.YY[street]], road=T.roadid[street],
                                           slope=L.sl[s, s].ravel(), wet=2. * L.flood[s, s].ravel(), taste=np.zeros(len(r)))
+
+
+def behind(T, k):
+    """Map cells with no street yet, as places on a dead end that would lead there from the nearest one."""
+    L = T.land; k = tuple(np.asarray(k).T); street = tuple(i[k] for i in T.nearest)
+    return dict(c=np.c_[L.XX[k], L.YY[k]], front=np.c_[L.XX[street], L.YY[street]], road=T.roadid[street], slope=L.sl[k], wet=2. * L.flood[k], taste=np.full(len(k[0]), .5), new=True)
 
 
 def appraise(T):

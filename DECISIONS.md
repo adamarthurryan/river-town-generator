@@ -106,3 +106,5 @@ One line per decision, newest last. Who: **user** or the agent for a build step 
 | 100 | 2026-12-26 | step 7 | The three extra viewer towns are seeds 2 (Copewade), 11 (Harrowhythe) and 7 (Ellerhythe), as planned | With the trades each still tells its story: a wall taken down and no plague; only hall, bridge, market and churches; a fire, with the wall still standing |
 | 101 | 2026-12-26 | user | The step 8 culture is a North African medina, researched from Fez and Tunis | Dead-end lanes and inward-facing houses, trades by street, well studied |
 | 102 | 2026-12-26 | user | Step 10 tells of a planned Roman grid, abandoned, then resettled by the river-town people | The plan's own example |
+| 103 | 2026-12-26 | user | The medina scenario runs from 800 to 1900 | From a founding like that of Fez to just before the colonial new towns |
+| 104 | 2026-12-26 | user | The river town's dyers stay as they are, though only about 66% settle downstream (tanners: 99%) | No change to their weights |
