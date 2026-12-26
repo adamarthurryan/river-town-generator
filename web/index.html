@@ -61,7 +61,7 @@ input::-webkit-slider-thumb{appearance:none;width:24px;height:24px;margin-top:-9
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d');
-const TOWNS=[['millford','Millford'],['millford-moved','Millford, same hills, river moved'],['harrowbridge','Harrowbridge'],['stanbridge','Stanbridge']];
+const TOWNS=[['millford','Millford'],['millford-moved','Millford, same hills, river moved'],['harrowbridge','Harrowbridge'],['stanbridge','Stanbridge'],['copewade','Copewade'],['harrowhythe','Harrowhythe'],['ellerhythe','Ellerhythe']];
 const LAYERS=[['relief','Hills',1],['rock','Rock',0],['flood','Flood land',0],['land','Woods and fields',1],['plots','Plots',1],['houses','Houses',1],['walls','Walls and gates',1],['names','Names',1],['traffic','Traffic',0],['age','Colour by age',0],['gone','What is gone',0]];
 const PAL={light:{land:'#edf1e2',shade:'20,50,40',sun:'255,255,255',contour:'#b9a583',river:'#86c0d2',bank:'#4c8fa5',flood:'#4c9cc0',tree:'#8fb07f',field:'#dfe6c2',wet:'#cfe3cb',strip:'#c3cda0',plot:'#dcdcb4',plotl:'#9a9a72',road:'#ffffff',rede:'#8f8c7c',stone:'#5d7288',brick:'#c23d55',timber:'#d99e2f',gate:'#c23d55',bld:'#3a2a20',mkt:'#fbf7ea',waste:'#d3cbb8',wastel:'#8b7a5c',yard:'#a9c98f',yardl:'#4d6f3e',wall:'#17282b',ink:'#17282b',halo:'#f6f8ef',gone:'#8a1fa0',traf:'#c2185b',rock:['#c9b8a0','#e8e2c4','#dba878'],burn:'#3b2f2c'},
 dark:{land:'#1a2523',shade:'0,0,0',sun:'190,230,215',contour:'#4f4a3b',river:'#2c6679',bank:'#5fa3b8',flood:'#3b8db0',tree:'#3f6344',field:'#26342a',wet:'#22393a',strip:'#3a4a37',plot:'#38402f',plotl:'#6d7355',road:'#a9b3ab',rede:'#0f1715',stone:'#9db4cc',brick:'#dd4f6a',timber:'#dca744',gate:'#e2607a',bld:'#0f1413',mkt:'#5d614c',waste:'#453f35',wastel:'#a3936f',yard:'#3f6b48',yardl:'#9cc79a',wall:'#f2f5ef',ink:'#eef4f0',halo:'#101917',gone:'#d98bf0',traf:'#ff7aa8',rock:['#5a4c3d','#65634d','#74502f'],burn:'#000000'}};
@@ -124,7 +124,7 @@ function draw(){raf=0;if(!D||!cv.clientWidth)return;key();if(!view)fit();if(D.th
   if(on.land){cx.fillStyle=P.tree;cx.beginPath();for(const t of D.trees)if(t[2]>year){cx.moveTo(t[0]+5,t[1]);cx.arc(t[0],t[1],5,0,7)}cx.fill()}
   for(const v of D.by.river){cx.fillStyle=P.river;cx.fill(v.p);cx.strokeStyle=P.bank;cx.lineWidth=1.2;cx.stroke(v.p)}
   cx.strokeStyle=P.bank;cx.lineWidth=2;for(const[x,y,a]of m.flow||[]){const u=Math.cos(a),v=Math.sin(a),q=(f,s)=>[x+f*u-s*v,y+f*v+s*u];cx.beginPath();cx.moveTo(...q(-9,0));cx.lineTo(...q(9,0));cx.moveTo(...q(3,-5));cx.lineTo(...q(9,0));cx.lineTo(...q(3,5));cx.stroke()}      // which way the river runs
-  const shown=(D.by.map||[]).find(m=>on[m.field]),tint=r=>shown?ramp(level(shown,...mid(D.id.get(r.plot)||r))):on.age?ageCol(r.root):null;
+  const shown=(D.by.map||[]).find(m=>on[m.field]),tint=r=>{const p=D.id.get(r.plot)||r;return shown?p.kind==='plot'?ramp(level(shown,...mid(p))):null:on.age?ageCol(r.root):null};
   const void_=[];if(on.plots)for(const p of D.by.plot)if(live(p)){const s=shape(p);if(bare(p)){void_.push(s.p);continue}const u=tint(p);cx.fillStyle=u||P.plot;cx.globalAlpha=u?.55:1;cx.fill(s.p);cx.globalAlpha=1;cx.strokeStyle=P.plotl;cx.lineWidth=.45;cx.stroke(s.p)}
   for(const q of void_){cx.fillStyle=P.waste;cx.fill(q);cx.strokeStyle=P.wastel;cx.lineWidth=.9;cx.setLineDash([2.5,2]);cx.stroke(q);cx.setLineDash([])}
   const own=new Set();for(const q of D.by.compound||[])if(live(q)){own.add(q.id);cx.fillStyle=P.yard;cx.fill(q.p);cx.strokeStyle=P.yardl;cx.lineWidth=1.1;cx.stroke(q.p)}
@@ -153,15 +153,15 @@ function draw(){raf=0;if(!D||!cv.clientWidth)return;key();if(!view)fit();if(D.th
   // a name goes above its feature, or below or beside it when it would hide the building of a compound there; if no place is free, on top of one
   const name=(q,size,wt)=>{const[a,b]=S(q.box[0],q.box[1]),[c,d]=S(q.box[2],q.box[3]),x=(a+c)/2,y=(b+d)/2;if(x<0||x>w||d<0||b>h)return;
     const at=[[x,b-6,0],[x,d+size+2,0],[c+6,y+size/3,1],[a-6,y+size/3,-1]];return at.some(p=>label(q.title,p[0],p[1],size,null,wt,p[2],false))||at.some(p=>label(q.title,p[0],p[1],size,null,wt,p[2]))};
-  used.push([0,0,64,112],[0,h-34,130,h]);const K=$('key');if(!K.hidden)used.push([K.offsetLeft,K.offsetTop,K.offsetLeft+K.offsetWidth,K.offsetTop+K.offsetHeight]);      // zoom buttons, scale bar, key
+  const bar=[50,100,200,500].find(v=>v*k>60)||500;used.push([0,0,64,112],[0,h-34,bar*k+20,h]);const K=$('key');if(!K.hidden)used.push([K.offsetLeft,K.offsetTop,K.offsetLeft+K.offsetWidth,K.offsetTop+K.offsetHeight]);      // zoom buttons, scale bar, key
   if(on.houses&&m.trades?.length)for(const b of D.by.building)if(b.trade&&live(b)&&!bare(b)){const i=m.trades.findIndex(t=>t.id===b.trade),[x,y]=S(...mid(b)),z=Math.max(3,Math.min(11,2.2+1.9*k));if(i<0||x<-9||x>w+9||y<-9||y>h+9)continue;
     cx.save();cx.translate(x,y);cx.beginPath();cx.arc(0,0,z*1.65,0,7);cx.fillStyle=P.halo;cx.fill();cx.lineWidth=1.2;cx.strokeStyle=P.wall;cx.stroke();cx.scale(z,z);cx.fillStyle=P.wall;cx.fill(MARK[i%MARK.length][1]);cx.restore()}
   if(spot){const[a,b]=S(...spot);cx.beginPath();cx.arc(a,b,9,0,7);cx.lineWidth=5;cx.strokeStyle=P.halo;cx.stroke();cx.lineWidth=2.5;cx.strokeStyle=P.gone;cx.stroke()}
   if(on.names){for(const q of[...(D.by.market||[]),...(D.by.hall||[]),...(D.by.bridge||[])])if(live(q))name(q,15,800);
     for(const q of D.by.gate||[])if(live(q)||on.gone&&q.end<=year){const[a,b]=S(...q.g);if(a>0&&a<w&&b>0&&b<h)label(q.title,a,b-13,14,live(q)?null:P.gone)}
     for(const q of D.by.compound||[])if(live(q))name(q,13);
-    for(const q of m.places){const[a,b]=S(...q.at);label('To '+q.name,a,b,14)||label('To '+q.name,Math.max(150,a),b,14,null,0,1)}}
-  const bar=[50,100,200,500].find(v=>v*k>60)||500;cx.fillStyle=P.ink;cx.strokeStyle=P.halo;cx.lineWidth=3;cx.strokeRect(14,h-14,bar*k,3);cx.fillRect(14,h-14,bar*k,3);cx.font='600 13px Overpass,sans-serif';cx.textAlign='left';cx.strokeText(bar+' m',14,h-20);cx.fillText(bar+' m',14,h-20)}
+    for(const q of m.places){const[a,b]=S(...q.at);label('To '+q.name,a,b,14)||label('To '+q.name,Math.max(bar*k+24,a),b,14,null,0,1)}}
+  cx.fillStyle=P.ink;cx.strokeStyle=P.halo;cx.lineWidth=3;cx.strokeRect(14,h-14,bar*k,3);cx.fillRect(14,h-14,bar*k,3);cx.font='600 13px Overpass,sans-serif';cx.textAlign='left';cx.strokeText(bar+' m',14,h-20);cx.fillText(bar+' m',14,h-20)}
 // the key names only what is drawn: house materials found in this town, and the rock when it is shown
 let keyed='';
 function key(){const P=PAL[dark()?'dark':'light'],used=new Set(D.by.building.map(b=>b.material)),shown=(D.by.map||[]).find(m=>on[m.field]),trades=new Set(D.by.building.map(b=>b.trade)),rows=[
