@@ -2,7 +2,6 @@
 import numpy as np, networkx as nx
 from scipy.ndimage import gaussian_filter1d
 from shapely.geometry import LineString
-from .land import W, H, C, NX, NY, xy
 
 
 def smooth(p, s=2.2):
@@ -21,7 +20,7 @@ def smooth(p, s=2.2):
 
 def destinations(land, rng, names):
     """Outside places sit on the map edge where the going is easiest."""
-    out = []
+    out = []; W, H = land.W, land.H
     edge = [(x, y) for x in (8, W - 8) for y in range(60, H - 40, 20)] + [(x, y) for y in (8, H - 8) for x in range(60, W - 40, 20)]
     edge = [e for e in edge if land.river_d[land.cell(*e)] > 70]
     side = lambda e: land.bank(*e)
@@ -38,7 +37,7 @@ def destinations(land, rng, names):
 def tracks(land, dests):
     """Send traffic between every pair of places; worn ground attracts later travellers."""
     cost = land.base_cost.copy() + .5 * (land.wood > .6)
-    G = nx.Graph(); used = np.zeros((NY, NX), bool)
+    G = nx.Graph(); used = np.zeros((land.NY, land.NX), bool)
     pairs = [(a['weight'] * b['weight'] * (1.6 if a['bank'] != b['bank'] else .5), i, j)
              for i, a in enumerate(dests) for j, b in enumerate(dests) if i < j]
     for w, i, j in sorted(pairs, reverse=True):
@@ -63,4 +62,4 @@ def tracks(land, dests):
                 c = [k for k in G[b] if k != a][0]
                 seen.add(frozenset((b, c))); ws.append(G[b][c]['w']); ch.append(c); a, b = b, c
             chains.append((ch, float(np.median(ws))))
-    return [(smooth(xy(ch), 5), w) for ch, w in chains if len(ch) > 1]
+    return [(smooth(land.xy(ch), 5), w) for ch, w in chains if len(ch) > 1]

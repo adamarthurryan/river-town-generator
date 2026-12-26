@@ -1,17 +1,20 @@
 """Grow river towns and write them to web/.
    python generate.py 3              one town
    python generate.py 3 --river 170  the same hills with the river moved 170 m
-   python generate.py 3 --reroll     try the next seeds until a history passes its checks"""
+   python generate.py 3 --reroll     try the next seeds until a history passes its checks
+   python generate.py 3 --scenario scenarios/rivertown.toml   read map, dates, rules, names and events from a file"""
 import argparse, os
 from rivertown.town import Town, Reject
 from rivertown.export import export
+from rivertown import scenario
 
 a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 a.add_argument('seed', type=int); a.add_argument('--river', type=float, default=0); a.add_argument('--reroll', action='store_true')
 a.add_argument('--out'); a.add_argument('--note', default='')
-a = a.parse_args(); seed = a.seed
+a.add_argument('--scenario', default=scenario.DEFAULT, help='scenario TOML file (default: scenarios/rivertown.toml)')
+a = a.parse_args(); seed = a.seed; sc = scenario.load(a.scenario)
 while True:
-    try: T = Town(seed, a.river).run(); break
+    try: T = Town(seed, a.river, sc).run(); break
     except Reject as why:
         print(f'seed {seed} rejected: {why}')
         if not a.reroll: raise SystemExit(1)

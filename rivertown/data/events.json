@@ -1,8 +1,0 @@
-[
- {"id":"hall","maker":"ruler","earliest":1060,"needs":{"houses":10},"title":"The ruler builds a hall","cause":"To hold the crossing and take tolls"},
- {"id":"market","maker":"ruler","earliest":1120,"needs":{"houses":28},"title":"A market is chartered","cause":"The ruler wants rents and tolls from traders"},
- {"id":"bridge","maker":"ruler","earliest":1170,"needs":{"houses":55},"title":"A bridge replaces the ford","cause":"Carts were waiting on high water"},
- {"id":"wall","maker":"ruler","earliest":1230,"needs":{"houses":120},"title":"The town is walled","cause":"Raids, and a ruler who wants gates to tax"},
- {"id":"fire","maker":"accident","earliest":1410,"needs":{"houses":200},"after":"wall","title":"The great fire","cause":"A dry summer and a hard wind"},
- {"id":"unwall","maker":"ruler","earliest":1590,"needs":{"houses":280},"after":"fire","title":"The wall comes down","cause":"Cannon have made it useless, and the stone is wanted"}
-]

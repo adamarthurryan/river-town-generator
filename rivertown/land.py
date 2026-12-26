@@ -6,21 +6,13 @@ from shapely.ops import unary_union
 from scipy.ndimage import gaussian_filter
 from skimage.graph import route_through_array
 
-W, H, C = 1500, 1100, 5          # map size in metres, cell size in metres
-NX, NY = W // C, H // C
-XX, YY = np.meshgrid((np.arange(NX) + .5) * C, (np.arange(NY) + .5) * C)
-
-
-def noise(rng, scales):
-    out = np.zeros((NY, NX))
-    for s, a in scales:
-        g = gaussian_filter(rng.standard_normal((NY + 200, NX + 200)), s / C)[100:-100, 100:-100]
-        out += a * g / g.std()
-    return out
-
-
 class Land:
-    def __init__(self, seed, river_shift=0):
+    def __init__(self, seed, river_shift=0, size=(1500, 1100, 5)):
+        # map size in metres and cell size in metres, from the scenario's [map]
+        self.W, self.H, self.C = W, H, C = size
+        self.NX, self.NY = NX, NY = W // C, H // C
+        self.XX, self.YY = XX, YY = np.meshgrid((np.arange(NX) + .5) * C, (np.arange(NY) + .5) * C)
+        noise = self.noise
         rng = np.random.default_rng([seed, 1])
         self.rng = rng
         self._river(np.random.default_rng([seed, 2]), river_shift)
@@ -52,7 +44,15 @@ class Land:
         self.base_cost[:6] += 5; self.base_cost[-6:] += 5; self.base_cost[:, :6] += 5; self.base_cost[:, -6:] += 5
         self._crossing()
 
+    def noise(self, rng, scales):
+        out = np.zeros((self.NY, self.NX))
+        for s, a in scales:
+            g = gaussian_filter(rng.standard_normal((self.NY + 200, self.NX + 200)), s / self.C)[100:-100, 100:-100]
+            out += a * g / g.std()
+        return out
+
     def _river(self, rng, shift):
+        W, H = self.W, self.H
         flip = rng.random() < .4
         t = np.linspace(-.06, 1.06, 260)
         L, B = (W, H) if flip else (H, W)
@@ -65,7 +65,7 @@ class Land:
         wv = 24 + 8 * np.sin(2 * np.pi * (2.1 * t + rng.random())) + 4 * np.sin(2 * np.pi * (5 * t + rng.random()))
         self.widths = wv
         self.river_poly = unary_union([LineString(self.pts[i:i + 2]).buffer(wv[i] / 2) for i in range(len(t) - 1)]).simplify(.4)
-        P = shapely.points(XX, YY)
+        P = shapely.points(self.XX, self.YY)
         self.river_d = shapely.distance(P, self.river)
         k = np.clip(shapely.line_locate_point(self.river, P, normalized=True) * (len(t) - 1), 0, len(t) - 1).astype(int)
         self.river_w = wv[k]
@@ -80,7 +80,7 @@ class Land:
                 for r in (40, 80, 130):
                     q = p + sgn * n * r
                     s += 90 * self.slope(*q) + 5 * self.wet(*q)
-            s += .09 * np.hypot(p[0] - W / 2, p[1] - H / 2) + .04 * abs(np.hypot(*(p - self.bluff)) - 190)
+            s += .09 * np.hypot(p[0] - self.W / 2, p[1] - self.H / 2) + .04 * abs(np.hypot(*(p - self.bluff)) - 190)
             if best is None or s < best[0]: best = (s, p, n, w)
         _, p, n, w = best
         self.ford, self.ford_n, self.ford_w = p, n, w
@@ -89,8 +89,7 @@ class Land:
             self.base_cost[self.cell(*(p + n * u * (w / 2 + 9)))] = 4
 
     # ---- questions agents may ask
-    @staticmethod
-    def cell(x, y): return int(np.clip(y // C, 0, NY - 1)), int(np.clip(x // C, 0, NX - 1))
+    def cell(self, x, y): return int(np.clip(y // self.C, 0, self.NY - 1)), int(np.clip(x // self.C, 0, self.NX - 1))
     def height(self, x, y): return self.h[self.cell(x, y)]
     def slope(self, x, y): return self.sl[self.cell(x, y)]
     def wet(self, x, y): return bool(self.flood[self.cell(x, y)])
@@ -99,6 +98,4 @@ class Land:
         q = self.river.interpolate(self.river.project(Point(x, y))); return np.array([q.x, q.y])
     def route(self, a, b, cost):
         return route_through_array(cost, self.cell(*a), self.cell(*b), fully_connected=True, geometric=True)
-
-
-def xy(cells): return np.array([[(c + .5) * C, (r + .5) * C] for r, c in cells])
+    def xy(self, cells): return np.array([[(c + .5) * self.C, (r + .5) * self.C] for r, c in cells])

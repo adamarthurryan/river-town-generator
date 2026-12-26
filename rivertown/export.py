@@ -5,7 +5,6 @@ import numpy as np, shapely
 from shapely.geometry import Point, Polygon, MultiPoint, LineString, box
 from shapely.strtree import STRtree
 from skimage.measure import find_contours
-from .land import W, H, C, NX, NY, noise
 
 r1 = lambda a: [round(float(v), 1) for v in np.asarray(a).ravel()]
 
@@ -18,8 +17,8 @@ def coords(g):
 
 def countryside(T):
     """Woods are cleared and fields laid out as the town needs more bread."""
-    rng = np.random.default_rng([T.seed, 9]); L = T.land
-    P = [e for e in T.f if e['kind'] == 'plot']; years = np.arange(T.rules['start'], T.rules['end'] + 1, 10)
+    rng = np.random.default_rng([T.seed, 9]); L = T.land; W, H = L.W, L.H
+    P = [e for e in T.f if e['kind'] == 'plot']; years = np.arange(T.time['start'], T.time['end'] + 1, 10)
     n = np.array([sum(p['start'] <= y and (p['end'] is None or p['end'] > y) for p in P) for y in years])
     reach = 150 + 21 * np.sqrt(np.maximum.accumulate(n))
     def when(d):
@@ -33,7 +32,7 @@ def countryside(T):
             d = np.hypot(a - T.heart[0], b - T.heart[1]) * rng.uniform(.93, 1.07) * (1.7 if L.sl[c] > .19 else 1)
             t = when(d) or 9999
             for i in tree.query(Point(a, b).buffer(9), 'intersects'): t = min(t, solid[i]['start'])
-            if t > T.rules['start']: trees.append((round(a), round(b), int(t)))
+            if t > T.time['start']: trees.append((round(a), round(b), int(t)))
     pts = [(x + rng.uniform(-38, 38), y + rng.uniform(-38, 38)) for x in range(-60, W + 130, 118) for y in range(-60, H + 130, 118)]
     river = L.river_poly.buffer(16); roads = shapely.unary_union([e['geom'] for e in T.f if e['kind'] == 'road' and e['through']]).buffer(6)
     fields = []
@@ -58,8 +57,8 @@ def countryside(T):
 
 
 def export(T, path, title=None):
-    L = T.land; out = []
-    out.append(dict(kind='meta', name=T.name, note=title or '', seed=T.seed, w=W, h=H, start=T.rules['start'], end=T.rules['end'],
+    L = T.land; out = []; W, H, C, NX, NY = L.W, L.H, L.C, L.NX, L.NY
+    out.append(dict(kind='meta', name=T.name, note=title or '', seed=T.seed, w=W, h=H, start=T.time['start'], end=T.time['end'],
                     heart=r1(T.heart), log=T.log, places=[dict(name=d['name'], at=r1(d['at'])) for d in T.dests]))
     s = slice(1, None, 2)
     out.append(dict(kind='grid', cell=2 * C, nx=NX // 2, ny=NY // 2, height=np.round(L.h[s, s] * 10).astype(int).ravel().tolist(),

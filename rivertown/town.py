@@ -1,17 +1,13 @@
 """The fast maps. Households, a ruler and accident redraw roads, plots and buildings.
 Nothing is ever erased: a feature gets an end date, and its successor points back to it."""
-import json, os
 import numpy as np, shapely
 from shapely.geometry import LineString, Polygon, Point, MultiPolygon
 from shapely.ops import unary_union, substring, nearest_points
 from skimage.graph import MCP_Geometric
 from scipy.ndimage import distance_transform_edt
 from skimage.draw import polygon as fillpoly
-from .land import Land, W, H, C, NX, NY, XX, YY, noise
-from . import roads as R
-
-DATA = os.path.join(os.path.dirname(__file__), 'data')
-load = lambda n: json.load(open(os.path.join(DATA, n + '.json')))
+from .land import Land
+from . import roads as R, scenario
 
 
 def big(g):
@@ -40,14 +36,15 @@ class Frame:
 
 
 class Town:
-    def __init__(self, seed, river_shift=0):
-        self.seed, self.rules, self.names = seed, load('rules'), load('names')
+    def __init__(self, seed, river_shift=0, sc=None):
+        sc = sc or scenario.load(); self.sc = sc
+        self.seed, self.names, self.time = seed, sc['names'], sc['time']
         self.rng = np.random.default_rng([seed, 5])
-        self.land = Land(seed, river_shift)
+        m = sc['map']; self.land = Land(seed, river_shift, (m['width'], m['height'], m['cell']))
         r = np.random.default_rng([seed, 3])
         self.name = str(r.choice(self.names['town_a'])) + str(r.choice(self.names['town_b']))
         self.f, self.log, self.done = [], [], {}
-        self.t = self.rules['start']
+        self.t = self.time['start']
         self.dests = R.destinations(self.land, r, self.names['place'])
         self.plots, self.roads, self.slots = {}, [], []
         self.market = self.hall = self.wall = self.enclosure = self.gates = None
@@ -81,9 +78,9 @@ class Town:
         P = lambda s: np.array(g.interpolate(np.clip(s, 0, L)).coords[0])
         def nrm(s):
             t = P(s + 5) - P(s - 5); t /= max(np.hypot(*t), 1e-6); return np.array([-t[1], t[0]])
-        lo, hi = self.rules['plot_width']
+        W, H = self.land.W, self.land.H; lo, hi = self.sc['plots']['width']
         for sd in sides:
-            s = self.rng.uniform(0, 3); k = 0; depth = self.rng.uniform(*self.rules['plot_depth'])
+            s = self.rng.uniform(0, 3); k = 0; depth = self.rng.uniform(*self.sc['plots']['depth'])
             while True:
                 w = self.rng.uniform(lo, hi)
                 if s + w > L: break
@@ -98,7 +95,7 @@ class Town:
                                                j=self.rng.random(), slope=self.land.slope(*c), wet=self.land.wet(*c) + self.land.wet(*fr.at(.5, .1)),
                                                h=self.land.height(*c), used=False, bad=-99))
                 s += w; k += 1
-                if self.rng.random() < .12: s += self.rng.uniform(2.5, 5); depth = self.rng.uniform(*self.rules['plot_depth'])
+                if self.rng.random() < .12: s += self.rng.uniform(2.5, 5); depth = self.rng.uniform(*self.sc['plots']['depth'])
 
     def pick_heart(self):
         """The busiest dry ground close to the crossing."""
@@ -118,8 +115,8 @@ class Town:
 
     # ---- flows: how far is everything, on foot, from the heart
     def survey(self):
-        c = self.land.base_cost * 5 + 4
-        self.roadmask = np.zeros((NY, NX), bool)
+        c = self.land.base_cost * 5 + 4; L = self.land
+        self.roadmask = np.zeros((L.NY, L.NX), bool)
         for p in self.plots.values():
             rr, cc = p['ras']; c[rr, cc] += 25
         if self.wall and self.wall['end'] is None: c[self.wallmask] = 4000
@@ -128,19 +125,19 @@ class Town:
         self.travel = c
         self.mcp = MCP_Geometric(c, fully_connected=True)
         self.far, _ = self.mcp.find_costs([self.land.cell(*self.heart)])
-        self.far = self.far * C
+        self.far = self.far * L.C
         d, (ri, ci) = distance_transform_edt(~self.roadmask, return_indices=True)
-        self.road_d = d * C; self.road_far = self.far[ri, ci]
+        self.road_d = d * L.C; self.road_far = self.far[ri, ci]
         self.stale = False
 
     def traffic(self):
         """Every household walks to the heart; busy ways are widened and paved."""
-        n = np.zeros((NY, NX)); u = 1 + (self.t - 1000) / 350
+        n = np.zeros((self.land.NY, self.land.NX)); u = 1 + (self.t - 1000) / 350
         for p in self.plots.values():
             for r, c in self.mcp.traceback(self.land.cell(*p['front'])): n[r, c] += 1
         for r in self.roads:
             if r['end'] is not None: continue
-            k = r['cells']; v = float(np.median(n[k[:, 0], k[:, 1]])) * .22 + r['through'] * u * self.rules['through_weight']
+            k = r['cells']; v = float(np.median(n[k[:, 0], k[:, 1]])) * .22 + r['through'] * u * self.sc['traffic']['through_weight']
             r['flow'] = v; r['walkers'] = float(np.max(n[k[:, 0], k[:, 1]]))
             if self.t % 50 == 0: r.setdefault('hist', []).append([self.t, round(v, 1)])
             g = int(v > 5) + int(v > 14) + int(v > 30)
@@ -202,7 +199,7 @@ class Town:
     def plot(self, g, fr, road, maker, cause, replaces=()):
         p = self.add('plot', g, maker, cause, road=road, replaces=list(replaces))
         p.update(fr=fr, c=np.array(g.centroid.coords[0]), front=fr.at(.5, 0), house=None, rear=None)
-        x, y = g.exterior.xy; p['ras'] = fillpoly(np.array(y) / C - .5, np.array(x) / C - .5, (NY, NX))
+        x, y = g.exterior.xy; C = self.land.C; p['ras'] = fillpoly(np.array(y) / C - .5, np.array(x) / C - .5, (self.land.NY, self.land.NX))
         self.plots[p['id']] = p; self.build(p); return p
 
     def build(self, p, cause=None, old=None):
@@ -217,12 +214,12 @@ class Town:
         if g is None or g.area < 22: return
         h = self.add('building', g, 'household', cause or 'A house for a new household', plot=p['id'], material=mat,
                      use='house', floors=int(1 + (rng.random() < near + .1) + (rng.random() < near * .7 and self.t > 1250)), replaces=[old] if old else [])
-        h['life'] = rng.uniform(*self.rules[mat + '_life']); p['house'] = h; p['hv'] = v + d
+        h['life'] = rng.uniform(*self.sc['materials'][mat]['life']); p['house'] = h; p['hv'] = v + d
         return h
 
     def age(self):
         """Houses wear out; back yards fill in; plots merge and split."""
-        rng = self.rng; press = len(self.plots) / self.rules['max_houses']
+        rng = self.rng; press = len(self.plots) / self.sc['growth']['max_houses']
         for k, p in list(self.plots.items()):
             if k not in self.plots: continue
             h = p['house']
@@ -282,7 +279,7 @@ class Town:
         if self.hall: v = v * self.offhall
         v = v * self.lane_tabu
         if v.max() < 9: return False
-        r, c = np.unravel_index(int(np.argmax(v)), v.shape); p = ((c + .5) * C, (r + .5) * C)
+        r, c = np.unravel_index(int(np.argmax(v)), v.shape); p = ((c + .5) * L.C, (r + .5) * L.C)
         cost = L.base_cost.copy()
         for q in self.plots.values(): cost[q['ras']] += 3
         if self.hall: cost[~self.offhall.astype(bool)] = 300
@@ -294,7 +291,7 @@ class Town:
         if away.any():
             j = int(np.where(away)[0][np.argmin(dd[away])])
             if dd[j] < 60: ends.append(j)
-        self.lane_tabu[np.hypot(XX - p[0], YY - p[1]) < 28] = 0
+        self.lane_tabu[np.hypot(L.XX - p[0], L.YY - p[1]) < 28] = 0
         if dd[i] > 60: return False
         half = [self.trim(m.traceback(tuple(k[e]))) for e in ends]
         pts = half[0][::-1] + (half[1][1:] if len(half) > 1 else [])
@@ -306,7 +303,7 @@ class Town:
         return True
 
     def trim(self, cells):
-        out = [((c + .5) * C, (r + .5) * C) for r, c in cells]
+        C = self.land.C; out = [((c + .5) * C, (r + .5) * C) for r, c in cells]
         q = nearest_points(self.road_union, Point(out[-1]))[0]
         return [o for o in out if np.hypot(o[0] - q.x, o[1] - q.y) > 6] + [(q.x, q.y)]
 
@@ -315,7 +312,7 @@ class Town:
         return sum(not self.enclosure.contains(Point(p['c'])) for p in self.plots.values()) / max(1, len(self.plots))
 
     def events(self):
-        for e in load('events') if not hasattr(self, 'lib') else self.lib:
+        for e in self.lib:
             if e['id'] in self.done or self.t < e['earliest'] or len(self.plots) < e['needs']['houses']: continue
             if e.get('after') and self.t < self.done.get(e['after'], 9999) + 60: continue
             if self.rng.random() > .4: continue
@@ -323,7 +320,7 @@ class Town:
             self.log.append(dict(year=self.t, title=e['title'], note=note, id=e['id'])); return
 
     def do_hall(self, e):
-        L = self.land; best = None
+        L = self.land; W, H = L.W, L.H; best = None
         for i in range(500):
             a, r = self.rng.uniform(0, 2 * np.pi), self.rng.uniform(85, 220); p = self.heart + r * np.array([np.cos(a), np.sin(a)])
             if not (70 < p[0] < W - 70 and 70 < p[1] < H - 70) or L.bank(*p) != self.bank or L.river_d[L.cell(*p)] < 60: continue
@@ -338,7 +335,7 @@ class Town:
             c, s = np.cos(a0), np.sin(a0); g = Polygon([(p[0] + (cx + x) * c - (cy + y) * s, p[1] + (cx + x) * s + (cy + y) * c) for x, y in ((-w, -h), (w, -h), (w, h), (-w, h))])
             self.add('building', g, 'ruler', e['cause'], plot=self.hall['id'], material=m, use=u, floors=3 if u == 'keep' else 1, replaces=[])
         sq(-9, -6, 8, 7, 'stone', 'keep'); sq(12, 6, 5, 10, 'timber', 'great hall'); sq(-8, 16, 9, 3.5, 'timber', 'stables')
-        self.offhall = (np.hypot(XX - p[0], YY - p[1]) > 52).astype(float)
+        self.offhall = (np.hypot(L.XX - p[0], L.YY - p[1]) > 52).astype(float)
         cost = L.base_cost.copy()
         for q in self.plots.values(): cost[q['ras']] += 12
         cost[self.roadmask] = .4
@@ -367,7 +364,7 @@ class Town:
         return 'More carts come this way, and the main street gets busier.'
 
     def do_wall(self, e):
-        L = self.land; river = L.river_poly
+        L = self.land; river = L.river_poly; W, H = L.W, L.H
         ps = [p for p in self.plots.values() if L.bank(*p['c']) == self.bank]
         d = np.array([self.far[L.cell(*p['front'])] for p in ps]); cut = np.quantile(d, .84)
         g = unary_union([p['geom'] for p, x in zip(ps, d) if x <= cut] + [self.market['geom'], Point(self.heart).buffer(70)])
@@ -398,9 +395,9 @@ class Town:
                 c = Point(self.heart); v = np.array([q.x, q.y]) - self.heart; v /= np.hypot(*v)
                 nm = max(free, key=lambda k: np.dot(v, (np.array(free[k]['at']) - self.heart) / np.hypot(*(np.array(free[k]['at']) - self.heart)))); del free[nm]
             self.gates.append(self.add('gate' if main else 'postern', q, 'ruler', 'Every way in is a place to take a toll' if main else 'A small door so a lane is not cut off', title=nm + ' Gate' if nm else 'Postern'))
-        self.wallmask = np.zeros((NY, NX), bool)
+        self.wallmask = np.zeros((L.NY, L.NX), bool)
         for s in np.arange(0, line.length, 1.5): self.wallmask[L.cell(*line.interpolate(s).coords[0])] = True
-        self.inside = shapely.contains_xy(self.enclosure, XX, YY); self.stale = True
+        self.inside = shapely.contains_xy(self.enclosure, L.XX, L.YY); self.stale = True
         m = sum(g['kind'] == 'gate' for g in self.gates)
         return f'It has {m} gates. {round(100 * (1 - self.outside()))}% of the houses are inside.'
 
@@ -441,13 +438,13 @@ class Town:
 
     # ---- the loop
     def run(self):
-        R_, rng = self.rules, self.rng; self.lib = load('events'); self.lane_tabu = np.ones((NY, NX)); self.survey(); self.traffic()
+        T_, G_, rng = self.time, self.sc['growth'], self.rng; self.lib = self.sc['events']; self.lane_tabu = np.ones((self.land.NY, self.land.NX)); self.survey(); self.traffic()
         self.log.append(dict(year=self.t, title='A few houses at the ford', note='Travellers already cross here.', id='found'))
-        for t in range(R_['start'], R_['end'] + 1, R_['step']):
+        for t in range(T_['start'], T_['end'] + 1, T_['step']):
             self.t = t
-            goal = 5 + R_['max_houses'] / (1 + np.exp(-(t - R_['growth_mid']) / R_['growth_width']))
+            goal = 5 + G_['max_houses'] / (1 + np.exp(-(t - G_['mid']) / G_['width']))
             if 'unwall' in self.done: goal += min(95, 1.1 * (t - self.done['unwall']))
-            if t > R_['start']: self.age_step()
+            if t > T_['start']: self.age_step()
             self.events()
             if t % 15 == 0: self.abandon()
             if self.stale: self.survey()

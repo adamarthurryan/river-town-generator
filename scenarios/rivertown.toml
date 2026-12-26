@@ -1,0 +1,106 @@
+# The river town: a crossing in a temperate, wooded land, grown from 1000 to 1750.
+# Everything here can be changed without touching code. `python generate.py SEED`
+# reads this file; pass --scenario PATH to use another.
+
+name = "River town"
+
+# ---- the ground
+[map]
+width = 1500        # metres, west to east
+height = 1100       # metres, north to south
+cell = 5            # metres per grid cell; the slow maps and all cost surfaces use this
+
+# ---- time
+[time]
+start = 1000        # first year simulated
+end = 1750          # last year simulated
+step = 5            # years per turn
+
+# ---- how many households, and when they come
+[growth]
+max_houses = 430    # the town's size when the growth curve levels off
+mid = 1300          # year growth is fastest (middle of the logistic curve)
+width = 78          # years; larger spreads the growth over a longer time
+
+# ---- the plots households take
+[plots]
+width = [7, 12.5]   # street frontage, metres (uniform range)
+depth = [28, 44]    # front to back, metres (uniform range)
+
+# ---- traffic
+[traffic]
+through_weight = 1.0   # how much outside traffic counts against local walkers when roads are graded
+
+# ---- building materials: how long a house stands before it is pulled down, years
+[materials.timber]
+life = [45, 130]
+
+[materials.stone]
+life = [140, 320]
+
+# ---- names
+[names]
+town_a = ["Harrow", "Ald", "Wen", "Mill", "Oster", "Bram", "Kels", "Thorn", "Eller", "Stan", "Marl", "Cope"]
+town_b = ["ford", "wade", "bridge", "hythe"]
+# outside places at the map edge, which the first tracks run between
+place = ["Saltmere", "Highfold", "Corran", "Westerby", "Dunmoor", "Ashwick", "Tolland", "Fenmarch",
+         "Grayholt", "Pellow", "Ironside", "Larkham", "Oxley", "Skarn", "Netherby"]
+
+# ---- events, in order of precedence: each turn the first one whose conditions hold
+# may happen (a 40% chance), and at most one happens per turn.
+#   id        names the method that carries it out (Town.do_<id>)
+#   maker     who does it
+#   earliest  first year it may happen
+#   needs     state the town must have reached (houses = number of plots)
+#   after     another event that must have happened at least 60 years before
+# Every event must happen, or the history is rejected.
+
+[[events]]
+id = "hall"
+maker = "ruler"
+earliest = 1060
+needs = { houses = 10 }
+title = "The ruler builds a hall"
+cause = "To hold the crossing and take tolls"
+
+[[events]]
+id = "market"
+maker = "ruler"
+earliest = 1120
+needs = { houses = 28 }
+title = "A market is chartered"
+cause = "The ruler wants rents and tolls from traders"
+
+[[events]]
+id = "bridge"
+maker = "ruler"
+earliest = 1170
+needs = { houses = 55 }
+title = "A bridge replaces the ford"
+cause = "Carts were waiting on high water"
+
+[[events]]
+id = "wall"
+maker = "ruler"
+earliest = 1230
+needs = { houses = 120 }
+title = "The town is walled"
+cause = "Raids, and a ruler who wants gates to tax"
+
+[[events]]
+id = "fire"
+maker = "accident"
+earliest = 1410
+needs = { houses = 200 }
+after = "wall"
+title = "The great fire"
+cause = "A dry summer and a hard wind"
+
+[[events]]
+id = "unwall"
+maker = "ruler"
+earliest = 1590
+needs = { houses = 280 }
+after = "fire"
+title = "The wall comes down"
+cause = "Cannon have made it useless, and the stone is wanted"
