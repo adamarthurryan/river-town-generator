@@ -1,0 +1,278 @@
+# Sprint 1a: tests, and cultures as parts
+
+Dec 27, 2026. Status: planned, nothing built yet. Followed by `sprint-1b-caravan-city.md`. The two replace one earlier combined plan.
+
+## Goal
+
+Make cultures easier to write, combine and reuse, without making towns duller.
+
+- A scenario gets a third part, a **context**, for what happens from outside.
+- A culture becomes a **people**: one object the code asks, not a file it reads from everywhere.
+- Tests catch broken towns and keep the parts apart.
+
+The model is at an early stage, and this sprint is still finding the abstractions. The aim is towns that make sense, tell stories and differ from each other (`what-makes-a-good-town.md`), not towns that stay as they are.
+
+This sprint is worth doing even if 1b never happens: every later culture gets cheaper.
+
+## What is hard to change today
+
+| Problem | Where | Effect |
+| --- | --- | --- |
+| A culture holds its whole history | Plague is in both `northwest-europe.toml` and `maghreb.toml`; the end of the western empire is in `roman.toml` | A period can't be shared by several peoples, nor a people moved to another period |
+| The town *is* one people at a time | `Town.adopt` swaps `self.sc` whole; `.sc[...]` is read in about 50 places in seven modules | Two peoples at once is impossible, and it is hard to see what a culture controls |
+| Some features are special names in code | `T.market` and `T.hall`, in `events.py`, `shore.py`, `past.py`, `town.py` | A bazaar or a citadel can only stand in for them by pretending to be them |
+| Every culture must give every word and setting | `TEXTS` in `scenario.py`, `SETTINGS` in `layers.py` | The Roman and north-west European files hold words and settings only to satisfy the check |
+| Small choices still in code | Rear buildings are always timber (`Town.yard`); an old wall is always stone (`past.finish`) | A desert town gets timber sheds |
+
+## The parts after the sprint
+
+| Part | Holds | Folder |
+| --- | --- | --- |
+| Site | Land, water, rock, and what nature does | `scenarios/sites/` |
+| Context | First and last year; dated layers and events from outside: trade and its routes, rule, war, plague, faith | `scenarios/contexts/` (new) |
+| Culture | One people: plots, streets, lanes, needs, agents, materials, words, names, its builders' techniques. May use traditions | `scenarios/cultures/` |
+| Tradition | A piece several cultures share, such as the institutions of an Islamic town | `scenarios/traditions/` (new) |
+| Scenario | This culture on this site in this context: map, founding words, events tied to the place, who comes after | `scenarios/` |
+
+**What goes where.**
+
+1. Would the same thing happen to a different people in the same place and time? Context.
+2. Does it depend on how these people build or what they want? Culture.
+3. Would two cultures write it the same way? Tradition.
+
+Record calls that are not obvious in `DECISIONS.md`.
+
+**Principles.**
+
+- **The model may change freely.** No test compares old scenario data with new.
+- **Towns change only on purpose.** After each task, regrow the viewer towns and compare. Identical is the easy case. A change that can be explained, in a town that still looks right, is fine. One nobody can explain is a bug.
+- **Data says what, code says how.**
+- **Each mechanism declares what it needs**, and the loader checks only that. Verbs and fields already do this.
+
+## Tasks
+
+S is a small change in one place, M touches several, L needs design. Do them in this order.
+
+| # | Task | Size | Needs |
+| --- | --- | --- | --- |
+| 1 | Test setup, town rules, small towns | L | |
+| 2 | A script to compare viewer towns, and a report page | M | 1 |
+| 3 | The people as one object | L | 1, 2 |
+| 4 | Words and settings declared by mechanism | M | 3 |
+| 5 | Roles instead of special features | M | 3 |
+| 6 | Context as a third part | L | 3 |
+| 7 | Move the existing context out of the cultures | M | 4, 6 |
+| 8 | Traditions | S | 6 |
+| 9 | Trade routes whose weight changes | M | 6 |
+| 10 | Sense, against chance | M | 1 |
+| 11 | A guide to the format | S | 3 to 9 |
+
+If time runs short, drop 9 first (1b then gives the city one trade volume), then 8.
+
+The people object now comes before context. Contexts have to keep their own dates and events when one people follows another, and that needs a clean line between what belongs to the people and what belongs to the place.
+
+### 1. Test setup, town rules, small towns
+
+`pytest` and a `tests/` folder, run by hand. Nothing runs on GitHub.
+
+- **Setup.** Pin library versions in `requirements.txt`, and put `pytest` in `requirements-dev.txt`. The trials here ran on Python 3.13, numpy 2.5.5, scipy 1.18.1, scikit-image 0.26.0, shapely 2.2.0 and networkx 3.7. Each town is grown once per run, in parallel, and shared by the tests that need it.
+- **Quick set:** small towns, loader tests, one normal town. Aim for about a minute. **Full set:** a few seeds of every scenario. A new scenario joins by itself.
+- **Rules every town must obey** (`tests/rules.py`, also usable from scripts):
+  - standing plots do not overlap
+  - every house reaches a road out of town
+  - no lane crosses a standing wall without a gate
+  - no house or plot stands in open water
+  - nothing ends before it starts; every record has a maker and a cause
+  - whatever a record points back to exists and is older
+- **Two traps.** Plots change shape, so use the dated shapes in `was`; final shapes alone give overlaps that never existed. Saved files are rounded to 0.1 m, so measure how *deep* an overlap is, not its area, or test the town before it is saved.
+- **Known exceptions.** Five old lanes cross walls: Millcaster 3, Marlhaven 1, Stancester 1. List them; do not loosen the rule.
+- **Small towns for new behaviour** (`tests/scenarios/`). A trial grew towns of 45 to 112 households on small maps, with the events and checks taken out:
+
+| Culture | Map | Households | Years | Seconds each |
+| --- | --- | --- | --- | --- |
+| North-west Europe | 700 m | 46 to 49 | 200 | 1.4 |
+| North-west Europe | 900 m | 64 to 72 | 300 | 2.3 |
+| North-west Europe | 900 m | 108 to 112 | 300 | 2.9 |
+| Maghreb | 700 m | 45 to 46 | 200 | 2.6 |
+| Maghreb | 900 m | 65 to 66 | 300 | 5.3 |
+| Maghreb | 900 m | 105 to 106 | 300 | 6.7 |
+
+  Six seeds each, none failed. So a small-town test costs seconds. Write one helper that takes a scenario and a few changes and gives a grown town. Each test then adds back the one event or layer it is about.
+
+*Done when* the rules run on all five scenarios, each has been seen to fail on a town broken on purpose, and one small town (say, a wall with gates) is the pattern for the rest.
+
+### 2. A script to compare viewer towns, and a report page
+
+**Compare.** `tools/compare.py` regrows the viewer towns and says what differs from `web/`: how many records, of which kinds, from which year. It needs a list of what made each town. From the saved files:
+
+| Scenario | Towns and seeds |
+| --- | --- |
+| `rivertown` | millford 3, harrowbridge 10, stanbridge 15, copewade 2, harrowhythe 11, ellerhythe 7 |
+| `rivertown`, river moved | millford-moved 3 (the shift is not in the file; the README example uses `--river 150`, so try that) |
+| `medina` | ayn-al-qasab 9, wadi-al-kharrub 8 |
+| `harbour` | ellerwick 7, harrowwick 11, marlhaven 19 |
+| `medina-harbour` | ras-al-qasab 9, marsa-as-sarw 23 |
+| `roman-grid` | stancester 47, aldcaster 38, millcaster 33 |
+
+Put this in a file the script reads, and have `generate.py` write the scenario and options into the town's `meta` from now on. First confirm that today's code still gives these towns; that has not been checked.
+
+**Report.** `tools/report.py SCENARIO SEEDS` writes one page: small maps side by side, each town's events and eras on a timeline, which events followed from others, the longest quiet stretch, how often each event happens at all, and the number of different causes in the records. No thresholds. Save one report of today's scenarios before task 3, as the thing to compare with.
+
+*Done when* a changed weight gives a readable difference, and the report exists for all five scenarios.
+
+### 3. The people as one object
+
+A `People` class in a new `rivertown/people.py`, holding what `Town.adopt` sets up: plot form, words, names, layers, trades, rules for dead ends, event fates, growth.
+
+| Belongs to the people | Belongs to the place |
+| --- | --- |
+| plots, streets, lanes, agents, materials, words, names, land value, country, techniques | map, land, rock, time, the context, everything that stands |
+
+- `Town.peoples` is who has held the place, in order; `Town.people` is who holds it now. They replace `periods`, `cultures` and `self.sc`.
+- Start with an object that wraps the scenario tables, and replace reads module by module: `fields`, `export`, `events`, `shore`, `plan`, `past`, then `town`. One commit each.
+- Prefer a few plain attributes (`people.streets['cut']`, `people.materials`) over a method for every question. Add a method where there is a rule behind it: `people.word('gate', place=...)`, `people.setting('trade.volume', t)`.
+- Every plot, house and compound records its people. `export.form` and the viewer's "People" colouring read that instead of comparing dates.
+- `adopt` becomes "a new people arrives and is now the one that builds". Sprint 1b's last task lets more than one build.
+- Names of random streams stay as they are (`more = [n]` for the n-th people), so towns should come out identical from this task.
+
+*Done when* a structure test finds no scenario data read outside `scenario.py` and `people.py`, and the viewer towns are identical or the difference is explained.
+
+### 4. Words and settings declared by mechanism
+
+- Each mechanism lists the words and settings it reads, as verbs list their parameters. Rooms over lanes: `cover`, `cover_use`, `lane.cover_rate`. Gates opened later: `gate_later`.
+- A mechanism is on when the data turns it on. The loader asks only for what is on, and says which mechanism wanted a missing word.
+- **Settings get neutral defaults** from the mechanism: `trade.volume` 1, `lane.cover_rate` 0, `plot.merge_rate` 0. All three cultures now write `trade.volume = 1.0`, and two write zeros only to pass the check.
+- Move the two materials out of code: rear buildings take the culture's `yard_material`; an old wall takes the material of the wall it came from, so `enclose` gets a `material`.
+
+*Done when* a culture without rooms over lanes needs neither their words nor their setting, and a test shows that every word and setting read while a town grows was declared.
+
+### 5. Roles instead of special features
+
+A feature gets roles in data, on the event or agent that makes it, and code asks for the role.
+
+| Role | Meaning | Asked today by |
+| --- | --- | --- |
+| `apart` | Lanes keep their distance | `offhall`, in `Town.lane`, `way`, `nook`, `cut` |
+| `enclosed` | A new wall takes it in | `events.round_houses` |
+| `spared` | The sea never takes it | `shore.py` |
+| `shops` | Holds the cells shop trades rent | the shop code in `town.py` |
+| `trade` | Closed when nobody comes to trade | `past.finish` |
+
+The hall gets `apart`, `enclosed` and `spared`; the market gets `enclosed`, `spared`, `shops` and `trade`. (The earlier plan had one role, `centre`, for the first two, but the market is walled in and lanes do not keep away from it.)
+
+- `T.with_role('spared')` gives all standing features with a role. `offhall` becomes a map worked out from features with `apart`.
+- "There is one already" becomes a rule in data: a verb's optional `most`, 1 by default, so a town can have two bazaars.
+- `T.wall` and `T.bridge` stay single for now. A second ring of walls is common in history, but nothing in 1b needs both standing at once.
+
+*Done when* `T.market` and `T.hall` are gone, and a small town with a compound that has `shops` lets shops in it.
+
+### 6. Context as a third part
+
+- `[parts]` takes an optional `context`. A context may hold `[context]` (title), `[time]`, `[[layers]]`, `[[events]]`, `[[routes]]` (task 9) and names for the places its routes lead to. Any other key is refused by name.
+- Parts are laid in the order culture, site, context, scenario. As now, two parts may not set the same thing.
+- **`[time]` moves to the context.** The first and last year are the period, not the people. `[growth]` stays with the culture for now, though its `mid` is also a year; writing it as years after founding would let a people move to another period.
+- **Event order.** Events are tried in list order, one a turn. Context events go after the site's; `before` moves one forward.
+- The viewer says which part each event and layer came from.
+
+**Events that refer across the line.** Moving events apart breaks two links in today's files:
+
+| Event | Waits for | Trouble |
+| --- | --- | --- |
+| `conquest` (to context) | `after = "wall"` (culture) | A context can't know the ids of every culture |
+| `rewall` (culture) | `after = "conquest"` (context) | Without that context, the loader refuses the culture |
+| `unwall` (culture) | `layer = "artillery"` (context) | The same |
+
+The proposal:
+
+- **A context asks about the state of the town, not about events.** New conditions, first `walled = true`. `conquest` then needs a standing wall, whoever built it.
+- **A culture may name outside events and layers it answers to**, in a list such as `answers = ["conquest", "artillery"]`. If the context has none, the events that wait for it are left out, and the loader says so. A name that is neither present nor listed is still an error, so typing mistakes are caught.
+
+**One people after another.** Today `adopt` draws all events and layers anew and forgets which have happened. For a context that carries on, that would let one plague strike twice, or an era change its date at the handover. So a context's layers, fates and list of what has happened belong to the town, and only a culture's start afresh. In `[[then]]`, a later people keeps the context unless its entry names another.
+
+*Done when* an empty context gives the same town as none; a context that sets what a culture sets is refused with a clear message; and a small town that changes hands keeps the dates of its context.
+
+### 7. Move the existing context out of the cultures
+
+| Context | Layers | Events | Stays in the culture |
+| --- | --- | --- | --- |
+| `medieval-europe`, 1000 to 1750 | `trade`, `land-market`, `artillery` | `plague` | `masonry`, `upper-floors`, `brickmaking`; `hall`, `market`, `wall`, `fire`, `unwall` |
+| `medieval-maghreb`, 800 to 1900 | `trade` | `conquest`, `plague` | `brick`, `upper-floors`, `tall-houses`; `suq`, `kasbah`, `wall`, `rewall` |
+| `roman-west`, 50 to 700 | `trade-fails` | `decline`, `empty` | `masonry`; `plan`, `bridge`, `wall` |
+
+- The earthquake in the Maghreb file is nature. It belongs to a site, but the site file is shared with north-west Europe. Put it in the context for now and note why.
+- `fire` stays: it depends on how these people build.
+- A wall is a political decision with a culture's shape. It stays in the culture until a context can raise a need that a culture answers (`ideas/backlog.md`).
+- Dates keep, because draws come from the seed and the id. Order within a turn may shift, and a town with it.
+- Test: adding, removing or moving one layer or event leaves the *dates drawn* for the others alone. (Whether they then happen still depends on the town.)
+
+*Done when* every scenario names a context, and any change in the viewer towns is explained.
+
+### 8. Traditions
+
+A culture may begin with `uses = ["../traditions/islamic-town.toml"]`. Traditions are laid under the culture in order, by the same rules as other parts, and the culture may change any detail. A tradition uses nothing itself, so there is one level only.
+
+Take one out now: **`islamic-town`**, with the great mosque, neighbourhood mosque, bathhouse and funduq, their buildings and needs. Ratios (`serves`) stay in each culture, because Bukhara and Fez differ widely.
+
+The earlier plan also had `courtyard-house`, shared by the Maghreb and Rome. A comparison of the files shows they agree on only one plot setting besides the form (`doors = 3.0`), so there is nothing to share yet. Look again in 1b, when the Central Asian culture is the second real user.
+
+*Done when* the Maghreb culture uses the tradition and its towns are the same.
+
+### 9. Trade routes whose weight changes
+
+Each place on the map edge now gets one weight, 0.5 to 1.6 (`roads.destinations`), and `trade.volume` changes them all together.
+
+- `[[routes]]` in a context: `id`, `title`, `weight`, `side` (a compass direction, or `any`), and names for the place it leads to. Each takes one edge place. Places not named stay as they are.
+- Each route has a setting, `route.<id>.weight`, 1 by default, which layers change.
+- `roads.tracks` sends traffic between *pairs* of places and adds it up per track; the share by sea is already kept apart. Keep a share per pair in the same way, and let `Town.traffic` weigh each by both ends at the date.
+- A road keeps its line when its route closes; only its traffic falls. The heart does not move either. Expect the effect in street grades, shops and land value, not in the plan.
+
+*Done when* in a small town that shuts one route, traffic on that road falls within decades and the busiest street is another.
+
+### 10. Sense, against chance
+
+For each agent with a strong need, over a batch of seeds: compare the field at its plots with the field at the same number of random plots in the same town, many times over, and count how often chance does as well.
+
+- The needs are in the data, so a new agent is covered without a new test.
+- Use agents with several plots. In the trial, tanners stood nearer the water than chance in all 20 real towns, and showed no pattern in 7 or 8 of 10 dull ones.
+- Judge the batch, not each town. An agent that does no better than chance is either overridden or has a need that does nothing; report which agent and which need.
+- **Keep the dull control**: the river town with no events, and with every trade's needs set to `taste` alone. A measure that passes there too is worthless.
+
+*Done when* it passes for real towns and fails for dull ones.
+
+### 11. A guide to the format
+
+`docs/scenario-format.md`: the five parts, what each may hold, how they combine, and every key. Today this is in comments in `northwest-europe.toml` and `rivertown.toml`. Keep comments in files for what is particular to them. Update `docs/how-it-works.md`, `README.md` and `CLAUDE.md`.
+
+*Done when* someone could write a new culture from the guide and an existing file without reading Python.
+
+## Structure tests, and when each arrives
+
+| Test | With task |
+| --- | --- |
+| Only the loader and `people.py` read scenario data | 3 |
+| Every word and setting read was declared by a mechanism | 4 |
+| No code asks for a feature by name where a role would do | 5 |
+| A context, tradition or site that holds what belongs elsewhere is refused | 6, 8 |
+| Moving one layer or event leaves the dates of others alone | 7 |
+
+## Open decisions
+
+None blocks the start. The first two should be settled before task 6.
+
+1. Should a culture that `answers` an absent event lose that event quietly, with a line in the output, or should the scenario have to say so? *Suggested: a line in the output.*
+2. Does `[time]` belong to the context? *Suggested: yes, and a scenario may still change it.*
+3. Should a scenario name one context for all its peoples, or each people its own? *Suggested: one, unless a `[[then]]` names another. The Roman grid needs two.*
+
+## Left out
+
+- A context that asks a culture to build something
+- Two centres of walking, several standing walls, plot forms that vary across the map (`ideas/backlog.md`)
+- Timing and speed (`sprint-testing-and-speed.md`, tasks 8 and 9)
+- Fixing the five lanes that cross walls, unless it turns out to be simple
+
+## Risks
+
+- **The refactor touches nearly everything.** Small commits, the rules, and the comparison are the protection. Rules catch broken towns, not dull ones, so look at the report too.
+- **Accepting changed towns becomes a habit.** The comparison must say what changed, and someone must say why.
+- **Traditions become a second family tree.** One level only.
+- **The line between culture and context is blurry.** Record the call and move on.

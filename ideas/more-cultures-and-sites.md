@@ -4,7 +4,11 @@ Dec 27, 2026
 
 ## The idea in brief
 
-The generator has three cultures (northwest Europe, the Maghreb, Rome) and two sites (a river crossing, a harbour). This note lists four more cultures, the sites they need, four more sites, and scenarios that combine them. Nothing here is researched yet. Each culture would get its own research note, as Rome and the medina did, before its file is written.
+The generator has three cultures (northwest Europe, the Maghreb, Rome) and two sites (a river crossing, a harbour). This note lists four more cultures, the sites they need, four more sites, and scenarios that combine them. Each culture gets its own research note, as Rome and the medina did, before its file is written.
+
+**Research so far:** `greek-research.md`, `egypt-research.md` (ancient and Ptolemaic), `oasis-caravan-research.md` and `central-asia-research.md`. This list was written before them. Where they disagree with it, the notes are right, and the corrections are marked **Found** below. Aztec, Maya, the mountain village and the city core are not researched.
+
+**Planned:** the oasis and the caravan city, with a Central Asian culture, in `planning/sprint-1b-caravan-city.md`.
 
 All four cultures bring something the generator can't yet do. That matters more than the period, because each one is a reason to build a mechanism that later cultures can reuse.
 
@@ -20,11 +24,11 @@ All four cultures bring something the generator can't yet do. That matters more 
 ### Classical Greek
 
 - **Plots:** courtyard houses on narrow, equal plots in long blocks. Olynthus and Priene are the usual examples. The `courtyards` form may be enough, with the rows set in pairs back to back.
-- **Streets:** an older town grows unplanned around the acropolis. A newer one, or a colony, is a grid on the Hippodamian model, and that grid often runs straight up a slope with stepped streets.
+- **Streets:** an older town grows unplanned around the acropolis. A newer one, or a colony, is a grid on the Hippodamian model, and that grid often runs straight up a slope with stepped streets. **Found:** blocks about 35 m wide and 47 to 105 m long, with near-square lots of 11 to 20 m in two rows back to back.
 - **Centres:** two, not one. The acropolis holds temples on the high ground; the agora holds the market and civic buildings lower down. Today a scenario has one heart.
 - **Agents:** temple, stoa, theatre (set into a hillside, which uses slope as a benefit rather than a cost), gymnasium outside the walls, potters' quarter outside a gate.
 - **Layers:** colonisation (the grid arrives), walls in a time of war, Hellenistic display (larger agora, more public buildings).
-- **What it needs:** a hill-town site with a defensible summit, and a grid that can be turned to fit a slope. The Roman research note lists that as "not found", so the same work serves both cultures.
+- **What it needs:** a hill-town site with a defensible summit, and a grid on a slope. **Found:** at Priene the grid was not turned to fit the slope. Cross streets became stairs, and the ground was terraced. So the need is steps and terraces, not a turned grid.
 
 ### Aztec or Maya
 
@@ -41,13 +45,13 @@ These are two different problems and are better treated as two cultures.
 - **Plots:** mud-brick houses, small and tightly packed, on low mounds above the flood. Rich houses are large walled compounds with gardens.
 - **Streets:** an organic town around a temple, plus planned workers' towns laid out in rows in one act (Deir el-Medina, the workers' village at Amarna, Kahun).
 - **Agents:** temple compounds that grow by adding courts and pylons along one axis over centuries, granaries, the palace, workshops.
-- **Water:** the Nile floods each year on a known calendar. Height above the flood line is the main measure of good ground, and mounds rise as each generation builds on the remains of the last (a tell). The river site already has flood risk; this would make the flood regular and tie it to the year.
+- **Water:** the Nile floods each year on a known calendar. Height above the flood line is the main measure of good ground, and mounds rise as each generation builds on the remains of the last (a tell). **Found:** the plain rises about 0.1 m a century and towns 0.2 to 0.6 m. The river site already has flood risk; this would make the flood regular and tie it to the year.
 - **Layers:** dynasties as eras; Amarna as a whole town founded, used for about fifteen years and abandoned.
 - **What it needs:** a Nile valley site (narrow green strip, desert on both sides, cliffs), a planned-village project, and ground that rises with occupation.
 
 ### Ptolemaic Egypt
 
-- **Two peoples at once.** Greek settlers and Egyptians live in one town, often in separate quarters, under different laws. The generator has "one people after another" but not two at the same time.
+- **Two peoples at once.** Greek settlers and Egyptians live in one town, often in separate quarters, under different laws. **Found:** separate quarters are known for Alexandria; elsewhere Greeks and Egyptians lived side by side. The generator has "one people after another" but not two at the same time.
 - **Streets:** a Greek grid for new foundations or new quarters (Alexandria) set beside the older Egyptian town.
 - **Agents:** a Greek gymnasium and theatre alongside Egyptian temples, which were still built and enlarged under the Ptolemies; a royal quarter; a harbour with a lighthouse in Alexandria's case.
 - **What it needs:** two cultures active together, each with its own agents and plot form, and some rule for where their quarters meet. Most naturally it follows the ancient Egyptian culture as a succession on the same site.
@@ -70,8 +74,8 @@ The table in `ideas/generalizing-the-generator.md` already lists site kinds. The
 ### Desert oasis
 
 - **The land:** flat or gently sloping desert, with water from springs or wells in one place, or along a line of underground channels (qanat or foggara) running from higher ground.
-- **What is scarce:** water, not land. Each household and garden gets a share of the flow by time or volume, and the channels and their shares are a record that lasts for centuries. A `water` field that is used up as plots take from it would be new: today water is a place to be near, not something that runs out.
-- **Shape of the town:** a compact walled ksar or old town at the edge of the palm gardens, so the gardens keep the good ground. Narrow covered lanes for shade. The gardens are plots too, with their own owners and channels.
+- **What is scarce:** water, not land. **Found:** a litre a second keeps about 1 to 2 ha of palms, and shares were property, but no source ties shares to where people built. Each household and garden gets a share of the flow by time or volume, and the channels and their shares are a record that lasts for centuries. A `water` field that is used up as plots take from it would be new: today water is a place to be near, not something that runs out.
+- **Shape of the town:** a compact walled ksar or old town at the edge of the palm gardens, so the gardens keep the good ground. **Found:** no source says people spared the gardens on purpose; they give defence and the slope of the water as reasons. Narrow covered lanes for shade. The gardens are plots too, with their own owners and channels.
 - **Events:** a spring fails or a channel collapses, sand advances, a new well is dug.
 - **Fits:** the Maghreb culture with almost no changes (Ghadames, the Mzab, Timimoun are all in its region), and the caravan scenario below.
 
@@ -79,7 +83,7 @@ The table in `ideas/generalizing-the-generator.md` already lists site kinds. The
 
 This is better as a **scenario** than a site. The site underneath it is an oasis or a pass. What makes it a caravan town is the weight of trade from far away, and the people who serve it:
 
-- **Agents:** caravanserais at the gates (larger, walled versions of the funduq the Maghreb culture already has), money changers and brokers, a covered bazaar, warehouses, and quarters for merchants from different peoples, each with their own temple, church or mosque.
+- **Agents:** caravanserais (**found** among the bazaars; at the gates was not found) (larger, walled versions of the funduq the Maghreb culture already has), money changers and brokers, a covered bazaar, warehouses, and quarters for merchants from different peoples, each with their own temple, church or mosque.
 - **Trade:** two or three destinations at the map edge with very high weight, like sea trade in the harbour site. Their weight rises and falls with layers: a route opens, a war closes it, the sea route takes the trade away and the town shrinks.
 - **Several peoples at once:** Sogdian, Persian, Chinese and Turkic merchants in one town, which is the same mechanism Ptolemaic Egypt needs. Building it once serves both.
 - **Models:** Kashgar, Bukhara, Samarkand, Turpan, Merv. Each needs checking for how far the town was shaped by trade rather than by its own farmland.
@@ -119,12 +123,11 @@ Each pairs a culture with a site, and some follow one people with another.
 
 ## Where to start
 
-The **Greek hill town** is the smallest step. It reuses the courtyard plots and the planned grid from the Roman scenario, and the hill site and grids on slopes are needed by other cultures too. The **Egyptian then Ptolemaic** pair adds the most new mechanism (annual flood, rising ground, two peoples at once), so it is best left until the hill site and the second centre exist.
+After the oasis and the caravan city, the **Greek hill town** is the smallest step. It reuses the courtyard plots and the planned grid from the Roman scenario, and the hill site is needed by other cultures too. It also needs a second centre and stepped streets (see `backlog.md`). The **Egyptian then Ptolemaic** pair adds the most new mechanism (annual flood, rising ground, two peoples at once), so it is best left until the hill site and the second centre exist.
 
 ## Open questions
 
 - Should the Aztec and Maya be one culture file with two variants, or two cultures?
-- How should two peoples share a town at once: one scenario with two sets of agents, or two cultures with a boundary between their quarters?
-- Is the caravan meeting place a scenario (an oasis or pass with heavy long-distance trade), as suggested here, or a site of its own?
+- How should two peoples share a town at once? A first version is sprint 1b's last task: two cultures, shared streets and plot form, and quarters that form because people settle near their own.
 - For the city core, how much of the outside city should press on the map: a fixed weight at each edge, or one that grows over time?
 - Is a town that never fills its ground (Maya) still a town for this generator, or a settlement-generator case (`ideas/settlement-generator.md`)?

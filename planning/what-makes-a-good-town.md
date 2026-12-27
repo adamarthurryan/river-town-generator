@@ -32,11 +32,11 @@ The last row is the useful warning: a number can sound like "story" and only mea
 
 ## What it showed about the towns
 
-- **Stories stop early.** In 11 of the 17 viewer towns, 3 of the 10 new river towns and 8 of the 10 new medinas, the last logged event is 240 years or more before the end. Five of those medinas have nothing after about 1370. Houses are still rebuilt, but nothing happens to the town.
+- **Stories stop early.** In 11 of the 17 viewer towns, 3 of the 10 new river towns and 8 of the 10 new medinas, the last logged event is 240 years or more before the end. Five of those medinas have nothing after about 1370. Houses are still rebuilt, but nothing happens to the town. This counts events only. **With new eras counted too** (brick, cannon, taller houses), 4 of the 17 viewer towns and none of the new river towns are that quiet, but still 8 of the 10 new medinas. So it is mainly a medina problem.
 - **Few events follow from others.** In the river town, one of seven events depends on something earlier (the wall comes down once there are cannon). In the medina it is two of eight, one chain: wall, conquest, new wall. The harbours do best, with silting that leads to a new landing or to decline. Most events are separate episodes with their own dates.
 - **Some traces are laid on purpose.** Where a river town's wall came down, a street always runs on its line, because an event puts it there. Where a medina's wall was torn down, its line is no more visible than any line beside it. Neither is wrong, but the first is not emergence.
 
-This gives phase B something to aim at. Contexts should carry events into the quiet centuries, and events should more often be answers to earlier ones: a route closes, so inns empty, so a quarter is given up.
+This gives sprint 1b something to aim at. Contexts should carry events into the quiet centuries, and events should more often be answers to earlier ones: a route closes, so inns empty, so a quarter is given up.
 
 ## How to check it
 
@@ -46,4 +46,17 @@ This gives phase B something to aim at. Contexts should carry events into the qu
 
 **Keep a dull control.** Any new measure is tried on dull towns first. If they score as well, it is dropped.
 
-Not settled: how to tell whether an event *visibly* changed the town. A first try, counting records begun and ended around its date, was too crude to trust.
+## The trial's measures
+
+The scripts were not kept. For whoever builds this (sprint 1a, tasks 2 and 10):
+
+- **Against chance:** the median distance from tanners' plots to the water, against 500 draws of the same number of random plots in the same town.
+- **Age of a plot:** trace back through `replaces` to the first plot. The plot's own start date resets when plots join or split.
+- **Causes:** the number of different `cause` and `why` texts in the records.
+- **Old wall line:** the share of the line within 7 m of a street, against the same line moved 30 and 45 m in and out.
+- **Dull control:** the river town with no events, and every trade's needs set to `taste` alone.
+- Thirty towns took just under five minutes on four processors.
+
+## Not settled
+
+How to tell whether an event *visibly* changed the town. A first try, counting records begun and ended around its date, was too crude to trust.
