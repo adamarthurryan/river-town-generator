@@ -9,7 +9,7 @@ Site, context and culture never name each other's contents. Each talks to the **
 | A part can | Site | Context | Culture |
 | --- | --- | --- | --- |
 | **Offer** (what others may rely on) | Climate, sea, river, channels, a ford, a landing | Routes, and roughly how safe and how rich the times are | Kinds of building, trades, roles |
-| **Tell** (numbers about a place or a date) | Height, slope, flooding, distance to water | Weight of each route, trade volume | What its buildings give off, such as nuisance |
+| **Tell** (numbers about a place or a date) | Height, slope, flooding, distance to water | Weight of each route, trade volume, how many people are looking for a place, the weight of rule | What its buildings give off, such as nuisance |
 | **Do** (change the town) | Take ground, give ground, flood it, make access better or worse | Bring or take people, trade and danger | Build, clear, enclose, settle, leave |
 | **Answer** (conditions on the town) | "There is a quay to strand" | "The walls stand" | "We lost our walls"; "ships no longer reach us" |
 

@@ -175,6 +175,7 @@ The hall gets `apart` and `enclosed`; the market gets `enclosed`, `shops` and `t
 - **`[time]` moves to the context.** The first and last year are the period, not the people. `[growth]` stays with the culture for now, though its `mid` is also a year; writing it as years after founding would let a people move to another period.
 - **Event order.** Events are tried in list order, one a turn. Context events go after the site's; `before` moves one forward.
 - The viewer says which part each event and layer came from.
+- Leave space for more settings that contexts change. Sprint 1b adds the pressure of people outside and the weight of rule, beside `trade.volume`.
 
 **Events that refer across the line.** Moving events apart breaks two links in today's files:
 

@@ -125,6 +125,7 @@ The first two are one linked story, which is what most of today's events lack.
 | 1500 on | The sea route | A long decline |
 | 1860s on | Russia takes the towns | Walls come down in some |
 
+- Give each period its pressure and weight of rule as well as its trade: low pressure after 1220 and the 1340s, high rule when Timur makes a town his capital (1370).
 - Layers change routes; events change the town. An event may wait for a layer.
 - A closed road should lead to something. With roles, a caravanserai can close when trade is low, and its ground be built over. That is the chain to aim for: road closes, inns empty, ground is reused.
 - Look for something in each century from 1500 to 1900, the stretch where medinas go quiet.

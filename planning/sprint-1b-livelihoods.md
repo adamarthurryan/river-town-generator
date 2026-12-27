@@ -4,7 +4,7 @@ Dec 27, 2026. Status: planned, nothing built yet. Comes after `sprint-1a-culture
 
 ## Goal
 
-A town is as large as what it lives on. When a livelihood ends, people leave; when something is destroyed, it is rebuilt only if there is still a reason and someone to pay. Some towns fail, and that is a history like any other.
+A town grows when it has a living to offer **and** people outside are looking for one. When a livelihood ends, people leave; when something is destroyed, it is rebuilt only if there is still a reason and someone to pay. Some towns fail, and that is a history like any other.
 
 No new culture or site. The five scenarios that exist are the test.
 
@@ -48,7 +48,8 @@ If time runs short, drop 5, then the repeated disasters in 6. Tasks 2 to 4 are t
 
 - What share of new towns failed or stayed villages, in north-west Europe above all, and why
 - After a fire, storm or sack: how fast houses, markets and public buildings came back, and who paid
-- After plague: how many plots stayed empty, and for how long
+- After plague: how many plots stayed empty, for how long, and how far people leaving the country refilled the towns
+- Capitals: how they grew while others shrank, and what happened when the court left
 - Ports that lost their harbour: did they empty or shrink?
 - Medinas and Roman towns that shrank inside their walls
 - What became of the ground
@@ -57,18 +58,21 @@ If time runs short, drop 5, then the repeated disasters in 6. Tasks 2 to 4 are t
 
 ### 2. Livelihoods in place of the growth curve
 
-A **livelihood** supports a number of households while its conditions hold. The town's goal is their sum.
+A **livelihood** supports a number of households while its conditions hold. Their sum is the town's **room**. How fast that room fills, or whether people come beyond it, depends on the **pressure** of people outside, which is context (`cause-and-effect.md`).
 
 | Livelihood | Households it supports | Depends on | Declared by |
 | --- | --- | --- | --- |
 | Fields | A number for the land | Good ground on the map; at an oasis, the flow of water | Site |
 | Passing trade | A number times the trade | Traffic through the town, access by ford, road or sea | Context |
 | Market | As today's boom, times the trade | The market stands, and trade passes | Culture |
-| Seat of rule | As today's boom | The hall stands, and a ruler wants it | Culture |
+| Seat of rule | As today's boom, times the weight of rule | The hall stands, and a ruler wants it | Culture; the weight from context |
 | Serving the others | A share of the rest | The rest | Town |
 
 - Data: a table on whatever makes it, such as `supports = { houses = 80, by = "trade" }` on the market event. It replaces `attract`.
-- **Growth stays gradual.** People arrive at a limited rate, so `[growth]` keeps a rate and loses its middle year. That also lets a culture move to another period.
+- **Pressure sets the pace.** The number who arrive each turn is the room left, times `people.pressure`. `[growth]` loses its middle year, so a culture can move to another period.
+- **Beyond the room.** Under high pressure more come than the town supports. They take the poorest places, and plots split sooner. Today's `press` (households against the town's size) already drives splitting and yards, and can carry this.
+- **The context's settings:** `people.pressure`, `trade.volume`, `rule.weight` and `safety`, 1 by default, changed by layers as trade is now. Start with pressure, trade and rule; add safety only if a scenario needs it.
+- **A capital** is a layer or event of the context with `odds`, which raises `rule.weight` and pressure for as long as it lasts. Losing that rank is an event too.
 - **Luck stays.** Two towns with the same livelihoods should still differ. Draw a multiplier per livelihood from the seed and its id.
 - **Start by matching.** First choose numbers that give roughly today's sizes when nothing goes wrong. Only then let livelihoods end.
 - The town's records say what it lived on, and the viewer shows it by year.
@@ -80,14 +84,14 @@ A **livelihood** supports a number of households while its conditions hold. The 
 - When the goal falls below the number of households, some leave each turn, at a rate (*guess*: over 20 to 60 years). Those who go first are the ones who lived by what was lost: shopkeepers by the market, fishers by the shore, then the poor.
 - Empty plots use what `depopulate` already has: houses fall, neighbours buy, ground goes back to field.
 - A small new event, or a new livelihood, can turn it round. A town with room to spare and cheap plots may even draw a new trade (*guess*).
-- `depopulate` keeps deaths, and loses its recovery time and its lasting share. After a plague the livelihoods are still there, so the town fills up again at the speed people arrive.
-- `dwindle` goes. The Roman town empties because its trade fails and its rulers leave. This is the hardest case: the hand-over needs the town to be nearly empty. If it does not always empty, let `succeed` ask how many are left, which it can already do.
+- `depopulate` keeps deaths, and loses its recovery time and its lasting share. After a plague the livelihoods are still there, so there is room; but the plague's layer in the context also lowers `people.pressure`, for a century or more (*guess*), so the town may stay half empty.
+- `dwindle` goes. The Roman town empties because trade, rule and pressure all fall in its context. This is the hardest case: the hand-over needs the town to be nearly empty. If it does not always empty, let `succeed` ask how many are left, which it can already do.
 
-*Done when* a small town that loses its market and its trade shrinks, one that loses only its market comes back, and the Roman grid still hands over on most seeds.
+*Done when* the same small town, after the same loss, recovers under high pressure and does not under low; one that loses its market and its trade shrinks, one that loses only its market comes back, and the Roman grid still hands over on most seeds.
 
 ### 4. Rebuild, move or give up
 
-When something is destroyed, its owner decides. Checked every few years:
+When something is destroyed, its owner decides. The number of people looking for a place counts here too: with many, somebody will take over a burnt plot its owner gives up. Checked every few years:
 
 | Reason still there? | Can pay? | Result |
 | --- | --- | --- |
@@ -134,6 +138,7 @@ A public building needs its users. If they fall below a share of what it was fou
 Numbers here feed on each other, so tune last, with everything in place.
 
 - Run 20 seeds of each scenario and put them in the report beside one from before the sprint.
+- Change only the context, with the same seeds, and see that towns end differently.
 - Look for: every kind of end somewhere; towns that recover as well as towns that don't; more events that follow from others; fewer quiet centuries in the medina.
 - The research gives a rough idea of how many should fail. It is a check on sense, not a target to hit.
 - If towns got duller, look for a missing cause. Do not put the steering back.
@@ -143,6 +148,7 @@ Numbers here feed on each other, so tune last, with everything in place.
 ## Tests that stay
 
 - A livelihood counts only while its conditions hold
+- With no pressure from outside, an empty town does not fill
 - A town that loses everything but its fields ends no smaller than the fields support, and no larger than a village
 - Nothing destroyed is rebuilt without a reason in the record
 - Sense, against chance (1a: 10) still passes

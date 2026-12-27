@@ -59,6 +59,33 @@ A town's size is the sum of its livelihoods, in place of a curve:
 - Fields are the floor. Most failed towns end as villages, not as nothing. Some livelihoods, such as trade at an oasis with little water, have hardly any floor.
 - `booms` and `slumps` in `Town.run` already add and take households. The change is that each belongs to something that can end.
 
+## Whether there are people to come
+
+What a town lives on is only half of it. The other half is the world outside, which is context:
+
+- **Room** is how many households the livelihoods support.
+- **Pressure** is how many people outside are looking for a place.
+
+| | Much pressure | Little pressure |
+| --- | --- | --- |
+| **Room to spare** | Fills fast; losses are made good within years | Stays half empty, though there is a living to be made. After a plague |
+| **No room** | People come anyway: plots split, back yards fill, rents rise, the poor crowd in. A capital | Shrinks quietly |
+
+So the same loss can end differently. A fire in a crowded century is rebuilt at once; the same fire after a plague leaves gaps for good.
+
+What the context sets, each changing over the years:
+
+| Setting | Meaning | Example |
+| --- | --- | --- |
+| `people.pressure` | How many are looking for a place | Falls for generations after a plague, because the countryside lost people too |
+| `trade.volume`, routes | How much trade passes | A closed road |
+| `rule.weight` | How much rulers put into towns like this one: officials, garrisons, building | Rome withdraws; a town is made a capital |
+| `safety` | Whether people dare to live here, or crowd behind walls | War |
+
+The Roman town shows them together: trade fails, rule withdraws, and few people are looking for a town to live in. No single one need empty it.
+
+A plague is therefore two things: deaths in the town, and lower pressure outside. A capital is a town with a weight of its own: the context says that some towns get one, and when, and the seed says whether this is one.
+
 ## Failed towns
 
 Keep two things apart that `Reject` now mixes:
