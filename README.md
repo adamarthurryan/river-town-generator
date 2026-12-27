@@ -84,4 +84,5 @@ The thinking behind this demo, and where it could go:
 - [Generalizing the river town](ideas/generalizing-the-generator.md): more agents, other cultures and periods, other terrain and resources
 - [A North African medina](ideas/medina-research.md): the research behind the second scenario
 - [Two harbours](ideas/harbour-research.md): the research behind the two coastal scenarios
+- [A Roman grid and the town after it](ideas/roman-research.md): the research behind the scenario in which one people follows another
 - [Procedural dungeon generator: vision and MVP](ideas/dungeon-generator.md), the underground idea it grew from
