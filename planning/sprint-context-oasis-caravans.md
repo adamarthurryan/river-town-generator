@@ -11,6 +11,8 @@ Make cultures easier to write, combine and reuse, then prove it with a new place
 
 Phase A is worth doing even if phase B slips. Every later culture (Greek, Egyptian, Maya) will be cheaper for it.
 
+The data model and architecture are at an early stage, and this sprint is still finding the abstractions. The aim is towns that make sense, tell stories and differ from each other (`planning/what-makes-a-good-town.md`), not towns that stay as they are.
+
 Background: `ideas/more-cultures-and-sites.md`.
 
 ## What makes cultures hard to change today
@@ -61,8 +63,8 @@ Sizes are relative: S is a small change in one place, M touches several, L needs
 | 8 | Trade routes whose weight changes over time | M | 2 |
 | 9 | A written guide to the format | S | 2 to 8 |
 | | **Phase B: new content** | | |
-| 10 | Research note: Central Asian towns | L | |
-| 11 | Research note: oases and caravan trade | M | |
+| 10 | Research note: Central Asian towns (**done**) | L | |
+| 11 | Research note: oases and caravan trade (**done**) | M | |
 | 12 | The oasis site | L | 11 |
 | 13 | The Silk Road context | M | 8, 11 |
 | 14 | The Central Asian culture | L | 7, 10 |
@@ -93,9 +95,11 @@ If the sprint runs short, drop 16 first, then the Saharan ksar in 15, then 8 (th
 
 **Small scenarios for new behaviour.** Tiny maps with few houses in `tests/scenarios/`, each made to show one thing, such as a route that closes. They test what the town does, not how the data is laid out, so they survive changes to the model. How small a town can be and still behave has to be tried.
 
-Also a script, not a test, that regrows the viewer towns and reports what differs from `web/`, for the check described under "Principles".
+**Sense, against chance.** For each agent with a strong need, a batch of towns is checked for whether it stands where that need says, more than random plots would. `planning/what-makes-a-good-town.md` explains this, and why story and variety are left to a report and a look.
 
-*Done when* the rules run on all five scenarios, each rule has been seen to fail on a town broken on purpose, and one small scenario works as a pattern for the rest.
+Also a page, not a test, that shows a batch of seeds side by side with their events on timelines. And a script that regrows the viewer towns and reports what differs from `web/`, for the check described under "Principles".
+
+*Done when* the check against chance passes for real towns and fails for dull ones, the rules run on all five scenarios, each rule has been seen to fail on a town broken on purpose, and one small scenario works as a pattern for the rest.
 
 ### 2. Context as a third part
 
@@ -219,14 +223,14 @@ Today the keys are explained in comments in `northwest-europe.toml`, and other f
 A new kind, `Oasis` in `rivertown/land.py`, with `scenarios/sites/oasis.toml`.
 
 - **Land:** a dry plain, gently tilted, with low ridges. Water from one or two springs, or a qanat line surfacing at the foot of higher ground. No river; open water is a pool or none. A dry wadi may cross the map and flood rarely.
-- **Gardens:** spread from the water as far as it reaches. A new field `garden` (1 inside, falling off at the edge) lets agents avoid building on them. The map shows them as `trees` country.
-- **Start:** dry ground at the edge of the gardens, where the caravan roads come in.
+- **Gardens:** spread downhill from the outlet as far as the water reaches, about 1 to 2 ha of palms for each litre a second. A new field `garden` (1 inside, falling off at the edge) lets agents avoid building on them. That people did so on purpose is a guess: the sources give defence and the slope of the water as reasons. The map shows them as `trees` country.
+- **Start:** at the outlet, or on a rise beside the gardens. The best houses are at the top of the water.
 - **Size:** the site sets a ceiling of households from its flow, which lowers the culture's `max_houses` where that is higher.
-- **Events:** a spring weakens and gardens die; sand advances on one side.
+- **Events:** the flow falls slowly over decades and the lowest gardens die first; a rare flash flood; sand advances where gardens are given up. How often any of these struck was not found.
 
 `Land` measures distance from open water (`to_water`, `away`, `d`), and a site with almost none may break those. Check them first.
 
-Left out: water shares that households own and trade. The research will say how much they shaped the town.
+Left out: water shares that households own and trade. They were real property, but no source ties them to where people built.
 
 *Done when* the medina culture on this site grows a compact town beside mostly unbuilt gardens on most seeds.
 
@@ -240,17 +244,20 @@ A `trans-saharan.toml` for the Saharan ksar is a small extra if time allows.
 
 ### 14. The Central Asian culture
 
-`cultures/transoxiana.toml`, from the research. It names the `courtyard-house` and `islamic-town` traditions and adds only what is its own. That might include:
+`cultures/transoxiana.toml`, from `ideas/central-asia-research.md`. It names the `courtyard-house` and `islamic-town` traditions and changes what differs:
 
-- Quarters (mahalla) with a centre of their own: a neighbourhood mosque, a pool and a teahouse, perhaps as one compound agent.
-- A citadel built by the ruler on high ground, with the `centre` and `spared` roles.
-- Covered crossings and a bazaar along the main street, with the `shops` and `trade` roles.
-- Caravanserais at the gates, more of them when route traffic is high.
-- Madrasas, a khanaqah, a shrine.
-- Rammed earth and mud brick, with fired brick for the rich and for public buildings.
-- Canals along the streets, if the research says they decided where people built. That would be a new field.
+- **The quarter is the unit of growth**, not the dead end: one street with its lanes, about 50 houses, one mosque. When a rich resident builds a second mosque, the quarter slowly splits. This is new, and the best source of stories in the research.
+- **Pools** fed by canals, each serving one or a few quarters, often beside the mosque and paid for by a rich resident. No neighbourhood teahouses, at least in Bukhara.
+- **Bazaar streets** with a domed building where they cross, with the `shops` and `trade` roles.
+- **Caravanserais among the bazaars**, about one to 290 houses, more when routes are busy. At the gates: not found.
+- **Many madrasas** (about one to 110 houses) and few baths (about one to 700).
+- **A citadel** beside the walled inner town, with the `centre` and `spared` roles. A later wall may take in the outer town.
+- **Earth on timber frames** for houses, fired brick for monuments, almost no stone.
+- **A sack can move the town** to a new site beside the old one, as at Samarkand and Merv after 1220.
 
-Where the research shows a difference from the Maghreb, such as fewer dead ends or quarters with gates, it becomes a different setting, not a new mechanism, if possible.
+The ratios are rough. Plot sizes and the share of dead ends were not found, so they are borrowed from the Maghreb culture and marked as guesses. The `islamic-town` tradition must leave its ratios to each culture.
+
+Where the research shows a difference from the Maghreb, such as how many houses share a mosque, it becomes a different setting, not a new mechanism, if possible.
 
 *Done when* the culture loads, its file holds only what differs from its traditions, and every choice is traced to the research note or marked as a guess.
 
