@@ -6,7 +6,7 @@ Dec 27, 2026. Status: planned, nothing built yet.
 
 Make cultures easier to write, combine and reuse, then prove it with a new place and a new people.
 
-- **Phase A, refactor.** A scenario gets a third part, a **context**, for what happens from outside. A culture becomes a **people** the code holds as one object, not a file it reads from everywhere. Pieces that several cultures share, such as a courtyard house or the institutions of an Islamic town, become **traditions** a culture can name. Every viewer town stays exactly the same through this phase.
+- **Phase A, refactor.** A scenario gets a third part, a **context**, for what happens from outside. A culture becomes a **people** the code holds as one object, not a file it reads from everywhere. Pieces that several cultures share, such as a courtyard house or the institutions of an Islamic town, become **traditions** a culture can name. The scenario model is free to change; what towns do should change only on purpose.
 - **Phase B, new content.** An oasis site, a Silk Road context and a Central Asian culture of its own, researched first. Together they make a caravan city. If there is time, two peoples live in that city at once.
 
 Phase A is worth doing even if phase B slips. Every later culture (Greek, Egyptian, Maya) will be cheaper for it.
@@ -38,7 +38,8 @@ Background: `ideas/more-cultures-and-sites.md`.
 
 **Principles for the refactor.**
 
-- **Each step keeps every town identical.** It is checked by task 1, not by eye. Where a step can't, it stops and says why.
+- **The model may change freely.** File layout, keys and classes are what this phase is for. No test compares the old scenario data with the new.
+- **Towns change only on purpose.** After each step, compare the viewer towns with those before it. Identical is the easy case. A difference is fine if it can be explained and the towns still look right; one nobody can explain is a bug. This is a check while working, not a test that stays.
 - **Data says what, code says how.** No culture's word, material or date in Python.
 - **Each mechanism declares what it needs** (settings, words, fields, site features), and the loader checks only those. This is already true of verbs and fields; it should be true of everything.
 - **Features are asked for by role, not by name.** Code asks "what must the sea spare?", not "is this the hall?".
@@ -50,7 +51,7 @@ Sizes are relative: S is a small change in one place, M touches several, L needs
 | # | Task | Size | Needs |
 | --- | --- | --- | --- |
 | | **Phase A: refactor** | | |
-| 1 | A way to tell that towns stay the same | S | |
+| 1 | Tests: rules, structure, small scenarios | L | |
 | 2 | Context as a third part | M | 1 |
 | 3 | Move the existing context out of the cultures | M | 2 |
 | 4 | The people as one object | L | 1 |
@@ -74,11 +75,27 @@ If the sprint runs short, drop 16 first, then the Saharan ksar in 15, then 8 (th
 
 ## Phase A: refactor
 
-### 1. A way to tell that towns stay the same
+### 1. Tests: rules, structure, small scenarios
 
-Regenerate the 17 viewer towns and compare them byte for byte with `web/`. Task 2 of `planning/sprint-testing-and-speed.md` does this, with a readable report of what changed. Either do that sprint's tasks 1 and 2 first, or write a small script here and fold it in later.
+`pytest` and a `tests/` folder, run by hand with one command. Nothing runs on GitHub. Three kinds of test, and each later task adds its own:
 
-*Done when* one command says whether all 17 are unchanged, and changing one weight makes it fail.
+**Rules every town must obey.** Task 3 of `planning/sprint-testing-and-speed.md` lists them, with two traps to avoid: plots do not overlap, every house reaches a road out, no lane crosses a standing wall without a gate, nothing stands in open water, every record has a maker, a cause and sensible dates. They run on a few seeds of every scenario, and a new scenario joins by itself. The five lanes already known to cross walls are listed as exceptions, not hidden by a looser rule.
+
+**Structure.** These keep the parts apart after the refactor. Each arrives with the task that makes it true:
+
+| Test | With task |
+| --- | --- |
+| A context, tradition or site that holds what belongs to another part is refused | 2, 7 |
+| Only the loader and `people.py` read scenario data directly | 4 |
+| No code asks for a feature by name where a role would do | 5 |
+| Every word and setting the code reads while a town grows was declared by a mechanism | 6 |
+| Adding, removing or moving a layer or event leaves the dates of the others alone | 3 |
+
+**Small scenarios for new behaviour.** Tiny maps with few houses in `tests/scenarios/`, each made to show one thing, such as a route that closes. They test what the town does, not how the data is laid out, so they survive changes to the model. How small a town can be and still behave has to be tried.
+
+Also a script, not a test, that regrows the viewer towns and reports what differs from `web/`, for the check described under "Principles".
+
+*Done when* the rules run on all five scenarios, each rule has been seen to fail on a town broken on purpose, and one small scenario works as a pattern for the rest.
 
 ### 2. Context as a third part
 
@@ -102,9 +119,9 @@ Regenerate the 17 viewer towns and compare them byte for byte with `web/`. Task 
 
 Stone, brick and upper floors stay (how the builders work), as do the hall, market, wall, suq, kasbah and church (what they build). A wall is a political decision with a culture's shape. It stays in the culture until a context can ask a culture to build something, which is left out.
 
-A layer's and an event's draws come from the seed and their `id`, so moving them keeps their dates. Only the order of events could change a town, and `before` keeps it.
+A layer's and an event's draws come from the seed and their `id`, so moving them keeps their dates. The order of events may shift, and a town with it. Use `before` where the order matters to the story, not just to keep old towns alike.
 
-*Done when* every scenario names a context, these items are out of the cultures, and the 17 towns are unchanged.
+*Done when* every scenario names a context, these items are out of the cultures, and any change in the viewer towns is explained.
 
 ### 4. The people as one object
 
@@ -114,9 +131,9 @@ A `People` class (in a new `rivertown/people.py`) built from a culture, holding 
 - Every plot, house and compound records its people. The viewer's "People" colouring and `export.form` read that, not the period dates.
 - `adopt` becomes "a new people arrives and becomes the one that builds". Task 16 then only has to let more than one build.
 
-This task is mostly moving lines, but it touches nearly every file. Do it in small commits, each checked by task 1.
+This task is mostly moving lines, but it touches nearly every file. Do it in small commits, with the tests run on each.
 
-*Done when* `grep "\.sc\["` finds nothing outside `scenario.py` and `people.py`, and the 17 towns are unchanged.
+*Done when* the structure test finds no scenario data read outside `scenario.py` and `people.py`, and any change in the viewer towns is explained.
 
 ### 5. Roles instead of special features
 
@@ -131,13 +148,13 @@ Replace `T.market`, `T.hall` and the checks against them with **roles** that any
 
 The hall gets `centre` and `spared`. The market gets those and `shops` and `trade`. A bazaar, a citadel or a caravanserai can then take whichever fits. Also move the two hard-coded materials into data: rear buildings take the culture's `yard_material`, and an old wall the material of the wall it came from.
 
-*Done when* `T.market` and `T.hall` are gone, and the 17 towns are unchanged.
+*Done when* `T.market` and `T.hall` are gone, and any change in the viewer towns is explained.
 
 ### 6. Words and settings declared by mechanism
 
 Each mechanism lists the words and settings it uses, as verbs list their parameters now. Rooms over lanes need `cover` and `cover_use` and `lane.cover_rate`; gates opened later need `gate_later`. The loader asks a culture only for what the mechanisms it turns on need, and says which mechanism wanted a missing word. The northwest European file then drops what it holds only to satisfy the check.
 
-*Done when* a culture without rooms over lanes needs neither word nor setting, and the 17 towns are unchanged.
+*Done when* a culture without rooms over lanes needs neither word nor setting, and any change in the viewer towns is explained.
 
 ### 7. Traditions: shared pieces of culture
 
@@ -150,7 +167,7 @@ To start, two traditions taken out of the files that exist:
 
 The Maghreb culture then names both, and keeps only what is its own. The Central Asian culture (task 14) will name both as well.
 
-*Done when* the Maghreb culture uses both traditions, is much shorter, and its towns are unchanged.
+*Done when* the Maghreb culture uses both traditions, is much shorter, and any change in its towns is explained.
 
 ### 8. Trade routes whose weight changes over time
 
@@ -161,7 +178,7 @@ Today each place on the map edge gets one weight, drawn between 0.5 and 1.6 (`ro
 - `roads.tracks` keeps each track's flow by route, as it already keeps the share that came by sea. `Town.traffic` weighs each share by its route's weight at the date.
 - Places a context doesn't name stay as they are.
 
-*Done when* a scratch context that shuts one route at 1300 moves the busiest street off that road within decades, and the 17 towns are unchanged.
+*Done when* a small test scenario that shuts one route at 1300 moves the busiest street off that road within decades, and any change in the viewer towns is explained.
 
 ### 9. A written guide to the format
 
@@ -270,7 +287,7 @@ Left out: a plot form for each people, and walls between quarters. Both need the
 
 ## Risks
 
-- **The refactor touches nearly everything.** Small commits, each checked byte for byte, are the protection. A step that can't keep the towns identical stops and says so, rather than being accepted.
+- **The refactor touches nearly everything.** Small commits, the rules, and the comparison of viewer towns are the protection. The rules catch broken towns, not dull ones, so look at the maps too.
 - **Traditions become a second inheritance tree.** Keep them one level deep: a culture uses traditions, and a tradition uses nothing.
 - **The line between culture, tradition and context is blurry.** Record each call and move on.
 - **Research for Central Asia is broader than for one town.** Keep to what the generator can use: plots, streets, quarters, institutions, water and dates. Leave architecture and ornament out.
