@@ -176,7 +176,7 @@ function draw(){raf=0;if(!D||!cv.clientWidth)return;key();if(!view)fit();if(D.th
     cx.save();cx.translate(x,y);cx.beginPath();cx.arc(0,0,z*1.65,0,7);cx.fillStyle=P.halo;cx.fill();cx.lineWidth=1.2;cx.strokeStyle=P.wall;cx.stroke();cx.scale(z,z);cx.fillStyle=P.wall;cx.fill(MARK[i%MARK.length][1]);cx.restore()}
   if(spot){const[a,b]=S(...spot);cx.beginPath();cx.arc(a,b,9,0,7);cx.lineWidth=5;cx.strokeStyle=P.halo;cx.stroke();cx.lineWidth=2.5;cx.strokeStyle=P.gone;cx.stroke()}
   if(on.names){for(const q of[...(D.by.market||[]),...(D.by.hall||[]),...(D.by.bridge||[]),...(D.by.quay||[])])if(live(q))name(q,15,800,q.kind==='market'&&long(q)?nearest(q,m.heart):q.box);
-    for(const q of D.by.gate||[])if(live(q)||on.gone&&q.end<=year){const[a,b]=S(...q.g);if(a>0&&a<w&&b>0&&b<h)label(q.title,a,b-13,14,live(q)?null:P.gone)}
+    for(const q of D.by.gate||[])if(live(q)||on.gone&&q.end<=year){const[a,b]=S(...q.g);if(a>0&&a<w&&b>0&&b<h)[[a,b-13,0],[a,b+25,0],[a+12,b+5,1],[a-12,b+5,-1]].some(p=>label(q.title,p[0],p[1],14,live(q)?null:P.gone,null,p[2]))}
     for(const q of D.by.compound||[])if(live(q))name(q,13);
     for(const q of m.places){const[a,b]=S(...q.at),t=(q.sea?'By sea to ':'To ')+q.name;label(t,a,b,14)||label(t,Math.max(bar*k+24,a),b,14,null,0,1)}}
   cx.fillStyle=P.ink;cx.strokeStyle=P.halo;cx.lineWidth=3;cx.strokeRect(14,h-14,bar*k,3);cx.fillRect(14,h-14,bar*k,3);cx.font='600 13px Overpass,sans-serif';cx.textAlign='left';cx.strokeText(bar+' m',14,h-20);cx.fillText(bar+' m',14,h-20)}

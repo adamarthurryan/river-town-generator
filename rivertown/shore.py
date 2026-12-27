@@ -81,6 +81,7 @@ def quay(T, e, v, rng):
     for q in old: T.close(q, v['why'])
     L.make_ground(made, T.t); chart(T, e['maker'], e['cause'], v.get('ground'))
     T.quays.append(T.add('quay', edge, e['maker'], e['cause'], title=v['title'])); T.landing = np.array(edge.interpolate(.5, True).coords[0]); T.port = reach(T)
+    dry = street.difference(L.water_poly.buffer(1)); street = max(getattr(dry, 'geoms', [dry]), key=lambda g: g.length)          # where the filled ground tapers off, so does the street
     cut = T.sc['streets']['cut']; T.clear(street.buffer(cut), v['why']); links = [(x, y) for x, y in ((.5, True), (.04, False), (.96, False)) if y or street.length > 90]
     join = [link(T, np.array(street.interpolate(x, True).coords[0]), y) for x, y in links]
     d = np.array(street.coords[1]) - np.array(street.coords[0]); side = 1 if np.array([-d[1], d[0]]) @ -f[0] > 0 else -1

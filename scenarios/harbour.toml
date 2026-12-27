@@ -128,7 +128,7 @@ closing = "The sea once came up to the old quay. Can you find where? Switch on â
 [events.when]
 after = "silting"
 gap = 50
-port_below = 0.5
+port_below = 0.6
 odds = 0.65
 chance = 0.05
 [[events.do]]

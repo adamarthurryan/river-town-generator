@@ -46,7 +46,8 @@ bank = 32           # room to leave between a lane and the water
 
 # ---- who builds, and what each looks for in a place
 # needs: how much each field counts. A place scores the sum of weight x field, and the best places
-# go first; a negative weight keeps the agent away. The fields are defined in rivertown/fields.py.
+# go first; a negative weight keeps the agent away. The fields are defined in rivertown/fields.py; `downstream` needs a
+# river, `landing` and `exposed` a sea.
 #
 # The household is everybody without a trade. Each has means, 0 to 1, drawn when it comes, which decide what its house is made of
 # and how high it is. New households all weigh a place by `needs`; the richest choose first.
@@ -379,10 +380,12 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 #   houses     the town must have at least this many households
 #   layer      a layer that must hold at the time
 #   after, gap another event that must have happened, at least `gap` years before
+#   port_below  on a coast: ships must reach the town worse than this (1 at a quay with deep water beside it, 0 when the sea is far off)
 #   odds       share of towns in which it can happen at all (1 if left out)
 #   chance     of happening in a turn when all the rest holds (1 if left out)
 # [[events.do]]: what it does, in order. If the town has no place for the first verb, the event does not happen.
-# The verbs are defined in rivertown/events.py. `title` names what is made, `why` is written on what goes to make room, and
+# The verbs are defined in rivertown/events.py, and those of the coast in rivertown/shore.py. A verb, a parameter or a field that
+# needs a river or a sea stops the run, by name, on a site that has none. `title` names what is made, `why` is written on what goes to make room, and
 # `named` is what later records call the event.
 #   stronghold   a ruler's seat on high ground: `away` from the heart and `radius`, metres; `buildings` as for a church,
 #                but measured from the middle of the ring; `way` names the road up to it. `corners` sets its shape (10 if left out)
@@ -390,7 +393,9 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 #   market_street  the busier streets within `reach` metres' walk of the heart are lined with shops, `front` wide and `depth` deep,
 #                which agents with project = "shop" bid for (see scenarios/cultures/maghreb.toml). Fact: shops
 #   bridge       only where a river runs: takes the place of the ford; `traffic` multiplies outside traffic on the roads there
-#   enclose      a wall round `takes_in` of the houses on the heart's side of the water. Facts: gates, inside (%)
+#   enclose      a wall round `takes_in` of the houses on the heart's side of the water. Where no line fits, it
+#                may take in fewer, down to `at_least`. On a coast it stops at the water, or with a `sea_gate` it runs on along the
+#                shore and the gate nearest the landing has that name. Facts: gates, inside (%)
 #   unenclose    the wall comes down. Fact: outside (% of houses)
 #   wall_street  a street on the line of a wall that is gone
 #   attract      `houses` more households in the end, `per_year` of them a year
@@ -404,6 +409,10 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 #                goes back to open ground. The town makes up the loss over `recover` years, but for the share
 #                `lasting`, which stays lost.
 #                Facts: emptied ("90 of 300 houses"), percent
+#   quay         only on a coast: a quay `length` long, `out` metres beyond the shore, filled in behind, with a street along it. It goes in
+#                front of the quay there is, or else at the best landing `within` so many metres. `plots` = 0 keeps the street clear.
+#                Facts: metres, moved
+#   silt         only on a coast: the bed rises by up to `metres` over `years`, most in still water, and the shore moves out
 
 [[events]]
 id = "hall"

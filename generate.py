@@ -10,13 +10,14 @@ from rivertown.export import export
 from rivertown import scenario
 
 a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-a.add_argument('seed', type=int); a.add_argument('--river', type=float, default=0); a.add_argument('--reroll', action='store_true')
+a.add_argument('seed', type=int); a.add_argument('--river', type=float, default=0, help='metres to move the river, where there is one'); a.add_argument('--reroll', action='store_true')
 a.add_argument('--tilt', type=float, help='compass bearing the rock layers rise towards, degrees (default: drawn from the seed)')
 a.add_argument('--out'); a.add_argument('--note', default='')
-a.add_argument('--scenario', default=scenario.DEFAULT, help='scenario TOML file (default: scenarios/rivertown.toml)')
+a.add_argument('--scenario', default=scenario.DEFAULT, help='scenario TOML file (default: scenarios/rivertown.toml; also medina, harbour and medina-harbour there)')
 a = a.parse_args(); seed = a.seed
 try: sc = scenario.load(a.scenario)
 except ValueError as why: raise SystemExit(f'{a.scenario}: {why}')
+if a.river and sc['site']['kind'] != 'river': raise SystemExit(f'{a.scenario}: there is no river to move')
 while True:
     try: T = Town(seed, a.river, sc, a.tilt).run(); break
     except Reject as why:

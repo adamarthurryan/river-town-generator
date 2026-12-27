@@ -64,6 +64,7 @@ def stronghold(T, e, v, rng):
     for i in range(500):
         a, r = rng.uniform(0, 2 * np.pi), rng.uniform(*v['away']); p = T.heart + r * np.array([np.cos(a), np.sin(a)])
         if not (70 < p[0] < W - 70 and 70 < p[1] < H - 70) or L.side(*p) != T.side or L.away[L.cell(*p)] < 37: continue
+        if T.walled and T.wall['geom'].distance(Point(p)) < v['radius'][1] + 9: continue
         if T.road_union.distance(Point(p)) < 42 or any(c['geom'].distance(Point(p)) < 42 for c in T.compounds): continue
         s = L.height(*p) - 25 * L.slope(*p) - r / 14
         if best is None or s > best[0]: best = (s, p)

@@ -135,7 +135,7 @@ closing = "This harbour silted up, and its trade went elsewhere. Can you find th
 after = "silting"
 gap = 40
 houses = 80
-port_below = 0.33       # how well ships reach the town: 1 at a quay with deep water beside it, less as deep water moves off
+port_below = 0.6        # how well ships reach the town: 1 at a quay with deep water beside it, about 0.5 at one left dry
 odds = 0.8
 chance = 0.05
 [[events.do]]
