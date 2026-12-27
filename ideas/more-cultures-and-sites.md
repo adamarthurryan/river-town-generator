@@ -4,7 +4,7 @@ Dec 27, 2026
 
 ## The idea in brief
 
-The generator has three cultures (northwest Europe, the Maghreb, Rome) and two sites (a river crossing, a harbour). This note lists four more cultures, the sites they need, and scenarios that combine them. Nothing here is researched yet. Each culture would get its own research note, as Rome and the medina did, before its file is written.
+The generator has three cultures (northwest Europe, the Maghreb, Rome) and two sites (a river crossing, a harbour). This note lists four more cultures, the sites they need, four more sites, and scenarios that combine them. Nothing here is researched yet. Each culture would get its own research note, as Rome and the medina did, before its file is written.
 
 All four cultures bring something the generator can't yet do. That matters more than the period, because each one is a reason to build a mechanism that later cultures can reuse.
 
@@ -63,6 +63,43 @@ The table in `ideas/generalizing-the-generator.md` already lists site kinds. The
 | Island in a lake | Aztec | Causeways to the shore, canals, raised fields |
 | Lowland forest or plain | Maya | Little open water, reservoirs, wide spread of settlement |
 | Delta coast | Ptolemaic (Alexandria), Egyptian | A harbour site with a lake behind it; could extend `harbour` |
+| Desert oasis | Maghreb, Egyptian (Western Desert oases), caravan scenario | One water source in dry land |
+| Mountain village | Northwest Europe (Alpine), Greek, Maya highlands | Steep valley, little flat ground, avalanches |
+| Core of a large city | Any | A district inside a city that goes on past the map edge |
+
+### Desert oasis
+
+- **The land:** flat or gently sloping desert, with water from springs or wells in one place, or along a line of underground channels (qanat or foggara) running from higher ground.
+- **What is scarce:** water, not land. Each household and garden gets a share of the flow by time or volume, and the channels and their shares are a record that lasts for centuries. A `water` field that is used up as plots take from it would be new: today water is a place to be near, not something that runs out.
+- **Shape of the town:** a compact walled ksar or old town at the edge of the palm gardens, so the gardens keep the good ground. Narrow covered lanes for shade. The gardens are plots too, with their own owners and channels.
+- **Events:** a spring fails or a channel collapses, sand advances, a new well is dug.
+- **Fits:** the Maghreb culture with almost no changes (Ghadames, the Mzab, Timimoun are all in its region), and the caravan scenario below.
+
+### Silk Road caravan meeting place
+
+This is better as a **scenario** than a site. The site underneath it is an oasis or a pass. What makes it a caravan town is the weight of trade from far away, and the people who serve it:
+
+- **Agents:** caravanserais at the gates (larger, walled versions of the funduq the Maghreb culture already has), money changers and brokers, a covered bazaar, warehouses, and quarters for merchants from different peoples, each with their own temple, church or mosque.
+- **Trade:** two or three destinations at the map edge with very high weight, like sea trade in the harbour site. Their weight rises and falls with layers: a route opens, a war closes it, the sea route takes the trade away and the town shrinks.
+- **Several peoples at once:** Sogdian, Persian, Chinese and Turkic merchants in one town, which is the same mechanism Ptolemaic Egypt needs. Building it once serves both.
+- **Models:** Kashgar, Bukhara, Samarkand, Turpan, Merv. Each needs checking for how far the town was shaped by trade rather than by its own farmland.
+
+### Mountain village
+
+- **The land:** a steep valley with a river at the bottom, a few terraces or alluvial fans with flat ground, forest on the slopes and pasture high up. Height and slope matter more here than anywhere else.
+- **Shape:** a loose cluster or one street along the valley road, houses facing the sun, barns and haylofts apart from the houses (fire). Common land (alpine pasture, forest) is held by the village, not by households.
+- **Seasons:** people and animals move up to summer pastures, so there may be a second, smaller settlement of huts higher up. That may be outside one map, or it may be the edge destination that matters most.
+- **Events:** avalanche and rockfall on known paths (a protective forest is kept uncut above the village, and is a feature with its own history), floods from the torrent, a road over the pass bringing traffic and inns, later tourism.
+- **What it needs:** a mountain site with real relief, and a hazard map that agents avoid and that sets where nobody may cut trees. It overlaps with the "pass or gap" kind in `ideas/generalizing-the-generator.md`: a pass village is the same site with a through road.
+
+### Core of a large city
+
+This is the one that changes the scale rather than the culture. The map is a district in the middle of a city, so the edges are not country but more city.
+
+- **Edges:** every edge carries heavy traffic, and pressure for land comes from outside the map as well as inside. Growth doesn't stop at a ceiling; it turns into rebuilding: plots merged, houses raised, then replaced.
+- **Agents:** institutions and their compounds (cathedral, palace, guild halls, a university), rich families buying up whole blocks, and authorities who cut new streets through old fabric (the Haussmann type of event, or a fire followed by a new plan, as in London after 1666).
+- **What the player reads:** layer upon layer in one place: a medieval street line kept by a modern facade, a square where a church was demolished.
+- **What it needs:** row 1 of `DECISIONS.md` keeps regional maps out of scope, and that still holds here: the map stays one place, and the rest of the city is weighted destinations and pressure on the edges. Map size is already per-world (row 11), but a dense core may need a finer cell and more plots than the current runs handle, so the speed work in `planning/sprint-testing-and-speed.md` comes first.
 
 ## Scenarios
 
@@ -75,6 +112,10 @@ Each pairs a culture with a site, and some follow one people with another.
 - **Amarna:** a capital founded, filled and abandoned within one reign. A short scenario that shows how fast the generator can build a whole town in one act.
 - **Lake capital:** an Aztec town grows across the lake on chinampas.
 - **Maya centre:** a ceremonial core rebuilt by successive rulers, then abandoned to the forest.
+- **Saharan ksar:** a Maghreb oasis town that shares out its water, and loses part of its gardens when a channel fails.
+- **Caravan city:** an oasis on the Silk Road with several merchant peoples. It grows while the route is busy and shrinks when trade moves to the sea.
+- **Alpine village, 1200 to 1900:** pasture, forest kept against avalanches, then a road over the pass and inns along it.
+- **Old city centre:** a medieval core inside a growing city, rebuilt over and over, with a great fire or new streets cut through it near the end.
 
 ## Where to start
 
@@ -84,4 +125,6 @@ The **Greek hill town** is the smallest step. It reuses the courtyard plots and 
 
 - Should the Aztec and Maya be one culture file with two variants, or two cultures?
 - How should two peoples share a town at once: one scenario with two sets of agents, or two cultures with a boundary between their quarters?
+- Is the caravan meeting place a scenario (an oasis or pass with heavy long-distance trade), as suggested here, or a site of its own?
+- For the city core, how much of the outside city should press on the map: a fixed weight at each edge, or one that grows over time?
 - Is a town that never fills its ground (Maya) still a town for this generator, or a settlement-generator case (`ideas/settlement-generator.md`)?
