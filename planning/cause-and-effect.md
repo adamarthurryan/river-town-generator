@@ -14,8 +14,11 @@ Things happen for their own reasons, and the town lives with the result. Nothing
 | Where | What it does | After |
 | --- | --- | --- |
 | `bites` in `shore.py` | The sea looks for the stretch with most houses, at least five; it spares the heart, the market and the hall, and never breaks a wall into pieces | It takes the most exposed stretch, whatever stands there |
-| `houses = 90` on `drowning`, 60 on `storm`, 80 on `earthquake` | Nature waits until the town is big enough to hurt | It strikes when it strikes. With nobody there, it changes the land only |
-| `damage` | Fire always goes round compounds ("stone walls and an open yard") | Fire asks what a building is made of. A timber church burns |
+| `houses = 90` on `drowning`, 60 on `storm`, 80 on `earthquake` and `plague`, 100 on `fire` | Disaster waits until the town is big enough to hurt | It strikes when it strikes. With nobody there, it changes the land only. For fire and plague a crowded town may well be likelier to suffer, but as a chance that rises, not a door that opens |
+| `damage` | Fire, storm and earthquake destroy only houses. Churches, mosques, the hall, the market and the wall are never touched; for fire the reason given is "stone walls and an open yard" | Each asks what a thing is made of and where it stands. A timber church burns |
+| Compounds in general | They never wear out. Only the sea, or a town emptying, ends one | They need upkeep, and someone to pay for it |
+| `T.ruins` | After a fire, storm or earthquake every lived-in house is rebuilt in the end, by its owner. Nobody gives up | Some can't pay, and leave or sell |
+| `Town.events` | Each event happens once at most, and one event a turn. No town burns twice, and nothing strikes while another thing is striking | Natural events may come again. Two in one turn are allowed |
 | `[checks] houses = 150` | A town that ends small is rejected | It is kept, and called what it is |
 | `[growth]` | Size follows one curve over the years, whatever happens | Size follows what the town lives on |
 | `attract` | A market adds up to 80 households for good. Lose the market and they stay | They stay only while the market does |
