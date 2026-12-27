@@ -147,7 +147,8 @@ def check(sc):
     table('plots', sc['plots'], KEYS | FORMS[form].keys, ranges=('width', 'depth', 'court'))
     table('streets', sc.get('streets'), STREETS)
     if not (isinstance(w := sc['streets']['widths'], list) and len(w) == 4 and all(map(num, w))): raise ValueError(f'[streets] needs four numbers for "widths", from the quietest lane to the busiest street, not {w!r}')
-    table('lanes', sc.get('lanes'), LANES, ('closed',))
+    table('lanes', sc.get('lanes'), LANES, ('closed', 'old'))
+    if not num(sc['lanes'].get('old', 1)): raise ValueError(f'[lanes] needs a number for "old", not {sc["lanes"]["old"]!r}')
     if 'closed' in sc['lanes']: table('lanes.closed', sc['lanes']['closed'], CLOSED, texts=('title', 'maker', 'cause'))
     if sc['lanes'].get('closed', {}).get('share', 0) > 1: raise ValueError(f'[lanes.closed] needs a share between 0 and 1, not {sc["lanes"]["closed"]["share"]!r}')
     for name, a in sc['agents'].items():

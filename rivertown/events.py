@@ -29,8 +29,8 @@ def verb(facts=(), optional=(), only=None, only_with=None, **params):
 class Fate:
     """What is settled for one town about one event before it starts: whether it can happen here at all, and how early
     or late. Drawn from the seed and the event's id only, as is all the event does later, so events leave each other alone."""
-    def __init__(self, e, seed, step):
-        self.rng = np.random.default_rng([seed, 8, zlib.crc32(e['id'].encode())]); w = e['when']
+    def __init__(self, e, seed, step, more=()):
+        self.rng = np.random.default_rng([seed, 8, zlib.crc32(e['id'].encode()), *more]); w = e['when']
         self.may = self.rng.random() < w.get('odds', 1)
         self.by = step * round(self.rng.uniform(-1, 1) * w.get('spread', 0) / step)
 
@@ -119,7 +119,7 @@ def market_street(T, e, v, rng):
             k = j + 1
     if sum(g.length for g, _ in lines) < 60: raise Impossible('no busy street')
     solid = [L.water_poly.buffer(4), T.open_union.buffer(back - .15)] + [c['geom'].buffer(.1) for c in T.compounds] + ([T.hall['geom'].buffer(2)] if T.hall else [])
-    if not T.closed_union.is_empty: solid.append(T.closed_union.buffer(T.closed['keep']))
+    if not T.closed_union.is_empty: solid.append(T.closed_union.buffer(T.dead_ends['keep']))
     solid = unary_union(solid); doors = [Point(p['house']['door']) for p in T.plots.values() if p['house'] and 'door' in p['house']]; taken = []
     for g, r in lines:
         P = lambda s: np.array(g.interpolate(np.clip(s, 0, g.length)).coords[0])
@@ -152,11 +152,12 @@ def bridge(T, e, v, rng):
         if r['geom'].distance(Point(L.ford)) < 60: r['through'] *= v['traffic']
 
 
-@verb(facts=('gates', 'inside'), optional=('sea_gate', 'at_least'), only_with={'sea_gate': 'sea'}, takes_in='number', at_least='number', title='text', why='text', sea_gate='text')
+@verb(facts=('gates', 'inside', 'mended'), optional=('sea_gate', 'at_least', 'repair', 'mended'), only_with={'sea_gate': 'sea'}, takes_in='number', at_least='number', title='text', why='text', sea_gate='text', repair='number', mended='text')
 def enclose(T, e, v, rng):
     """A wall round the nearest houses on the heart's side of the water, with a gate wherever a road goes through. It stops short of the water;
     but with a `sea_gate` it runs on along the shore, and the gate nearest the landing has that name. Where there is no line for a wall
-    that size, it takes in fewer houses, down to the share `at_least`."""
+    that size, it takes in fewer houses, down to the share `at_least`. With `repair`, an older wall that nobody kept up is mended instead if that is less work
+    for each house inside, where a metre that still stands counts as so much of a new one; the note may then quote `mended`."""
     L = T.land
     if T.walled: raise Impossible('a wall stands already')
     ps = [p for p in T.plots.values() if L.side(*p['c']) == T.side]
@@ -167,7 +168,22 @@ def enclose(T, e, v, rng):
         except Impossible:
             share -= .1
             if share < v.get('at_least', v['takes_in']): raise
-    ways = []
+    was = T.old_circuit() if 'repair' in v else None; mended = False
+    if was and shapely.contains_xy(was[0], *T.heart):
+        work = lambda area, metres: metres / max(1, sum(area.contains(Point(p['c'])) for p in T.plots.values() if not p['empty']))
+        mended = work(was[0], was[1].length * (1 - (1 - v['repair']) * was[2])) < work(area, line.length)
+        if mended: area, line = was[:2]
+    raise_wall(T, e, v, area, line)
+    if mended: T.wall['replaces'] = T.mend()
+    if 'sea_gate' in v:
+        T.sea_gate = v['sea_gate']; g = min(T.gates, key=lambda g: g['geom'].distance(Point(T.landing)))
+        if g['geom'].distance(L.water_poly) < 60: g.update(kind='gate', title=v['sea_gate']); T.sea_gate = None
+    return dict(gates=sum(g['kind'] == 'gate' for g in T.gates), inside=round(100 * (1 - T.outside())), mended=v.get('mended', '') if mended else '')
+
+
+def raise_wall(T, e, v, area, line):
+    """Builds a wall on a line round some ground, with a gate wherever a road goes through."""
+    L = T.land; ways = []
     for r in sorted(T.roads, key=lambda r: -r.get('flow', 0)):
         x = r['geom'].intersection(line)
         for q in getattr(x, 'geoms', [x]):
@@ -184,12 +200,8 @@ def enclose(T, e, v, rng):
             u = np.array([q.x, q.y]) - T.heart; u /= np.hypot(*u)
             nm = max(free, key=lambda k: np.dot(u, (np.array(free[k]['at']) - T.heart) / np.hypot(*(np.array(free[k]['at']) - T.heart)))); del free[nm]
         T.gates.append(T.add('gate' if main else 'postern', q, e['maker'], T.texts['gate_cause' if main else 'postern_cause'], title=T.texts['gate'].format(place=nm) if nm else T.texts['postern']))
-    if 'sea_gate' in v:
-        T.sea_gate = v['sea_gate']; g = min(T.gates, key=lambda g: g['geom'].distance(Point(T.landing)))
-        if g['geom'].distance(L.water_poly) < 60: g.update(kind='gate', title=v['sea_gate']); T.sea_gate = None
     mask_wall(T, line)
     T.inside = shapely.contains_xy(area, L.XX, L.YY); T.stale = True
-    return dict(gates=sum(g['kind'] == 'gate' for g in T.gates), inside=round(100 * (1 - T.outside())))
 
 
 def mask_wall(T, line):

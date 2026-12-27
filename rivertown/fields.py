@@ -128,6 +128,26 @@ def taste(T, at):
     return at['taste']
 
 
+@field
+def ruins(T, at):
+    """Building stone to be had for the taking: 1 where much of it stands within some 60 m; 0 where no earlier people left any."""
+    out = np.zeros(len(at['c']))
+    for e in T.remains:
+        if e['kind'] == 'ruin' and e['stock'] > 0: out += min(1, e['stock'] / 250) * np.exp(-np.hypot(*(at['c'] - e['geom'].centroid.coords[0]).T) / 60)
+    return np.minimum(1, out)
+
+@field
+def old_street(T, at):
+    """1 on a street that took the line of an older people's street, so that it is straight and has paving under it."""
+    return np.array([bool(T.f[i].get('old')) for i in at['road']], float) if 'new' not in at else np.zeros(len(at['c']))
+
+@field
+def old_wall(T, at):
+    """Inside a wall that nobody keeps up any more, the share of it that stands; 0 outside."""
+    was = T.old_circuit()
+    return shapely.contains_xy(was[0], at['c']) * was[2] if was and not T.walled else np.zeros(len(at['c']))
+
+
 def emitted(T, name, at):
     """A field made by what agents have built: each source gives its strength on the spot, fading with
     straight-line distance (to about a third at its reach), and sources add up."""

@@ -19,10 +19,10 @@ def flat(d, at=''):
 class Layers:
     """The scenario's layers as they reach one town. Each arrives up to `spread` years early or late, in whole turns,
     drawn from the seed and its own id only: adding, removing or moving a layer leaves the others alone."""
-    def __init__(self, sc, seed):
+    def __init__(self, sc, seed, more=()):
         self.base = flat(sc['settings']); step = sc['time']['step']; self.all = {}
         for l in sc.get('layers', []):
-            by = step * round(np.random.default_rng([seed, 7, zlib.crc32(l['id'].encode())]).uniform(-1, 1) * l.get('spread', 0) / step)
+            by = step * round(np.random.default_rng([seed, 7, zlib.crc32(l['id'].encode()), *more]).uniform(-1, 1) * l.get('spread', 0) / step)
             self.all[l['id']] = {**l, 'sets': flat(l.get('sets', {})), **{k: l[k] + by for k in ('start', 'full', 'end') if k in l}}
         self.order = sorted(self.all.values(), key=lambda l: (l['start'], l['id']))          # a later layer goes over an earlier one
 

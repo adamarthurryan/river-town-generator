@@ -75,6 +75,9 @@ class Land:
     def sources(self, prop, x, y):
         """Rock layers that yield something (`stone`, `clay`): how good it is, and how far to cart it here."""
         c = self.cell(x, y); return [(l[prop], float(h[c])) for l, h in zip(self.layers, self.haul) if l.get(prop)]
+    def ways_in(self):
+        """Where a main street could start by the water, with the direction inland from there."""
+        return []
     def side(self, x, y):
         """Which side of the water a place is on, 1 or -1. Water that nobody lives beyond has one side."""
         return 1
@@ -152,6 +155,7 @@ class River(Land):
         for u in np.linspace(-1, 1, 60):
             self.base_cost[self.cell(*(p + n * u * (w / 2 + 9)))] = 4
 
+    def ways_in(self): return [(self.ford + s * self.ford_n * (self.ford_w / 2 + 9), s * self.ford_n) for s in (1, -1)]
     def promise(self, x, y): return 1.2 * (np.hypot(x - self.bluff[0], y - self.bluff[1]) < 260)
     def side(self, x, y):
         q = self.river.interpolate(self.river.project(Point(x, y))); return 1 if np.dot(np.array([x - q.x, y - q.y]), self.ford_n) > 0 else -1
@@ -243,6 +247,8 @@ class Harbour(Land):
     def begin(self):
         self.behind = None; self.shelter = self._shelter(); self.landing_score, p, self.landing_in = self.landings()[0]
         self.landing = p; self.start = p + self.landing_in * 9
+
+    def ways_in(self): return [(self.start, self.landing_in)]
 
     # ---- the shore moves
     def silt(self, metres, t):

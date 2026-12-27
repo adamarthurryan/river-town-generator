@@ -36,10 +36,11 @@ def destinations(land, rng, names):
     return out
 
 
-def tracks(land, dests):
+def tracks(land, dests, over=None):
     """Send traffic between every pair of places; worn ground attracts later travellers.
-    Trade by sea comes ashore where the town starts, and goes on by land. Gives each track, its traffic, and how much of that came by sea."""
-    cost = land.base_cost.copy() + .5 * (land.wood > .6)
+    Trade by sea comes ashore where the town starts, and goes on by land. Gives each track, its traffic, and how much of that came by sea.
+    With `over`, a map of how hard each cell is to cross, it gives the cells of each track and not a smooth line."""
+    cost = (land.base_cost if over is None else over) + .5 * (land.wood > .6)
     G = nx.Graph(); used = np.zeros((land.NY, land.NX), bool)
     pairs = [(a['weight'] * b['weight'] * (1.6 if a['side'] != b['side'] or 'sea' in b else .5), i, j)
              for i, a in enumerate(dests) for j, b in enumerate(dests) if i < j and 'sea' not in a]
@@ -66,4 +67,5 @@ def tracks(land, dests):
                 c = [k for k in G[b] if k != a][0]
                 seen.add(frozenset((b, c))); ws.append(G[b][c]); ch.append(c); a, b = b, c
             chains.append((ch, *(float(np.median([e[k] for e in ws])) for k in ('w', 'sea'))))
+    if over is not None: return [(ch, w, sea) for ch, w, sea in chains if len(ch) > 1]
     return [(smooth(land.xy(ch), 5), w, sea) for ch, w, sea in chains if len(ch) > 1]

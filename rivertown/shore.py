@@ -171,7 +171,7 @@ def drown(T, e, v, rng):
         for b in T.f:
             if b['kind'] == 'building' and b.get('plot') == c['id']: T.close(b, v['why'])
         T.close(c, v['why']); T.compounds.remove(c); also.append(c['title'])
-    if also: T.yards = shapely.contains_xy(unary_union([c['geom'].buffer(6 if 'yard' in T.sc['agents'][c['agent']] else 1) for c in T.compounds]), L.XX, L.YY)
+    if also: T.yards = shapely.contains_xy(unary_union([c['geom'].buffer(c['margin']) for c in T.compounds]), L.XX, L.YY)
     T.clear(cut, v['why']); streets(T, cut, v); harbour = any(q['geom'].intersects(cut) for q in standing(T)) or cut.distance(Point(last)) < 8
     for q in standing(T):
         if q['geom'].intersects(cut): T.close(q, v['why'])
@@ -200,7 +200,7 @@ def streets(T, cut, v):
         left = r['geom'].difference(cut); heirs[r['id']] = []; T.close(r, v['why']); T.roads.remove(r)
         for g in getattr(left, 'geoms', [left]):
             if g.is_empty or g.length < 8: continue
-            q = T.add('road', g, r['maker'], v['left'], replaces=[r['id']], **{k: x for k, x in r.items() if k in ('through', 'ring', 'sea', 'closed', 'kept', 'title', 'flow', 'walkers')})
+            q = T.add('road', g, r['maker'], v['left'], replaces=[r['id']], **{k: x for k, x in r.items() if k in ('through', 'ring', 'sea', 'closed', 'kept', 'title', 'flow', 'walkers', 'sides', 'planned', 'old')})
             q.update(grade=[[T.t, r['grade'][-1][1]]], cells=np.array([T.land.cell(*g.interpolate(s).coords[0]) for s in np.arange(0, g.length + 1, 3)]))
             if r.get('hist'): q['hist'] = [[T.t, r['hist'][-1][1]]]
             T.roads.append(q); heirs[r['id']].append(q); torn += [q] if q['through'] else []

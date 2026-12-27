@@ -1,8 +1,8 @@
 """A scenario is everything about a town that is data, not code: the land, map size, dates, growth, plots, agents, settings and the
 layers that change them, materials, names and the event list. It is one TOML file, usually put together from two others:
-a site (what kind of land) and a culture (who builds, and how), with the scenario's own changes on top."""
+a site (what kind of land) and a culture (who builds, and how), with the scenario's own changes on top. It may name other peoples who take the place over later."""
 import os, string, tomllib
-from . import events, fields, land, layers, plots, shore      # shore adds its verbs to those in events
+from . import events, fields, land, layers, past, plan, plots, shore      # the last but `plots` add their verbs to those in events
 
 DEFAULT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scenarios', 'rivertown.toml')
 
@@ -17,7 +17,7 @@ AGENTS = {'household': ({'needs', 'lean', 'few_rich', 'bidders'}, set()),
 
 # words the town uses for things that are not one agent's or one event's; the last two only where rooms are built over lanes
 TEXTS = {'founded', 'founded_note', 'track', 'plot_first', 'plot_market', 'plot_busy', 'plot_outside', 'plot_ring', 'plot_closed', 'split',
-         'lane', 'lane_trade', 'lane_cut', 'gate', 'gate_cause', 'postern', 'postern_cause', 'cover', 'cover_use', 'gate_later'}                     # without `gate_later` no gate is opened in a wall that stands
+         'lane', 'lane_trade', 'lane_cut', 'gate', 'gate_cause', 'postern', 'postern_cause', 'cover', 'cover_use', 'gate_later', 'lane_old'}                     # without `gate_later` no gate is opened in a wall that stands; `lane_old` is for a scenario where one people follows another
 COUNTRY = {'ground': {'green', 'dry'}, 'fields': {'strips', 'trees'}}
 
 MATERIAL = {'rich', 'rock', 'carry', 'imported', 'after_loss', 'life'}
@@ -52,7 +52,7 @@ def check(sc):
         if sum(a.get('share', 0) for a in sc['agents'].values() if a.get('project') == p) > 1.001: raise ValueError(f'the shares of the agents with the project "{p}" add up to more than 1')
     x = sc.get('texts', {})
     if odd := set(x) - TEXTS: raise ValueError(f'[texts] has an unknown key "{sorted(odd)[0]}"; the keys are: {", ".join(sorted(TEXTS))}')
-    if missing := TEXTS - {'gate_later'} - set(x): raise ValueError(f'[texts] has no {", ".join(sorted(missing))}')
+    if missing := TEXTS - {'gate_later', 'lane_old'} - set(x): raise ValueError(f'[texts] has no {", ".join(sorted(missing))}')
     if bad := [k for k, v in x.items() if not isinstance(v, str)]: raise ValueError(f'[texts] needs a text for "{bad[0]}", not {x[bad[0]]!r}')
     for k, f in (('gate', 'place'), ('lane_trade', 'trade')):
         if set(n for _, n, _, _ in string.Formatter().parse(x[k]) if n is not None) - {f}: raise ValueError(f'[texts] may use only {{{f}}} in "{k}"')
@@ -119,9 +119,37 @@ def combine(path):
     return lay(lay(got['culture'], got['site'], own=(parts['culture'], parts['site'])), top)
 
 
-def load(path=None):
-    sc = combine(path or DEFAULT)
+def followers(sc, path):
+    """The peoples who come after, one for each [[then]]. Each is a whole scenario of its own on the same site: another scenario file, or a culture file put on
+    this one's site, with `changes` laid on top. The map, the land and the first and last year are those of the scenario that names them."""
+    out = []; at = os.path.dirname(os.path.abspath(path))
+    for i, e in enumerate(sc.pop('then', [])):
+        name = f'[[then]] number {i + 1}'
+        if not isinstance(e, dict) or set(e) - {'scenario', 'culture', 'people', 'changes'} or ('scenario' in e) == ('culture' in e): raise ValueError(f'{name} must name either a "scenario" or a "culture" file, and may have "people" and "changes", and nothing else')
+        try:
+            if 'scenario' in e: sub = combine(os.path.join(at, e['scenario']))
+            else:
+                sub = read(os.path.join(at, e['culture']))
+                if 'site' in sub: raise ValueError(f'{e["culture"]} has a [site], so it is not a culture')
+                if 'parts' in sub: raise ValueError(f'{e["culture"]} is put together from parts; name it as a scenario')
+                sub = lay(sub, {k: sc[k] for k in ('site', 'rock')} | {'traffic': {k: x for k, x in sc['traffic'].items() if k != 'through_weight'}})
+            if 'then' in sub: raise ValueError('it has a [[then]] of its own; list all the peoples in one scenario')
+            if 'site' in sub and sub['site']['kind'] != sc['site']['kind']: raise ValueError(f'it is made for the site "{sub["site"]["kind"]}", and this town stands on the site "{sc["site"]["kind"]}"')
+            sub = lay(sub, e.get('changes', {})); sub.update({k: sc[k] for k in ('map', 'site', 'rock', 'time')}, people=e.get('people', sub.get('name', f'People {i + 2}'))); out.append(checked(sub))
+        except ValueError as why: raise ValueError(f'{name}: {why}') from None
+    return out
+
+
+def checked(sc):
     sc.setdefault('events', []); land.check(sc); check(sc); plots.check(sc); fields.check(sc)
     layers.check(sc)
     events.check(sc)
+    return sc
+
+
+def load(path=None):
+    path = path or DEFAULT; sc = combine(path); then = followers(sc, path); checked(sc)
+    peoples = [sc, *then]; hand = [sum(v['verb'] == 'succeed' for e in c['events'] for v in e['do']) for c in peoples]
+    if hand[-1] or not all(hand[:-1]): raise ValueError('an event with the verb "succeed" ends each people but the last, so there must be a [[then]] for each such event, and one such event for each [[then]]')
+    if then: sc['then'] = then
     return sc
