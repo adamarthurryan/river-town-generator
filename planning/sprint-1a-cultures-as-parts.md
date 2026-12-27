@@ -71,6 +71,7 @@ S is a small change in one place, M touches several, L needs design. Do them in 
 | 12 | A guide to the format | S | 3 to 11 |
 
 If time runs short, drop 9 first (1b then gives the city one trade volume), then the traditions half of 8. Task 11 can move to 1b, but it has to come before the oasis.
+
 The people object now comes before context. Contexts have to keep their own dates and events when one people follows another, and that needs a clean line between what belongs to the people and what belongs to the place.
 
 ### 1. Test setup, town rules, small towns
