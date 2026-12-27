@@ -178,3 +178,4 @@ One line per decision, newest last. Who: **user** or the agent for a build step 
 | 173 | 2026-12-27 | user | Grid reuse stays as it is: 22 to 61% of the Roman streets in use by 1750, typically 37% | The towns look good; this settles the range in row 149 |
 | 174 | 2026-12-27 | user | Tests are mostly whole-town checks (rules every town obeys, same seed gives the same town, shifted dates), with a few unit tests; statistics stay out. Plan in `planning/` | The bugs so far came from parts interacting over centuries |
 | 175 | 2026-12-27 | coordinator | Speed-ups come after the tests, and must leave every viewer town identical | Without the comparison, a speed-up that changes towns would go unseen |
+| 176 | 2026-12-27 | user | Clear, flexible code comes before speed: only clean-ups that keep it as simple are taken, and larger speed-ups are not planned | The generator will keep growing and changing, and no big gain is in sight |

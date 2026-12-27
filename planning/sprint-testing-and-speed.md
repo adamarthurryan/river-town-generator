@@ -1,10 +1,10 @@
-# Sprint: automatic tests, then a faster generator
+# Sprint: automatic tests, and timing for the generator
 
 Dec 27, 2026. Status: planned, nothing built yet.
 
 ## Goal
 
-A change that breaks a town is caught by one command, and by GitHub, without anybody looking at a map. After that, we know where the time goes and take the cheap savings.
+A change that breaks a town is caught by one command, and by GitHub, without anybody looking at a map. After that, the generator can say where its time goes. Clear, flexible code comes before speed: a speed-up is taken only if the code stays as simple or gets simpler.
 
 Until now each step was checked with throwaway scripts. They worked, but none are in the project.
 
@@ -22,10 +22,9 @@ Sizes are relative: S is a small change in one place, M touches several, L needs
 | 6 | Unit tests where they pay off | M | 1 |
 | 7 | Run the tests on GitHub | S | 2, 3 |
 | 8 | Timing built into the generator | S | |
-| 9 | Safe speed-ups | S | 2, 8 |
-| 10 | Larger speed-ups (stretch) | L | 9 |
+| 9 | Three small clean-ups that also save time | S | 2 |
 
-If the sprint runs short, drop 10 first, then 5. Tasks 1 to 3 are the core.
+If the sprint runs short, drop 9 first, then 5. Tasks 1 to 3 are the core.
 
 ### 1. Test setup
 
@@ -106,42 +105,31 @@ Add `--timings` to `generate.py`: seconds and number of calls for each phase (su
 
 Also add a script that times a fixed set of four towns, so two versions can be compared.
 
-*Done when* the phases add up to nearly the whole run, and the figures below can be reproduced.
+*Done when* the phases add up to nearly the whole run.
 
-### 9. Safe speed-ups
+### 9. Three small clean-ups that also save time
 
-These four were tried in a scratch copy. Four towns, one from each of four scenarios, came out **identical**:
+Each leaves the code as simple as it was, or simpler:
 
 | Where | Today | Change |
 | --- | --- | --- |
 | `Town.blocked` | Works out the same centre point again for every plot in town | Work it out once |
-| `Town.traffic` | Follows each household's walk cell by cell in Python | Move all households one step at a time with numpy |
 | `fields.neighbours` | Compares every place with every household | Use the search tree that `density` uses |
-| `Land.cell` | Uses numpy to clamp single numbers, over 100,000 times a town | Plain `min` and `max` |
+| `Land.cell` | Uses numpy to clamp single numbers | Plain `min` and `max` |
 
-**Together they save about 7%**, which is a modest gain. Seconds of processor time, average of two runs, four towns at once:
+Together with a fourth change, to traffic, these saved about 7% in a trial and left four towns identical. The timings were noisy, and the three alone were not timed. The traffic change is left out because it makes the code harder to read.
 
-| Town | Before | After |
-| --- | --- | --- |
-| Ellerwick (harbour) | 17.7 | 17.5 |
-| Millford (river) | 20.2 | 17.2 |
-| Stancester (Roman grid) | 21.6 | 20.7 |
-| Ayn al-Qasab (medina) | 28.7 | 26.5 |
+*Done when* all 17 towns are identical.
 
-Single runs of the same version differed by up to 4 seconds, so the total is rough and the figure for any one town is not reliable.
+## Larger speed-ups: looked at, and not planned
 
-*Done when* all 17 towns are identical and the gain is measured with task 8.
+- **There is no big gain in walking distances or traffic.** Under the profiler, the town-wide survey and traffic together take about a fifth to a third of a run. If both cost nothing, a town would still take at least two thirds of the time.
+- **The survey already uses the right kind of algorithm:** one search outward from the heart gives every distance at once, in compiled code. It is run about 130 to 250 times a town because the streets and houses keep changing.
+- **Updating only what changed** would save part of that, but needs careful bookkeeping that every new feature would have to respect.
+- **Walking on a network of streets instead of a grid of cells** is the one real change of method. It would change every town, and the grid is what lets slopes, water, walls and ruins all act in one simple way.
+- **Coarser cells** are the simplest lever if speed ever matters. They also change every town.
 
-### 10. Larger speed-ups (stretch)
-
-There is no single slow spot. The time is spread over walking distances, shape work and traffic. Candidates, not yet tried unless it says so:
-
-- **Survey less often.** The town-wide survey takes 16 to 28% of a run. In four towns, 6 to 19% of surveys found nothing changed since the last one and could be skipped, which would save 1 to 5% of a run.
-- **Stop the search for a lane sooner.** `cut` measures the whole map but uses only the nearest part. Capping it gave identical towns, but the option it relies on is due to be removed from scikit-image. Searching only a window of the map would do the same.
-- **Merge fewer shapes in the medinas.** `outline` joins every nearby plot, street and yard each time a house is rebuilt: about a quarter of a medina's run under the profiler.
-- **Coarser survey cells.** Probably the largest gain, but it changes every town, so it is a design decision and not a speed-up to slip in.
-
-Each one is kept only if task 2 passes.
+Look again if towns become much larger, or if somebody has to wait for one on a page.
 
 ## Growing many towns
 
@@ -155,4 +143,4 @@ For batches the bigger win is using every processor. Growing four towns at once 
 ## Risks
 
 - **Accepting new towns becomes a habit.** If every change is accepted without looking, task 2 protects nothing. The message about what changed is there to prevent that.
-- **Speed-ups that nearly keep the towns.** A tiny difference early on grows into another town. The files must be exactly the same, not just look alike.
+- **Clean-ups that nearly keep the towns.** A tiny difference early on grows into another town. The files must be exactly the same, not just look alike.
