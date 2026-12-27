@@ -112,7 +112,8 @@ def combine(path):
         if 'parts' in got[k]: raise ValueError(f'[parts] {k}: {parts[k]} is put together from parts itself; only a scenario can be')
     if 'site' not in got['site']: raise ValueError(f'{parts["site"]} has no [site], so it is not a site')
     if 'site' in got['culture']: raise ValueError(f'{parts["culture"]} has a [site], so it is not a culture')
-    return lay(lay(got['site'], got['culture'], own=(parts['site'], parts['culture'])), top)
+    # the site goes on the culture, so what the water does comes last in the lists: a town that lost its harbour is asked about that
+    return lay(lay(got['culture'], got['site'], own=(parts['culture'], parts['site'])), top)
 
 
 def load(path=None):
