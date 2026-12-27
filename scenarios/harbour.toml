@@ -146,3 +146,26 @@ out = [8, 14]
 within = 280
 way = "The way to the new quay"
 why = "Cleared for the new quay"
+
+[[events]]
+id = "rebuilt_quay"
+before = "decline"
+maker = "the merchants"
+title = "The quay is built again"
+short = "Quay again"
+cause = "The sea took the old quay, and goods come through the surf again"
+note = "It stands {moved} m from the last landing, on the shore as the sea left it."
+[events.when]
+after = "drowning"
+gap = 15
+port_below = 0.61        # without a quay it is 0.6 at best
+odds = 0.95
+chance = 0.1
+[[events.do]]
+verb = "quay"
+title = "New quay"
+length = [100, 150]
+out = [8, 12]
+within = 160
+way = "The way to the new quay"
+why = "Cleared for the new quay"

@@ -62,5 +62,7 @@ Dec 27, 2026
 | One customs house, one arsenal of two halls, funduqs for foreigners near the landing | Tunis, Mahdia, Constable | Their dates, and the distances |
 | Silting raises the seabed 3 to 6.5 m over 120 to 220 years in half the histories. Trade falls as deep water moves off, and a new quay may follow it | The Zwin, Winchelsea, Rye | The speed and the odds |
 | A storm wrecks low houses near the shore, in up to three towns in four | Winchelsea, New Romney, Dunwich | The odds and the damage |
+| In a few towns the sea takes a strip of shore 150 to 280 m long and up to about 65 m deep for good, with its streets and houses. Never the heart of the town | Dunwich | The odds, the size, and one great loss where Dunwich had many |
+| Merchants buy plots near the landing from poorer households | Nothing was looked up for this | That it happened, and the price |
 
-**Left out:** tides, currents and drifting shingle, ships, piers and moles, basins inside the walls, harbour chains, raids from the sea, a river mouth, and land lost for good. The names of places overseas are invented, and the Arabic words in them (*marsa*, anchorage; *burj*, tower; *ras*, headland) were not checked.
+**Left out:** tides, currents and drifting shingle, ships, piers and moles, basins inside the walls, harbour chains, raids from the sea, and a river mouth. The names of places overseas are invented, and the Arabic words in them (*marsa*, anchorage; *burj*, tower; *ras*, headland) were not checked.

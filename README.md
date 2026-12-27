@@ -27,7 +27,7 @@ To show a new town in the viewer, add its file name to `TOWNS` near the top of t
 | `rivertown/town.py` | Households, trades, compounds, lanes, traffic, the turn by turn loop, and the checks on a finished history |
 | `rivertown/plots.py` | The plot forms, long strips or courtyard plots, and how a house stands on each; the checks on plots, streets and lanes |
 | `rivertown/events.py` | The verbs events are made of (`stronghold`, `enclose`, `market_street`...), when an event may happen, and the checks on the scenario's events |
-| `rivertown/shore.py` | The changing coast: quays, silting, ground the sea has left, and how well ships reach the town |
+| `rivertown/shore.py` | The changing coast: quays, silting, ground the sea has left or taken, and how well ships reach the town |
 | `rivertown/shapes.py` | Small helpers for shapes, shared by the town and its events |
 | `rivertown/fields.py` | The named quantities agents read about a place (`nearness`, `traffic`, `flood`...), the weighted score, and land value |
 | `rivertown/layers.py` | Eras: what each layer sets, when it reaches this town, and the value of a setting at a date |
@@ -62,7 +62,8 @@ An agent with `project = "shop"` is a trade that rents small shops along the mar
 What is known about the real towns, from which sources, and what the scenario leaves out is in the [research note](ideas/medina-research.md).
 
 On a coast the town starts at the best place to land: sheltered, near deep water, with dry level ground behind. Nothing else is placed; the hall, the market and the trades find their own spots.
-The coast changes too. In about half the histories the harbour silts up: the shore moves out, the quay may be left dry, and trade falls or a new quay is built. Storms wreck the lowest houses.
+The coast changes too. In about half the histories the harbour silts up: the shore moves out, the quay may be left dry, and trade falls or a new quay is built. Storms wreck the lowest houses. In a few towns the sea takes a strip of shore for good, with its streets and houses; “What is gone” shows it under the water.
+Merchants who find the waterfront full buy plots there from poorer households, who move elsewhere or leave: any trade can do so, with `buys` in its table.
 In the north-west the merchants may also push the waterfront out themselves. What is known about real harbours is in the [harbour note](ideas/harbour-research.md).
 
 Eras are `[[layers]]` in the scenario: masonry, brick, higher houses, a market in plots, growing trade, cannon. Each has a start and changes some of the `[settings]`,

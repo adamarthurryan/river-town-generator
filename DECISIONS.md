@@ -152,3 +152,10 @@ One line per decision, newest last. Who: **user** or the agent for a build step 
 | 147 | 2026-12-27 | user | Harbour merchants may buy plots near the quay from poorer households | They hardly gathered there: the waterfront filled before they came |
 | 148 | 2026-12-27 | user | In a few towns a storm takes land for good, with its streets and plots, as at Dunwich | The counterpart of silting |
 | 149 | 2026-12-27 | user | In step 10 the grid is partly reused: from about a third to most of its streets, varying by town; the rest vanish or survive as plot edges | Variety, and old streets that can still be found |
+| 150 | 2026-12-27 | step 9 | Only a household without a trade, and poorer than the buyer, can be bought out | Fishers, shipwrights and other merchants keep their places by the water |
+| 151 | 2026-12-27 | step 9 | A trade buys when a plot scores 0.8 better than any free place; the seller takes the best free place that will do, or leaves | Merchants' median distance to the landing falls from 214 to 91 m, and from 149 to 85 m in North Africa |
+| 152 | 2026-12-27 | step 9 | The sea never takes the heart, the market or the ruler's hall, or a strip that would leave a wall in pieces | The town has to survive the loss and stay readable |
+| 153 | 2026-12-27 | step 9 | A loss takes one strip, once, where at least 5 houses stand; odds 0.2 | It happens in 7 towns of 48, about 1 in 7 |
+| 154 | 2026-12-27 | step 9 | After a loss that took the quay, a new one is nearly always built | Otherwise ships would use an open beach for centuries |
+| 155 | 2026-12-27 | step 9 | Streets the sea cuts become new, shorter records that name the old ones, and parts cut off are joined to the town again | Nothing is erased, and every house keeps a way out |
+| 156 | 2026-12-27 | step 9 | In the harbours, a lane that crosses a standing wall gets a small gate (`gate_later`); the river towns and medinas do not | Lanes ran through walls. The same flaw stays in the older towns, which were to stay identical |

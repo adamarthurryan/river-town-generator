@@ -83,6 +83,8 @@ outside_wall = -0.25   # 1 outside, while the wall stands
 #   emits      as for a compound, below
 #   stays      when the house wears out, the household moves if another free place scores this much better
 #   lane       newcomers open a lane to ground no street reaches, if that scores this much better than any free place
+#   buys       it may buy the plot of a household that is poorer than the buyer and has no trade: { price, why, moved }. It does where the plot
+#              scores `price` better than any free place. `why` is written on the house that is pulled down, `moved` on the seller's new home
 [agents.tanner]
 project = "plot"
 share = 0.035
@@ -353,6 +355,7 @@ gate = "{place} Gate"
 gate_cause = "Every way in is a place to take a toll"
 postern = "Postern"
 postern_cause = "A small door so a lane is not cut off"
+# gate_later = "..."      optional: lanes that cross a wall long after it was built get a small gate too, with this cause
 cover = "Built over the lane to gain a room"
 cover_use = "room over the lane"
 
@@ -413,6 +416,10 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 #                front of the quay there is, or else at the best landing `within` so many metres. `plots` = 0 keeps the street clear.
 #                Facts: metres, moved
 #   silt         only on a coast: the bed rises by up to `metres` over `years`, most in still water, and the shore moves out
+#   drown        only on a coast: the sea takes a strip of shore for good, `length` along the water and `width` deep, where at least `least`
+#                houses stand and the coast is open; never the heart, the market or the ruler's hall. The share `leave` of those who lost their home
+#                never comes back. `title` names the lost ground, `why` is written on all that went with it, `left` on what remains of a street or
+#                wall, and `way` on streets laid to join what was cut off. Facts: lost ("12 houses"), metres, also (", and a church")
 
 [[events]]
 id = "hall"

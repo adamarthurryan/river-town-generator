@@ -64,9 +64,10 @@ def silt(T, e, v, rng):
 @verb(only='sea', facts=('metres', 'moved'), optional=('ground', 'plots', 'within'), length='range', out='range', title='text', way='text', why='text', ground='text', plots='number', within='number')
 def quay(T, e, v, rng):
     """A quay `length` metres long, `out` metres beyond the shore, with the water behind it filled in (`ground` names that) and a street along it.
-    It stands in front of the quay there is; without one, at the best landing `within` so many metres of the place in use. With `plots` = 0 nobody
+    It stands in front of the quay there is (and with `ground` there must be one); without one, at the best landing `within` so many metres of the place in use. With `plots` = 0 nobody
     may build along it. Trade by sea takes the street from here to the heart. Facts: metres (beyond the shore), moved (from the last landing)"""
     L = T.land; old = standing(T); last = np.array(T.landing); ways = L.landings(last, 40 if old else v.get('within', 60))
+    if 'ground' in v and not old: raise Impossible('there is no quay to move out from')
     if not ways: raise Impossible('no landing near')
     p = last if old else max(ways, key=lambda o: o[0] - np.hypot(*(o[1] - last)) / 100)[1]
     line = L.shoreline(25); m, half = line.project(Point(p)), rng.uniform(*v['length']) / 2; a, b = max(0, m - half), min(line.length, m + half)
