@@ -95,7 +95,7 @@ def finish(T, w):
         line = T.wall['geom']; n = max(1, round(line.length / 24)); T.close(T.wall, 'Nobody was left to man it'); T.circuit = T.wall['area'], line
         for i in range(n): leave(T, 'oldwall', substring(line, i / n, (i + 1) / n, normalized=True), 'Nobody keeps it up', T.means_rng.uniform(*w['walls']) * T.luck, title='Old town wall', material='stone', stock=70, replaces=[T.wall['id']])
         for g in T.gates: T.close(g, why)
-        T.nobuild = None
+    T.nobuild = None
     if T.bridge: T.close(T.bridge, why); T.bridge = None
     if T.market: T.close(T.market, 'Nobody came to trade'); T.market = None; T.shops = []
     wear(T, 'Travellers go round what is in their way, and keep to what is left of the paving'); empty_streets(T, w); T.join_roads(); T.stale = True
@@ -130,7 +130,7 @@ def pieces(T, cells, on, w, sea, flows):
     runs = [[k, [c for _, c in g]] for k, g in groupby(zip([int(on[c]) for c in cells], cells), key=lambda o: o[0])]; out = []
     runs = [[k if len(c) > 2 else None, c] for k, c in runs]; met = []             # a street that is only crossed, or touched at a corner
     for k, c in runs:
-        if met and (k == met[-1][0] or k is None and met[-1][0] != -1): met[-1][1] += c
+        if met and k in (met[-1][0], None): met[-1][1] += c
         else: met.append([-1 if k is None else k, c])
     xy = lambda c: T.land.xy([c])[0]; ends = []
     for k, c in met:
@@ -258,20 +258,20 @@ def old_circuit(T):
 
 
 # ---- one people after another
-@verb(facts=('name', 'old', 'left'), settled='number')
+@verb(facts=('name', 'old', 'left'), optional=('centre',), settled='number', centre='weights')
 def succeed(T, e, v, rng):
     """The next people of the scenario's [[then]] list take the place over, with a name of their own for it and for the places outside. If fewer than `settled`
-    households are left, they choose their own centre, by the same rules as a new town. Facts: name, old (the name before), left (households still there)"""
+    households are left, they choose their own centre, by the same rules as a new town, and may weigh fields of their own there (`centre`). Facts: name, old (the name before), left (households still there)"""
     n = len(T.periods)
     if n >= len(T.cultures): raise Impossible('nobody comes after these')
     old, left = T.name, T.households; r = np.random.default_rng([T.seed, 3, n]); sc = T.cultures[n]; N = sc['names']
-    T.name = str(r.choice(N['town_a'])) + str(r.choice(N['town_b'])); T.leaving = None; T.periods[-1]['dests'] = T.dests
+    T.name = str(r.choice(N['town_a'])) + str(r.choice(N['town_b'])); T.leaving = None; T.periods[-1].update(dests=T.dests, heart=T.heart)
     land, sea = list(r.permutation(N['place'])), list(r.permutation(N.get('sea', [])))
-    T.dests = [{**d, 'name': str((sea if 'sea' in d else land).pop())} for d in T.dests]; T.adopt(sc); T.periods[-1].update({'closing': e['closing']} if 'closing' in e else {}, )
+    T.dests = [{**d, 'name': str((sea if 'sea' in d else land).pop())} for d in T.dests]; T.adopt(sc); T.periods[-1].update({'closing': e['closing']} if 'closing' in e else {})
     for p in T.plots.values():
         if p['trade'] not in T.trades: p['trade'] = None
     T.lane_tabu[:] = 1
-    if left < v['settled']: T.pick_heart()
+    if left < v['settled']: T.pick_heart(v.get('centre'))
     T.slots = []; T.join_roads(); T.stale = True
     for q in T.roads: T.make_slots(q, sides=q.get('sides', (1, -1)))
     return dict(name=T.name, old=old, left=left)

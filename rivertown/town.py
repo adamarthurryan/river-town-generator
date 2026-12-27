@@ -48,7 +48,7 @@ class Town:
         name are made anew for each people, so that two of them can use the same names."""
         n = len(self.periods); more = [n] if n else []; seed = self.seed; self.periods.append(dict(sc=sc, start=self.t, name=self.name))
         self.sc = sc; self.form = FORMS[sc['plots']['form']](sc); self.texts = sc['texts']; self.names = sc['names']
-        self.layers = layers.Layers(sc, seed, more); self.done = {}
+        self.layers = self.periods[-1]['layers'] = layers.Layers(sc, seed, more); self.done = {}
         self.trades = {k: a for k, a in sc['agents'].items() if a.get('project') == 'plot' and 'share' in a}          # households with a craft
         self.closed = sc['lanes'].get('closed'); self.dead_ends = self.closed or self.dead_ends                      # how dead ends are laid out, where people do that on purpose
         self.fates = {e['id']: events.Fate(e, seed, self.time['step'], more) for e in sc['events']}
@@ -130,8 +130,8 @@ class Town:
                 s += w; k += 1
                 if self.rng.random() < F.breaks: s += self.rng.uniform(*F.gap); depth = self.rng.uniform(*self.sc['plots']['depth'])
 
-    def pick_heart(self):
-        """The busiest dry ground close to where the town starts."""
+    def pick_heart(self, draw=None):
+        """The busiest dry ground close to where the town starts; `draw` is weights on fields that count as well."""
         best = None; L = self.land
         for r in self.roads:
             for s in np.arange(5, r['geom'].length, 10):
@@ -139,6 +139,7 @@ class Town:
                 if d > 260 or L.away[L.cell(*p)] < L.clear: continue
                 v = r['through'] * .35 - 14 * L.slope(*p) - 2.2 * L.wet(*p) - d / 90
                 v += L.promise(*p)
+                if draw: v += fields.score(self, draw, [dict(front=p, c=p, road=r['id'], slope=0, wet=0, taste=0)])[0]
                 if best is None or v > best[0]: best = (v, p, r, s)
         if best is None: raise Reject('no dry ground where the town would start')
         _, self.heart, self.heart_road, s = best

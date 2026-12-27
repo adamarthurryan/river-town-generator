@@ -7,14 +7,14 @@ from .events import Impossible, mask_wall, raise_wall, verb
 from .shapes import big, footprints
 
 
-@verb(facts=('blocks', 'name'), optional=('steepest', 'least', 'turn', 'centre', 'centre_title', 'centre_ground'), along='text', blocks='range', long='range', short='range', back='range', turn='number',
+@verb(facts=('blocks', 'name'), optional=('clear', 'steepest', 'least', 'turn', 'centre', 'centre_title', 'centre_ground'), along='text', blocks='range', long='range', short='range', back='range', turn='number', clear='number',
       steepest='number', least='number', main='text', title='text', way='text', centre='buildings', centre_title='text', centre_ground='text')
 def lay_grid(T, e, v, rng):
     """Streets at right angles, laid out all at once: `blocks` each way, `long` by `short` metres between the streets, starting `back` metres from the water. The
     `main` street runs from the crossing or the landing straight through, and a second crosses it in the middle; that crossing is the heart of the town.
     It is turned to run `along` the way in from the water ("water"), the busiest road ("road") or the slope ("slope"), give or take `turn` degrees, wherever most blocks have good
     ground: dry, and less steep than `steepest`. Blocks without it are left out, with the streets only they would need, and there is no plan if less than the share `least` is good.
-    The block beside the middle holds the public buildings of the `centre`. Facts: blocks (how many), name (of the town)"""
+    `clear` metres round it are kept free for a wall. The block beside the middle holds the public buildings of the `centre`. Facts: blocks (how many), name (of the town)"""
     L = T.land; good = (L.sl < v.get('steepest', .16)) & ~L.flood & ~L.water_mask & (L.away > 12); lo, hi = map(round, v['blocks']); best = None
     good[:9] = good[-9:] = False; good[:, :9] = good[:, -9:] = False
     a, b = rng.uniform(*v['long']), rng.uniform(*v['short']); a, b = (a, b) if rng.random() < .5 else (b, a); w = 2 * T.sc['streets']['setback']; pu, pv = a + w, b + w
@@ -66,6 +66,7 @@ def lay_grid(T, e, v, rng):
             for B, q in zip(v['centre'], footprints(v['centre'], np.degrees(np.arctan2(e1[1], e1[0])), at)):
                 T.add('building', q.intersection(g.buffer(-.5)), e['maker'], e['cause'], plot=f['id'], material=B['material'], use=B['use'], floors=B.get('floors', 1), replaces=[])
             T.compounds.append(f); T.yards |= shapely.contains_xy(g.buffer(1), L.XX, L.YY)
+    if v.get('clear'): edge = T.plan['area'].buffer(T.sc['streets']['setback'], join_style='mitre'); T.nobuild = edge.buffer(v['clear'], join_style='mitre').difference(edge)
     T.survey(); return dict(blocks=int(keep.sum()), name=T.name)
 
 

@@ -1,7 +1,7 @@
 """Small helpers for shapes, shared by the town and its events."""
 import shapely
 from shapely import affinity
-from shapely.geometry import MultiPolygon, box
+from shapely.geometry import MultiPolygon, Point, box
 from shapely.ops import unary_union
 
 
@@ -46,6 +46,10 @@ def less(g, *others):
 
 def footprints(buildings, angle, at=(0, 0), scale=1):
     """Outlines of a group of buildings turned by `angle` degrees about `at`. Each is a union of its `parts`,
-    boxes given as [along, across, length, breadth] with the middle measured from `at`."""
-    return [affinity.translate(affinity.rotate(affinity.scale(unary_union([box(x - l / 2, y - b / 2, x + l / 2, y + b / 2) for x, y, l, b in B['parts']]),
-                                                              scale, scale, origin=(0, 0)), angle, origin=(0, 0)), *at) for B in buildings]
+    boxes given as [along, across, length, breadth] with the middle measured from `at`; or an oval `ring`
+    of [length, breadth, thickness] with an open middle."""
+    def shape(B):
+        if 'ring' in B:
+            l, b, t = B['ring']; o = Point(0, 0).buffer(1, 12); return affinity.scale(o, l / 2, b / 2).difference(affinity.scale(o, l / 2 - t, b / 2 - t))
+        return unary_union([box(x - l / 2, y - b / 2, x + l / 2, y + b / 2) for x, y, l, b in B['parts']])
+    return [affinity.translate(affinity.rotate(affinity.scale(shape(B), scale, scale, origin=(0, 0)), angle, origin=(0, 0)), *at) for B in buildings]
