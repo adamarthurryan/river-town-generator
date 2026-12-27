@@ -77,9 +77,9 @@ Keep two things apart that `Reject` now mixes:
 
 - **Everyone dies, or nobody.** Losses that feed themselves tip easily. The livelihoods' numbers have to be tried on batches of seeds, and will be guesses.
 - **Duller towns.** The steering was put there to make good towns. Compare reports before and after. If towns get duller, look for a missing cause and do not put the steering back.
-- **No records of how many towns failed** have been looked up. A short research note on deserted and shrunken towns would help, before setting numbers.
+- **No records of how many towns failed** have been looked up. A short research note on deserted and shrunken towns is the first task of sprint 1b.
 
 ## Order of work
 
 1. **With sprint 1a, task 11:** the sea and the other natural events stop choosing. A lost market or hall counts as lost. The generator's failures and the town's are told apart.
-2. **Livelihoods and rebuilding:** large, and touches growth in every culture. Best as a step of its own between 1a and 1b, because the caravan city is meant to rise and fall with its roads. Proposed, not agreed.
+2. **Livelihoods, rebuilding, and disasters by cause:** `sprint-1b-livelihoods.md`, before the caravan city, which is meant to rise and fall with its roads.

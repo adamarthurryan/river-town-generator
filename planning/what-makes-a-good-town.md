@@ -38,7 +38,7 @@ The last row is the useful warning: a number can sound like "story" and only mea
 - **Few events follow from others.** In the river town, one of seven events depends on something earlier (the wall comes down once there are cannon). In the medina it is two of eight, one chain: wall, conquest, new wall. The harbours do best, with silting that leads to a new landing or to decline. Most events are separate episodes with their own dates.
 - **Some traces are laid on purpose.** Where a river town's wall came down, a street always runs on its line, because an event puts it there. Where a medina's wall was torn down, its line is no more visible than any line beside it. Neither is wrong, but the first is not emergence.
 
-This gives sprint 1b something to aim at. Contexts should carry events into the quiet centuries, and events should more often be answers to earlier ones: a route closes, so inns empty, so a quarter is given up.
+This gives sprints 1b and 1c something to aim at. Contexts should carry events into the quiet centuries, and events should more often be answers to earlier ones: a route closes, so inns empty, so a quarter is given up.
 
 ## How to check it
 

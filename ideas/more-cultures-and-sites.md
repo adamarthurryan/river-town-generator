@@ -8,7 +8,7 @@ The generator has three cultures (northwest Europe, the Maghreb, Rome) and two s
 
 **Research so far:** `greek-research.md`, `egypt-research.md` (ancient and Ptolemaic), `oasis-caravan-research.md` and `central-asia-research.md`. This list was written before them. Where they disagree with it, the notes are right, and the corrections are marked **Found** below. Aztec, Maya, the mountain village and the city core are not researched.
 
-**Planned:** the oasis and the caravan city, with a Central Asian culture, in `planning/sprint-1b-caravan-city.md`.
+**Planned:** the oasis and the caravan city, with a Central Asian culture, in `planning/sprint-1c-caravan-city.md`.
 
 All four cultures bring something the generator can't yet do. That matters more than the period, because each one is a reason to build a mechanism that later cultures can reuse.
 
@@ -128,6 +128,6 @@ After the oasis and the caravan city, the **Greek hill town** is the smallest st
 ## Open questions
 
 - Should the Aztec and Maya be one culture file with two variants, or two cultures?
-- How should two peoples share a town at once? A first version is sprint 1b's last task: two cultures, shared streets and plot form, and quarters that form because people settle near their own.
+- How should two peoples share a town at once? A first version is sprint 1c's last task: two cultures, shared streets and plot form, and quarters that form because people settle near their own.
 - For the city core, how much of the outside city should press on the map: a fixed weight at each edge, or one that grows over time?
 - Is a town that never fills its ground (Maya) still a town for this generator, or a settlement-generator case (`ideas/settlement-generator.md`)?

@@ -1,6 +1,6 @@
-# Sprint 1b: an oasis, the Silk Road, and a caravan city
+# Sprint 1c: an oasis, the Silk Road, and a caravan city
 
-Dec 27, 2026. Status: planned, nothing built yet. The research is done. Comes after `sprint-1a-cultures-as-parts.md`.
+Dec 27, 2026. Status: planned, nothing built yet. The research is done. Comes after `sprint-1a-cultures-as-parts.md` and `sprint-1b-livelihoods.md`.
 
 ## Goal
 
@@ -14,7 +14,9 @@ Prove the new parts with a new place, a new period and a new people.
 
 Research: `ideas/oasis-caravan-research.md` and `ideas/central-asia-research.md`. Each figure below is from one of them unless marked *guess*. Keep that mark in the data files.
 
-## What it needs from sprint 1a
+## What it needs from sprints 1a and 1b
+
+From 1b: livelihoods, so that the city shrinks when its road closes and an oasis can hold only what its water feeds. A caravanserai closes when nobody comes, by the same rule as any public building. From 1a:
 
 | From 1a | Used for |
 | --- | --- |
@@ -85,7 +87,7 @@ A new kind, `Oasis`, in `rivertown/land.py`, and `scenarios/sites/oasis.toml`.
 
 **Where the town starts:** at the outlet or on a rise beside the gardens. The heart is then found by the usual rule.
 
-**Size.** The flow sets a ceiling on households, which lowers the culture's `max_houses` where that is higher. The step from hectares to households is a *guess*: no figure was found. Note that events such as the suq add households on top of `max_houses`; the ceiling must hold after that.
+**Size.** The flow sets how many households the fields support (the `fields` livelihood of sprint 1b), and a ceiling on all of them, because everyone drinks. The step from hectares to households is a *guess*: no figure was found.
 
 **What it offers:** `channels`, a dry climate, and ways in for the caravan roads. It reports gardens lost, sand gained and roads closed in the same three reports as the sea (`parts-and-interfaces.md`). If they don't fit, change the reports, not the town.
 
@@ -173,7 +175,7 @@ A first version, in a new `rivertown/quarters.py`:
 `scenarios/caravan-city.toml`: oasis, `transoxiana`, `silk-road`.
 
 - Founding words, the map size, a citadel on the rise beside the water.
-- Growth. Today a town grows along one curve with a middle year (`growth.mid`), and booms and slumps add to it. Fourteen centuries of rise and fall need more: let trade push the goal up and down. This is what `cause-and-effect.md` calls livelihoods. If that step has been done, use it; if not, try booms and slumps from events first. A caravan city that dies when its road closes is a good result.
+- Growth. Today a town grows along one curve with a middle year (`growth.mid`), and booms and slumps add to it. Fourteen centuries of rise and fall need more: let trade push the goal up and down. Livelihoods (sprint 1b) do this: most of this city lives on passing trade and little on fields. A caravan city that dies when its road closes is a good result.
 - A sack may leave few people. `succeed` lets newcomers choose a new centre, so a town that moves, as at Samarkand, may be possible with parts that exist. Try it as a `[[then]]`; leave it out if it needs new code.
 - Run the report on 10 seeds, look at the towns, choose one or two for the viewers.
 - Watch the time: 280 turns against 220 for a medina. A trial oasis medina took 30 to 70 s with four running at once.
@@ -204,7 +206,7 @@ Candidates: a Jewish quarter in Bukhara (from about 1600; the source says Jews w
 
 1. Should this map be larger than 1.5 km, to hold gardens? *Suggested: no. Larger maps are slower; try the smaller town first.*
 2. Is it one people from 500 to 1900, or Sogdians and then an Islamic town? *Suggested: begin the first version about 800. Little was found about Sogdian streets, and mosques cannot come before the Arab conquest.* The context still covers the whole span.
-3. How far should trade drive growth? Settle by looking at the report.
+3. How much of the city lives on trade, and how much on its fields? Settle by looking at the report.
 
 ## Left out
 

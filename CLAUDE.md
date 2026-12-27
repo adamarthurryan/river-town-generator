@@ -28,10 +28,11 @@ A town takes from about 10 seconds to a minute and a half. There are **no automa
 
 Working: three cultures (north-west Europe, the Maghreb, Rome), two sites (river, harbour), five scenarios, one people after another.
 
-Planned, not started. Ask before starting either sprint:
+Planned, not started. Ask before starting any of them:
 
 1. `planning/sprint-1a-cultures-as-parts.md`: tests, then split what happens from outside (**context**) from who builds (**culture**), and stop code reading scenario data from everywhere. Sites also start to move their own ground, and cultures get forms for different lands.
-2. `planning/sprint-1b-caravan-city.md`: an oasis, the Silk Road, a Central Asian culture, a caravan city. The research for it is done.
+2. `planning/sprint-1b-livelihoods.md`: a town's size follows from what it lives on, losses are rebuilt only for a reason, and towns may fail.
+3. `planning/sprint-1c-caravan-city.md`: an oasis, the Silk Road, a Central Asian culture, a caravan city. The research for it is done.
 
 ## Principles
 

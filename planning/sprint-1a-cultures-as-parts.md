@@ -1,6 +1,6 @@
 # Sprint 1a: tests, and cultures as parts
 
-Dec 27, 2026. Status: planned, nothing built yet. Followed by `sprint-1b-caravan-city.md`. The two replace one earlier combined plan.
+Dec 27, 2026. Status: planned, nothing built yet. Followed by `sprint-1b-livelihoods.md` and `sprint-1c-caravan-city.md`.
 
 ## Goal
 
@@ -12,7 +12,7 @@ Make cultures easier to write, combine and reuse, without making towns duller.
 
 The model is at an early stage, and this sprint is still finding the abstractions. The aim is towns that make sense, tell stories and differ from each other (`what-makes-a-good-town.md`), not towns that stay as they are.
 
-This sprint is worth doing even if 1b never happens: every later culture gets cheaper.
+This sprint is worth doing even if the next ones never happen: every later culture gets cheaper.
 
 ## What is hard to change today
 
@@ -70,7 +70,7 @@ S is a small change in one place, M touches several, L needs design. Do them in 
 | 11 | The site moves its own ground | L | 5 |
 | 12 | A guide to the format | S | 3 to 11 |
 
-If time runs short, drop 9 first (1b then gives the city one trade volume), then the traditions half of 8. Task 11 can move to 1b, but it has to come before the oasis.
+If time runs short, drop 9 first (1c then gives the city one trade volume), then the traditions half of 8. Task 11 has to stay: 1b needs markets and halls that can be lost.
 
 The people object now comes before context. Contexts have to keep their own dates and events when one people follows another, and that needs a clean line between what belongs to the people and what belongs to the place.
 
@@ -135,7 +135,7 @@ A `People` class in a new `rivertown/people.py`, holding what `Town.adopt` sets 
 - Start with an object that wraps the scenario tables, and replace reads module by module: `fields`, `export`, `events`, `shore`, `plan`, `past`, then `town`. One commit each.
 - Prefer a few plain attributes (`people.streets['cut']`, `people.materials`) over a method for every question. Add a method where there is a rule behind it: `people.word('gate', place=...)`, `people.setting('trade.volume', t)`.
 - Every plot, house and compound records its people. `export.form` and the viewer's "People" colouring read that instead of comparing dates.
-- `adopt` becomes "a new people arrives and is now the one that builds". Sprint 1b's last task lets more than one build.
+- `adopt` becomes "a new people arrives and is now the one that builds". Sprint 1c's last task lets more than one build.
 - Names of random streams stay as they are (`more = [n]` for the n-th people), so towns should come out identical from this task.
 
 *Done when* a structure test finds no scenario data read outside `scenario.py` and `people.py`, and the viewer towns are identical or the difference is explained.
@@ -164,7 +164,7 @@ The hall gets `apart` and `enclosed`; the market gets `enclosed`, `shops` and `t
 
 - `T.with_role('enclosed')` gives all standing features with a role. `offhall` becomes a map worked out from features with `apart`.
 - "There is one already" becomes a rule in data: a verb's optional `most`, 1 by default, so a town can have two bazaars.
-- `T.wall` and `T.bridge` stay single for now. A second ring of walls is common in history, but nothing in 1b needs both standing at once.
+- `T.wall` and `T.bridge` stay single for now. A second ring of walls is common in history, but nothing in 1c needs both standing at once.
 
 *Done when* `T.market` and `T.hall` are gone, and a small town with a compound that has `shops` lets shops in it.
 
@@ -220,7 +220,7 @@ A culture may begin with `uses = ["../traditions/islamic-town.toml"]`. Tradition
 
 Take one out now: **`islamic-town`**, with the great mosque, neighbourhood mosque, bathhouse and funduq, their buildings and needs. Ratios (`serves`) stay in each culture, because Bukhara and Fez differ widely.
 
-The earlier plan also had `courtyard-house`, shared by the Maghreb and Rome. A comparison of the files shows they agree on only one plot setting besides the form (`doors = 3.0`), so there is nothing to share yet. Look again in 1b, when the Central Asian culture is the second real user.
+The earlier plan also had `courtyard-house`, shared by the Maghreb and Rome. A comparison of the files shows they agree on only one plot setting besides the form (`doors = 3.0`), so there is nothing to share yet. Look again in 1c, when the Central Asian culture is the second real user.
 
 **Forms.** A culture may hold changes that apply only where the land offers something, such as `[on.sea]`. `parts-and-interfaces.md` gives the rules.
 
@@ -261,7 +261,7 @@ Harbour towns will change in this task, on purpose. The sea is the test case; `p
 - Access is a number per way in, and replaces `T.port`. `port_below` becomes a condition on access, usable on any site.
 - A quay asks the site for new ground, and the site may refuse.
 - **Nature stops choosing** (`cause-and-effect.md`). `bites` takes the most exposed stretch, whatever stands there; storms, floods and earthquakes no longer wait for a number of houses.
-- A market, hall, wall or heart can now be lost. The least that has to work here: the town carries on, the heart moves to the best place left, and a market may be founded again. Whether the town shrinks comes later.
+- A market, hall, wall or heart can now be lost. The least that has to work here: the town carries on, the heart moves to the best place left, and a market may be founded again. Whether the town shrinks comes in sprint 1b.
 - `Reject` is kept for failures of the generator. A town that ends small is kept and labelled; `--at-least` asks for a size.
 - Do it in steps, with the harbour towns compared after each. Losing ground is the hard one; do it last.
 
@@ -297,7 +297,7 @@ Settled since the first version: events ask about the town; `[time]` is in the c
 ## Left out
 
 - A context that asks a culture to build something
-- Size that follows from what a town lives on (`cause-and-effect.md`, step 2)
+- Size that follows from what a town lives on (`sprint-1b-livelihoods.md`)
 - What people do to the land without meaning to, such as cut woods that silt a bay
 - Two centres of walking, several standing walls, plot forms that vary across the map (`ideas/backlog.md`)
 - Timing and speed (`sprint-testing-and-speed.md`, tasks 8 and 9)

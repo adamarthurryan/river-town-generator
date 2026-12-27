@@ -1,8 +1,8 @@
-# Backlog: ideas beyond the next two sprints
+# Backlog: ideas beyond the next three sprints
 
 Dec 27, 2026
 
-Points that came up while planning sprints 1a and 1b and are not in either. Nothing here is decided. Cultures and sites have their own list in `more-cultures-and-sites.md`.
+Points that came up while planning sprints 1a to 1c and are not in any of them. Nothing here is decided. Cultures and sites have their own list in `more-cultures-and-sites.md`.
 
 ## Better stories
 
