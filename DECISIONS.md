@@ -175,3 +175,4 @@ One line per decision, newest last. Who: **user** or the agent for a build step 
 | 170 | 2026-12-27 | step 10 | The empty years run only events, and fields go back to woods within decades | A town takes about 25 to 45 s in all, and the gap shows on the map |
 | 171 | 2026-12-27 | step 10 | “People” colours by who first made a street, wall or plot, and appears only where one people followed another | The button row is full at 1300 px |
 | 172 | 2026-12-27 | step 10 | Three towns join the menu, chosen for size of file and share of streets in use: 61%, 37% and 25% | They show the range; the first is the best of 52, not a typical town |
+| 173 | 2026-12-27 | user | Grid reuse stays as it is: 22 to 61% of the Roman streets in use by 1750, typically 37% | The towns look good; this settles the range in row 149 |
