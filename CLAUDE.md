@@ -30,7 +30,7 @@ Working: three cultures (north-west Europe, the Maghreb, Rome), two sites (river
 
 Planned, not started. Ask before starting either sprint:
 
-1. `planning/sprint-1a-cultures-as-parts.md`: tests, then split what happens from outside (**context**) from who builds (**culture**), and stop code reading scenario data from everywhere.
+1. `planning/sprint-1a-cultures-as-parts.md`: tests, then split what happens from outside (**context**) from who builds (**culture**), and stop code reading scenario data from everywhere. Sites also start to move their own ground, and cultures get forms for different lands.
 2. `planning/sprint-1b-caravan-city.md`: an oasis, the Silk Road, a Central Asian culture, a caravan city. The research for it is done.
 
 ## Principles
@@ -39,6 +39,7 @@ Planned, not started. Ask before starting either sprint:
 - **Towns should make sense, tell stories and differ from each other.** That history can be read in the plan is welcome but emergent; never tune for it. Turn no measure of story into a target.
 - **Clear code before speed.**
 - **Data says what, code says how.** No culture's word, material or date in Python. Each verb, field or project declares what it needs, and the loader refuses the rest by name.
+- **Parts talk through the town.** Site, context and culture never name each other's contents; they ask about its state. See `planning/parts-and-interfaces.md` (design, not built).
 - **Random draws belong to a named thing** (the seed and its id), so adding one event or layer leaves the dates of the others alone.
 - **Research first.** A culture gets a note in `ideas/` before its file. Mark guesses as guesses.
 - Out of scope: maps of a whole region.

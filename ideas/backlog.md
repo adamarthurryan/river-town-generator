@@ -10,9 +10,13 @@ From the trial in `planning/what-makes-a-good-town.md`: most events are separate
 
 - **Events that answer earlier events.** The harbours do this best: silting leads to a new landing or to decline. Candidates: after a plague, empty plots are bought up by one rich family or a new institution; after a fire, a rule that houses be of brick or stone; after the wall comes down, a fight over who builds on its ground.
 - **Something for the quiet centuries.** The medina has four eras and seven events for 1100 years, and the last event cannot start after 1760. Changes of rule, new trade goods and new institutions would fill it, and all are context.
-- **A context that asks a culture to build.** "War is coming" is context; whether that means a wall, a citadel or a tower on each house is culture. The context would raise a need such as `defence`, and the culture's own events would answer it. Sprint 1a only lets events wait for state and for named outside events, which is a first step.
+- **A context that asks a culture to build.** "War is coming" is context; whether that means a wall, a citadel or a tower on each house is culture. The context would raise a need such as `defence`, and the culture's own events would answer it. Sprint 1a lets events ask about the state of the town, which is a first step.
 - **Named people and families.** In Bukhara a rich resident who paid for a mosque gave a quarter its name and split it from its neighbour. A family that lasts several generations could tie together a house, a mosque and a street.
 - **Telling whether an event visibly changed the town.** Unsolved. Counting records begun and ended around its date was too crude.
+
+## Land that changes
+
+Once a site moves its own ground (sprint 1a, task 11): a river that shifts its course, a landslide, a pass closed by snow. Later, what people do to the land without meaning to: woods are cut, so the bay silts up or the slope slides. That would tie a town's growth to its own trouble.
 
 ## More flexible towns
 

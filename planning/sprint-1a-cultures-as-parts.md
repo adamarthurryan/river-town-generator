@@ -26,11 +26,13 @@ This sprint is worth doing even if 1b never happens: every later culture gets ch
 
 ## The parts after the sprint
 
+How they talk to each other is in `parts-and-interfaces.md`. Read it before task 6.
+
 | Part | Holds | Folder |
 | --- | --- | --- |
-| Site | Land, water, rock, and what nature does | `scenarios/sites/` |
+| Site | Land, water, rock, climate, what nature does, and its own changes | `scenarios/sites/` |
 | Context | First and last year; dated layers and events from outside: trade and its routes, rule, war, plague, faith | `scenarios/contexts/` (new) |
-| Culture | One people: plots, streets, lanes, needs, agents, materials, words, names, its builders' techniques. May use traditions | `scenarios/cultures/` |
+| Culture | One people: plots, streets, lanes, needs, agents, materials, words, names, its builders' techniques, and its **forms** for different lands. May use traditions | `scenarios/cultures/` |
 | Tradition | A piece several cultures share, such as the institutions of an Islamic town | `scenarios/traditions/` (new) |
 | Scenario | This culture on this site in this context: map, founding words, events tied to the place, who comes after | `scenarios/` |
 
@@ -62,13 +64,13 @@ S is a small change in one place, M touches several, L needs design. Do them in 
 | 5 | Roles instead of special features | M | 3 |
 | 6 | Context as a third part | L | 3 |
 | 7 | Move the existing context out of the cultures | M | 4, 6 |
-| 8 | Traditions | S | 6 |
+| 8 | Traditions, and forms of a culture | M | 6 |
 | 9 | Trade routes whose weight changes | M | 6 |
 | 10 | Sense, against chance | M | 1 |
-| 11 | A guide to the format | S | 3 to 9 |
+| 11 | The site moves its own ground | L | 5 |
+| 12 | A guide to the format | S | 3 to 11 |
 
-If time runs short, drop 9 first (1b then gives the city one trade volume), then 8.
-
+If time runs short, drop 9 first (1b then gives the city one trade volume), then the traditions half of 8. Task 11 can move to 1b, but it has to come before the oasis.
 The people object now comes before context. Contexts have to keep their own dates and events when one people follows another, and that needs a clean line between what belongs to the people and what belongs to the place.
 
 ### 1. Test setup, town rules, small towns
@@ -182,10 +184,15 @@ The hall gets `apart`, `enclosed` and `spared`; the market gets `enclosed`, `spa
 | `rewall` (culture) | `after = "conquest"` (context) | Without that context, the loader refuses the culture |
 | `unwall` (culture) | `layer = "artillery"` (context) | The same |
 
-The proposal:
+**Events ask about the town, not about other files.** New conditions replace the names:
 
-- **A context asks about the state of the town, not about events.** New conditions, first `walled = true`. `conquest` then needs a standing wall, whoever built it.
-- **A culture may name outside events and layers it answers to**, in a list such as `answers = ["conquest", "artillery"]`. If the context has none, the events that wait for it are left out, and the loader says so. A name that is neither present nor listed is still an error, so typing mistakes are caught.
+| Event | Asks |
+| --- | --- |
+| `conquest` | Is there a standing wall? |
+| `rewall` | Did we lose our walls, and how long ago? |
+| `unwall` | Are walls still worth having? A setting, `wall.worth`, is 1 by default, and the `artillery` layer lowers it |
+
+`port_below` already works this way. `after` stays for events in the same part, and naming one in another part is an error.
 
 **One people after another.** Today `adopt` draws all events and layers anew and forgets which have happened. For a context that carries on, that would let one plague strike twice, or an era change its date at the handover. So a context's layers, fates and list of what has happened belong to the town, and only a culture's start afresh. In `[[then]]`, a later people keeps the context unless its entry names another.
 
@@ -199,7 +206,7 @@ The proposal:
 | `medieval-maghreb`, 800 to 1900 | `trade` | `conquest`, `plague` | `brick`, `upper-floors`, `tall-houses`; `suq`, `kasbah`, `wall`, `rewall` |
 | `roman-west`, 50 to 700 | `trade-fails` | `decline`, `empty` | `masonry`; `plan`, `bridge`, `wall` |
 
-- The earthquake in the Maghreb file is nature. It belongs to a site, but the site file is shared with north-west Europe. Put it in the context for now and note why.
+- The earthquake in the Maghreb file is nature. It belongs to a site, but the site file is shared with north-west Europe. With climate and nature in the site, the dry river valley could be a site file of its own and hold it. Decide in this task.
 - `fire` stays: it depends on how these people build.
 - A wall is a political decision with a culture's shape. It stays in the culture until a context can raise a need that a culture answers (`ideas/backlog.md`).
 - Dates keep, because draws come from the seed and the id. Order within a turn may shift, and a town with it.
@@ -207,7 +214,7 @@ The proposal:
 
 *Done when* every scenario names a context, and any change in the viewer towns is explained.
 
-### 8. Traditions
+### 8. Traditions, and forms of a culture
 
 A culture may begin with `uses = ["../traditions/islamic-town.toml"]`. Traditions are laid under the culture in order, by the same rules as other parts, and the culture may change any detail. A tradition uses nothing itself, so there is one level only.
 
@@ -215,7 +222,13 @@ Take one out now: **`islamic-town`**, with the great mosque, neighbourhood mosqu
 
 The earlier plan also had `courtyard-house`, shared by the Maghreb and Rome. A comparison of the files shows they agree on only one plot setting besides the form (`doors = 3.0`), so there is nothing to share yet. Look again in 1b, when the Central Asian culture is the second real user.
 
-*Done when* the Maghreb culture uses the tradition and its towns are the same.
+**Forms.** A culture may hold changes that apply only where the land offers something, such as `[on.sea]`. `parts-and-interfaces.md` gives the rules.
+
+- Move into `[on.sea]` of each culture what `harbour.toml` and `medina-harbour.toml` say about these people on any coast: merchants, fishers, shipwrights and what tanners want there. What is about one town or one coast stays in the scenario.
+- A culture lists the lands it knows; another pairing gives a warning.
+- **Climate moves to the site** (`[country] ground`). The river site then serves both a green and a dry valley, so the medina scenario sets the climate.
+
+*Done when* the Maghreb culture uses the tradition, both harbour scenarios are much shorter, their towns are the same or the difference is explained, and a culture on a land it does not know gives a warning and still grows.
 
 ### 9. Trade routes whose weight changes
 
@@ -239,7 +252,20 @@ For each agent with a strong need, over a batch of seeds: compare the field at i
 
 *Done when* it passes for real towns and fails for dull ones.
 
-### 11. A guide to the format
+### 11. The site moves its own ground
+
+The sea is the test case; `parts-and-interfaces.md` has the design.
+
+- A site gets a `turn`, called for every kind; most do nothing. It replaces the check for a sea in `Town.run`.
+- A site reports ground lost, ground gained and access changed. The town handles each in one place, taken out of `drown` and `tide` in `shore.py`: closing what stood there, cutting the wall, rejoining streets, rehousing people.
+- Access is a number per way in, and replaces `T.port`. `port_below` becomes a condition on access, usable on any site.
+- A quay asks the site for new ground, and the site may refuse.
+- `bites` splits in two: the site offers pieces it could lose, and the event says which to take.
+- Do it in steps, with the harbour towns compared after each. Losing ground is the hard one; do it last.
+
+*Done when* `town.py` and `events.py` no longer ask whether there is a sea, the harbour towns are the same or the difference is explained, and a small test town on a site **without** a sea can lose a strip of ground.
+
+### 12. A guide to the format
 
 `docs/scenario-format.md`: the five parts, what each may hold, how they combine, and every key. Today this is in comments in `northwest-europe.toml` and `rivertown.toml`. Keep comments in files for what is particular to them. Update `docs/how-it-works.md`, `README.md` and `CLAUDE.md`.
 
@@ -254,18 +280,22 @@ For each agent with a strong need, over a batch of seeds: compare the field at i
 | No code asks for a feature by name where a role would do | 5 |
 | A context, tradition or site that holds what belongs elsewhere is refused | 6, 8 |
 | Moving one layer or event leaves the dates of others alone | 7 |
+| No event names an event or layer of another part | 6 |
+| Only sites and their own verbs ask what kind of water there is | 11 |
 
 ## Open decisions
 
-None blocks the start. The first two should be settled before task 6.
+None blocks the start.
 
-1. Should a culture that `answers` an absent event lose that event quietly, with a line in the output, or should the scenario have to say so? *Suggested: a line in the output.*
-2. Does `[time]` belong to the context? *Suggested: yes, and a scenario may still change it.*
-3. Should a scenario name one context for all its peoples, or each people its own? *Suggested: one, unless a `[[then]]` names another. The Roman grid needs two.*
+1. Should a scenario name one context for all its peoples, or each people its own? *Suggested: one, unless a `[[then]]` names another. The Roman grid needs two.*
+2. How long may a scenario's own changes be, once cultures have forms? *Suggested: whatever depends only on the land goes into a form; the rest stays.*
+
+Settled since the first version: events ask about the town; `[time]` is in the context, and a scenario may change it (`DECISIONS.md`, rows 190 to 193).
 
 ## Left out
 
 - A context that asks a culture to build something
+- What people do to the land without meaning to, such as cut woods that silt a bay
 - Two centres of walking, several standing walls, plot forms that vary across the map (`ideas/backlog.md`)
 - Timing and speed (`sprint-testing-and-speed.md`, tasks 8 and 9)
 - Fixing the five lanes that cross walls, unless it turns out to be simple
