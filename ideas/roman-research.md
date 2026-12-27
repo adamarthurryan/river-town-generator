@@ -62,9 +62,9 @@ Dec 27, 2026
 
 | In the scenario | Built on | Guessed |
 | --- | --- | --- |
-| Blocks of 78 to 92 by 64 to 76 m, four to six each way. Two wide streets cross at the forum, and one leads to the ford | Aosta, Caerwent | Turning the grid to the river |
-| Walls about 200, baths, sometimes an amphitheatre outside | Silchester, Winchester | The odds |
-| Decline from about 400 over 60 to 140 years. In most towns nobody is left by about 600 | Silchester, Wroxeter | A gap this long and complete |
+| Blocks of 76 to 90 by 62 to 72 m between the streets, four to six each way where the ground allows. Two wide streets cross at the forum, and one leads to the ford | Aosta, Caerwent | Turning the grid to the river |
+| Walls about 200 to 300 (8 towns in 10), baths, sometimes an amphitheatre outside | Silchester, Winchester | The odds |
+| Decline from about 400 over 60 to 140 years. In about two towns in three nobody is left by the time others come | Silchester, Wroxeter | A gap this long and complete |
 | Houses fall within decades. Ruins, walls and paving last for centuries, longer in some towns than others | Silchester's walls | All the lengths of time |
 | Resettlement about 900 to 1000 | Chester 907, Winchester, Lincoln | That one people replaces another |
 | Newcomers start at the crossing. They find old paving easy going, take stone from ruins, and may repair the old wall instead of building a new one | Colchester's gates, Chester's wall, St Albans | The weights |

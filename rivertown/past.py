@@ -57,7 +57,7 @@ def dwindle(T, e, v, rng):
     bridge are given up, and travellers find their own way through."""
     n = T.households; keep = round(rng.uniform(*v['keep']))
     if n <= keep: raise Impossible('nobody to lose')
-    T.luck = rng.uniform(*v.get('luck', [1, 1])); T.slumps.append((T.t, T.goal - keep + 4, 1, 1.)); years = rng.uniform(*v['years'])
+    T.waning = True; T.luck = rng.uniform(*v.get('luck', [1, 1])); T.slumps.append((T.t, T.goal - keep + 4, 1, 1.)); years = rng.uniform(*v['years'])
     T.leaving = dict(v, since=T.t, over=years, start=n, end=keep, rng=rng, public_ends={c['id']: T.t + years * rng.uniform(.4, 1) for c in T.compounds})
 
 

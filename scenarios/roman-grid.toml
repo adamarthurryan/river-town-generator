@@ -45,7 +45,7 @@ scenario = "rivertown.toml"
 people = "Later townspeople"
 
 [then.changes.lanes]
-old = 2.2                        # clearing an old street is less work than making a lane, so it wins against ground wanted 2.2 times as much
+old = 1.4                        # clearing an old street is less work than making a lane, so it wins against ground wanted 1.4 times as much
 
 [then.changes.texts]
 lane_old = "An old street, cleared and used again"

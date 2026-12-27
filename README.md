@@ -6,6 +6,7 @@ Grows a town over centuries, as a stack of dated maps. The scenario decides whic
 | --- | --- | --- |
 | **North-west Europe, 1000 to 1750** | `rivertown` | `harbour` |
 | **North Africa, 800 to 1900** | `medina` | `medina-harbour` |
+| **A Roman town, then north-west Europe, 50 to 1750** | `roman-grid` | |
 
     pip install -r requirements.txt
     python generate.py 3                 # one town, written to web/town-3.json
@@ -15,6 +16,7 @@ Grows a town over centuries, as a stack of dated maps. The scenario decides whic
     python generate.py 3 --scenario scenarios/rivertown.toml   # read the town's settings from a scenario file
     python generate.py 9 --scenario scenarios/medina.toml      # another culture: a North African medina, 800 to 1900
     python generate.py 3 --scenario scenarios/harbour.toml     # another site: the river-town people on a coast
+    python generate.py 47 --scenario scenarios/roman-grid.toml # one people after another: a Roman grid, given up and settled again
     python -m http.server -d web         # then open http://localhost:8000
 
 To show a new town in the viewer, add its file name to `TOWNS` near the top of the script in `web/index.html`.
@@ -28,13 +30,15 @@ To show a new town in the viewer, add its file name to `TOWNS` near the top of t
 | `rivertown/plots.py` | The plot forms, long strips or courtyard plots, and how a house stands on each; the checks on plots, streets and lanes |
 | `rivertown/events.py` | The verbs events are made of (`stronghold`, `enclose`, `market_street`...), when an event may happen, and the checks on the scenario's events |
 | `rivertown/shore.py` | The changing coast: quays, silting, ground the sea has left or taken, and how well ships reach the town |
+| `rivertown/plan.py` | Towns laid out in one act: a grid of streets (`lay_grid`) and a wall round it (`wall_grid`) |
+| `rivertown/past.py` | What one people leaves to the next: a town that empties (`dwindle`), ruins, old streets and walls, and the change of hands (`succeed`) |
 | `rivertown/shapes.py` | Small helpers for shapes, shared by the town and its events |
 | `rivertown/fields.py` | The named quantities agents read about a place (`nearness`, `traffic`, `flood`...), the weighted score, and land value |
 | `rivertown/layers.py` | Eras: what each layer sets, when it reaches this town, and the value of a setting at a date |
 | `rivertown/export.py` | Woods and fields, and the plain data file: one JSON record per line |
-| `scenarios/*.toml` | The four scenarios. Each names a site and a culture, and holds what belongs to that pair alone: map size, sea trade, a bridge, a sea gate |
+| `scenarios/*.toml` | The five scenarios. Each names a site and a culture, and holds what belongs to that pair alone: map size, sea trade, a bridge, a sea gate |
 | `scenarios/sites/` | `river` and `harbour`: the land, its rock, and what the water does to a town |
-| `scenarios/cultures/` | `northwest-europe` and `maghreb`: dates, growth, plots, what each agent looks for, eras, materials, names and events. Change them without touching code |
+| `scenarios/cultures/` | `northwest-europe`, `maghreb` and `roman`: dates, growth, plots, what each agent looks for, eras, materials, names and events. Change them without touching code |
 | `rivertown/scenario.py` | Puts a scenario together from its parts, and stops on names it does not know |
 
 A scenario's own lines go on top of its two parts; the parts may not both set the same thing. The rules are at the top of `scenarios/rivertown.toml`. A culture can be tried on any site,
@@ -72,6 +76,11 @@ and reaches a town up to `spread` years early or late, depending on the seed. Ye
 Events are `[[events]]` in the scenario: conditions under `when`, and under `do` the verbs that carry it out, such as `enclose` or `damage`.
 None has to happen, so one town keeps its wall, another never had one, and some lose a third of their people to plague. `odds` is the share of towns an event can reach at all,
 `chance` how likely it is each turn, and `spread` how far its years move from town to town. To add a flood or a raid, add a table; the verbs and their parameters are listed above the first event.
+
+One people can follow another in the same place. A scenario lists those who come later under `[[then]]`, each a scenario or culture of its own with `changes` on top, and an event with the verb `succeed` hands the town over.
+Land, streets, plots and ruins stay; everything about how people live changes. In `roman-grid`, a planned town empties after 400 and is settled again about 950 by the people of the river town.
+They follow old paving because it is easy going, take stone from ruins, and may mend the old wall. How much of the grid comes back differs from town to town, from about a quarter to 60% of its streets.
+In the viewer, “People” colours the town by who made what, and “What is gone” draws the lost streets. What is known about real towns with this history is in the [Roman note](ideas/roman-research.md).
 
 Every record has a start, an end, a maker and a cause, and `replaces` lists what it took over from.
 Nothing is deleted: a year on the slider is just a filter on those dates.

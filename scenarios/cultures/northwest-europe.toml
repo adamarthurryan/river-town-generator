@@ -398,7 +398,8 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 #   bridge       only where a river runs: takes the place of the ford; `traffic` multiplies outside traffic on the roads there
 #   enclose      a wall round `takes_in` of the houses on the heart's side of the water. Where no line fits, it
 #                may take in fewer, down to `at_least`. On a coast it stops at the water, or with a `sea_gate` it runs on along the
-#                shore and the gate nearest the landing has that name. Facts: gates, inside (%)
+#                shore and the gate nearest the landing has that name. Where an older wall is left, `repair` is what a metre of it counts against
+#                a new one, and the fact mended is then the text `mended`. Facts: gates, inside (%)
 #   unenclose    the wall comes down. Fact: outside (% of houses)
 #   wall_street  a street on the line of a wall that is gone
 #   attract      `houses` more households in the end, `per_year` of them a year

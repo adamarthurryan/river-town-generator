@@ -253,16 +253,16 @@ Events then become data: a precondition over the town's state (population, layer
 
 Each step keeps the current town working, and ends with something visible.
 
-1. **A scenario file.** Move map size, dates, rules, names and the event list into one file that `generate.py` takes. Done when the current towns come out the same from it.
-2. **Geology in the buildings.** Give rock layers properties and let `build()` choose material from them. Done when moving the rock tilt changes which streets are stone.
-3. **Fields in one place.** Name the fields `score()` reads and move its weights into the scenario. Done when the same town comes out, and changing a weight in data changes it.
-4. **One new agent.** Add a church as a compound with a sanctity field, defined only in data. Done when it takes a site near the heart and later plots avoid its yard.
-5. **Eras instead of years.** Replace each year literal with a layer setting. Done when shifting every layer by 300 years gives the same town at a different date.
-6. **Events from verbs.** Rewrite the six events as data over the verbs. Done when a new event, such as a plague, needs no new method.
-7. **Nuisance and land value.** Add tanners and the two fields. Done when crafts gather downstream without being placed there.
-8. **A second plot form.** Add courtyard plots and dead-end lanes. Done when a scenario using them gives a plan that reads as a different kind of town.
-9. **A second site kind.** Add a harbour or a hill town. Done when a ruler's hall and the market land in sensible places without being planted.
-10. **Succession.** Let an event end one culture and start another. Done when a planned grid, abandoned and resettled, still shows in the later plan.
+1. [x] **A scenario file.** Move map size, dates, rules, names and the event list into one file that `generate.py` takes. Done when the current towns come out the same from it. *The file later split into a site and a culture that any scenario can combine.*
+2. [x] **Geology in the buildings.** Give rock layers properties and let `build()` choose material from them. Done when moving the rock tilt changes which streets are stone. *Rock leans on the choice rather than deciding it, with brick as a third material.*
+3. [x] **Fields in one place.** Name the fields `score()` reads and move its weights into the scenario. Done when the same town comes out, and changing a weight in data changes it. *The choice of centre, new lanes and the hall kept scoring of their own in code.*
+4. [x] **One new agent.** Add a church as a compound with a sanctity field, defined only in data. Done when it takes a site near the heart and later plots avoid its yard. *Church size, price and spacing are data too, and more churches come with growth.*
+5. [x] **Eras instead of years.** Replace each year literal with a layer setting. Done when shifting every layer by 300 years gives the same town at a different date. *Each era reaches a town in its own year, so two towns differ.*
+6. [x] **Events from verbs.** Rewrite the six events as data over the verbs. Done when a new event, such as a plague, needs no new method. *Every event became optional, and any history that can be read is accepted.*
+7. [x] **Nuisance and land value.** Add tanners and the two fields. Done when crafts gather downstream without being placed there. *Tanners gather downstream; dyers only partly do, and were left so.*
+8. [x] **A second plot form.** Add courtyard plots and dead-end lanes. Done when a scenario using them gives a plan that reads as a different kind of town. *It became a modelled place, a North African medina, with shops and gated lanes.*
+9. [x] **A second site kind.** Add a harbour or a hill town. Done when a ruler's hall and the market land in sensible places without being planted. *A harbour, for both cultures, on a coast that silts up or is lost.*
+10. [x] **Succession.** Let an event end one culture and start another. Done when a planned grid, abandoned and resettled, still shows in the later plan. *A Roman grid, empty for about four centuries, then the river town. In 52 towns, 22 to 61% of its street length is in use in 1750 (chance: 3%). Lost streets show in plot edges only a little.*
 
 Steps 1 to 3 change nothing a user can see in the current towns, which is the point: they prove the refactor before anything new is added.
 
@@ -284,7 +284,7 @@ Steps 1 to 3 change nothing a user can see in the current towns, which is the po
 ## Open questions
 
 - [ ] How many agents can a town hold before the plan reads as noise? The settlement document asks the same about conflict; three or four kinds at once is a guess.
-- [ ] Where is the line between data and code? Weights and verbs are clearly each side; plot forms and site kinds could go either way.
+- [x] Where is the line between data and code? Plot forms, site kinds and verbs are code; who builds, what they want, when, and what happens are data. Two scratch scenarios, a medina taken over by the river-town people and the reverse, ran without new code.
 - [ ] How do we tune many scenarios? Every new culture brings numbers like the ones `rules.json` already needed, and seeds that pass for one may fail for another.
 - [ ] How carefully must real cultures be modelled? A sketch that reads well may still misrepresent a real place. Invented cultures built from the same parts may be safer for play, with real ones as references.
 - [x] Is the regional level part of this project? No: out of scope.

@@ -54,6 +54,7 @@ class Town:
         self.fates = {e['id']: events.Fate(e, seed, self.time['step'], more) for e in sc['events']}
         self.base = np.random.default_rng([seed, 10, *more]).uniform(*sc['growth']['max_houses']); self.size = self.base          # households the town heads for: by its own luck, and with what events add
         self.booms, self.slumps = [], []         # what events add to the town's growth, and take from it
+        self.waning = False                      # whether people have begun to leave for good
 
     sea_gate = None                       # the name for a gate to the landing, while a standing wall has none
     port = 1.                             # how well ships reach the town, 0 to 1; without a sea, trade never hangs on it
@@ -489,7 +490,8 @@ class Town:
 
     # ---- compounds: an agent takes one large plot, puts its buildings on it and keeps the rest open
     def act(self):
-        """Each agent founds another compound when enough households are without one; one at most in a turn, and none in a turn with an event."""
+        """Each agent founds another compound when enough households are without one; one at most in a turn, and none in a turn with an event. Nobody founds anything in a town that people are leaving, or have left."""
+        if self.waning: return
         for name, a in self.sc['agents'].items():
             if a.get('project') != 'compound' or self.log[-1]['year'] == self.t: continue
             n = sum(c['agent'] == name for c in self.compounds); unserved = self.households - n * a['when']['serves']
@@ -706,7 +708,7 @@ class Town:
                 self.survey(); self.traffic(); G_ = self.sc['growth']
             fields.appraise(self)
             if t > T_['start']: self.rebuild(); self.vacant(); self.age()
-            
+
             if not quiet: self.events()
             self.act(); G_ = self.sc['growth']                      # an event may have brought another people
             goal = 5 + self.base / (1 + np.exp(-(t - G_['mid']) / G_['width']))

@@ -27,6 +27,7 @@ def check(sc):
     """Stop on an agent with an unknown project or key, or without one it must have."""
     size = sc['growth']['max_houses']; num = lambda x: type(x) in (int, float)
     if not (isinstance(size, list) and len(size) == 2 and all(map(num, size)) and size[0] <= size[1]): raise ValueError(f'[growth] needs two numbers, [least, most], for "max_houses", not {size!r}')
+    if lost := [k for k in ('town_a', 'town_b', 'place') if not sc.get('names', {}).get(k)]: raise ValueError(f'[names] has no {", ".join(lost)}')
     if 'household' not in sc['agents']: raise ValueError('there is no agent "household"')
     for name, a in sc['agents'].items():
         project = 'household' if name == 'household' else a.get('project')
@@ -119,11 +120,11 @@ def combine(path):
     return lay(lay(got['culture'], got['site'], own=(parts['culture'], parts['site'])), top)
 
 
-def followers(sc, path):
+def followers(sc, then, path):
     """The peoples who come after, one for each [[then]]. Each is a whole scenario of its own on the same site: another scenario file, or a culture file put on
     this one's site, with `changes` laid on top. The map, the land and the first and last year are those of the scenario that names them."""
     out = []; at = os.path.dirname(os.path.abspath(path))
-    for i, e in enumerate(sc.pop('then', [])):
+    for i, e in enumerate(then):
         name = f'[[then]] number {i + 1}'
         if not isinstance(e, dict) or set(e) - {'scenario', 'culture', 'people', 'changes'} or ('scenario' in e) == ('culture' in e): raise ValueError(f'{name} must name either a "scenario" or a "culture" file, and may have "people" and "changes", and nothing else')
         try:
@@ -148,7 +149,7 @@ def checked(sc):
 
 
 def load(path=None):
-    path = path or DEFAULT; sc = combine(path); then = followers(sc, path); checked(sc)
+    path = path or DEFAULT; sc = combine(path); then = sc.pop('then', []); checked(sc); then = followers(sc, then, path)
     peoples = [sc, *then]; hand = [sum(v['verb'] == 'succeed' for e in c['events'] for v in e['do']) for c in peoples]
     if hand[-1] or not all(hand[:-1]): raise ValueError('an event with the verb "succeed" ends each people but the last, so there must be a [[then]] for each such event, and one such event for each [[then]]')
     if then: sc['then'] = then
