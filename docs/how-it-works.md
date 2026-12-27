@@ -1,232 +1,544 @@
-# How the river town generator works
+# How the town generator works
 
-## Overview
+The generator grows one invented town over several centuries. It takes a **seed** (a whole number) and a **scenario** (a set of TOML files that say what kind of land and what kind of people), runs the town turn by turn, and writes every road, plot, building and event it ever made to one JSON file. Each record in that file has a start year and an end year, so the town in any year is just the records alive in that year.
 
-The generator grows one invented town at a river crossing. It runs from the year 1000 to 1750 in 5-year steps, then writes everything it ever built to one JSON file. Each record in that file has a start and an end date. The browser viewer shows any year by filtering the records on those dates.
+This document covers the Python generator in `rivertown/`, the scenario files in `scenarios/`, and the file it writes. The viewers in `web/` are not described here.
 
-The code has two layers that change at very different speeds:
+**Contents**
 
-- **Slow maps** (`land.py`): height, river, rock, flood land and the ford. They are made once from the seed and never change during the run.
-- **Fast maps** (`town.py`, `roads.py`): roads, plots, buildings, the hall, market, wall and gates. Households, a ruler and accidents add and remove these every step.
+1. [The big picture](#1-the-big-picture)
+2. [Rule sets: scenarios, sites and cultures](#2-rule-sets-scenarios-sites-and-cultures)
+3. [A river town, grown step by step](#3-a-river-town-grown-step-by-step)
+4. [The land](#4-the-land)
+5. [The first roads and the heart](#5-the-first-roads-and-the-heart)
+6. [The turn](#6-the-turn)
+7. [Algorithms in detail](#7-algorithms-in-detail)
+8. [Events and their verbs](#8-events-and-their-verbs)
+9. [Coasts, planned towns, and one people after another](#9-coasts-planned-towns-and-one-people-after-another)
+10. [The output file](#10-the-output-file)
+11. [Making the pictures](#11-making-the-pictures)
 
-Three rules hold the design together:
+---
 
-1. **Nothing is deleted.** Removing a feature sets its `end` year and a `why`. A successor lists what it took over from in `replaces`. The full history is always in the record.
-2. **Agents ask questions; they don't read arrays.** Town code calls `land.slope(x, y)`, `land.wet(x, y)`, `land.bank(x, y)` and `land.route(a, b, cost)` rather than poking the grids.
-3. **Every feature carries a maker and a cause.** The maker is one of `travellers`, `household`, `households together`, `ruler` or `accident`. The cause is a plain-English reason that the viewer shows when you click.
+## 1. The big picture
 
-**Seeds and determinism.** Each part draws from its own random stream, `default_rng([seed, k])`: k = 1 for hills, 2 for the river, 3 for names and outside places, 5 for the town, 9 for woods and fields. Because the hills and river use separate streams, `--river 150` moves the river while keeping the same hill noise.
+### Three ideas
 
-**Rejection.** Some histories make a dull or broken town. At the end of a run, `Town.check()` raises `Reject` with a reason. `generate.py --reroll` then tries the next seed until one passes.
+1. **Nothing is deleted.** `Town.add()` creates a record with `start` set to the current year and `end` empty. `Town.close()` sets `end` and a `why`. A record that takes over from others lists them in `replaces`. A plot that changes shape keeps its old outlines in `was`. The whole history is in the records, and "the town in 1400" is a filter on dates.
+2. **Agents read fields, and the scenario weighs them.** Everyone who chooses a place (a household, a tanner, a church, a fire looking for somewhere to start) scores the candidates with a weighted sum of named *fields*: walking distance to the centre, slope, flood risk, traffic, nuisance, and so on. The shape of each field is code in `fields.py`; the weights are data in the scenario. Changing what people want means changing numbers in a TOML file.
+3. **Every record has a maker and a cause.** The maker is who did it (`travellers`, `household`, `households together`, `ruler`, `the parish`, `accident`, `time`...). The cause is a plain sentence, such as "Frontage on a busy street" or "Cleared for the market place". These are written for a person reading the map.
 
-## Architecture
+### Two speeds of map
 
-`Town` in `town.py` owns the run: it calls `roads.py` once for the first roads, asks `Land` questions throughout, and holds every feature in one list. `export.py` turns that list into a file, and the viewer reads only the file.
+- **Slow maps** (`land.py`): height, water, rock, flood land and a cost of crossing each cell. They are made once from the seed. Only the sea can change them (silting, filling, land lost to storms).
+- **Fast maps** (`town.py` and the verb modules): roads, plots, buildings, compounds, walls. These change every turn.
 
-![Module architecture: generate.py drives Town; Town uses roads.py, Land and the data files; export.py writes the JSON that the viewer reads](architecture.svg)
+Agents never read the slow arrays directly. They ask `Land` questions with the same names on every kind of site: `slope(x, y)`, `wet(x, y)`, `side(x, y)`, `sources(prop, x, y)`, `route(a, b, cost)`, `ways_in()`. That is what lets one town loop run on a river valley or on a coast.
 
-The Python side and the browser side share nothing but the JSON format, so either can be replaced on its own.
+### Modules
 
-**The data model.** `Town.f` is a single append-only list of feature dicts. `add()` stamps each new feature with `id` (its index), `kind`, `start = current year`, `end = None`, `maker`, `cause` and its Shapely geometry. `close()` sets `end` and `why`. Working state sits beside the list: `plots` (live plots by id), `roads` (live roads), `slots` (candidate plots along every road), and grids rebuilt by `survey()`: `far` (walking distance to the heart), `road_d` (distance to a road) and `roadmask`.
-
-| Module | Main pieces | Role |
-| --- | --- | --- |
-| [`generate.py`](../generate.py) | argument parsing, reroll loop | Entry point: build a `Town`, run it, export it, print the event log |
-| [`rivertown/land.py`](../rivertown/land.py) | `Land`, `noise`, `cell`, `xy` | Static terrain and the question methods agents use |
-| [`rivertown/roads.py`](../rivertown/roads.py) | `destinations`, `tracks`, `smooth` | Outside places and the first road network; shared line smoothing |
-| [`rivertown/town.py`](../rivertown/town.py) | `Town`, `Frame`, `Reject`, `big` | The time loop, households, events, traffic, lanes and checks |
-| [`rivertown/export.py`](../rivertown/export.py) | `countryside`, `export` | Woods and fields, then the JSON file |
-| [`web/index.html`](../web/index.html) | `prepare`, `draw`, `look` | Loads a town file and draws any year |
-
-## Simulation pipeline
-
-A run has three phases: set up the land and the first roads, loop over 151 time steps, then check the result.
-
-### Setup (`Town.__init__`)
-
-1. **Land.** `Land(seed, river_shift)` builds the river, height, slope, rock, flood land, woodland and a travel-cost grid. It then picks the best place to ford the river.
-2. **Name.** A first part (Harrow, Mill, Stan…) plus a second part (ford, wade, bridge, hythe), from `data/names.json`.
-3. **Outside places.** `roads.destinations` puts up to six named places on the map edge. They alternate between the two banks, sit at least 420 m apart and at least 70 m from the river, and favour low ground. Each gets a traffic weight between 0.5 and 1.6.
-4. **Through roads.** `roads.tracks` wears tracks between every pair of places (see [Key algorithms](#through-roads-as-desire-lines-roadstracks)). These become roads made by `travellers`, each with a `through` traffic value.
-5. **The heart.** `pick_heart` samples points along the roads within 260 m of the ford and at least 45 m from the water. It picks the one with the most through traffic, least slope, dry ground and a bonus for being near the bluff. The heart is where households walk to, and where the market will go.
-
-### The time loop (`Town.run`, every 5 years)
-
-1. **Set a growth goal.** The target number of plots follows a logistic curve: `5 + 430 / (1 + exp(-(t - 1300) / 78))`. After the wall comes down the goal rises by up to 95 more.
-2. **Age the town.** Rebuild burnt plots, wear out old houses, fill back yards, split and merge plots.
-3. **Maybe fire one event.** Each eligible event has a 40% chance per step; at most one fires per step.
-4. **Abandon empty lanes** every 15 years.
-5. **Re-survey** walking distances if any road changed.
-6. **Settle households.** `want = goal - plots ± 1`. Settle up to 22 on the best free slots. If that fills less than 75% of the need, cut up to three new lanes, re-survey, and settle up to 14 more each time. Anything still unmet settles on poorer ground with a lower score threshold.
-7. **Re-survey and count traffic.** A full survey every 10 years, or whenever roads changed; traffic every step.
-
-### Events
-
-Events live in `data/events.json`. Each needs a minimum year and a minimum number of houses. Some need another event to have happened at least 60 years earlier. The code for each is a method `do_<id>` on `Town`.
-
-| Event | Earliest | Houses | After | What the code does |
-| --- | --- | --- | --- | --- |
-| hall | 1060 | 10 | | Ruler builds a ten-sided enclosure with a keep, great hall and stables on high ground 85–220 m from the heart, plus a road up to it |
-| market | 1120 | 28 | | Clears a lens-shaped market place along the heart road and lays new plot slots around its edge |
-| bridge | 1170 | 55 | | Adds a bridge at the ford; through traffic on roads within 60 m rises 35% |
-| wall | 1230 | 120 | | Wraps the core plots, market and hall in a wall; gates where busy roads cross it, posterns on lanes |
-| fire | 1410 | 200 | wall | Burns a wind-stretched patch of the walled town; timber always burns, stone 55% of the time |
-| unwall | 1590 | 280 | fire | Closes the wall and gates; the wall line becomes a ring street with fresh frontage |
-
-### Checks (`Town.check`)
-
-A finished history is rejected if any of these fail:
-
-- All six events happened.
-- At least 260 plots stand at the end.
-- Between 12% and 80% of houses were outside the wall when it came down.
-- No lane crosses open water.
-- The fire burnt at least 25 houses.
-
-## Key algorithms
-
-Most of the behaviour comes from a few ideas used over and over: least-cost paths on a grid, scored greedy choices, and geometry clipping with Shapely.
-
-### Terrain and river (`land.py`)
-
-The map is 1500 × 1100 m, sampled on 5 m cells (300 × 220).
-
-- **River.** A centre line made from three sine waves of different frequency, running across the map either horizontally or vertically (40% chance). Its width wobbles around 24 m. Distance to the river, `river_d`, is computed for every cell.
-- **Height.** Smoothed random noise at 190, 85 and 35 m scales, multiplied by a factor that grows with distance from the river. The valley floor is flat and the hills rise away from the water. A Gaussian bump 150–210 m from the river adds one bluff, a spot a ruler would want.
-- **Rock.** Two tilted planes at about 13 m and 29 m cut the height into three layers. The viewer calls them clay, limestone and sandstone.
-- **Flood land.** Cells below 4.6 m and within 200 m of the river.
-- **Travel cost.** `1 + min((13 · slope)², 60) + 1.6 · flood`. Water costs 500, map edges cost more, and the whole grid is multiplied by noise so the going is never uniform.
-- **The ford.** Candidate points along the middle of the river are scored on river width, slope and wetness 40, 80 and 130 m out on both banks, distance from the map centre, and distance from the bluff (best near 190 m). The winner's cells get cost 4 instead of 500, so routes cross there.
-
-### Through roads as desire lines (`roads.tracks`)
-
-Tracks form the way paths do across a field: later travellers follow worn ground.
-
-1. Rank every pair of outside places by `weight_a × weight_b`, times 1.6 if they are on opposite banks and 0.5 if not.
-2. For each pair, busiest first, find the least-cost route over the cost grid. Cells used by an earlier route cost only 30%, so routes merge into shared trunks.
-3. Build a graph of cell-to-cell steps, summing traffic on each edge. Remove the long side of tiny triangles.
-4. Walk the graph between junctions and ends to get polylines. Each polyline's `through` value is the median traffic along it.
-5. Smooth each line: resample to 5 m spacing, Gaussian-filter it, and pin the ends by reflection.
-
-### Roads and plot slots
-
-`add_road` cuts each line into segments of about 110 m. Each segment becomes one road record, so traffic and paving can differ along a street.
-
-`make_slots` lines both sides of the segment with candidate plots. Each has a frontage of 7–12.5 m, a depth of 28–44 m and a 4.2 m setback. A slot is a `Frame`: a quadrilateral with front corners and back corners, addressed by (u, v) where u runs along the street and v runs back from it. Houses, yards and splits are all boxes in (u, v), so they bend with curving streets.
-
-### Walking distance (`survey`)
-
-The town keeps a walking-cost grid: base cost × 5 + 4, plus 25 on plots, 1 on road cells and 4000 on a standing wall. A minimum-cost-path search (`MCP_Geometric`) from the heart gives `far`, the walking distance from every cell to the heart. A distance transform gives `road_d`, the distance to the nearest road. The survey reruns whenever roads change.
-
-### Where households settle (`score`, `settle`, `claim`)
-
-Every free slot gets a score:
-
-```math
-v = 3.2\,e^{-far/reach} - \frac{far}{480} + 0.4\ln(1 + flow) - 9\max(0, slope - 0.06) - 1.1\,wet + 0.5\,j
+```mermaid
+flowchart LR
+    G[generate.py<br/>command line] --> S[scenario.py<br/>combine and check]
+    S --> TOML[(scenarios/*.toml<br/>sites/ and cultures/)]
+    G --> T[town.py<br/>Town: the turn loop]
+    T --> L[land.py<br/>River, Harbour]
+    T --> R[roads.py<br/>places and tracks]
+    T --> F[fields.py<br/>fields and scores]
+    T --> P[plots.py<br/>Strips, Courtyards]
+    T --> Y[layers.py<br/>eras and settings]
+    T --> E[events.py<br/>when, and the verbs]
+    E -.verbs.- SH[shore.py]
+    E -.verbs.- PL[plan.py]
+    E -.verbs.- PA[past.py]
+    G --> X[export.py<br/>countryside and JSON]
+    X --> J[(web/*.json)]
 ```
 
-Here reach = 80 + 6√(number of plots), so the town's pull spreads as it grows, and j is a random jitter. Bonuses: +1.6 on the ring street, +0.22 per neighbour within 26 m (up to 3), +0.45 inside a standing wall and −0.25 outside it.
-
-`settle` takes slots in score order above a threshold (0.95 normally, −0.2 as a last resort). `claim` subtracts everything in the way from the slot: other plots, the river, roads, the market, the hall and the wall's no-build strip. It accepts the slot only if the largest remaining piece keeps at least half its area (and 90 m²) and still touches the street. A failed slot is skipped for 40 years.
-
-### Houses and ageing (`build`, `age`)
-
-- **Material.** The chance of stone rises from 0 in 1180 to at most 75% by 1880, more near the heart, with a bonus when rebuilding after the fire.
-- **Shape.** A house fills the front 8–13.5 m of the plot. Central houses sit on the street line with no side gaps; outer ones are set back.
-- **Floors.** 1 to 3, more likely near the heart and after 1250.
-- **Life.** Timber lasts 45–130 years, stone 140–320.
-- **When a house wears out**, it is pulled down. A wide central plot may then split in two (more likely as the town fills). After 1330 there is a 22% chance it merges with a neighbour on the same street if their frontages touch. Otherwise it is rebuilt on the same plot.
-- **Back yards** fill with a workshop or store once a plot is 50 years old, more often near the heart.
-
-### Traffic and paving (`traffic`)
-
-Every plot traces its walking route to the heart. Each road's flow is 0.22 × the median walkers on its cells, plus its through traffic scaled up over time (`1 + (t - 1000) / 350`). Flow above 5, 14 and 30 raises the road's grade to 1, 2 and 3. Grade only goes up, and the viewer draws higher grades wider.
-
-### New lanes (`lane`)
-
-When good frontage runs out, households cut a lane into the deepest unreached land:
-
-1. Score every cell: far from any road (more than 44 m, capped at 80), but with a short walk from its nearest road to the heart. It must be dry, flat and at least 55 m from the river, and not by the hall. Inside a standing wall counts for more.
-2. From the best cell, run a least-cost search that avoids existing plots. Join to the nearest road and, if one is close in the opposite direction, to that one too, making a through lane.
-3. Smooth the line, clear plots in its way, and add it as a road. Its maker is `household` early on, later `households together` or sometimes `ruler`.
-4. Mark a 28 m radius around the start so the next lane goes elsewhere.
-
-Lanes that nobody builds on and nobody walks are abandoned after 55 years.
-
-### Clearing ground (`clear`)
-
-When the ruler or a new lane needs land, `clear` trims each plot it touches. A plot that loses its house or too much area is closed. One that survives keeps a history of its earlier shapes in `was`, so the viewer can draw the old outline for earlier years.
-
-### The wall, the fire and the ring street
-
-- **Wall.** Take the plots on the heart's bank whose walking distance is within the 84th percentile, plus the market, a 70 m circle round the heart, and the hall if within 130 m. Buffer out by 125 m and back in by 103 m to get a smooth hull. Simplify it to points every 46 m and cut it at the river. Each road crossing becomes a gate, at least 45 m apart. The busiest are named after the outside place in that direction ("Oxley Gate"); the rest are posterns.
-- **Fire.** Pick a wind direction and a start among the densest 25 houses inside the wall. The burn zone is an ellipse stretched 2.4× downwind and covers about 30% of the walled houses. The scar stays visible for 25 years, and each burnt plot has a 35% chance per step of being rebuilt.
-- **Ring street.** When the wall comes down, its line is smoothed into a `ring` road. Plots along it score +1.6, which fills the old wall line with new houses.
-
-## Output and browser viewer
-
-The finished town is a plain JSON array with one record per line, so any front end can read it without Python. The viewer is a single HTML file that draws those records on a canvas for whatever year the slider shows.
-
-### The export (`export.py`)
-
-`export` also works out the countryside, which the simulation never touches:
-
-- **Woods.** Trees are sampled every 13 m where the `wood` noise is high. The town's farming reach is `150 + 21√(most plots so far)` metres from the heart, growing each decade. A tree is cleared in the decade that reach passes it (steep ground counts as 1.7× farther), or when a plot, road, hall, market or wall covers it.
-- **Fields.** Voronoi cells on a jittered 118 m grid, shrunk and cut away from the river and through roads. A field appears when the farming reach passes it. It ends when buildings cover more than 22% of it, or when the wall encloses it. Ploughed strips run down the slope.
-
-Records in the file, in order:
-
-| Kind | What it holds |
+| Module | What it holds |
 | --- | --- |
-| `meta` | Town name, seed, map size, years, the heart, the event log, the outside places |
-| `grid` | Height (×10, integers), rock layer and flood flag, downsampled to 10 m cells |
-| `contour` | Contour lines every 4 m |
-| `river` | River outline polygons |
-| `trees` | One flat list of x, y, year-cleared triples |
-| `field` | Field polygons with start, end, wet flag and strip angle |
-| everything else | Each road, plot, building, hall, market, bridge, wall, gate, postern and fire record from the simulation |
+| `generate.py` | Reads the seed and options, loads the scenario, runs `Town`, rerolls on rejection, calls `export`, prints the log |
+| `rivertown/scenario.py` | Lays a scenario over its site and culture, adds the peoples who come later, and runs every module's `check` |
+| `rivertown/land.py` | `Land` and its two kinds, `River` and `Harbour`: the slow maps, where the town starts, and the questions agents ask |
+| `rivertown/roads.py` | `destinations` (named places on the map edge), `tracks` (roads worn between them), `smooth` |
+| `rivertown/town.py` | `Town`: the record, roads and slots, walking surface, traffic, households, trades, compounds, shops, lanes, ageing, the loop and the final check |
+| `rivertown/plots.py` | `Frame` (the four corners of a plot) and the two plot forms, `Strips` and `Courtyards` |
+| `rivertown/fields.py` | Every field, the weighted score, emitted fields, land value |
+| `rivertown/layers.py` | `Layers`: the value of a setting at a date |
+| `rivertown/events.py` | `Fate` (whether and when an event can happen), `happen`, and the general verbs |
+| `rivertown/shore.py` | The moving coast and its verbs: `quay`, `silt`, `drown` |
+| `rivertown/plan.py` | Towns laid out in one act: `lay_grid`, `wall_grid` |
+| `rivertown/past.py` | Towns that empty, ruins and old streets, and the change of hands: `dwindle`, `succeed` |
+| `rivertown/shapes.py` | Small geometry helpers: largest piece, exact unions, building footprints |
+| `rivertown/export.py` | Woods and fields round the town, then the JSON file |
 
-Each simulation record keeps `id`, `kind`, `start`, `end`, `maker`, `cause`, `why`, `replaces` and kind-specific fields such as `material`, `floors`, `grade`, `through` and `hist` (traffic every 50 years). Features made and unmade in the same step are dropped, and any `replaces` that pointed at them is rewired to what they replaced.
+`events.py` holds a registry, `VERBS`. The modules `shore`, `plan` and `past` add their verbs to it when imported, so a scenario can name any verb from any of them.
 
-### The viewer (`web/index.html`)
+### Seeds and random streams
 
-The viewer is one file with no build step. It fetches a town file, indexes the records by kind and id, and redraws the canvas whenever the year, view or layers change.
+Each part of the run draws from its own stream, `numpy.random.default_rng([seed, k])`. Adding an event, or moving a river, then disturbs as little else as possible.
 
-- **Time.** A record is drawn when `start <= year < end`. Roads draw at the width of their grade for that year. Plots trimmed by `clear` draw their older `was` outline for earlier years.
-- **Layers.** Hills, rock, flood land, woods and fields, plots, houses, walls and gates, names, traffic, colour by age, and what is gone. Colour by age follows each plot's `replaces` chain back to its first ancestor.
-- **History of a spot.** Clicking hit-tests every record ever made at that point and lists them in date order, with cause, maker and why it ended. Clicking an entry jumps to its year.
-- **Playback.** Play steps 5 years every 110 ms; the arrow buttons jump between events. Event names are marked under the slider.
-- **Towns.** The list of files is the `TOWNS` constant near the top of the script. A new town file from `generate.py` (named `town-<seed>.json`) only shows up once it is added there.
+| k | Used for |
+| --- | --- |
+| 1 | Hills, rock tilt, woodland and roughness noise |
+| 2 | The river's course, or the coastline |
+| 3 | The town's name and the outside places (with a third number for each later people) |
+| 5 | The town: slots, houses, materials, ageing |
+| 6 | Compounds (churches, mosques...) |
+| 7 | When each layer arrives, keyed by the layer's id |
+| 8 | Each event's fate, keyed by the event's id |
+| 9 | Trees and fields in the export |
+| 10 | The town's final size |
+| 11 | Which way the river runs |
+| 12 | Each household's means, bids for plots |
+| 13 | Lanes: dead end or through street |
+| 14 | Woods that grow back between peoples |
 
-## Extension points, tunable parameters and caveats
+`--river 150` moves the river with stream 2 unchanged and leaves the hill noise (stream 1) as it was. `--tilt` sets the direction the rock layers rise towards; the direction is still drawn from stream 1, so the rest of the land stays the same.
 
-The three files in `rivertown/data/` change a town without code changes. Most other numbers are constants in the Python.
+### Rejection
 
-### `rules.json`
+Not every history makes a readable town. `Town.check()` runs at the end and raises `Reject` if the town has fewer households than the scenario's `[checks] houses`, or if a lane crosses open water. With `--reroll`, `generate.py` tries the next seed and says why the last one failed.
 
-| Key | Value | Effect |
-| --- | --- | --- |
-| `start`, `end`, `step` | 1000, 1750, 5 | Years simulated and the step size |
-| `max_houses` | 430 | Height of the logistic growth curve |
-| `growth_mid` | 1300 | Year of fastest growth |
-| `growth_width` | 78 | How spread out growth is, in years |
-| `plot_width` | 7–12.5 m | Frontage of a new plot slot |
-| `plot_depth` | 28–44 m | Depth of a new plot slot |
-| `through_weight` | 1.0 | How much outside traffic counts toward a road's flow |
-| `timber_life` | 45–130 years | Lifespan of a timber house |
-| `stone_life` | 140–320 years | Lifespan of a stone house |
+---
 
-### `events.json` and `names.json`
+## 2. Rule sets: scenarios, sites and cultures
 
-- **Events.** You can change an event's `earliest`, `needs.houses`, `after`, `title` and `cause` freely. A new event needs a matching `do_<id>` method on `Town` that returns a one-line note for the log.
-- **Names.** `town_a` and `town_b` combine into the town's name; `place` supplies the outside places.
+All behaviour that differs between towns is data. A **scenario** is one TOML file that names two parts:
 
-### Caveats
+- a **site**: what kind of land (`scenarios/sites/river.toml`, `scenarios/sites/harbour.toml`)
+- a **culture**: who builds and how (`scenarios/cultures/northwest-europe.toml`, `maghreb.toml`, `roman.toml`)
 
-- **The checks assume all six events.** `check()` reads values set by `do_unwall` and `do_fire`. Removing either event from `events.json` will fail with an error rather than a clean rejection.
-- **Some logic matches on text.** `abandon` keeps any road whose cause contains "hall", so rewording that cause changes behaviour.
-- **Map size is fixed.** `W`, `H` and the 5 m cell size are module constants in `land.py`. Many distances in the code (260 m to the heart, 420 m between places, the wall buffers) assume this scale.
-- **Rejection is common.** A seed can fail on a small fire, too few plots, or a wall in the wrong place. Use `--reroll` rather than expecting every seed to work.
-- **Cost.** Each survey runs a full-grid least-cost search and a distance transform on 66,000 cells, and traffic traces one path per plot every step. This is the slow part of a run.
-- **The viewer's town list is manual.** New output files must be added to `TOWNS` in `web/index.html`.
+and adds what belongs to that pair alone (map size, the town's names, a bridge, the merchants of a port).
+
+| Scenario | Site | Culture | Years |
+| --- | --- | --- | --- |
+| `rivertown` | river | north-west Europe | 1000 to 1750 |
+| `harbour` | harbour | north-west Europe | 1000 to 1750 |
+| `medina` | river | Maghreb | 800 to 1900 |
+| `medina-harbour` | harbour | Maghreb | 800 to 1900 |
+| `roman-grid` | river | Roman, then north-west Europe | 50 to 1750 |
+
+### How the parts are combined
+
+`scenario.combine()` lays the site over the culture, then the scenario file over both (`lay()`):
+
+- tables merge key by key; any other value, and any plain list, replaces the old one
+- `[[events]]` and `[[layers]]` merge entry by entry, matched on `id`. A new `id` is added at the end, or in front of the entry named in `before`. A new agent can use `before` too
+- the site and the culture may not both set the same key. The scenario file may change anything
+
+`scenario.load()` then runs each module's `check()`. Every unknown table, key, field name, verb, parameter or setting stops the run with a message naming it and listing the valid ones. A field or verb that needs something the site lacks (`downstream` needs a river; `quay` needs a sea) is refused by name, using the `offers` set on each kind of `Land`.
+
+### What a culture holds
+
+| Table | What it sets |
+| --- | --- |
+| `[time]` | First and last year, years per turn |
+| `[growth]` | `max_houses` (a range; each town draws its size), `mid` and `width` of the growth curve |
+| `[plots]` | The plot form (`strips` or `courtyards`), widths and depths, when plots split and join |
+| `[streets]`, `[lanes]` | Setbacks, street widths by grade, when and how lanes are cut; `[lanes.closed]` for dead ends |
+| `[agents.*]` | Who chooses places, and the field weights each uses (`needs`) |
+| `[land_value]` | The fields that make land dear |
+| `[settings]`, `[[layers]]` | Settings that change with the times, and the eras that change them |
+| `[materials.*]` | Building materials: what rock they need, how far it can be carted, how long houses last |
+| `[[events]]` | What may happen to the town, when, and the verbs that carry it out |
+| `[texts]`, `[names]`, `[country]` | Every word the records use, names, and how the fields round the town look |
+| `[checks]` | When to throw a history away |
+
+**Agents** come in four kinds, by `project`:
+
+- `household`: everybody without a trade. Has `needs`, a `lean` (what the rich want more of and the poor less), `few_rich` and `bidders`.
+- `plot`: a trade such as a tanner. A `share` of the households, with needs of its own, perhaps a yard building, fields it gives off (`emits`), and options to open its own lane (`lane`) or buy out poorer neighbours (`buys`).
+- `compound`: one large plot with fixed buildings, such as a church or a mosque. Founded when enough households lack one.
+- `shop`: a trade that rents small shops along a market street.
+
+### The three cultures compared
+
+| | North-west Europe | Maghreb | Roman |
+| --- | --- | --- | --- |
+| Plots | `strips`: 7 to 12.5 m wide, 28 to 44 m deep, house on the street, yard behind | `courtyards`: 8.5 to 13.5 m by 9 to 14 m, wall to wall, house round an open court | `courtyards`: large, 17 to 25 m by 27 to 31 m, never split or joined |
+| Streets | Setback 4.2 m; widths 2.6 to 8 m | Setback 2.2 m; widths 2.4 to 4.2 m | Setback 5.4 m; widths 3 to 9.6 m |
+| Lanes | Through lanes to ground 44 m or more from any street | Lanes at 21 m; 82% of new lanes are dead ends (`[lanes.closed]`) owned by those who live on them | Almost none: the plan lays the streets |
+| Households want | Nearness, little slope, dry ground, some traffic; inside the wall | Nearness and short walks above all; `privacy` (deep in a dead end); no traffic | Nearness, dry ground |
+| Trades | Tanner, dyer, smith (plots); church (compound) | Tanner, dyer, smith (plots); booksellers, perfumers, cloth sellers, shoemakers, coppersmiths (shops); great mosque, mosques, bathhouses, funduqs (compounds) | Baths, amphitheatre (compounds) |
+| Materials | Timber, then stone (from 1180) and brick (from 1420) | Rammed earth, stone, more and more brick | Timber, then stone |
+| Eras | Trade, masonry, upper floors, a market in plots, brick, artillery | Caravans, brick, an upper floor and rooms over lanes, three floors | Masonry; trade fails after 385 |
+| Events | Hall, market place, wall, fire, plague, wall comes down | Suq, kasbah, wall, conquest and walls torn down, walls rebuilt, plague, earthquake | Grid laid out, bridge, wall, decline, the last households leave |
+
+The site adds its own: the river site adds a ford whose crossing costs 150 m of walking until a bridge is built, and the field `downstream`; the harbour site adds sea trade, the fields `landing` and `exposed`, merchants, fishers and shipwrights, and the events storm, silting, decline and drowning.
+
+### One people after another
+
+A scenario can list later peoples under `[[then]]`, each a scenario or a culture file with `changes` on top. An event with the verb `succeed` hands the town over: from then on plots, agents, words, eras and events are the newcomers', each by their own dates. Land, streets, buildings, ruins and records stay. In `roman-grid` a planned Roman town empties after about 400 and is settled again about 950 by the people of `rivertown.toml`, who are given three extra needs (`old_street`, `old_wall`, `ruins`) and find it cheaper to clear an old street than cut a new lane ([section 9](#one-people-after-another-1)).
+
+---
+
+## 3. A river town, grown step by step
+
+This section follows one town of the `rivertown` scenario, seed 2, from its first houses to 1750. It is called Copewade. The pictures are drawn from the generator's own records and working maps by `docs/figures.py` ([section 11](#11-making-the-pictures)). Its log:
+
+| Year | Event |
+| --- | --- |
+| 1000 | A few houses at the ford |
+| 1065 | The ruler builds a hall |
+| 1120 | A church is founded (St John's; 4 plots bought and cleared) |
+| 1125 | A market is chartered |
+| 1180 | The town is walled (2 gates; 92% of the houses inside) |
+| 1190 | A bridge replaces the ford |
+| 1350, 1365 | Two more churches, 550 m and 500 m from the centre |
+| 1635 | The wall comes down; its line becomes a ring street (71% of houses were already outside) |
+| 1685 | The great fire takes 96 houses |
+| 1705 | A fourth church |
+
+It ends with 580 plots and 4,509 records.
+
+### The land
+
+![Left: hill-shaded height with the river, flood land in green, the ford and the bluff. Right: the rock at the surface, clay along the valley, limestone and sandstone above](images/land.png)
+
+The river recipe lays a meandering river across the map, raises hills away from it, and puts one bluff 150 to 210 m from the water, a place a ruler would notice. Flood land is low ground near the river. Three rock layers, clay at the bottom, then limestone, then sandstone, are tilted planes cut by the land surface, so the valley floor is clay and the hilltops are sandstone. The ford is the narrowest place with gentle, dry banks, not far from the middle of the map or the bluff ([section 4](#4-the-land)).
+
+### Outside places and the first tracks
+
+![Six outside places on the map edge with their trade weights, the tracks worn between them, thicker where more traffic runs, and the heart of the town marked by the ford](images/tracks.png)
+
+Six named places are put on the map edge, alternating between the two banks. Travellers walk between every pair, the heaviest pairs first, and each path makes the ground it crosses cheaper for the next. The paths merge into a road network, and each road records how much through traffic it carries. The heart of the town is the busiest dry, level point on these roads near the ford ([section 5](#5-the-first-roads-and-the-heart)).
+
+### Where people want to live
+
+![Left: walking distance from the heart in 1150, short along the roads, cut off across the river except at the ford. Right: the town in 1150 with each free plot slot coloured by how much a new household wants it](images/score.png)
+
+Each turn the generator computes the walking distance from the heart to every cell of the map. Roads are cheap, open ground costs more, steep ground much more, and before the bridge the ford counts as 150 m of extra walking, which is why the west bank is "far" in 1150. Along every road, plot-sized *slots* are marked out on both sides. A new household scores every free slot with the household `needs` in the scenario and takes the best. The slots close to the heart on the east bank score highest; the line on the colour bar is the score below which nobody will settle in an ordinary turn ([7.4](#74-settling-households)).
+
+### Lanes into the backland
+
+![Left: distance to the nearest street in 1265, with the deepest unreached ground marked. Right: the town in 1295 with the lane cut to that point](images/lane.png)
+
+When the free slots run short, the town cuts a lane to the ground that is furthest from any street, weighted towards ground close to the heart. The lane follows the cheapest path to the nearest street, and goes on to a street on the far side if one is close. Its slots are then open to settlers ([7.5](#75-lanes)).
+
+### Seven centuries
+
+![The town in 1050, 1150, 1250, 1450, 1650 and 1750, houses coloured by material](images/growth.png)
+
+- **1050**: a row of timber houses on the main road east of the ford.
+- **1150**: the ruler's hall stands on the high ground; the market place has been opened at the heart and St John's church stands beside it.
+- **1250**: the wall takes in the heart and the hall. It stops short of the river, so it is open on the water side. The bridge has replaced the ford, and houses spread along the west bank road. Stone has begun to replace timber.
+- **1450**: lanes fill the space inside the wall. Outside, houses line the roads beyond the gates, and two more churches have been founded in the suburbs, 500 and 550 m out.
+- **1650**: the wall is gone, and a ring street runs on its line. Brick has arrived and is most common on the clay of the valley floor.
+- **1750**: the old town is dense; the suburbs run out along every road.
+
+### Land value and nuisance
+
+![Left: land value in 1500, dear inside the wall near the market, cheap on the west bank south of the bridge. Right: nuisance in 1500, concentrated where the tanners settled downstream](images/fields.png)
+
+Land value is a smoothed, weighted sum of fields (nearness, traffic, density, flood, nuisance), measured against the average plot people live on. Rich households lean towards dear land and clean air, the poor towards what is cheap. The tanners want water below the town, and they cluster on the west bank downstream of the bridge; their stench (an *emitted* field) makes the land there the cheapest in town, which keeps the rich away ([7.2](#72-fields-and-scores), [7.10](#710-land-value)).
+
+### Building materials
+
+![Left: houses standing in 1750, coloured by material, over the rock map; stone on the limestone to the east, brick on the clay. Right: houses standing by material, year by year, with the eras of masonry and brick marked](images/materials.png)
+
+Each new house draws one material. The chance of each is its pull at that date (set by the eras), times how easily it can be had at the plot (the haul from the nearest outcrop of the right rock), times what the household can pay. So stone houses cluster on the limestone, brick on the clay, and timber never quite disappears. The dip in 1685 is the fire ([7.7](#77-houses-and-materials)).
+
+### The wall comes down, and the great fire
+
+![Top: the walled town in 1630 and the same area in 1675 with a ring street on the wall's line. Bottom: the fire of 1685, burnt area dashed, and the same streets rebuilt by 1730](images/events.png)
+
+The era of artillery arrives about 1550 and makes the wall useless; in 1635 the event `unwall` pulls it down, lays a ring street on its line (`wall_street`), and draws 95 more households (`attract`). In 1685 a fire starts among crowded houses and spreads furthest downwind. Every timber house it reaches burns; stone and brick houses burn 55% of the time. Owners rebuild on their old plots over the next decades, and because timber's pull is halved after a fire, more of them build in brick and stone ([8](#8-events-and-their-verbs)).
+
+---
+
+## 4. The land
+
+`land.make()` picks the class named in `[site] kind` and builds it. `Land.__init__` is shared:
+
+1. The kind's `shape()` sets the height `h`, the water outline `water_poly` and mask, `flood`, and distances to the water.
+2. Slope `sl` is the gradient of a lightly smoothed height map.
+3. **Rock.** `[[rock.layers]]` lists layers from the bottom up, each with the height of its top surface at the map centre. Each surface is a plane tilted by `[rock] tilt` metres per metre in a direction drawn from the seed (or `--tilt`). A cell's rock is the number of surfaces below the ground there.
+4. **Base cost** of crossing each cell: `1 + min((13 * slope)^2, 60) + 1.6 * flood`, 500 in open water, times a smooth random roughness, and a little more along the map edge. Every later path search starts from this.
+5. `begin()` finds `start`, the place the town begins by.
+6. **Haul.** For each rock layer, one cost-distance pass (`skimage.graph.MCP_Geometric`) from every cell where that layer is at the surface and not buried under flood silt. `sources(prop, x, y)` answers "how good is the stone (or clay) and how far must it be carted here".
+
+### The river site
+
+- **River**: a line across the map (north to south or west to east), offset by three sine waves of random phase and amplitude. Width varies along it between about 12 and 36 m.
+- **Height**: 2.2 m at the water, rising about 25 m with distance from the river, plus layered noise hills that grow with distance, plus the bluff (a 15 m Gaussian hill).
+- **Flood land**: below 4.6 m and within 200 m of the river.
+- **Ford** (`begin`): every point along the middle of the river is scored on its width, the slope and wetness at 40, 80 and 130 m on both banks, distance from the map centre, and distance from 190 m off the bluff. The best is the ford. The cells across it are made cheap, and roads through the water there cost `ford_wait / width` extra per cell until a bridge is built.
+- **Flow direction** is a coin toss; `downstream` reads it.
+
+### The harbour site
+
+- **Coast**: a shoreline across the map facing one of four directions, with a bay and two headlands that lean towards it, then noise. The largest sea and the largest piece of land are kept (no lakes, no islands).
+- **Sea bed**: a shelf that deepens with distance from the shore, faster off the headlands.
+- **Shelter**: for each point of water, rays in 32 directions out to 800 m; shelter is high where most rays hit land.
+- **Landing** (`landings`, `begin`): every point along the shore is scored on shelter, nearness to water 2.5 m deep, room for a town behind it, gentle dry slopes inland, and an easy route inland. The best is where the town starts.
+- The shore can move later: `silt()` raises the bed, `make_ground()` fills it, `sink()` gives land to the sea, `drain()` makes new ground dry after `drains` years ([section 9](#9-coasts-planned-towns-and-one-people-after-another)).
+
+---
+
+## 5. The first roads and the heart
+
+`Town.__init__` sets the town up before the first turn.
+
+**Outside places** (`roads.destinations`). Candidate points every 20 m along the map edge, at least 47 m from water. For each entry in the site's `sides` (river: 1, -1, 1, -1, 1, -1, alternating banks), the lowest candidate on that side (plus a random amount) that is at least 420 m from every place chosen so far. Each gets a name from `[names] place` and a trade weight from 0.5 to 1.6. A harbour adds places out at sea, with heavier weights from `[site] weight`.
+
+**Tracks** (`roads.tracks`), a desire-line model:
+
+1. Every pair of places gets a weight: the product of their weights, times 1.6 if they are on opposite banks (or one is overseas), else 0.5. Sea trade runs from its port to the landing.
+2. Pairs are routed heaviest first, each by least-cost path over the base cost (plus a little in thick woods). Cells already on a path cost 30% as much, so later travellers follow worn ground.
+3. The paths form a graph whose edges add up the weight of every pair that used them. Tiny diagonal triangles are collapsed.
+4. Chains of cells between junctions become roads, smoothed, each with `through` traffic equal to the median weight along it.
+
+`add_road()` cuts each road into pieces of about 110 m, records the map cells under it, and marks out slots along both sides ([7.3](#73-slots-and-plot-forms)).
+
+**The heart** (`pick_heart`). Points every 10 m along the roads within 260 m of `start`, far enough from the water, scored `0.35 * through - 14 * slope - 2.2 * wet - distance / 90`, plus what the land promises (1.2 within 260 m of the river bluff). The best point is the heart: where households walk to, where the market goes, and the centre of `nearness`.
+
+---
+
+## 6. The turn
+
+`Town.run()` repeats this every `[time] step` years (5 in all three cultures):
+
+1. On a coast, `shore.tide()`: silting, and new ground drying out.
+2. If the town is emptying, or remains of an older town lie about, `past.turn()`.
+3. If nobody lives here, only an event can change anything; skip to the next turn unless one does.
+4. `fields.appraise()`: land value over the whole map.
+5. `rebuild()` houses lost to damage, a few each turn; `vacant()` handles empty plots; `age()` wears out houses, splits and joins plots, builds over yards and lanes.
+6. `events()`: the first event in the scenario's list whose conditions hold and whose chance comes up. At most one per turn.
+7. `act()`: compound agents may found a church, mosque, bathhouse... Not in a turn with an event.
+8. The growth goal:
+
+   `goal = 5 + size / (1 + exp(-(t - mid) / width))`, plus what `attract` events add (`houses`, arriving at `per_year`), minus what `depopulate` events took (eased back over `recover` years, all but the share `lasting`).
+
+   `size` is drawn once per town from `[growth] max_houses`.
+9. Every 15 years, `abandon()`: lanes nobody built on for 55 years go back to field.
+10. If any road changed, `survey()`.
+11. `want = round(goal - households ± 1)`. If more people are wanted:
+    - each trade short of people may open a lane to ground that suits it (`way`)
+    - where the culture lays out dead ends, newcomers may lay out up to three (`nook`)
+    - `settle(min(want, 22))`
+    - if that placed fewer than 75% of `want` (and the town has 22 plots or more), up to three times: cut a lane (`lane`) and settle up to 14 more
+    - if still short, settle up to 14 on poorer ground (score cut-off -0.2 instead of 0.95)
+12. `survey()` every 10 years or when stale, and `traffic()` every turn.
+13. Every 50 years, the fields listed under `[[maps]]` are charted for the viewer.
+
+At the end, `check()`.
+
+---
+
+## 7. Algorithms in detail
+
+### 7.1 The walking surface
+
+`survey()` builds the cost of walking each cell: `5 * base_cost + 4`, plus 25 on every plot and compound yard, 4000 on a standing wall (only gates let people through), and 1 on road cells (more on the ford's water cells before the bridge). Remains of an older town change it too ([section 9](#9-coasts-planned-towns-and-one-people-after-another)).
+
+One `MCP_Geometric` pass from the heart gives `far`, the walking distance in metres to every cell. A Euclidean distance transform of the road mask gives `road_d` (distance to the nearest road) and, through its indices, `road_far` (the walking distance of that nearest road point). These three maps drive most choices. The walking graph is kept, so `traffic()` can trace each household's way home.
+
+### 7.2 Fields and scores
+
+A *place* is a small table: a point on the street (`front`), a point in the plot (`c`), the road it faces, slope, wetness and a random `taste`. A field takes the town and a list of places and returns one number each. `fields.score(T, needs, places)` returns `sum(weight * field)` over the agent's needs.
+
+| Field | Meaning |
+| --- | --- |
+| `nearness` | 1 at the heart, `exp(-walk / (80 + 6 sqrt(households)))`; reaches further as the town grows |
+| `centrality` | The same with a fixed 260 m scale |
+| `distance` | Walk to the heart in hours |
+| `traffic` | `log(1 + flow)` on the road in front |
+| `privacy` | 1 deep in a dead end, 0 on a street; 0 everywhere where nobody lays out dead ends |
+| `steepness` | Slope beyond 6% |
+| `flood` | 0, 1 or 2: how much of front and plot is flood land |
+| `water` | 1 at the water, a third 40 m away |
+| `downstream` | River only: -1 above the heart to 1 below it, over 200 m |
+| `landing`, `exposed` | Coast only: nearness to where ships land; low ground a storm surge reaches |
+| `land_value` | See [7.10](#710-land-value) |
+| `neighbours`, `density` | Plots within 26 m (up to 3); households within 100 m, per 50 |
+| `ring_street`, `inside_wall`, `outside_wall` | Where the wall stands or stood |
+| `taste` | Random, fixed for each place |
+| `ruins`, `old_street`, `old_wall` | What an older people left ([section 9](#9-coasts-planned-towns-and-one-people-after-another)) |
+
+Any name an agent `emits` is a field too: each source gives `strength * exp(-distance / reach)`, and sources add up. Tanners emit `nuisance`, smiths `fire_risk`, churches `sanctity`, the great mosque `congregation`. A negative weight on one's own emission keeps the next church, mosque or bathhouse in another part of town.
+
+### 7.3 Slots and plot forms
+
+`make_slots()` walks along each side of a road, setback metres from its middle, and cuts the edge into frontages of random width from `[plots] width`. Each slot is a `Frame` (front corners a, b; back corners d, c) of a random depth from `[plots] depth`. Rows break now and then, leaving a gap. Slots are candidates only: a slot becomes a plot when someone claims it and enough of it is free.
+
+`claim()` cuts away everything in the way (neighbouring plots, compound yards, water, the street's `keep` band, the market, the hall, the band kept clear along a wall, ruins) and accepts the rest if it is at least half the slot and still touches the street along most of its front. A slot that fails is not tried again for 40 years.
+
+The **plot form** decides shapes:
+
+- `Strips`: the plot is what was left of the slot. The house stands on the front, 8 to 13.5 m deep and almost full width; away from the centre it may stand back a little. Behind it the yard can get a workshop or a trade's yard building. Split plots are cut across the frontage.
+- `Courtyards`: plots take in the scraps of ground up to `fill` metres wide left between them and their neighbours (up to half their area), so plots fill a block to its core. The house covers the whole plot round an open court whose share is drawn from `court`; a plot too small for wings `wing` metres deep has no court. A door is placed on the front where it does not face another door (`doors`). When rebuilt, a house takes in any scraps left beside it. Dead ends get a house closing their end.
+
+### 7.4 Settling households
+
+`free()` is every unused slot whose road still stands, plus every empty plot.
+
+1. **Trades first.** For each trade, `short()` is `share * households` minus those already working. Each newcomer of that trade scores the free places on the trade's needs. A trade with `buys` (the harbour merchants) compares that with buying out a poorer household that has no trade (place score minus `price`); if buying is better, the seller's house is pulled down and the merchant builds, and the seller looks for the best other place or leaves.
+2. **Then everyone else**, richest first. Means are `random() ^ few_rich`, so there are few rich households. Each scores the free places on the household needs, plus `(2 * means - 1) * lean`: the rich add the `lean` weights in full (dear land, clean air), the poor subtract them, the middle ignore them. Only places scoring at least the cut-off (0.95) will do.
+3. `choose()` tries the best place; if the claim fails on geometry, the next best.
+
+So the town sorts itself: the rich near the market on dear, clean land, the poor and the noisy trades at the edges and downwind.
+
+### 7.5 Lanes
+
+A town whose road frontage is full grows inwards by cutting lanes. There are three ways a lane is chosen and one way it is cut.
+
+**`lane()`, the ordinary way.** Every cell is weighted
+
+`min(road_d, deepest) * exp(-road_far / reach) * [road_d > gap] * [slope < 0.2] * [not flood] * [away from water > bank] * [road_far < 2.1 reach]`
+
+with `reach = 85 + 6.5 sqrt(households)`. Ground inside a standing wall counts 1.7 times, outside 0.8. Ground near the hall and in compound yards is excluded, and so is ground within 28 m of an earlier lane's target. The best cell is cut to, if its weight is high enough.
+
+**`way()`, a trade's own lane.** A trade short of people that has `lane` in its table scores a 20 m grid of ground no street reaches (between `gap` and `farthest` metres from one) on its own needs, read as if from the nearest street. If the best beats every free place by `lane`, it cuts there. This is how tanners reach the riverbank.
+
+**`nook()`, a dead end.** Only where the culture has `[lanes.closed]`. Cells behind the streets with room around them are scored on the household needs as if a dead end led there (so `privacy` counts). If the best beats the last free place newcomers would otherwise take by `bid`, they lay out a lane; with chance `share` it is closed, otherwise a through street.
+
+**`cut()`** runs a least-cost search from the target over the base cost, with plots costed a little extra (3 for strips, 12 for courtyards, 60 for a dead end, which must go round houses), the hall and yards at 300 and a standing wall at 4000. The path goes to the cheapest street cell (or, for a dead end, to a street or lane it may branch from, up to `branches` levels deep). An open lane also looks for a second street in roughly the opposite direction within cost 60, and becomes a through lane if it finds one. The path is smoothed (`bend`), checked (long enough, clear of water and compounds), and the plots in its way are trimmed or removed (`clear`). The maker is `household` while the town has under 60 plots, then the ruler a quarter of the time, otherwise "households together".
+
+### 7.6 Traffic and street grades
+
+`traffic()` traces every household's walking path to the heart and counts walkers per cell. A road's flow is
+
+`0.22 * median walkers along it + through * trade.volume * through_weight`
+
+where `through` is outside traffic (less what comes by sea when ships reach the town badly) and `trade.volume` is a setting the eras raise. The grade is the number of thresholds passed (5, 14, 30), and only ever goes up; `[streets] widths` gives the drawn width for each grade. Flow is also what `traffic` reads, and loaded animals need a grade of at most 1 under a room built over the lane.
+
+### 7.7 Houses and materials
+
+`build()` puts a house on a plot in the shape its form asks for. The **material** is one weighted draw over `[materials]`:
+
+`pull(t) * supply(plot) * (1 + rich * means) * (after_loss if the material failed in the last disaster)`
+
+- `pull` is the setting `material.<name>.pull`, changed by eras (masonry raises stone's pull from 0 to 1.05 between 1180 and 1750).
+- `supply` is 1 for a material with no `rock`; otherwise the best of `imported`, salvage from ruins, and for each rock layer with that property `quality * exp(-haul / carry)`.
+- `rich` makes stone and brick favoured by those who can pay.
+
+Because every material keeps some pull and some supply, no town is ever all one thing. **Floors**: one, plus a second with chance `means + 0.1` and a third with chance `0.7 * means`, as far as `building.max_floors` allows. **Life** is drawn from the material's `life` range.
+
+**Ageing** (`age()`), for each house older than its life:
+
+- it is pulled down, with its yard buildings
+- within 330 m' walk of the heart, a plot wider than `split_over` may be split in two (chance `0.3 * households / size`)
+- with `plot.merge_rate` above 0, it may be joined to the next plot if together they are no wider than `join_up_to`
+- otherwise the plot changes hands (`handover`): the heirs bid against `bidders` newcomers, each offering more the better the place suits their means. A trade stays unless another place now suits it better by `stays`
+- a courtyard house takes in scraps left beside it, and the house is rebuilt
+
+A house that is not worn out may get a room built over the lane (`span`, at `lane.cover_rate`, only over lanes of grade 0 or 1) or, after 50 years, a workshop in its back yard.
+
+### 7.8 Compounds
+
+`act()` gives each compound agent a chance each turn of `chance * (households - n * serves)`, where `n` is how many it has. `found()`:
+
+1. Every live slot becomes a candidate site, with the yard's middle `depth / 2` behind the street. Sites are scored on the agent's needs.
+2. Best first, `site()` tries to fit the yard (a rectangle `width` by `depth`). Plots mostly inside it are bought, up to `buys.most`; the yard bends round the rest. The buildings are footprints (unions of boxes, or a ring) turned to the compass bearing `facing` give or take `sway`, or away from the street, and shifted until they fit inside the yard. An agent without `yard` (a mosque in the medina) uses `fit()` instead: its ground is cut round its buildings, set with a corner on the street.
+3. Each site's value is its score minus `price` times the occupied plots bought. The best is built, and the bought plots are closed with `buys.why`.
+
+### 7.9 Shops
+
+`market_street` ([8](#8-events-and-their-verbs)) lines busy streets near the heart with small shop cells. `let()` gives each empty shop to the shop trade that bids most for it (its score on the trade's needs plus a little noise), while that trade has fewer than its `share` of the shops, then fills any left over. So the booksellers and perfumers end up next to the great mosque and the coppersmiths away from it.
+
+### 7.10 Land value
+
+`appraise()` weighs `[land_value] needs` at points on a 20 m grid, each read as if it stood on the nearest street, fading with distance from the street beyond 40 m. The map is smoothed with a Gaussian of `smooth` metres (a street shares its reputation), then measured against the plots people live on: 0 for the average, 1 for about one in six dearest. It feeds the `land_value` field and, through `lean`, sorts households by means.
+
+### 7.11 Eras
+
+`Layers` holds the scenario's `[settings]` and `[[layers]]`. Each layer has a `start`, perhaps `full` and `end`, and the settings it `sets`. Each town gets each layer up to `spread` years early or late, drawn from the seed and the layer's own id. The value of a setting at a date is its default, changed by each layer that holds then, in order of start; a number moves evenly from `start` to `full`. The code never asks for a year, only for `trade.volume`, `building.max_floors`, `plot.merge_rate`, `lane.cover_rate` or `material.<name>.pull` at the current turn. Events may wait for a layer (`when.layer`), as `unwall` waits for artillery.
+
+---
+
+## 8. Events and their verbs
+
+An event is a table in `[[events]]`: an `id`, a `maker`, a `title`, a `cause`, a `note` for the log, conditions under `when`, and under `do` a list of verbs with their parameters. Each event happens at most once, and none has to.
+
+**Fate.** Before the first turn, each event draws from `[seed, 8, crc32(id)]` whether it can happen in this town at all (`odds`) and how many years early or late (`spread`). The same stream decides everything the event does later, so events leave each other's draws alone.
+
+**When.** `Fate.ready()` checks, with the shifted year: `earliest` and `latest`, at least `houses` households, `layer` holding, `port_below` (on a coast, ships reach the town worse than this), `after` another event by at least `gap` years, and then `chance` per turn.
+
+**Happening.** `happen()` runs the verbs in order. A verb raises `Impossible` before changing anything if the town has no place for it. If the first verb cannot be done, the event does not happen this turn; a later verb that cannot be done is left out. The verbs return facts (`{gates}`, `{lost}`...) that the note quotes.
+
+| Verb | What it does |
+| --- | --- |
+| `stronghold` | A ruler's seat: 500 random points `away` from the heart on its side of the water, at least 42 m from roads; the highest, least steep, nearest wins. A ring (or `corners`-sided yard) of `radius`, its buildings, plots cleared without payment, and a road up to it |
+| `open_square` | The street at the heart widened into a market place of `length` by `width`, plots in the way cleared, new slots round its edge |
+| `market_street` | Shop cells `front` by `depth` along the busier streets within `reach` metres' walk of the heart, keeping house doors free; let to shop agents |
+| `bridge` | River only: a bridge at the ford; roads within 60 m get `traffic` times their through traffic, and the ford's wait is gone |
+| `enclose` | A town wall (below) |
+| `unenclose` | The wall and gates are pulled down; ground along them can be built on |
+| `wall_street` | A ring street on the line of the wall that was |
+| `attract` | `houses` more households in the end, at `per_year` |
+| `damage` | Houses destroyed (below); owners rebuild with chance `rebuild` per turn |
+| `depopulate` | The share `share` of households highest on `where` leave; houses stand empty for `decay` years; neighbours may buy the plots; after `lapse` years they go back to open ground. Growth makes up the loss over `recover` years, all but `lasting` |
+| `quay`, `silt`, `drown` | Coast only ([section 9](#9-coasts-planned-towns-and-one-people-after-another)) |
+| `lay_grid`, `wall_grid` | A planned town and its wall |
+| `dwindle`, `succeed` | A town that empties; the next people take over |
+
+**The wall** (`enclose`). Plots on the heart's side of the water are sorted by walking distance, and the nearest `takes_in` share is taken, with the market, a 70 m circle round the heart, and the hall if it is close. `wall_round()` closes that shape (buffer out 125 m, in 103 m), takes its outline resampled every 46 m, keeps it 9 m back from the water, and removes the stretch along the water, so a river wall is open on the river side. It must be at least 350 m long, on the map, and in one piece. If it would cut through a churchyard it is widened round it, up to five times; if no line fits, it takes in 10% fewer houses, down to `at_least`. Gates go where roads cross the line, at least 45 m apart; those on busy or through roads are named after the outside place in their direction (`{place} Gate`), the rest are posterns. A 7 m band is cleared and a band along both sides is kept free of building while the wall stands. On a coast, `sea_gate` makes it run along the shore instead, with a gate by the landing. With `repair`, an older wall that still partly stands is mended instead, if that is less work per house inside. A lane cut later through a standing wall gets a postern (`gate_later`).
+
+**Damage.** With `where`, the hit houses are the `share` highest on those fields (a storm takes the most `exposed`). Without it the damage spreads like a fire: it starts at one of the 25 most crowded houses (or the 25 highest on `starts`; the river-town fire starts sooner near a forge's `fire_risk`), a wind direction is drawn, and houses are taken in order of a distance stretched 2.4 times downwind and shrunk 1.5 times upwind, on the same bank and the same side of a standing wall, until `share` are reached. Houses of a material with the property `always` (`burns`, `weak`) all go; the rest with chance `others`. A scar shows for `scar` years, and when owners rebuild, the material that failed has its pull multiplied by `after_loss`.
+
+---
+
+## 9. Coasts, planned towns, and one people after another
+
+### The moving coast (`shore.py`)
+
+On a site that `offers` a sea, `shore.begin()` records the sea as the first people found it and computes `port`, how well ships reach the town: `(1 with a quay, else 0.6) * exp(-max(0, distance from the landing to deep water - 25) / 100)`. Through traffic that came by sea is scaled by `port`, so a silted harbour loses trade.
+
+- `silt`: every 20 years over `years`, the bed rises by up to `metres` in proportion, most in sheltered water. The new shore is charted; ground the sea left floods until it has drained (`[site] drains` years). A quay more than 12 m from the water is stranded and the landing moves to the nearest shore. The `decline` and `new_landing` events wait on `port_below`.
+- `quay`: a quay `length` long, `out` metres beyond the shore, at the landing in use (or the best landing `within` so many metres). The water behind it is filled (`make_ground`), a street runs along it with a frontage on the landward side, and links join it to the town. Sea traffic is moved from the streets it used to take to the streets from the new landing. The north-west `reclaim` event puts a second quay 32 to 46 m in front of the first, and the old quay street becomes an inland street.
+- `drown`: candidate lens-shaped bites along the shore within 700 m of the heart are scored by the houses they would take and how open the coast is; the heart, the market and the hall are spared and a standing wall must stay in one piece. The best bite is sunk. Streets that are cut become shorter streets, pieces cut off are joined back, houses with no street left are given up, and the share `leave` of those who lost their homes never come back.
+
+### Planned towns (`plan.py`)
+
+`lay_grid` lays out a grid of streets in one act. It draws a block size and a block count, then searches over the ways in (both banks of the ford, or the landing), an orientation (`along` the water, the busiest road or the slope, give or take `turn` degrees in 9 steps), the distance `back` from the water, and which row the main street takes. Each candidate is scored by the share of good ground (dry, less steep than `steepest`) under each block, sampled on a 6 by 6 grid. Blocks less than 60% good are left out with the streets only they would need; if fewer than `least` are good overall, there is no plan. The main street runs from the crossing straight through, a second crosses it in the middle, and that crossing becomes the heart. The block beside it holds the `centre` buildings (the forum). `wall_grid` then puts a wall `out` metres outside the plan, with gates where the main streets leave.
+
+Planned streets are graded and named in advance; households settle them through the ordinary slots and scores.
+
+### A town that empties (`past.py`)
+
+`dwindle` sets the town emptying over `years`: each turn, households highest on `where` move out until about `keep` are left. Empty houses stand for `decay` years and their plots lapse later. Compounds are given up partway through. Planned streets nobody lives on become **traces**. A building of a material with `rock` leaves a **ruin** with a stock of stone equal to its area. When fewer than 12 households are left, the wall becomes stretches of **old wall** about 24 m long, and the market and bridge are given up. Each remnant lasts a drawn number of years (times one draw of `luck` for the town), then is lost under the soil.
+
+`wear()` lets travellers find their way again over what stands: paved planned streets and traces are cheap to walk (traces by their drawn `ease`), ruins cost a little more, old walls much more. Through roads nobody needs any more are given up, and planned streets that travellers use get through traffic.
+
+### One people after another
+
+`succeed` hands the town to the next people listed under `[[then]]`. `Town.adopt()` takes over their plots, agents, words, layers and events; the town gets a new name, and the outside places new names. Trades the newcomers do not have are dropped. If fewer than `settled` households are left, the newcomers choose their own heart by the usual rules plus weights of their own (`centre`, such as `old_wall` and `ruins`). Slots are marked out afresh along every road.
+
+What the remains do afterwards follows from costs and weights, not from any rule about Romans:
+
+- **Old streets** make walking cheaper (`going`), so lanes and travellers follow them. A new lane that runs along a trace takes its exact line (`snap`). Instead of cutting a new lane, the town may clear an old street that starts from a live one, if the ground it reaches is wanted at least as much, with `[lanes] old` as the advantage (`reopen`). A new street on a trace's line is marked `old`, which the `old_street` field reads.
+- **Ruins** are quarries: they add to the supply of stone (`salvage`), a stone building takes its stone from the nearest ruin within a day's carting (`rob`) until the stock runs out, and ground built over is cleared of them.
+- **Old walls** block building and walking until robbed or fallen. The `old_wall` field rewards living inside one, and `enclose` with `repair` mends what stands if that is less work.
+- A plot that meets an old street ends there, if that leaves it most of its ground (`build_over`), so the old grid shows in the line of the plot ends.
+
+---
+
+## 10. The output file
+
+`export.export()` writes a JSON array with one record per line. Nothing in it depends on Python.
+
+1. A `meta` record: name, seed, map size, years, the heart, street widths, the log, the eras that reached this town, rock layer names, outside places, the trades, the closing question, and with several peoples, who held the town when.
+2. A `grid` record: height, rock and flood land at twice the cell size.
+3. `map` records: charted fields (land value, nuisance, privacy) every 50 years.
+4. `contour` lines every 4 m, the `river` outline, and on a coast the sea `depth` at each chart.
+5. The countryside (`countryside()`): trees on a jittered 13 m grid, each with the year it was cut; fields as Voronoi cells about 118 m across, minus water and roads. How far out fields reach grows with the town (`150 + 21 sqrt(plots)` metres from the heart, by decade); a field is laid out when that reach covers it, gives way where lanes cross it, and ends when more than 22% of it is built over. Between two peoples, given-up fields may grow back to wood (`regrowth`).
+6. Every record of the town: `id`, `kind`, `start`, `end`, `maker`, `cause`, `why`, `replaces` and the kind's own keys (`road`, `plot`, `material`, `use`, `trade`, `floors`, `grade`, `through`...), with geometry `g` as a flat list of coordinates. Courts are written as `holes`, earlier outlines of a plot as `was`, and years a plot or house stood empty as `empty`.
+
+Records made and unmade in the same turn are left out, and anything that replaced them points through to what they replaced.
+
+---
+
+## 11. Making the pictures
+
+The images in [section 3](#3-a-river-town-grown-step-by-step) come from `docs/figures.py`:
+
+```bash
+pip install matplotlib
+```
+
+```bash
+python docs/figures.py
+```
+
+It grows the `rivertown` scenario with seed 2 once (about a minute), copies a few working maps out of the run without changing it (the free slots and their scores, the walking distance, the target of a lane, land value and nuisance), and draws the town in any year by filtering the records on their dates. It writes `docs/images/*.png`.
