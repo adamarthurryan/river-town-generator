@@ -61,7 +61,7 @@ def lay_grid(T, e, v, rng):
     if 'centre' in v:
         i, j = max(((i, j) for i in (c - 1, c) for j in (m - 1, m) if kept(i, j)), key=lambda k: share[k] + .01 * (k[0] == c), default=(None, None))
         if i is not None:
-            g = box(i, j, T.sc['streets']['setback']); at = np.array(g.centroid.coords[0]); title = v.get('centre_title', 'Forum'); road = min(T.roads, key=lambda r: r['geom'].distance(Point(at)))['id']
+            g = box(i, j, T.sc['streets']['setback']); at = np.array(g.centroid.coords[0]); title = v.get('centre_title', 'Public buildings'); road = min(T.roads, key=lambda r: r['geom'].distance(Point(at)))['id']
             f = T.add('compound', g, e['maker'], e['cause'], title=title, agent=title.lower(), road=road, replaces=[], c=at, emits={}, margin=1, ground=v.get('centre_ground', 'paved'))
             for B, q in zip(v['centre'], footprints(v['centre'], np.degrees(np.arctan2(e1[1], e1[0])), at)):
                 T.add('building', q.intersection(g.buffer(-.5)), e['maker'], e['cause'], plot=f['id'], material=B['material'], use=B['use'], floors=B.get('floors', 1), replaces=[])
