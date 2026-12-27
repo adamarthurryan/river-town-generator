@@ -147,3 +147,8 @@ One line per decision, newest last. Who: **user** or the agent for a build step 
 | 142 | 2026-12-27 | step 9 | On a coast tanners keep away from the landing, as there is no downstream | The same trade needs something else on another site |
 | 143 | 2026-12-27 | step 9 | Events of the site come after those of the culture in the list | The question at the end is then about the lost harbour, not the wall |
 | 144 | 2026-12-27 | step 9 | The viewer has two harbours of each kind: Ellerwick (silted, new quay), Harrowwick (built out into the water), Ras al-Qasab (walls rebuilt), Marsa as-Sarw (silted) | Different stories, among the smaller files |
+| 145 | 2026-12-27 | coordinator | River town event odds stay as they are | 80 fresh seeds: hall 95%, bridge 92%, market 91%, wall 74%, fire 76%, plague 61%; earlier low wall counts were chance |
+| 146 | 2026-12-27 | user | Fifteen research sites are allowed in the session's environment; ten open in full | Notes can be checked against sources, not only search extracts |
+| 147 | 2026-12-27 | user | Harbour merchants may buy plots near the quay from poorer households | They hardly gathered there: the waterfront filled before they came |
+| 148 | 2026-12-27 | user | In a few towns a storm takes land for good, with its streets and plots, as at Dunwich | The counterpart of silting |
+| 149 | 2026-12-27 | user | In step 10 the grid is partly reused: from about a third to most of its streets, varying by town; the rest vanish or survive as plot edges | Variety, and old streets that can still be found |
