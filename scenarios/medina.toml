@@ -1,0 +1,64 @@
+# A North African medina at a river crossing, from 800 to 1900. The town is invented; its rules are modelled on Fez and Tunis
+# (ideas/medina-research.md). How the parts combine is explained in scenarios/rivertown.toml.
+name = "North African medina"
+
+[parts]
+site = "sites/river.toml"
+culture = "cultures/maghreb.toml"
+
+[map]
+width = 1100
+height = 800
+cell = 4
+
+[rock]
+tilt = 0.016
+
+[[rock.layers]]
+id = "marl"
+top = 13
+clay = 1.0
+
+[[rock.layers]]
+id = "limestone"
+top = 29
+stone = 1.0
+
+[[rock.layers]]
+id = "sandstone"
+stone = 0.6
+
+[agents.tanner]
+needs = { downstream = 0.7 }
+
+[texts]
+founded = "A few houses at the ford"
+founded_note = "Caravans already cross here."
+plot_first = "A dry spot near the crossing"
+
+[names]
+town_a = ["Mashra ", "Wadi ", "Ayn "]
+town_b = ["ar-Rumman", "al-Luz", "al-Qasab", "ad-Difla", "al-Laqlaq", "as-Sarw", "al-Kharrub"]
+
+[[events]]
+id = "bridge"
+before = "wall"
+maker = "the ruler"
+title = "A bridge replaces the ford"
+short = "Bridge"
+cause = "The river cuts the town in two when it is high"
+note = "The far bank is closer now, and the main street gets busier."
+[events.when]
+earliest = 1040                 # the first bridges of Fez, 1037 to 1049
+spread = 80
+houses = 60
+odds = 0.9
+chance = 0.1
+[[events.do]]
+verb = "bridge"
+title = "Bridge"
+traffic = 1.3
+[[events.do]]
+verb = "attract"
+houses = 60
+per_year = 0.5
