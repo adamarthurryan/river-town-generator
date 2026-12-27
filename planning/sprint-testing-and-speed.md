@@ -2,6 +2,8 @@
 
 Dec 27, 2026. Status: planned, nothing built yet.
 
+**Changed since:** the test setup and the rules (tasks 1 and 3) move to `planning/sprint-1a-cultures-as-parts.md`, task 1. Nothing runs on GitHub, so task 7 is dropped. Task 2 becomes a script to use while refactoring, not a test (DECISIONS.md, rows 180 to 182). Statistics are no longer all left out: whether agents stand where they want to is tested against chance (row 185). Tasks 4, 5, 6, 8 and 9 are still open here.
+
 ## Goal
 
 A change that breaks a town is caught by one command, and by GitHub, without anybody looking at a map. After that, the generator can say where its time goes. Clear, flexible code comes before speed: a speed-up is taken only if the code stays as simple or gets simpler.
