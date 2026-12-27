@@ -53,7 +53,7 @@ The payoff is reuse. A river that shifts its course, a landslide or sand over an
 | People, on purpose | Culture asks, site answers | A quay with ground filled in behind it; a new channel. The site says whether it can be done, and changes itself |
 | People, without meaning to | Site answers the state of the town | Woods are cut, so the bay silts faster. Not modelled |
 
-**One catch.** Nature is not quite independent today. `bites` looks for the stretch of shore where the sea would take the *most houses*, at least five, and spares the heart, the market and the hall. That is a storyteller's choice made by the sea. After the split the two halves are apart: the site offers pieces of shore it could take, by how exposed they are; an event may say which offer to take, such as one that costs at least five houses. Keeping the drama is fine. It should be visible in the event, and not hidden in the sea.
+**Nature does not choose its victims.** Today it does: `bites` looks for the stretch of shore with the *most houses*, and spares the heart, the market and the hall. After the split the sea takes the most exposed stretch and reports it lost. What the town then does about a lost market is in `cause-and-effect.md`.
 
 ## A culture has a core and forms
 

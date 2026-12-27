@@ -157,13 +157,12 @@ A feature gets roles in data, on the event or agent that makes it, and code asks
 | --- | --- | --- |
 | `apart` | Lanes keep their distance | `offhall`, in `Town.lane`, `way`, `nook`, `cut` |
 | `enclosed` | A new wall takes it in | `events.round_houses` |
-| `spared` | The sea never takes it | `shore.py` |
 | `shops` | Holds the cells shop trades rent | the shop code in `town.py` |
 | `trade` | Closed when nobody comes to trade | `past.finish` |
 
-The hall gets `apart`, `enclosed` and `spared`; the market gets `enclosed`, `spared`, `shops` and `trade`. (The earlier plan had one role, `centre`, for the first two, but the market is walled in and lanes do not keep away from it.)
+The hall gets `apart` and `enclosed`; the market gets `enclosed`, `shops` and `trade`. There is no role for what the sea spares, because it will spare nothing (task 11). Until then `bites` keeps its rule, asking for features that are `enclosed`. (The earlier plan had one role, `centre`, for the first two, but the market is walled in and lanes do not keep away from it.)
 
-- `T.with_role('spared')` gives all standing features with a role. `offhall` becomes a map worked out from features with `apart`.
+- `T.with_role('enclosed')` gives all standing features with a role. `offhall` becomes a map worked out from features with `apart`.
 - "There is one already" becomes a rule in data: a verb's optional `most`, 1 by default, so a town can have two bazaars.
 - `T.wall` and `T.bridge` stay single for now. A second ring of walls is common in history, but nothing in 1b needs both standing at once.
 
@@ -255,16 +254,18 @@ For each agent with a strong need, over a batch of seeds: compare the field at i
 
 ### 11. The site moves its own ground
 
-The sea is the test case; `parts-and-interfaces.md` has the design.
+Harbour towns will change in this task, on purpose. The sea is the test case; `parts-and-interfaces.md` has the design.
 
 - A site gets a `turn`, called for every kind; most do nothing. It replaces the check for a sea in `Town.run`.
 - A site reports ground lost, ground gained and access changed. The town handles each in one place, taken out of `drown` and `tide` in `shore.py`: closing what stood there, cutting the wall, rejoining streets, rehousing people.
 - Access is a number per way in, and replaces `T.port`. `port_below` becomes a condition on access, usable on any site.
 - A quay asks the site for new ground, and the site may refuse.
-- `bites` splits in two: the site offers pieces it could lose, and the event says which to take.
+- **Nature stops choosing** (`cause-and-effect.md`). `bites` takes the most exposed stretch, whatever stands there; storms, floods and earthquakes no longer wait for a number of houses.
+- A market, hall, wall or heart can now be lost. The least that has to work here: the town carries on, the heart moves to the best place left, and a market may be founded again. Whether the town shrinks comes later.
+- `Reject` is kept for failures of the generator. A town that ends small is kept and labelled; `--at-least` asks for a size.
 - Do it in steps, with the harbour towns compared after each. Losing ground is the hard one; do it last.
 
-*Done when* `town.py` and `events.py` no longer ask whether there is a sea, the harbour towns are the same or the difference is explained, and a small test town on a site **without** a sea can lose a strip of ground.
+*Done when* `town.py` and `events.py` no longer ask whether there is a sea, the harbour towns are the same or the difference is explained, a small test town on a site **without** a sea can lose a strip of ground, and one that loses its market and heart keeps running.
 
 ### 12. A guide to the format
 
@@ -296,6 +297,7 @@ Settled since the first version: events ask about the town; `[time]` is in the c
 ## Left out
 
 - A context that asks a culture to build something
+- Size that follows from what a town lives on (`cause-and-effect.md`, step 2)
 - What people do to the land without meaning to, such as cut woods that silt a bay
 - Two centres of walking, several standing walls, plot forms that vary across the map (`ideas/backlog.md`)
 - Timing and speed (`sprint-testing-and-speed.md`, tasks 8 and 9)

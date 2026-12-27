@@ -15,6 +15,8 @@ A third follows if those two hold: **two seeds of one scenario are different pla
 
 That the history can be *read* in the plan is welcome, but it should emerge. We may notice it in a report. We do not tune towards it.
 
+Neither quality is steered for. Things happen for their own reasons, and a town may fail (`cause-and-effect.md`). If towns turn out dull, look for a missing cause.
+
 ## How it was tried
 
 The 17 viewer towns, 10 new river towns and 10 new medinas (seeds 101 to 110) were measured. So were 10 **dull** river towns on the same seeds: no events, and trades that do not care where they are. A measure that cannot tell the dull towns from the real ones says nothing about interest.

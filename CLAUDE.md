@@ -37,6 +37,7 @@ Planned, not started. Ask before starting either sprint:
 
 - **The model is young.** Change the data format and classes freely. No test holds the old format, or today's towns, in place.
 - **Towns should make sense, tell stories and differ from each other.** That history can be read in the plan is welcome but emergent; never tune for it. Turn no measure of story into a target.
+- **Cause and effect, not steering.** Nature and trade do not care what they hit; people respond to what is left. A failed town is a valid history. See `planning/cause-and-effect.md` (design, not built).
 - **Clear code before speed.**
 - **Data says what, code says how.** No culture's word, material or date in Python. Each verb, field or project declares what it needs, and the loader refuses the rest by name.
 - **Parts talk through the town.** Site, context and culture never name each other's contents; they ask about its state. See `planning/parts-and-interfaces.md` (design, not built).

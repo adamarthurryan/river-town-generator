@@ -143,7 +143,7 @@ The first two are one linked story, which is what most of today's events lack.
 | Plots, share of dead ends | From the Maghreb | *Guess*: nothing found |
 | Houses | Earth on timber frames | Documented |
 | Mosques, madrasas, baths, domes | Fired brick | Documented |
-| Citadel | `stronghold`, with `apart`, `enclosed` and `spared` | Ark of Bukhara |
+| Citadel | `stronghold`, with `apart` and `enclosed` | Ark of Bukhara |
 | Bazaar | `market_street`, then a domed building where it crosses another street | The dome needs a small new verb |
 
 - With 400 houses, a mosque to 50 and a madrasa to 110 give about 8 mosques, 4 madrasas and 2 caravanserais. Check that they fit before tuning.
@@ -173,7 +173,7 @@ A first version, in a new `rivertown/quarters.py`:
 `scenarios/caravan-city.toml`: oasis, `transoxiana`, `silk-road`.
 
 - Founding words, the map size, a citadel on the rise beside the water.
-- Growth. Today a town grows along one curve with a middle year (`growth.mid`), and booms and slumps add to it. Fourteen centuries of rise and fall need more: let trade push the goal up and down. *Guess* how strongly. Try it with booms and slumps from events first.
+- Growth. Today a town grows along one curve with a middle year (`growth.mid`), and booms and slumps add to it. Fourteen centuries of rise and fall need more: let trade push the goal up and down. This is what `cause-and-effect.md` calls livelihoods. If that step has been done, use it; if not, try booms and slumps from events first. A caravan city that dies when its road closes is a good result.
 - A sack may leave few people. `succeed` lets newcomers choose a new centre, so a town that moves, as at Samarkand, may be possible with parts that exist. Try it as a `[[then]]`; leave it out if it needs new code.
 - Run the report on 10 seeds, look at the towns, choose one or two for the viewers.
 - Watch the time: 280 turns against 220 for a medina. A trial oasis medina took 30 to 70 s with four running at once.

@@ -1,0 +1,82 @@
+# Cause and effect: towns that can fail
+
+Dec 27, 2026. A design note. Nothing is built.
+
+## The rule
+
+Things happen for their own reasons, and the town lives with the result. Nothing is steered towards a good story or away from a bad end. A town that fails is a history like any other.
+
+- **From outside** (nature, trade, rule): it happens when its own causes say so, whether or not anyone is there to suffer.
+- **From inside** (building, moving, leaving): people do it because of the state of the town, not because of the year.
+
+## Where today's code steers
+
+| Where | What it does | After |
+| --- | --- | --- |
+| `bites` in `shore.py` | The sea looks for the stretch with most houses, at least five; it spares the heart, the market and the hall, and never breaks a wall into pieces | It takes the most exposed stretch, whatever stands there |
+| `houses = 90` on `drowning`, 60 on `storm`, 80 on `earthquake` | Nature waits until the town is big enough to hurt | It strikes when it strikes. With nobody there, it changes the land only |
+| `damage` | Fire always goes round compounds ("stone walls and an open yard") | Fire asks what a building is made of. A timber church burns |
+| `[checks] houses = 150` | A town that ends small is rejected | It is kept, and called what it is |
+| `[growth]` | Size follows one curve over the years, whatever happens | Size follows what the town lives on |
+| `attract` | A market adds up to 80 households for good. Lose the market and they stay | They stay only while the market does |
+| `dwindle` | An event decrees that a town empties, and how far | Emptying is a result |
+
+## What happens if the market or the hall is destroyed?
+
+**Today: almost nothing.** The households a market drew would remain, and the market would never come back, because an event happens once. The sea's rule hides this, by never letting it happen. Churches do better: they would be founded again, because their number is counted against the households.
+
+**After: it depends on why it was there.** Two questions, asked every few years:
+
+1. *Is the reason still there?* Does trade still pass; does a ruler still want this place?
+2. *Can someone pay?* The builder, or those who lived by it.
+
+| Reason | Means | What happens |
+| --- | --- | --- |
+| Yes | Yes | Rebuilt, on the spot if the ground is there, or on the best site now. A market needs only open ground, so it is back soon |
+| Yes | No | A gap for years. Those who lived by it begin to leave |
+| No | Either | Not rebuilt. The ground is built over, and the town shrinks to what else it lives on |
+
+A market and a hall differ. A market is a habit of meeting, and comes back wherever trade passes, perhaps on another street, which then becomes the busy one. A hall is one ruler's choice: a ruler with a seat elsewhere may let it go, and the town lives on.
+
+## What a town lives on
+
+A town's size is the sum of its livelihoods, in place of a curve:
+
+| Livelihood | Lasts while | Holder |
+| --- | --- | --- |
+| Fields around it | The land is good | Site |
+| Water | It flows | Site |
+| Trade by road or sea | The route is busy and the way in is open | Context, and the site's access |
+| Market | It stands and trade passes | Culture |
+| Seat of rule, shrine, garrison | It stands and is wanted | Culture, context |
+| Serving the others | The others do | Town |
+
+- Each supports a number of households. When one falls, its households leave over years, not at once.
+- The last row makes failure possible: fewer people support fewer trades, so a loss can feed itself.
+- Fields are the floor. Most failed towns end as villages, not as nothing. Some livelihoods, such as trade at an oasis with little water, have hardly any floor.
+- `booms` and `slumps` in `Town.run` already add and take households. The change is that each belongs to something that can end.
+
+## Failed towns
+
+Keep two things apart that `Reject` now mixes:
+
+| | Examples | Do |
+| --- | --- | --- |
+| **The generator failed** | No dry ground to start on; a lane through open water | Reject, and fix the cause |
+| **The town failed** | It ends as 20 houses, or ruins | Keep it, and say how it ended |
+
+- Each town gets a word for its end: growing, steady, shrunken, village, deserted.
+- `--reroll` rerolls only the first kind. A new `--at-least N` is for anyone who wants a big town.
+- The report counts how each batch ended. That is something to look at, not a target.
+- The viewer needs something to show after the end: ruins, lanes going to grass, fields over plots. `past.py` can do most of this.
+
+## Risks
+
+- **Everyone dies, or nobody.** Losses that feed themselves tip easily. The livelihoods' numbers have to be tried on batches of seeds, and will be guesses.
+- **Duller towns.** The steering was put there to make good towns. Compare reports before and after. If towns get duller, look for a missing cause and do not put the steering back.
+- **No records of how many towns failed** have been looked up. A short research note on deserted and shrunken towns would help, before setting numbers.
+
+## Order of work
+
+1. **With sprint 1a, task 11:** the sea and the other natural events stop choosing. A lost market or hall counts as lost. The generator's failures and the town's are told apart.
+2. **Livelihoods and rebuilding:** large, and touches growth in every culture. Best as a step of its own between 1a and 1b, because the caravan city is meant to rise and fall with its roads. Proposed, not agreed.
