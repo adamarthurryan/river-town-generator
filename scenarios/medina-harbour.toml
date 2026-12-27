@@ -115,7 +115,6 @@ parts = [[0, 7.5, 20, 5], [0, -7.5, 20, 5], [7.5, 0, 5, 20], [-7.5, 0, 5, 20]]
 founded = "A few houses above the beach"
 founded_note = "Boats already come ashore here."
 plot_first = "Dry ground close to where boats land"
-gate_later = "A new lane needed a way through the wall"
 
 [names]
 town_a = ["Marsa ", "Burj ", "Ras "]

@@ -118,7 +118,7 @@ At Fez the gates were shut at night, and goods were taxed there (Fortifications 
 | Upper floors over lanes, if they harm nobody | A household may build a room over the lane, more often as the town fills |
 | One place of prayer to 114 houses | One neighbourhood mosque for each 115 households |
 | One funduq to 191 houses, one bath to 960 | One funduq for each 190. One bath for each 260, or a town this small would have none |
-| Mosques at 154° to 159°, though some faced quite differently | Mosques face 157°, give or take 12° |
+| Mosques at 154° to 159°, though some faced quite differently | Mosques face 157°, give or take 6° (great) or 20° (neighbourhood) |
 | Mostly brick in Fez, with rammed earth and rubble | Three materials, with shares set by rock and means. Rammed earth starts as the commonest |
 | Tanners by the water, in the middle (Fez) or at the edge (Tunis) | Tanners weigh water most, then distance from the great mosque |
 | Shops belonging to endowments | The records of the suq say that the rents go to the mosque |

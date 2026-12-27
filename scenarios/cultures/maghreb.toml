@@ -234,7 +234,7 @@ ground = "paved"
 buys = { most = 4, price = 0.3, why = "Given or bought for a neighbourhood mosque" }
 emits = { sanctity = { strength = 1.0, reach = 70 } }
 facing = 157
-sway = 12
+sway = 20                                       # in Marrakesh one faces 103 and others 154 to 159
 scale = [0.85, 1.15]
 
 [agents.mosque.needs]
@@ -369,7 +369,7 @@ marks = "Fired brick begins to replace rammed earth, first in the houses of the 
 start = 1050
 full = 1500
 spread = 50
-sets = { material.brick.pull = 0.38 }
+sets = { material.brick.pull = 0.9, material.earth.pull = 0.6 }     # Fez houses were mostly brick; when that came about is a guess
 
 [[layers]]
 id = "upper-floors"
@@ -433,7 +433,8 @@ gate = "Bab {place}"
 gate_cause = "Goods are taxed at the gates, and these are shut at night"
 postern = "Small gate"
 postern_cause = "A small gate so a street is not cut off"
-cover = "Built over the lane, with the consent of the neighbours, to gain a room"
+gate_later = "A new lane needed a way through the wall"
+cover = "Built over the lane, high enough for a rider to pass, to gain a room"
 cover_use = "room over the lane"
 
 # ---- names: invented places, real words. Their meanings are in ideas/medina-research.md

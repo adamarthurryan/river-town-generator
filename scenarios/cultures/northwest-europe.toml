@@ -355,7 +355,7 @@ gate = "{place} Gate"
 gate_cause = "Every way in is a place to take a toll"
 postern = "Postern"
 postern_cause = "A small door so a lane is not cut off"
-# gate_later = "..."      optional: lanes that cross a wall long after it was built get a small gate too, with this cause
+gate_later = "A new lane needed a way through the wall"     # optional: a lane that crosses a standing wall gets a small gate, with this cause
 cover = "Built over the lane to gain a room"
 cover_use = "room over the lane"
 

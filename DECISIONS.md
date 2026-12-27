@@ -159,3 +159,5 @@ One line per decision, newest last. Who: **user** or the agent for a build step 
 | 154 | 2026-12-27 | step 9 | After a loss that took the quay, a new one is nearly always built | Otherwise ships would use an open beach for centuries |
 | 155 | 2026-12-27 | step 9 | Streets the sea cuts become new, shorter records that name the old ones, and parts cut off are joined to the town again | Nothing is erased, and every house keeps a way out |
 | 156 | 2026-12-27 | step 9 | In the harbours, a lane that crosses a standing wall gets a small gate (`gate_later`); the river towns and medinas do not | Lanes ran through walls. The same flaw stays in the older towns, which were to stay identical |
+| 157 | 2026-12-27 | user | Medina houses become mostly brick (63 to 75% by 1900), and small corrections follow the sources: first bridge from 1040, neighbourhood mosques face more varied ways, no "consent of the neighbours". Dyers and growth stay | The full source pages say so; brick's dates are a guess |
+| 158 | 2026-12-27 | coordinator | `gate_later` applies to both cultures on every site | It ended a flaw in the harbours: lanes ran through walls without a gate |

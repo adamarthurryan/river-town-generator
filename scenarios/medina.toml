@@ -49,7 +49,7 @@ short = "Bridge"
 cause = "The river cuts the town in two when it is high"
 note = "The far bank is closer now, and the main street gets busier."
 [events.when]
-earliest = 1060
+earliest = 1040                 # the first bridges of Fez, 1037 to 1049
 spread = 80
 houses = 60
 odds = 0.9
