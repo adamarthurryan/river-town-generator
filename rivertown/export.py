@@ -26,18 +26,20 @@ def countryside(T):
     def when(d):
         i = np.searchsorted(reach, d); return int(years[i]) if i < len(years) else None
     solid = [e for e in T.f if e['kind'] in ('plot', 'road', 'hall', 'market', 'wall', 'compound')]; tree = STRtree([e['geom'] for e in solid])
-    trees = []
+    trees = []; lost = np.zeros(L.h.shape, int) if L.lost is None else L.lost
     for x in np.arange(6, W, 13):
         for y in np.arange(6, H, 13):
             a, b = x + rng.uniform(-6, 6), y + rng.uniform(-6, 6); c = L.cell(a, b)
-            if L.to_water[c] < 6 or L.water_mask[c] or L.wood[c] + rng.uniform(-.3, .3) < .15: continue
+            if not lost[c] and (L.to_water[c] < 6 or L.water_mask[c]) or L.wood[c] + rng.uniform(-.3, .3) < .15: continue
             d = np.hypot(a - T.heart[0], b - T.heart[1]) * rng.uniform(.93, 1.07) * (1.7 if L.sl[c] > .19 else 1)
             t = when(d) or T.time['end'] + 1                                # still standing at the end
             for i in tree.query(Point(a, b).buffer(9), 'intersects'): t = min(t, solid[i]['start'])
+            t = min(t, lost[c] or t)
             if t > T.time['start']: trees.append((round(a), round(b), int(t)))
     pts = [(x + rng.uniform(-38, 38), y + rng.uniform(-38, 38)) for x in range(-60, W + 130, 118) for y in range(-60, H + 130, 118)]
-    water = L.water_poly.buffer(16); roads = shapely.unary_union([e['geom'] for e in T.f if e['kind'] == 'road' and e['through']]).buffer(6)
+    water = (L.water_poly if L.gone is None else L.water_poly.difference(L.gone.buffer(1))).buffer(16); roads = shapely.unary_union([e['geom'] for e in T.f if e['kind'] == 'road' and e['through']]).buffer(6)
     lanes = [(e, e['geom'].buffer(3.8)) for e in T.f if e['kind'] == 'road' and not e['through'] and e['end'] != e['start']]
+    if L.gone is not None: lanes += [(dict(start=e['end'], end=None), e['geom']) for e in T.f if e['kind'] == 'lost']          # fields give way to the sea too
     fields = []; walls = [e for e in T.f if e['kind'] == 'wall']
     for g in shapely.voronoi_polygons(MultiPoint(pts)).geoms:
         g = g.intersection(box(0, 0, W, H)).buffer(-5).difference(water).difference(roads)
@@ -88,7 +90,7 @@ def export(T, path, title=None):
                     rock=''.join(map(str, L.rock[s, s].ravel())), flood=''.join('01'[int(v)] for v in L.flood[s, s].ravel())))
     for m in T.sc.get('maps', []): out.append(dict(kind='map', field=m['field'], title=m['title'], low=m['low'], high=m['high'], at=T.charts[m['field']]))
     for z in range(4, int(L.h.max()), 4):
-        for c in find_contours(np.where(L.water_mask, 2, L.h), z):
+        for c in find_contours(np.where(L.water_mask if L.lost is None else L.water_mask & (L.lost == 0), 2, L.h), z):
             if len(c) > 12: out.append(dict(kind='contour', z=z, g=r1(LineString((c[:, ::-1] + .5) * C).simplify(.9).coords)))
     if 'river' in L.offers:
         for g in getattr(L.water_poly, 'geoms', [L.water_poly]): out.append(dict(kind='river', g=coords(g)))
@@ -107,7 +109,7 @@ def export(T, path, title=None):
         if e.get('gaps'): o['empty'] = e['gaps']
         if e.get('was'): o['was'] = [[u, coords(g, T.form.detail)] for _, g, u in e['was']]
         if 'door' in o: o['door'] = r1(o['door'])
-        o['g'] = coords(e['geom'], .5 if e['kind'] in ('sea', 'ground') else T.form.detail)
+        o['g'] = coords(e['geom'], .5 if e['kind'] in ('sea', 'ground', 'lost') else T.form.detail)
         if e['kind'] == 'building' and e['geom'].interiors: o['holes'] = [r1(Polygon(h).simplify(T.form.detail).exterior.coords[:-1]) for h in e['geom'].interiors]      # courts, open to the sky
         out.append(o)
     with open(path, 'w') as f:

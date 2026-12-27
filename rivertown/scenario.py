@@ -9,7 +9,7 @@ DEFAULT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 # what an agent's table may hold, by its project, and what it must; `household` has none and is who everybody else is
 AGENTS = {'household': ({'needs', 'lean', 'few_rich', 'bidders'}, set()),
-          'plot': ({'project', 'share', 'title', 'cause', 'use', 'stays', 'needs'}, {'yard', 'emits', 'lane'}),
+          'plot': ({'project', 'share', 'title', 'cause', 'use', 'stays', 'needs'}, {'yard', 'emits', 'lane', 'buys'}),
           'shop': ({'project', 'share', 'title', 'cause', 'use', 'needs'}, set()),
           'compound': ({'project', 'maker', 'title', 'cause', 'when', 'buildings', 'needs'},
                        {'yard', 'ground', 'title_again', 'cause_again', 'short', 'names', 'buys', 'emits', 'facing', 'sway', 'scale'})}
@@ -17,7 +17,7 @@ AGENTS = {'household': ({'needs', 'lean', 'few_rich', 'bidders'}, set()),
 
 # words the town uses for things that are not one agent's or one event's; the last two only where rooms are built over lanes
 TEXTS = {'founded', 'founded_note', 'track', 'plot_first', 'plot_market', 'plot_busy', 'plot_outside', 'plot_ring', 'plot_closed', 'split',
-         'lane', 'lane_trade', 'lane_cut', 'gate', 'gate_cause', 'postern', 'postern_cause', 'cover', 'cover_use'}
+         'lane', 'lane_trade', 'lane_cut', 'gate', 'gate_cause', 'postern', 'postern_cause', 'cover', 'cover_use', 'gate_later'}                     # without `gate_later` no gate is opened in a wall that stands
 COUNTRY = {'ground': {'green', 'dry'}, 'fields': {'strips', 'trees'}}
 
 MATERIAL = {'rich', 'rock', 'carry', 'imported', 'after_loss', 'life'}
@@ -39,6 +39,9 @@ def check(sc):
         if type(a.get('bidders', 1)) is not int: raise ValueError(f'agent "{name}" needs a whole number for "bidders", not {a["bidders"]!r}')
         for k in ('title', 'cause', 'use') + (('yard',) if project == 'plot' else ()):
             if k in a and not isinstance(a[k], str): raise ValueError(f'agent "{name}" needs a text for "{k}", not {a[k]!r}')
+        if project == 'plot' and 'buys' in a:
+            b = a['buys']
+            if not isinstance(b, dict) or set(b) != {'price', 'why', 'moved'} or not num(b['price']) or not all(isinstance(b[k], str) for k in ('why', 'moved')): raise ValueError(f'agent "{name}" needs {{ price, why, moved }} for "buys": a number and two texts')
         if a.get('ground', 'green') not in ('green', 'paved'): raise ValueError(f'agent "{name}" has an unknown "ground", {a["ground"]!r}; it can be: green, paved')
         for k, e in a.get('emits', {}).items():
             if not isinstance(e, dict) or set(e) != {'strength', 'reach'} or not all(map(num, e.values())) or e['reach'] <= 0: raise ValueError(f'agent "{name}" needs {{ strength, reach }} for what it emits, "{k}", with a reach above 0')
@@ -49,7 +52,7 @@ def check(sc):
         if sum(a.get('share', 0) for a in sc['agents'].values() if a.get('project') == p) > 1.001: raise ValueError(f'the shares of the agents with the project "{p}" add up to more than 1')
     x = sc.get('texts', {})
     if odd := set(x) - TEXTS: raise ValueError(f'[texts] has an unknown key "{sorted(odd)[0]}"; the keys are: {", ".join(sorted(TEXTS))}')
-    if missing := TEXTS - set(x): raise ValueError(f'[texts] has no {", ".join(sorted(missing))}')
+    if missing := TEXTS - {'gate_later'} - set(x): raise ValueError(f'[texts] has no {", ".join(sorted(missing))}')
     if bad := [k for k, v in x.items() if not isinstance(v, str)]: raise ValueError(f'[texts] needs a text for "{bad[0]}", not {x[bad[0]]!r}')
     for k, f in (('gate', 'place'), ('lane_trade', 'trade')):
         if set(n for _, n, _, _ in string.Formatter().parse(x[k]) if n is not None) - {f}: raise ValueError(f'[texts] may use only {{{f}}} in "{k}"')

@@ -1,10 +1,10 @@
 """Life on the shore, on sites that have a sea: the record of where the sea was, how well ships reach the town, and the verbs
-that build a quay and let a harbour silt up."""
+that build a quay, let a harbour silt up, and give land to the sea."""
 import numpy as np, shapely
 from shapely.geometry import LineString, Point, Polygon
-from shapely.ops import nearest_points, substring
+from shapely.ops import nearest_points, substring, unary_union
 from . import roads as R
-from .events import Impossible, verb
+from .events import Impossible, mask_wall, verb
 from .shapes import areas, big
 
 TURN = 20                   # years between one drawn shoreline and the next while the harbour silts up
@@ -90,12 +90,16 @@ def quay(T, e, v, rng):
     for j, main in zip(join, (True, False, False)):
         if j is not None:
             for r in T.add_road(j, e['maker'], v['way'], **(dict(through=sea, sea=sea) if main and sea else {})): r['kept'] = True
-    T.survey(); after = path(T, T.landing)
-    if sea:
-        for r in T.roads:
-            if r['id'] in after and r['id'] not in before and r.get('sea', 0) < sea: r['through'] += sea - r.get('sea', 0); r['sea'] = sea
-            elif r['id'] in before and r['id'] not in after and r.get('sea', 0) >= sea: r['through'] = max(.05, r['through'] - sea); r['sea'] = 0
+    T.survey(); reroute(T, sea, before)
     return dict(metres=round(out), moved=int(round(float(np.hypot(*(T.landing - last))), -1)))
+
+
+def reroute(T, sea, before):
+    """Trade by sea leaves the streets it took to the heart, and takes those from the landing there is now."""
+    after = path(T, T.landing)
+    for r in T.roads if sea else ():
+        if r['id'] in after and r['id'] not in before and r.get('sea', 0) < sea: r['through'] += sea - r.get('sea', 0); r['sea'] = sea
+        elif r['id'] in before and r['id'] not in after and r.get('sea', 0) >= sea: r['through'] = max(.05, r['through'] - sea); r['sea'] = 0
 
 
 def across(pts, way):
@@ -108,9 +112,9 @@ def path(T, p):
     return {int(T.roadid[c]) for c in T.mcp.traceback(T.land.cell(*p)) if T.roadmask[c]}
 
 
-def link(T, p, must):
-    """The easiest way from a new quay to the nearest street, going round houses if it can."""
-    L = T.land; q = nearest_points(T.road_union, Point(p))[0]; q = np.array([q.x, q.y])
+def link(T, p, must, to=None):
+    """The easiest way from a new quay to the nearest street (or the nearest of those in `to`), going round houses if it can."""
+    L = T.land; q = nearest_points(to or T.road_union, Point(p))[0]; q = np.array([q.x, q.y])
     if np.hypot(*(q - p)) < 4: return None
     if np.hypot(*(q - p)) > 14:
         cost = L.base_cost.copy()
@@ -121,3 +125,108 @@ def link(T, p, must):
     else: g = LineString([p, q])
     if g.intersects(L.water_poly) or any(c['geom'].distance(g) < 3 for c in T.compounds) and not must: return None
     T.clear(g.buffer(T.sc['streets']['cut']), T.texts['lane_cut']); return g
+
+
+# ---- land that goes under the sea
+def bites(T, v, rng):
+    """Pieces of shore the sea could take, best first: long lenses along the water that hold at least `least` houses, more of them and on
+    more open coast before others. The heart, the market and a ruler's hall stay on land, and a standing wall stays in one piece."""
+    L = T.land; line = L.shoreline(60); half = rng.uniform(*v['length']) / 2; deep = rng.uniform(*v['width']); wave = rng.uniform(.75, 1.1, 5); out = []
+    fast = unary_union([Point(T.heart).buffer(45)] + [f['geom'].buffer(14) for f in (T.market, T.hall) if f])
+    ps = [p for p in T.plots.values() if p['house'] and not p['empty']]; tree = shapely.STRtree([p['geom'] for p in ps])
+    for m in np.arange(half, line.length - half, 20):
+        c = line.interpolate(m)
+        if c.distance(Point(T.heart)) > 700: continue
+        S = R.smooth(substring(line, m - half, m + half).coords, 6); u = np.linspace(0, 1, len(S)); n = across(S, L.inland(*S[len(S) // 2]))
+        inner = R.smooth(S + n * (deep * np.sin(np.pi * u) ** .6 * np.interp(u, np.linspace(0, 1, 5), wave))[:, None], 4)
+        g = big(Polygon(np.vstack([S - n * 12, inner[::-1]])).buffer(0))
+        if g is None or g.intersects(fast) or not Polygon([(12, 12), (L.W - 12, 12), (L.W - 12, L.H - 12), (12, L.H - 12)]).contains(g): continue
+        k = tree.query(g, 'intersects'); hit = sum(ps[i]['geom'].intersection(g).area > .4 * ps[i]['geom'].area for i in k)
+        if hit < v['least'] or T.walled and what_stands(T.wall['geom'], g.buffer(5)) is None: continue
+        w = L.cell(*(S[len(S) // 2] - n[len(S) // 2] * 12)); out.append((hit * (1.2 - L.shelter[w]), g))
+    return sorted(out, key=lambda o: -o[0])
+
+
+def what_stands(wall, g):
+    """The line of a wall without its stretch inside g, or None if that would leave it in pieces, or not much of it."""
+    left = wall.difference(g); left = shapely.line_merge(left) if left.geom_type == 'MultiLineString' else left
+    parts = [q for q in getattr(left, 'geoms', [left]) if q.length > 12]; return parts[0] if len(parts) == 1 and parts[0].length > .6 * wall.length else None
+
+
+@verb(only='sea', facts=('lost', 'metres', 'also'), length='range', width='range', least='number', leave='range', title='text', why='text', left='text', way='text')
+def drown(T, e, v, rng):
+    """The sea takes a strip of shore for good, up to `length` metres long and `width` wide, with all that stands there, where that costs at
+    least `least` houses. A street that is cut goes on from what is `left` of it, by a new `way` round if need be. Of those who lose their home the share
+    `leave` never come back; the others look for a place in the town. If the landing goes too, ships use the nearest shore.
+    Facts: lost ("12 houses"), metres (how far the sea came in), also (", and St Mary's Church")"""
+    L = T.land; found = bites(T, v, rng)
+    if not found: raise Impossible('no houses by the shore')
+    n = T.households; water = L.water_poly; last = np.array(T.landing); before = path(T, last); sea = max([r.get('sea', 0) for r in T.roads if r['geom'].distance(Point(last)) < 40] + [0])
+    gone = L.sink(found[0][1], 1.6, T.t); chart(T, e['maker'], e['cause']); cut = gone.buffer(5)
+    for g in getattr(gone, 'geoms', [gone]):
+        if g.area > 40: T.add('lost', g, 'accident', 'Dry land when the first people came', title=v['title']).update(start=T.time['start'], end=T.t, why=v['why'])
+    also = []
+    for c in [c for c in T.compounds if c['geom'].intersection(cut).area > .02 * c['geom'].area]:
+        for b in T.f:
+            if b['kind'] == 'building' and b.get('plot') == c['id']: T.close(b, v['why'])
+        T.close(c, v['why']); T.compounds.remove(c); also.append(c['title'])
+    if also: T.yards = shapely.contains_xy(unary_union([c['geom'].buffer(6 if 'yard' in T.sc['agents'][c['agent']] else 1) for c in T.compounds]), L.XX, L.YY)
+    T.clear(cut, v['why']); streets(T, cut, v); harbour = any(q['geom'].intersects(cut) for q in standing(T)) or cut.distance(Point(last)) < 8
+    for q in standing(T):
+        if q['geom'].intersects(cut): T.close(q, v['why'])
+    if T.walled and T.wall['geom'].intersects(cut):
+        w = T.wall; g = what_stands(w['geom'], cut) or w['geom']; T.close(w, v['why'])
+        T.wall = T.add('wall', g, w['maker'], v['left'], title=w['title'], area=w['area'], replaces=[w['id']]); mask_wall(T, g)
+        for q in T.gates:
+            if q['geom'].distance(g) > 2: T.close(q, v['why'])
+        T.gates = [q for q in T.gates if q['end'] is None]
+    T.survey()
+    if harbour:
+        p = nearest_points(L.shoreline(20), Point(last))[0]; T.landing = np.array([p.x, p.y]); g = link(T, T.landing + L.inland(p.x, p.y) * 9, True)
+        if g is not None:
+            for r in T.add_road(g, e['maker'], v['way'], **(dict(through=sea, sea=sea) if sea else {})): r['kept'] = True
+        T.survey(); reroute(T, sea, before)
+    T.port = reach(T); lost = n - T.households; T.slumps.append((T.t, round(lost * rng.uniform(*v['leave'])), 1, 1.))
+    far = max(water.distance(Point(q)) for g in getattr(gone, 'geoms', [gone]) for q in g.exterior.coords)
+    return dict(lost=f'{lost} house' + 's' * (lost != 1), metres=int(round(far)), also=''.join(f', and {x}' for x in also))
+
+
+def streets(T, cut, v):
+    """The streets after a bite was taken out of the shore. What is left of each becomes a street of its own, with everything it was; parts that
+    have come loose from the town are joined to it again; houses with no street left in reach are given up."""
+    heirs = {}; torn = []
+    for r in [r for r in T.roads if r['geom'].intersects(cut)]:
+        left = r['geom'].difference(cut); heirs[r['id']] = []; T.close(r, v['why']); T.roads.remove(r)
+        for g in getattr(left, 'geoms', [left]):
+            if g.is_empty or g.length < 8: continue
+            q = T.add('road', g, r['maker'], v['left'], replaces=[r['id']], **{k: x for k, x in r.items() if k in ('through', 'ring', 'sea', 'closed', 'kept', 'title', 'flow', 'walkers')})
+            q.update(grade=[[T.t, r['grade'][-1][1]]], cells=np.array([T.land.cell(*g.interpolate(s).coords[0]) for s in np.arange(0, g.length + 1, 3)]))
+            if r.get('hist'): q['hist'] = [[T.t, r['hist'][-1][1]]]
+            T.roads.append(q); heirs[r['id']].append(q); torn += [q] if q['through'] else []
+    def heir(i, p): return min(heirs[i] or T.roads, key=lambda r: r['geom'].distance(Point(p)))
+    for o in [*T.plots.values(), *T.slots, *T.shops, *T.compounds]:
+        if o['road'] in heirs: o['road'] = heir(o['road'], o['front'] if 'front' in o else o['c'])['id']
+    if T.heart_road['id'] in heirs: T.heart_road = heir(T.heart_road['id'], T.heart)
+    T.slots = [s for s in T.slots if not s['q'].intersects(cut)]
+    for k, p in list(T.plots.items()):
+        if T.f[p['road']]['geom'].distance(Point(p['front'])) > 14:
+            for b in ('house', 'rear', 'over'):
+                if p[b]: T.close(p[b], v['why'])
+            T.close(p, v['why']); del T.plots[k]
+    T.join_roads(); T.survey(); used = {p['road'] for p in T.plots.values()}
+    for _ in range(6):                                                      # each part on its own, the nearest first
+        whole = unary_union([r['geom'].buffer(.8) for r in T.roads]); parts = sorted(getattr(whole, 'geoms', [whole]), key=lambda g: g.distance(Point(T.heart)))
+        g = None
+        for part in parts[1:]:
+            mine = [r for r in T.roads if part.contains(r['geom'].interpolate(.5, True))]; most = max([r['through'] for r in mine] + [0]); by_sea = max([r.get('sea', 0) for r in mine] + [0])
+            if not most and not any(r['id'] in used for r in mine): continue
+            main = unary_union([r['geom'] for r in T.roads if parts[0].contains(r['geom'].interpolate(.5, True))]); p = nearest_points(unary_union([r['geom'] for r in mine]), main)[0]
+            g = link(T, np.array([p.x, p.y]), True, main)
+            if g is not None:
+                for r in T.add_road(g, 'households together', v['way'], through=most, **({'sea': by_sea} if by_sea else {})): r['kept'] = True
+                T.survey(); break
+        if g is None: break
+    for q in torn:                                                             # and carts take the streets that are left
+        p = max((q['geom'].coords[0], q['geom'].coords[-1]), key=lambda c: np.hypot(*(np.array(c) - T.heart))); on = path(T, p)
+        for r in T.roads:
+            if r['id'] in on: r['through'] = max(r['through'], q['through'])

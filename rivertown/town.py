@@ -45,6 +45,7 @@ class Town:
             self.add_road(LineString(line), 'travellers', self.texts['track'], w, **({'sea': sea} if sea else {}))
         self.pick_heart()
 
+    sea_gate = None                       # the name for a gate to the landing, while a standing wall has none
     port = 1.                             # how well ships reach the town, 0 to 1; without a sea, trade never hangs on it
 
     since = property(lambda self: self.t - self.time['start'])          # years since the town began
@@ -69,7 +70,17 @@ class Town:
             e['cells'] = np.array([self.land.cell(*g.interpolate(s).coords[0]) for s in np.arange(0, g.length + 1, 3)])
             self.roads.append(e); made.append(e); self.make_slots(e, sides=sides)
         self.join_roads(); self.stale = True
+        if self.walled and 'gate_later' in self.texts: self.open_gates(line)
         return made
+
+    def open_gates(self, line):
+        """A new street that crosses the standing wall gets a small gate there. The first one near the landing is the sea gate, if the wall had none."""
+        x = line.intersection(self.wall['geom'])
+        for q in getattr(x, 'geoms', [x]):
+            if q.is_empty or any(g['geom'].distance(q) < 8 for g in self.gates): continue
+            q = q.centroid; sea = self.sea_gate and q.distance(Point(self.landing)) < 120
+            self.gates.append(self.add('gate' if sea else 'postern', q, self.wall['maker'], self.texts['gate_later'], title=self.sea_gate if sea else self.texts['postern']))
+            if sea: self.sea_gate = None
 
     def join_roads(self):
         self.road_union = unary_union([r['geom'] for r in self.roads]); shut = [r for r in self.roads if r.get('closed')]
@@ -197,12 +208,26 @@ class Town:
         Returns the cause to write on the next house."""
         a = self.sc['agents']['household']; name = p['trade']; here = [self.place(p, self.means_rng)]
         if name:
-            t = self.trades[name]; other = fields.score(self, t['needs'], self.free())
+            t = self.trades[name]; other = np.append(fields.score(self, t['needs'], self.free()), self.offers(t, p['means'])[1])
             if not len(other) or fields.score(self, t['needs'], here)[0] + t['stays'] >= other.max(): return 'Rebuilt on the same plot'
             p['trade'] = None
         m = np.append(self.arrive(a['bidders']), [] if name else p['means'])
         p['means'] = float(m[np.argmax((2 * m - 1) * self.leaning(here)[0] + self.means_rng.normal(0, .5, len(m)))])
         return f'The {self.trades[name]["title"].lower()} moved to a place that suits the trade better, and a household took the plot' if name else 'Rebuilt on the same plot'
+
+    def offers(self, a, means):
+        """The plots a trade with `buys` may buy: those of households poorer than the buyer, who have no trade tied to the place. With each
+        the score of the place, less the price."""
+        if 'buys' not in a: return [], np.zeros(0)
+        ps = [p for k, p in self.plots.items() if p['house'] and not p['trade'] and not p['empty'] and k not in self.ruins and p['means'] < means]
+        return ps, fields.score(self, a['needs'], [self.place(p, self.means_rng) for p in ps]) - a['buys']['price']
+
+    def buy_out(self, p, trade, means):
+        """The household sells its plot to a trade, which pulls the house down and builds its own. Returns the means of those who must move."""
+        old, was = p['house'], p['means']
+        for b in PARTS:
+            if p[b]: self.close(p[b], self.trades[trade]['buys']['why']); p[b] = None
+        p.update(trade=trade, means=means); self.build(p, old=old['id']); return was
 
     def find_centres(self):
         self.centres = np.array([p['c'] for p in self.plots.values() if not p['empty']]).reshape(-1, 2)
@@ -211,12 +236,17 @@ class Town:
         """Up to `want` new households take a place each. First the trades the town is short of, wherever suits them best. Then the
         others: only places that score `low` or more will do for anybody, and the richest choose first."""
         self.find_centres(); free = self.free(); placed = 0; open_ = np.ones(len(free), bool)
-        def choose(sc, trade, means):
+        def choose(sc, trade, means, cause=None):
             while (sc := np.where(open_, sc, -np.inf)).size and np.isfinite(sc.max()):
                 i = int(np.argmax(sc)); open_[i] = False
-                if self.resettle(free[i], trade, means) if 'empty' in free[i] else self.claim(free[i], trade, means): return True
+                if self.resettle(free[i], trade, means) if 'empty' in free[i] else self.claim(free[i], trade, means, cause): return True
         for name, a in self.trades.items():
-            for m in self.arrive(max(0, min(self.short(name, want), want - placed))): placed += bool(choose(fields.score(self, a['needs'], free), name, m))
+            for m in self.arrive(max(0, min(self.short(name, want), want - placed))):
+                sc = fields.score(self, a['needs'], free); ps, bid = self.offers(a, m)
+                if len(ps) and bid.max() > np.where(open_, sc, -np.inf).max(initial=-np.inf):          # the seller takes the best place left that will do, or leaves
+                    m = self.buy_out(ps[int(np.argmax(bid))], name, m); base = fields.score(self, self.sc['agents']['household']['needs'], free)
+                    placed += bool(choose(np.where(base >= low, base + (2 * m - 1) * self.leaning(free), -np.inf), None, m, a['buys']['moved'])) if free else 0
+                else: placed += bool(choose(sc, name, m))
         base = fields.score(self, self.sc['agents']['household']['needs'], free); lean = self.leaning(free)
         for m in np.sort(self.arrive(want - placed))[::-1]:
             if not choose(np.where(base >= low, base + (2 * m - 1) * lean, -np.inf), None, m): break
@@ -244,7 +274,7 @@ class Town:
         if self.nobuild is not None: b.append(self.nobuild)
         return [x for x in b if x is not None]
 
-    def claim(self, s, trade, means):
+    def claim(self, s, trade, means, cause=None):
         q = s['q']; g = big(q.difference(self.blocked(q)))
         fr = s['fr']; u, v = self.form.touch
         if g is None or g.area < max(self.form.least, .5 * q.area) or not g.buffer(.3).contains(LineString([fr.at(u, .04), fr.at(v, .04), fr.at(.5, .28)])):
@@ -252,7 +282,7 @@ class Town:
         s['used'] = True
         r = self.f[s['road']]
         out = self.walled and not self.enclosure.contains(Point(s['c']))
-        x = self.texts; cause = (self.trades[trade]['cause'] if trade else x['plot_outside'] if out else x['plot_ring'] if r['ring'] else x['plot_busy'] if r.get('flow', 0) > 10
+        x = self.texts; cause = cause or (self.trades[trade]['cause'] if trade else x['plot_outside'] if out else x['plot_ring'] if r['ring'] else x['plot_busy'] if r.get('flow', 0) > 10
                                  else x['plot_closed'] if r.get('closed') else x['plot_market'] if self.market else x['plot_first'])
         p = self.plot(self.form.outline(self, q, g, fr), fr, s['road'], 'household', cause, trade=trade, means=means); p['slot'] = s
         self.centres = np.vstack([self.centres, p['c']])
@@ -673,5 +703,6 @@ class Town:
         """Any history will do, as long as it leaves a town that can be read. Say why if not, and let the caller reroll."""
         least = self.sc.get('checks', {}).get('houses', 0)
         if self.households < least: raise Reject(f'only {self.households} houses')
+        L = self.land; water = L.water_poly if L.gone is None else L.water_poly.difference(L.gone.buffer(1))          # old lanes may lie under water that came later
         for q in self.f:
-            if q['kind'] == 'road' and not q['through'] and q['geom'].intersects(self.land.water_poly): raise Reject('a lane crosses open water')
+            if q['kind'] == 'road' and not q['through'] and q['geom'].intersects(water if q['end'] else L.water_poly): raise Reject('a lane crosses open water')

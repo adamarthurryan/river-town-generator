@@ -63,6 +63,9 @@ class Land:
             at = np.argwhere((self.rock == i) & bare)
             self.haul.append(MCP_Geometric(self.base_cost, fully_connected=True).find_costs(at)[0] * self.C if len(at) else np.full_like(self.h, np.inf))
 
+    gone = None                      # ground that has gone under water since the town began, and in `lost` the year for each cell of it
+    lost = None
+
     # ---- questions agents may ask. Maps they may read: h, sl, flood, water_mask, and two of the distance to the water in metres:
     # to_water, and `away`, a rougher one for keeping clear of it. water_poly is the outline of the open water
     def cell(self, x, y): return int(np.clip(y // self.C, 0, self.NY - 1)), int(np.clip(x // self.C, 0, self.NX - 1))
@@ -249,6 +252,14 @@ class Harbour(Land):
     def make_ground(self, g, t):
         """People fill in the water inside g, and the ground there is firm and dry."""
         self.made = unary_union([self.made, g]); self._rise(t, 3.1, g)
+
+    def sink(self, g, metres, t):
+        """The sea takes the ground inside g, and stands so many metres deep there. Returns what was land before."""
+        was, old = self.water_poly, self.water_mask; k = shapely.contains_xy(g, self.XX, self.YY) & ~old
+        self.fill[k] = np.minimum(self.fill[k], -self.level[k] - metres); self.made = self.made.difference(g.buffer(1)); self._waters()
+        new = self.water_mask & ~old; self.lost = np.zeros(old.shape, int) if self.lost is None else self.lost; self.lost[new & (self.lost == 0)] = t
+        self.flood[new] = False; self.base_cost[new] = 500 * self.rough[new]; gone = self.water_poly.difference(was).buffer(-.6).buffer(.6)
+        self.gone = gone if self.gone is None else unary_union([self.gone, gone]); return gone
 
     def _rise(self, t, height, made=None):
         was = self.water_mask; self._waters(); new = was & ~self.water_mask; firm = shapely.contains_xy(made, self.XX, self.YY) if made is not None else None

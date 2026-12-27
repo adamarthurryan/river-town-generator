@@ -31,6 +31,7 @@ stone = 0.7
 project = "plot"
 share = 0.05
 stays = 1.5
+buys = { price = 0.8, why = "Sold to a merchant, who wanted to be near the landing", moved = "The people here sold their old plot to a merchant and moved" }
 [agents.merchant.needs]
 landing = 3.6           # 1 where ships come in, a third at 90 m
 water = 0.2
@@ -148,3 +149,27 @@ joined = 0.05
 lapse = 80
 recover = [100, 200]
 lasting = [0.4, 1.0]
+
+# now and then a storm takes the ground itself, as at Dunwich
+[[events]]
+id = "drowning"
+maker = "accident"
+title = "The sea takes part of the town"
+short = "Land lost"
+cause = "Storm after storm cuts into the shore, until a strip of it goes in one night"
+note = "It takes {lost}{also}, and the ground they stood on. The shore now lies up to {metres} m further in."
+closing = "Part of this town lies under the sea. Can you tell where the shore was cut? Switch on “What is gone” to see what stood there."
+[events.when]
+houses = 90
+odds = 0.2
+chance = 0.03
+[[events.do]]
+verb = "drown"
+title = "Land the sea took"
+length = [150, 280]
+width = [35, 65]
+least = 5
+leave = [0.3, 0.8]
+why = "Taken by the sea"
+left = "What the sea left of it"
+way = "The way round the ground that was lost"

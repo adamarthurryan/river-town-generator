@@ -37,6 +37,7 @@ needs = { landing = -1.2 }        # there is no downstream here; people keep the
 founded = "A few huts above the beach"
 founded_note = "Boats already come ashore here."
 plot_first = "Dry ground close to where boats land"
+gate_later = "A new lane needed a way through the wall"
 
 [names]
 town_a = ["Harrow", "Ald", "Wen", "Mill", "Oster", "Bram", "Kels", "Thorn", "Eller", "Stan", "Marl", "Cope"]
@@ -115,6 +116,12 @@ id = "silting"
 [events.when]
 earliest = 1240
 latest = 1560
+
+[[events]]
+id = "drowning"
+[events.when]
+earliest = 1230
+latest = 1680
 
 [[events]]
 id = "new_landing"

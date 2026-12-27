@@ -158,7 +158,8 @@ function draw(){raf=0;if(!D||!cv.clientWidth)return;key();if(!view)fit();if(D.th
   if(on.traffic){cx.strokeStyle=P.traf;cx.globalAlpha=.75;for(const q of roads){let v=0;for(const t of q.hist||[])if(t[0]<=year)v=t[1];if(!v)continue;cx.lineWidth=Math.min(16,.6+Math.sqrt(v)*1.5);cx.stroke(q.p)}cx.globalAlpha=1}
   if(on.walls){for(const q of D.by.wall||[])if(live(q)){cx.lineCap='butt';cx.strokeStyle=P.wall;cx.lineWidth=4;cx.stroke(q.p);cx.lineCap='round';cx.fillStyle=P.wall;for(let i=0;i<q.g.length;i+=2){cx.beginPath();cx.arc(q.g[i],q.g[i+1],4.4,0,7);cx.fill()}}
     for(const q of[...(D.by.gate||[]),...(D.by.postern||[])])if(live(q)){const s=q.kind==='gate'?7:3.6;cx.fillStyle=P.gate;cx.strokeStyle=P.wall;cx.lineWidth=1.6;cx.beginPath();cx.rect(q.g[0]-s,q.g[1]-s,2*s,2*s);cx.fill();cx.stroke()}}
-  if(on.gone){cx.strokeStyle=P.gone;cx.lineCap='butt';for(const q of D.by.road)if(q.end<=year){cx.globalAlpha=.5;cx.setLineDash([2,4]);cx.lineWidth=1.2;cx.stroke(q.p);cx.globalAlpha=1}
+  if(on.gone){for(const q of D.by.lost||[])if(q.end<=year){cx.fillStyle=P.land;cx.globalAlpha=.5;cx.fill(q.p);cx.globalAlpha=1;cx.strokeStyle=P.gone;cx.setLineDash([9,4]);cx.lineWidth=3;cx.stroke(q.p);cx.setLineDash([]);cx.lineWidth=.9;for(const u of[...D.by.plot,...D.by.building,...D.by.road])if(u.end===q.end&&u.why===q.why){cx.globalAlpha=u.kind==='plot'?.45:.9;cx.stroke(u.p)}cx.globalAlpha=1}      // ground that went under the sea, and what stood on it
+    cx.strokeStyle=P.gone;cx.lineCap='butt';for(const q of D.by.road)if(q.end<=year){cx.globalAlpha=.5;cx.setLineDash([2,4]);cx.lineWidth=1.2;cx.stroke(q.p);cx.globalAlpha=1}
     cx.setLineDash([3,2]);cx.lineWidth=1.3;for(const q of D.by.plot)if(q.end>year&&(q.lost??=once(q))<=year&&!bare(q))cx.stroke(shape(q).p);
     if(seas.length&&year>D.by.sea[0].start){cx.save();cx.beginPath();cx.rect(4,4,m.w-8,m.h-8);cx.clip();const land=new Path2D;land.rect(0,0,m.w,m.h);for(const v of seas)land.addPath(v.p);cx.clip(land,'evenodd');cx.setLineDash([9,4]);cx.lineWidth=3;for(const v of D.by.sea)if(v.start===m.start)cx.stroke(v.p);cx.restore()}      // the shore the first people found
     for(const q of D.by.quay||[])if(q.end<=year){cx.setLineDash([3,2]);cx.lineWidth=5;cx.stroke(q.p)}
@@ -191,6 +192,7 @@ function key(){const P=PAL[dark()?'dark':'light'],used=new Set(D.by.building.map
     ...on.houses?(D.meta.trades||[]).flatMap((t,i)=>trades.has(t.id)?[[null,t.title,MARK[i%MARK.length][0]]]:[]):[],
     ...(D.by.ground||[]).some(q=>q.dry&&live(q))?[[P.mud,'Ground the sea has left']]:[],
     ...on.gone&&D.by.sea?.some(q=>q.end<=year)?[[null,'First shore, old quays','M-1-.25H-.2V.25H-1ZM.2-.25H1V.25H.2Z']]:[],
+    ...on.gone&&D.by.lost?.some(q=>q.end<=year)?[[P.gone+'55','Land the sea took']]:[],
     ...on.rock?D.meta.rock.map((n,i)=>[P.rock[i],n[0].toUpperCase()+n.slice(1)+' below']).reverse():[]];
   const h=rows.map(r=>r[2]?`<li><svg viewBox="-1.2 -1.2 2.4 2.4" aria-hidden="true"><path d="${r[2]}"/></svg>${r[1]}</li>`:`<li><i style="background:${r[0]}"></i>${r[1]}</li>`).join('');if(h!==keyed){keyed=h;$('key').hidden=!h;$('key').innerHTML=h}}
 const paint=()=>{raf||=requestAnimationFrame(draw)};

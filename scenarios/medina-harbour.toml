@@ -115,6 +115,7 @@ parts = [[0, 7.5, 20, 5], [0, -7.5, 20, 5], [7.5, 0, 5, 20], [-7.5, 0, 5, 20]]
 founded = "A few houses above the beach"
 founded_note = "Boats already come ashore here."
 plot_first = "Dry ground close to where boats land"
+gate_later = "A new lane needed a way through the wall"
 
 [names]
 town_a = ["Marsa ", "Burj ", "Ras "]
@@ -173,6 +174,12 @@ id = "silting"
 [events.when]
 earliest = 1150
 latest = 1650
+
+[[events]]
+id = "drowning"
+[events.when]
+earliest = 1100
+latest = 1780
 
 [[events]]
 id = "new_landing"

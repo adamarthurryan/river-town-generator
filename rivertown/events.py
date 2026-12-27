@@ -185,12 +185,16 @@ def enclose(T, e, v, rng):
             nm = max(free, key=lambda k: np.dot(u, (np.array(free[k]['at']) - T.heart) / np.hypot(*(np.array(free[k]['at']) - T.heart)))); del free[nm]
         T.gates.append(T.add('gate' if main else 'postern', q, e['maker'], T.texts['gate_cause' if main else 'postern_cause'], title=T.texts['gate'].format(place=nm) if nm else T.texts['postern']))
     if 'sea_gate' in v:
-        g = min(T.gates, key=lambda g: g['geom'].distance(Point(T.landing)))
-        if g['geom'].distance(L.water_poly) < 60: g.update(kind='gate', title=v['sea_gate'])
-    T.wallmask = np.zeros((L.NY, L.NX), bool)
-    for s in np.arange(0, line.length, 1.5): T.wallmask[L.cell(*line.interpolate(s).coords[0])] = True
+        T.sea_gate = v['sea_gate']; g = min(T.gates, key=lambda g: g['geom'].distance(Point(T.landing)))
+        if g['geom'].distance(L.water_poly) < 60: g.update(kind='gate', title=v['sea_gate']); T.sea_gate = None
+    mask_wall(T, line)
     T.inside = shapely.contains_xy(area, L.XX, L.YY); T.stale = True
     return dict(gates=sum(g['kind'] == 'gate' for g in T.gates), inside=round(100 * (1 - T.outside())))
+
+
+def mask_wall(T, line):
+    L = T.land; T.wallmask = np.zeros((L.NY, L.NX), bool)
+    for s in np.arange(0, line.length, 1.5): T.wallmask[L.cell(*line.interpolate(s).coords[0])] = True
 
 
 def round_houses(T, houses, shut):
