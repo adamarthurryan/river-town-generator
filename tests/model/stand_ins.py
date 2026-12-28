@@ -1,22 +1,35 @@
-"""Stand-ins for what later tasks bring: a project (3.4), the times (3.5), and people who come (3.11)."""
+"""Stand-ins: a project that does nothing, the times (3.5), and people who come (3.11)."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from typing import Any
 
 from tests.model.small_world import act
+from townkit.common.fields import fields_of_every_town
 from townkit.common.households import Household, come
+from townkit.kernel.change import Transaction
 from townkit.kernel.world import World
-from townkit.model.actors import Actor, ActorSort, bring_in
+from townkit.model.actors import Actor, ActorSort, ActorSorts, bring_in
 from townkit.model.causes import Eyes
 from townkit.model.fields import Fields
 from townkit.model.outlook import Outlook
+from townkit.model.projects import Case, Chosen, Options, Project
+from townkit.model.pursue import pursue
+from townkit.model.wants import gather
 
 
-@dataclass(frozen=True)
-class StandIn:
+class StandIn(Project[None]):
     """A project that is only a name."""
 
-    name: str
+    because: str = "It is planted"
+
+    def options(self, case: Case) -> Options[None]:
+        return Options([])
+
+    def years(self, option: None) -> float:
+        return 0
+
+    def carry_out(self, tx: Transaction, chosen: Chosen[None]) -> None:
+        raise AssertionError("there is no option to carry out")
 
 
 def look(world: World, conditions: Mapping[str, float] | None = None) -> Eyes:
@@ -34,3 +47,21 @@ def arrive(world: World, cohort: Actor, count: int, craft: str | None = None) ->
     with act(world) as tx:
         return come(world, tx, cohort, count, craft=craft)
     raise AssertionError("the act gave up")
+
+
+def eyes_of(world: World, sorts: ActorSorts, conditions: Mapping[str, float] | None = None) -> Eyes:
+    """What people are handed this turn, with all that their projects read."""
+    fields = Fields(fields_of_every_town()).used_by(*sorts.weights())
+    return Eyes(world.ask, Outlook(world, fields, also=sorts.reads()), conditions or {})
+
+
+def respond(
+    world: World, sorts: ActorSorts, conditions: Mapping[str, float] | None = None
+) -> list[Chosen[Any]]:
+    """The part of a turn in which people act: all wants, the most pressing first. The rest is for 3.5."""
+    eyes = eyes_of(world, sorts, conditions)
+    done: list[Chosen[Any]] = []
+    for want in gather(eyes):
+        if now := want.as_it_is(eyes):
+            done += pursue(world, eyes, now)
+    return done

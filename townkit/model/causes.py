@@ -23,6 +23,7 @@ from townkit.kernel.records import Record
 from townkit.kernel.views import View
 
 from .outlook import Outlook
+from .works import finished
 
 
 class Origin(StrEnum):
@@ -155,12 +156,15 @@ class AtLeast(Condition):
 
 
 class NoneStands(Condition):
-    """There is nothing of a kind in the town. Without this, who has a wall goes on wanting one."""
+    """There is nothing of a kind in the town. Without this, who has a wall goes on wanting one.
+
+    What is only half built does not count, so its builders want it still, and go on.
+    """
 
     kind: type[Record[Any]]
 
     def size(self, eyes: Eyes, actor: Group) -> float:
-        return 0 if eyes.ask.standing(self.kind) else 1
+        return 0 if finished(eyes.ask, self.kind) else 1
 
     def __str__(self) -> str:
         return f"no {self.kind.kind} stands"

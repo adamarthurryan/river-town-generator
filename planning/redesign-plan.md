@@ -1,12 +1,12 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.3 are done. It stops at review R3.a, after 3.4.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.4 are done. Work stops at review R3.a, whose material is in `planning/reviews/r3a-actors/`.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
 1. Read, in this order: `CLAUDE.md`; this plan; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md` and `7-authoring-format.md`; then `docs/how-it-works.md`, "Start here" and section 13, for the generator that exists.
 2. The tasks of a phase are done one by one, each by a subagent with the task, its "done when" and the standards below as its brief. A task is not begun before those it needs are done and checked.
-3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R3.a, in phase 3, after tasks 3.3 and 3.4.
+3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. **Work now waits at R3.a.** Its material is in `planning/reviews/r3a-actors/`. After it come tasks 3.5 to 3.7.
 4. The design in `docs/redesign/` is a sketch. Where building shows it to be wrong, change it there, say so, and add a row to `DECISIONS.md`. Do not bend the code to fit the sketch.
 5. The old generator in `rivertown/` is not changed. It is the measure until phase 9.
 6. Nothing in this plan is to be tuned towards a story or a picture. See the principles in `CLAUDE.md`.
@@ -62,7 +62,7 @@ The user has agreed to the first (row 359). The other two follow from rows 350 a
 townkit/
     kernel/      world, store, ask, people, records, change (transactions, history), views, chance, clock, params, reasons, names, capabilities, export, schema
     ground/      Ground, features (crossing, flow, shore, bluff), the contract of a site, raster helpers (cost distance, distance transform)
-    model/       actors, causes, wants, projects, processes, the times, fields, the turn
+    model/       actors, causes, wants, projects, works, processes, the times, fields, the turn
     common/      what every town needs: the kinds of record, households, centres, walking and traffic; the projects take_plot, build_house, cut_lane, found_compound, wear_road, way_out;
                  the process wear; the plot forms strips and courtyards
     author/      the vocabulary a pack may import, and the commands check, describe, try, look, explain
@@ -723,6 +723,37 @@ The first phase in which something grows. It is also the trial of the design: if
 > **Measured**, for a cohort with ten crafts over 30 turns, for the whole run: with 1,000 households 50 ms to come, 45 ms to gather wants and ask again, 0.12 ms for each that takes a plot. With 4,000 (3,200 at once): 0.2 s, 0.15 s, and 0.26 ms each. The history has one act for each turn's newcomers and one for each plot taken or left.
 >
 > **Not caught:** a home that is set by hand, or a household ended with `tx.end`, outside a debug run; a cause that never ends, such as a wall wanted without `none_stands(Wall)`; working data that people should not know, such as `Building.life`, which `ask` shows; one large work at a time for a body, which is for 3.4.
+
+> **Handover, 3.4.** Made: `townkit/model/projects.py` (`Project`, `Options`, `Column`, `Case`, `Chosen`), `townkit/model/pursue.py` (`pursue`, `Table`, `list_options`), `townkit/model/works.py` (`LongProject`, `Step`, `Part`, `Plan`, the record `Works`, `finished`, `works_that_keep`, `kept_ground_is_left_alone`), and on `ActorSorts` what all projects of a people need. Tests: `test_projects.py` and `test_works.py`; the patterns to copy are in `tests/model/toy_projects.py`. The material for R3.a is in `planning/reviews/r3a-actors/`. The kernel was not opened.
+>
+> **The contract.** A project writes `options(case)`, `years(option)`, `carry_out(tx, chosen)` and a sentence, `because`. All else has a default. `pursue(world, eyes, want)` does the rest.
+>
+> - **Fields and columns are weighed in one table.** A column (`own`) is a number that only the project knows, such as a price. It has a weight of its own, which a pack changes by naming it in `needs`. Both can be the reason. Chance in a choice is a column that `options` draws from `case.rng`.
+> - **An option that gave up is closed for all in that turn**, and is tried again in the next. **For 3.7:** a lot that cannot be built on must be left out by the view that lists free lots, or it costs an act in every turn.
+> - **After each act only live fields are read again.** Columns are not: what must follow others within a turn is a live field.
+> - **`weights_for(who)`** may differ for each member, but names the same fields. **For 3.7 and 4.5:** the lean of rich and poor goes there. Give a field that only the lean uses the weight 0 in `needs`.
+> - **For 4.3, a price that is costly to work out:** let `options` score the sites roughly with `case.outlook.score`, and give the best few with their price.
+>
+> **The reason** is the strongest lead, if it has a sentence in `because_of` and its number lies in the better half of what the field runs over (`good`, a parameter). Else it is `because`. No weaker field takes its place. Its key is `household.home.near.heart`: the sort, the aim, the field. 3.9 puts the name of the pack in front. **For 3.7:** `runs` now has a second use. A slope of 21% passes for level, so `Steepness.runs` needs a smaller range.
+>
+> **Works.**
+>
+> - A plain project that takes longer than a turn is refused when it is chosen. A `LongProject` that fits in a turn is one act, with all its steps.
+> - A works is saved: title, ground, ids of its parts, `finished`. Who holds it, what is still planned and the years in hand are working data. A step that only puts in years leaves no act in the history.
+> - **Ask `finished(ask, Wall)`, and not `ask.standing(Wall)`,** wherever the whole thing is meant. `none_stands` does. A measure in a pack must too, such as the number of households without a church.
+> - **`works_that_keep(ask, shape)`** gives the works whose ground may not be built on. 3.7, 4.1, 4.3 and 5.1 must ask it. Give the check `kept_ground_is_left_alone` to the world in their tests.
+> - `next_parts` should leave out what cannot be built as things are. `build` is not asked before all the years of a part have gone into it.
+> - One crew for each builder: see `comes_first`. **For 7.4:** put what is left to pay in place of the years left.
+>
+> **For 3.5, the turn:** `respond` in `tests/model/stand_ins.py` is the part in which people act. If R3.a decides that urgency is also a chance, it goes there. It must not hold up a works that has been begun. **For 3.9:** `sorts.contracts(fields)` and `sorts.sentences()` are what `check` wants.
+>
+> **For 5.2, the wall:** a works has one outline, and a wall that the river cuts has two pieces of ground. `begin` checks the gates. Whether a stretch of an unfinished wall is in the way of a walk is open.
+>
+> **Changed on the way:** the view `homes` works out all middles at once, for it is asked again after each plot.
+>
+> **Measured** on a stand-in with 500 free places and eight fields: 1.6 ms a claim up to 510 homes, 4.5 ms on average up to 3,000. Reading `neighbours` and `density` again is most of it; without them 0.3 and 0.5 ms. If 3.7 finds it too slow, read them again only near the plot that was taken.
+>
+> **Not caught:** a project that builds on kept ground, outside a debug run; code that asks for what stands where it means what is finished; a crew that finishes one works loses the rest of its years in that turn; years in hand that stay when nothing can be built; a sentence that is false though its number is good.
 
 **3.3 Households as a cohort.** One actor stands for all households of a people. Its members are the households, each with its means and its craft. Its want "a home" has as many places to fill as there are members without one. So options are scored once for all, as today.
 

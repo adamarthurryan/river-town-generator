@@ -14,7 +14,7 @@ from townkit.common.kinds import Compound, Heart, Plot, Road, Vacancy
 from townkit.ground.field import Field, Places, Sight
 from townkit.ground.maps import Numbers, Place
 from townkit.ground.site import Land
-from townkit.kernel.change import Transaction
+from townkit.kernel.change import Check, Transaction
 from townkit.kernel.clock import Clock
 from townkit.kernel.reasons import Reason
 from townkit.kernel.records import Mover, Source
@@ -29,8 +29,17 @@ def land() -> Land:
     return valley().make(seed=1, size=SMALL)
 
 
-def new_world() -> World:
-    return World(land().ground, Clock(first=1000, last=1100, step=10), seed=1)
+def new_world(step: int = 10, checks: Sequence[Check] = ()) -> World:
+    return World(land().ground, Clock(first=1000, last=1100, step=step), seed=1, checks=checks)
+
+
+def crossroads(step: int = 10, checks: Sequence[Check] = ()) -> World:
+    """A world with a busy street from west to east, a quiet lane that meets it, and the heart there."""
+    world = new_world(step, checks)
+    make_street(world, (10, 150), (410, 150), through=20)
+    make_street(world, (150, 155), (150, 290))
+    put_heart(world, (150, 150))
+    return world
 
 
 def act(world: World) -> Transaction:
@@ -38,13 +47,18 @@ def act(world: World) -> Transaction:
 
 
 def add_plot(
-    tx: Transaction, middle: Place, *, trade: str | None = None, empty: Sequence[Vacancy] = ()
+    tx: Transaction,
+    middle: Place,
+    *,
+    trade: str | None = None,
+    empty: Sequence[Vacancy] = (),
+    road: int = 0,
 ) -> Plot:
-    """A plot of 10 by 10 metres. It has no street, which nobody here asks about."""
+    """A plot of 10 by 10 metres. Without a `road` it has no street, which most tests do not ask about."""
     x, y = middle
     frame = Frame((x - 5, y - 5), (x + 5, y - 5), (x - 5, y + 5), (x + 5, y + 5))
     outline = box(x - 5, y - 5, x + 5, y + 5)
-    return tx.add(Plot, geom=outline, frame=frame, road=0, trade=trade, empty=list(empty))
+    return tx.add(Plot, geom=outline, frame=frame, road=road, trade=trade, empty=list(empty))
 
 
 def settle(world: World, *middles: Place, trade: str | None = None) -> None:

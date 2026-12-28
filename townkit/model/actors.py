@@ -17,26 +17,23 @@ may be two parishes at once, or no ruler yet. There are three sorts:
 Who the members of an actor are is written on the members, in `belongs_to`, and nowhere else.
 """
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Any
 
 from townkit.kernel.ask import Ask
+from townkit.kernel.capabilities import Contract
 from townkit.kernel.change import Transaction
 from townkit.kernel.names import not_known
 from townkit.kernel.params import Parameters, guess, param
 from townkit.kernel.people import Group
 from townkit.kernel.records import Mover, Source
+from townkit.kernel.views import View
 from townkit.kernel.world import World
 
 from .causes import Cause, Origin
-
-
-class Project(Protocol):
-    """One way to answer a want. So far it has only a name; task 3.4 gives it its options and its act."""
-
-    @property
-    def name(self) -> str: ...
+from .fields import Fields, Weights
+from .projects import Project
 
 
 class Given(Parameters):
@@ -65,7 +62,7 @@ class Aim(Parameters):
 
     name: str
     """What is wanted: `safety`, `frontage`."""
-    project: Project
+    project: Project[Any]
     when: Cause
     given: Given | None = None
     """Only if the pack gives a date too. Then it is wanted from that date on, while the cause holds."""
@@ -115,6 +112,10 @@ class ActorSort(Parameters):
         """Those in `aims`, and any that follow from the rest of what the pack wrote."""
         return self.aims
 
+    def reason_key(self, aim: Aim) -> str:
+        """With what the keys of all reasons for the sake of one aim begin: `ruler.safety`."""
+        return f"{self.name}.{aim.name}"
+
 
 class Body(ActorSort):
     """People who act as one: a commune, a parish, a ruler and his men."""
@@ -150,6 +151,43 @@ class ActorSorts:
                     if name not in known:
                         what = f"{sort}, the aim '{aim.name}': the condition"
                         raise LookupError(not_known(what, name, known))
+
+    # ---- What all their projects need, for whoever puts a town together
+
+    def weights(self) -> list[Weights]:
+        """What fields they weigh: `Outlook(world, fields.used_by(*sorts.weights()), sorts.reads())`."""
+        return [
+            stage.field_weights(f"{sort}, the aim '{aim.name}'") for sort, aim, stage in self._every_stage()
+        ]
+
+    def reads(self) -> list[View[Any]]:
+        """The maps that projects ask the outlook for themselves."""
+        return list(dict.fromkeys(view for _, _, stage in self._every_stage() for view in stage.reads))
+
+    def contracts(self, fields: Fields) -> list[Contract]:
+        """What projects and the fields they weigh provide and require, for `check_contracts`."""
+        contracts = [
+            Contract(f"{stage}, for {sort}", provides=stage.provides, requires=stage.requires)
+            for sort, _, stage in self._every_stage()
+        ]
+        return contracts + [one for weights in self.weights() for one in fields.contracts(weights)]
+
+    def sentences(self) -> dict[str, str]:
+        """Every sentence that may go on a record as a reason, by its key: for `Sentences.add`."""
+        found: dict[str, str] = {}
+        for sort in self._by_name.values():
+            for aim in sort.every_aim():
+                for key, sentence in aim.project.sentences(sort.reason_key(aim)).items():
+                    if key in found:
+                        raise ValueError(f"{sort}: two reasons have the key '{key}'. Rename an aim")
+                    found[key] = sentence
+        return found
+
+    def _every_stage(self) -> Iterator[tuple[ActorSort, Aim, Project[Any]]]:
+        for sort in self._by_name.values():
+            for aim in sort.every_aim():
+                for stage in aim.project.stages:
+                    yield sort, aim, stage
 
 
 # ---- Who is in the town

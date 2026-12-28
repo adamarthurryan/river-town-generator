@@ -54,7 +54,7 @@ A model does not tire of syntax and does not need a format that is kind to the e
 
 ## What a culture looks like
 
-A sketch. The names will move; the shape is the point. Actors, aims, crafts and causes are as built in task 3.3: each is whole when it is made, by keyword, and does not change after that.
+A sketch. The names will move; the shape is the point. Actors, aims, crafts, causes and the reasons of a project are as built in tasks 3.3 and 3.4: each is whole when it is made, by keyword, and does not change after that.
 
 ```python
 """North-west Europe: timber towns on long plots along the street.
@@ -94,7 +94,8 @@ def culture(site):
         home=TakePlot(
             needs={'near.heart': 4.0, 'steepness': -9.0, 'flood': -3.0, 'traffic': 0.4},
             lean={'land_value': 1.2, 'nuisance': -2.0},          # the rich add these, the poor take them away
-            because={'traffic': 'Frontage on a busy street', 'near.heart': 'Close to the middle of the town'},
+            because='A place to live',                            # and by what decided, where that is true:
+            because_of={'traffic': 'Frontage on a busy street', 'near.heart': 'Close to the middle of the town'},
         ),
     ))
 

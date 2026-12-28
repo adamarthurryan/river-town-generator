@@ -25,11 +25,11 @@ from townkit.model.actors import (
 from townkit.model.causes import above, none_stands
 from townkit.model.wants import gather
 
-HOUSEHOLDS = Households(name="household", title="household", home=StandIn("take a plot"))
+HOUSEHOLDS = Households(name="household", title="household", home=StandIn(name="take a plot"))
 PARISH = Body(
     name="parish",
     title="the parish",
-    aims=(Aim(name="walls", project=StandIn("build"), when=none_stands(Wall)),),
+    aims=(Aim(name="walls", project=StandIn(name="build"), when=none_stands(Wall)),),
 )
 
 
@@ -99,7 +99,7 @@ def test_a_body_that_is_not_known_is_refused_with_the_nearest() -> None:
 
 
 def test_a_condition_that_the_times_do_not_have_is_refused_before_a_town_is_grown() -> None:
-    aim = Aim(name="safety", project=StandIn("enclose"), when=above("thraet", 0.5) & none_stands(Wall))
+    aim = Aim(name="safety", project=StandIn(name="enclose"), when=above("thraet", 0.5) & none_stands(Wall))
     sorts = ActorSorts("a test", [Body(name="ruler", title="the ruler", aims=(aim,))])
     sorts.check_conditions(["thraet"])
     message = (
@@ -124,7 +124,7 @@ def test_other_mistakes_of_a_pack() -> None:
     with pytest.raises(ValueError, match="needs a reason"):
         Given(because="", earliest=1050)
     with pytest.raises(ValueError, match=r"Aim.patience must be 0.01 or more \(years\)"):
-        Aim(name="walls", project=StandIn("build"), when=none_stands(Wall), patience=0)
+        Aim(name="walls", project=StandIn(name="build"), when=none_stands(Wall), patience=0)
 
 
 def test_a_limit_keeps_its_mark_for_the_guide() -> None:

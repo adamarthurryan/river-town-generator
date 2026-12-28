@@ -26,6 +26,7 @@ from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
+from typing import Any
 
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import Act, Transaction
@@ -36,8 +37,9 @@ from townkit.kernel.reasons import Reason
 from townkit.kernel.store import stands_in
 from townkit.kernel.views import view
 from townkit.kernel.world import World
-from townkit.model.actors import Actor, ActorSort, Aim, Project, members_of
+from townkit.model.actors import Actor, ActorSort, Aim, members_of
 from townkit.model.causes import Cause, Eyes, Lack
+from townkit.model.projects import Project
 
 from .kinds import Plot, Vacancy
 
@@ -50,7 +52,7 @@ class Craft(Parameters):
     name: str
     title: str
     """As a reader sees it: `Tanner`."""
-    home: Project
+    home: Project[Any]
     """How they come by a place to live and work."""
     patience: float = param(
         guess(0.5), "years", "how long such a household goes on without a place", least=0.01
@@ -60,7 +62,7 @@ class Craft(Parameters):
 class Households(ActorSort):
     """All the households of a people, as one actor. What else they want together goes in `aims`."""
 
-    home: Project
+    home: Project[Any]
     """How those without a craft come by a place to live."""
     crafts: tuple[Craft, ...] = ()
     patience: float = param(guess(0.5), "years", "how long a household goes on without a home", least=0.01)

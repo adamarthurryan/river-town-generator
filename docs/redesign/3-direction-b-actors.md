@@ -79,19 +79,19 @@ There is no "one event in a turn". Nature does not queue behind a market charter
 ## A project
 
 ```python
-@project('cut_lane', answers='frontage')
-class CutLane(Parameters):
-    gap: float = param(44, 'm', 'ground further than this from any street is unreached')
+class CutLane(Project[Line]):
+    name: str = 'cut_lane'
+    because: str = 'A lane into the backland'                       # the sentence, if no field decided
+    gap: float = param(guess(44), 'm', 'ground further than this from any street is unreached')
 
-    def options(self, world, outlook, actor, want):
-        """Places a lane could lead to, each with a score. A table, so a thousand cost no more than one."""
-        ...
-    def carry_out(self, tx, actor, option):
-        """Cut it. Buy or clear what is in the way. Give up if the path crosses water."""
-        ...
+    def options(self, case) -> Options[Line]: ...                   # what could be done now: a table, so a thousand cost no more than one
+    def years(self, line) -> float: ...                             # how long it takes
+    def carry_out(self, tx, chosen) -> None: ...                    # do it. `tx.give_up` if the path crosses water: the next is tried
 ```
 
-The contract is small: read through `ask`, change through `tx`, draw from the stream you are given. A project knows nothing of which culture holds it. It can be tested alone, on a world of twenty plots, in milliseconds.
+The code is `townkit/model/projects.py`, and `pursue.py` for what is alike for all: score, choose, open the act, take the reason, try the next. A whole small one is in `planning/reviews/r3a-actors/README.md`. A project knows nothing of which culture holds it. It can be tested alone, on a world with no town, in milliseconds.
+
+**A score is made of fields and columns.** A field gives a number for a place. A column is a number that only this project knows, such as a price or a taste that was drawn. Both are weighed in one table, and both can be the reason.
 
 Projects that every town needs ship with the kernel's own pack: take a plot, build a house, cut a lane, found a compound, wear a road. A culture's pack adds what is its own: `dead_end`, `lay_grid`, `kasbah`.
 
@@ -137,7 +137,7 @@ In B the land takes the ground and that is all it does. The wants arise from the
 
 **Works that take time.** A wall can stand half built for thirty years, and stop when the money does. See the next section.
 
-**The reason is the decision.** A score is a sum of weighted fields. The field that set the winning option apart from the average one *is* the reason, and not the one with the largest share, which may be as large everywhere: `because.traffic = "Frontage on a busy street"`, `because.near.trade = "Close to the market"`. Today that sentence is chosen by an `if` chain in `Town.claim()` that guesses at what the score saw.
+**The reason is the decision.** A score is a sum of weighted fields. The field that set the winning option apart from the average one *is* the reason, and not the one with the largest share, which may be as large everywhere: `because.traffic = "Frontage on a busy street"`, `because.near.trade = "Close to the market"`. Today that sentence is chosen by an `if` chain in `Town.claim()` that guesses at what the score saw. But the field that set an option apart says "better than elsewhere", and the sentence says "good". So it is only used if the number lies in the better half of what the field can give. If not, the record has the general sentence of the project. (How reasons are worded is asked at review R3.a.)
 
 ## Long works
 
@@ -150,23 +150,29 @@ From the user, Dec 28, 2026: a cathedral may take a century. Each step is an act
 | No longer than a turn | One act, done whole. This is most things: houses, plots, lanes |
 | Longer than a turn | A **works**: a founding act, and then an act for each step |
 
-So there is one rule, and not a list of great works. A house and a cathedral are the same sort of project, with other numbers. A shorter turn cuts more projects into steps, with no change to them.
+So there is one rule, and not a list of great works. A project that may take longer than a turn is a `LongProject`: it says how it begins and what its steps are. If it happens to fit in a turn, all of it is done in one act. So a shorter turn cuts more projects into steps, with no change to them. A plain project that takes longer than a turn is refused by name. The code is `townkit/model/works.py`.
 
-**The founding act** commits the land and the plan. It makes a record, the works: the ground that is taken, the parts that are planned, and the bodies of people who carry it. Others see that the ground is taken.
+**The founding act** commits the land and the plan. It makes a record, the works: the ground that is taken, the parts that are planned, and who builds it. Others leave that ground alone while somebody works on it, and for some years after. Then they may build there.
 
-**The plan may be open.** Then the founding act says what is wanted and where it begins, and each step picks the next from what it finds. A miner follows the seam. The builders of a cathedral change its plan halfway, when taste or money has changed. A works with a full plan can become an open one. In both, a step is chosen as any project chooses: options, scored, and the reason on the record. An open works takes only the ground it has reached, or asks for more with each step.
+**The plan may be open.** Then the founding act says what is wanted and where it begins, and each step picks the next from what it finds. A miner follows the seam. The builders of a cathedral change its plan halfway, when taste or money has changed. A works with a full plan can become an open one. In both, a step is a small project of its own: options, scored, and the reason on the record. An open works takes only the ground it has reached, or asks for more with each step.
 
 **Each step is an act of its own**, and builds one or more parts: a choir, a nave, a stretch of wall with its gates. It also brings the works up to date, so the history of the works is the list of its steps.
 
 **Each step leaves a town that holds together.** "Whole or not at all" is the rule for the step, not for the works. A street still passes where the wall has not closed. What can be known before the start, such as whether a line has two gates, is checked before any ground is taken.
 
+**What is half built is not the thing.** A stretch of a wall is a `Wall`, and is seen. But it belongs to a works that is not finished, and so "no wall stands" still holds.
+
 **Going on is a want like any other.** It is the same want as at the start, which lasts because the wall is not there yet. Every turn it is weighed against what else its holders want, at the cost of what is left. They can go on, wait, make the plan smaller, or give it up. Another body can take it over.
 
 **What drives them to finish is mostly real.** The ground is cleared already, less is left to pay with every step, and a wall protects little until it closes. A vow, or a founder's pride, can be a named number that fades. There is no general bonus for going on.
 
+**One crew.** Whoever wants two works at once goes on with the one that has the higher urgency for each year of work left. With one crew, that order makes him wait the least in all. So what is left to do counts in the choice between works, and not in the urgency itself, where it would need a number that nobody can give. When there is money (phase 7), what is left to pay takes its place.
+
+**Years, and not turns.** In each turn the years since the last one are worked, and as many parts are built as fit in them. So a finished works is the same with any turn. One that stops may have a part more or less, for with long turns people look up less often.
+
 **What is left of a works that stops is in the town**, and wants and wear act on it as on all else. The choir serves as a church, the stone is carried off, houses creep over the ground that was kept. How often works stay unfinished is a result to look at, and never a rate to aim for.
 
-**Nothing in the kernel is for this.** An act stays one instant step. The works is a record of its own kind.
+**Nothing in the kernel is for this.** An act stays one instant step. The works is a record of its own kind. It is saved, and ends when it is finished, or when somebody who wants to go on can build nothing more and its ground is no longer kept.
 
 **A door kept open: other scales of time.** The same engine could later follow the building of one house, week by week. The turn is then a week, a house is a works, and its project says what its parts are. Two things keep this possible, and nothing more is built for it now: durations are in real units and never in turns, and the kernel takes a date to be a whole number without asking what it counts.
 

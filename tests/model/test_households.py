@@ -40,10 +40,10 @@ from townkit.model.wants import Want, gather
 PEOPLE = Households(
     name="household",
     title="household",
-    home=StandIn("take a plot"),
+    home=StandIn(name="take a plot"),
     crafts=(
-        Craft(name="tanner", title="Tanner", home=StandIn("take a plot by the water")),
-        Craft(name="smith", title="Smith", home=StandIn("take a plot by the road")),
+        Craft(name="tanner", title="Tanner", home=StandIn(name="take a plot by the water")),
+        Craft(name="smith", title="Smith", home=StandIn(name="take a plot by the road")),
     ),
 )
 
@@ -84,8 +84,8 @@ def test_a_home_is_wanted_for_as_many_as_have_none() -> None:
 
 
 def test_a_craft_goes_first_or_later_as_its_patience_says() -> None:
-    patient = Craft(name="tanner", title="Tanner", home=StandIn("plot"), patience=3)
-    people = Households(name="household", title="household", home=StandIn("plot"), crafts=(patient,))
+    patient = Craft(name="tanner", title="Tanner", home=StandIn(name="plot"), patience=3)
+    people = Households(name="household", title="household", home=StandIn(name="plot"), crafts=(patient,))
     world, _ = new_town()
     with act(world) as tx:
         cohort = bring_in(world, tx, people, name="others")
@@ -111,7 +111,7 @@ def test_a_craft_that_is_not_known_is_refused_with_the_nearest() -> None:
 def test_two_crafts_of_one_name_are_refused() -> None:
     tanner = PEOPLE.crafts[0]
     with pytest.raises(ValueError, match="two aims with the name 'home.tanner'"):
-        Households(name="household", title="household", home=StandIn("plot"), crafts=(tanner, tanner))
+        Households(name="household", title="household", home=StandIn(name="plot"), crafts=(tanner, tanner))
 
 
 # ---- Whose home it is, and what becomes of it

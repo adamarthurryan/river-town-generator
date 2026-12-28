@@ -114,7 +114,8 @@ class Field(Parameters, ABC):
     high: str
     """The most of it, in the same way."""
     runs: ClassVar[tuple[float, float]] = (0, 1)
-    """From where to where it runs, as a rule. A map is coloured between the two. Nothing is cut off there."""
+    """From where to where it runs, as a rule. A map is coloured between the two. Nothing is cut off there.
+    A sentence such as "Close to the market" is taken to be true in the better half of it."""
     live: ClassVar[bool] = False
     """Whether it sees what stands at the moment it is asked. If not, it sees the town as it was when people
     began to choose this turn, and so all of them see the same."""

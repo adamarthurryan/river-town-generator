@@ -32,7 +32,7 @@ class Planted(Condition):
 
 
 def lacking(name: str, size: float, patience: float) -> Aim:
-    return Aim(name=name, project=StandIn("build"), when=Planted(lacks=str(size)), patience=patience)
+    return Aim(name=name, project=StandIn(name="build"), when=Planted(lacks=str(size)), patience=patience)
 
 
 def body(world: World, name: str, *aims: Aim) -> Actor:
@@ -95,7 +95,7 @@ def test_a_tie_does_not_hang_on_the_order_in_which_a_pack_was_written() -> None:
 def test_a_want_from_the_times_lasts_as_long_as_they_call_for_it() -> None:
     world = new_world()
     raids = above("threat", 0.4) & none_stands(Wall)
-    ruler = body(world, "ruler", Aim(name="safety", project=StandIn("enclose"), when=raids, patience=5))
+    ruler = body(world, "ruler", Aim(name="safety", project=StandIn(name="enclose"), when=raids, patience=5))
     assert gather(look(world, {"threat": 0.4})) == []
     [want] = gather(look(world, {"threat": 0.8}))
     assert want.actor is ruler
@@ -113,21 +113,27 @@ def test_a_want_from_the_times_lasts_as_long_as_they_call_for_it() -> None:
 
 def test_a_threat_twice_as_high_is_waited_for_half_as_long() -> None:
     world = new_world()
-    body(world, "ruler", Aim(name="safety", project=StandIn("arm"), when=above("threat", 0.4), patience=5))
+    body(
+        world, "ruler", Aim(name="safety", project=StandIn(name="arm"), when=above("threat", 0.4), patience=5)
+    )
     [want] = gather(look(world, {"threat": 0.8}))
     assert want.urgency == pytest.approx(2 / 5)
 
 
 def test_a_condition_that_is_not_known_is_refused_with_the_nearest() -> None:
     world = new_world()
-    body(world, "ruler", Aim(name="safety", project=StandIn("arm"), when=above("thraet", 0.4)))
+    body(world, "ruler", Aim(name="safety", project=StandIn(name="arm"), when=above("thraet", 0.4)))
     with pytest.raises(LookupError, match="the condition 'thraet' is not known. Did you mean 'threat'"):
         gather(look(world, {"threat": 0.8}))
 
 
 def test_a_want_from_the_town_reads_a_measure() -> None:
     world = new_world()
-    body(world, "commune", Aim(name="a hall", project=StandIn("build"), when=at_least(plots, 2), patience=10))
+    body(
+        world,
+        "commune",
+        Aim(name="a hall", project=StandIn(name="build"), when=at_least(plots, 2), patience=10),
+    )
     assert gather(look(world)) == []
     with act(world) as tx:
         for east in (100, 120, 140):
@@ -140,7 +146,7 @@ def test_a_want_from_the_town_reads_a_measure() -> None:
 def test_a_date_that_is_given_says_from_when_and_the_cause_until_when() -> None:
     world = new_world()
     charter = Given(because="the charter of 1030", earliest=1030)
-    hall = Aim(name="a hall", project=StandIn("found"), when=none_stands(Heart), given=charter)
+    hall = Aim(name="a hall", project=StandIn(name="found"), when=none_stands(Heart), given=charter)
     body(world, "ruler", hall)
     years: list[int] = []
     while world.clock.now < world.clock.last:
@@ -155,7 +161,7 @@ def test_a_date_that_is_given_says_from_when_and_the_cause_until_when() -> None:
 
 def test_the_spread_of_a_date_is_drawn_for_each_actor_by_name() -> None:
     charter = Given(because="the charters", earliest=1050, spread=30)
-    hall = Aim(name="a hall", project=StandIn("found"), when=none_stands(Heart), given=charter)
+    hall = Aim(name="a hall", project=StandIn(name="found"), when=none_stands(Heart), given=charter)
 
     def dates(*bodies: str) -> dict[str, int]:
         world = new_world()
@@ -171,8 +177,10 @@ def test_the_spread_of_a_date_is_drawn_for_each_actor_by_name() -> None:
 
 def test_a_want_is_dropped_if_another_has_met_it_or_its_actor_is_gone() -> None:
     world = new_world()
-    ruler = body(world, "ruler", Aim(name="a heart", project=StandIn("found"), when=none_stands(Heart)))
-    commune = body(world, "commune", Aim(name="a heart", project=StandIn("found"), when=none_stands(Heart)))
+    ruler = body(world, "ruler", Aim(name="a heart", project=StandIn(name="found"), when=none_stands(Heart)))
+    commune = body(
+        world, "commune", Aim(name="a heart", project=StandIn(name="found"), when=none_stands(Heart))
+    )
     eyes = look(world)
     first, second = gather(eyes)
     assert (first.actor, second.actor) == (commune, ruler)
@@ -198,7 +206,7 @@ def test_going_on_with_a_works_is_the_same_want_until_it_is_done_or_the_cause_is
     def grow(threats: list[float]) -> list[list[str]]:
         world = new_world()
         raids = above("threat", 0.5) & none_stands(Wall)
-        safety = Aim(name="safety", project=StandIn("enclose"), when=raids, patience=4)
+        safety = Aim(name="safety", project=StandIn(name="enclose"), when=raids, patience=4)
         body(world, "ruler", safety, lacking("a seat", 1, 8))
         with act(world) as tx:
             tx.add(ToyWorks, geom=LineString([(50, 100), (90, 100)]))

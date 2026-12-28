@@ -200,8 +200,9 @@ class Passers(Field):
 @view(depends=(Plot,))
 def homes(ask: Ask) -> Numbers:
     """The middle of each plot that people live on, with a line for each."""
-    middles = [plot.geom.centroid for plot in ask.standing(Plot) if plot.is_lived_on]
-    return np.array([(middle.x, middle.y) for middle in middles], float).reshape(-1, 2)
+    outlines = np.array([plot.geom for plot in ask.standing(Plot) if plot.is_lived_on], object)
+    # All at once, for this is worked out again after each plot that is taken.
+    return shapely.get_coordinates(shapely.centroid(outlines)).reshape(-1, 2)
 
 
 class Neighbours(Field):
