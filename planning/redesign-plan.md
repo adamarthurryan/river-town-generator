@@ -324,7 +324,7 @@ The first phase in which something grows. It is also the trial of the design: if
 
 | # | Task | Size | Needs |
 | --- | --- | --- | --- |
-| 3.1 | Fields: a function of places, registered with what it requires; `score`; emitted fields | S | 2 |
+| 3.1 | Fields: a function of places, registered with what it requires; `score`; emitted fields. **A map laid over the town is worked out once in a turn, unless it says otherwise** (row 377). A field says so if it must see what others did this turn, such as who lives next door. What ground is free is no overlay, and is always asked as it is now | S | 2 |
 | 3.2 | Centres and the walking view: cost of walking, distance to each kind of centre, distance to the nearest street. **It does not depend on plots, and is worked out at most once in a turn** (R1.c, row 376): a street made this turn shortens walks from the next one. Measure it on a real town | M | 1.5, 2.3 |
 | 3.3 | Actors and wants: households as a cohort, bodies, travellers; a want with its urgency, its source (the town, the times, given) and its project | M | 1 |
 | 3.4 | Projects: the contract (`options` as a table, `carry_out` in a transaction); the reason taken from the field that did most for the winner; a duration, and the works of a project that takes longer than a turn | L | 3.1, 3.3 |
