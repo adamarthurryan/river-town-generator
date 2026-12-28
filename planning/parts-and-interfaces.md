@@ -1,6 +1,6 @@
 # How the parts talk to each other
 
-Dec 27, 2026. A design note for sprint 1a. Built so far: contexts, events that ask about the town, and cultures with forms and traditions (tasks 6 to 8).
+Dec 27, 2026. A design note for sprint 1a. Built so far: contexts, events that ask about the town, and cultures with forms and traditions (tasks 6 to 8); of the reports, ground gained and access changed (task 11, step 1). Ground lost is still all in `drown`, and nature still chooses.
 
 ## The idea
 

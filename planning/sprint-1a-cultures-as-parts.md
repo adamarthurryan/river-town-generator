@@ -694,6 +694,37 @@ Harbour towns will change in this task, on purpose. The sea is the test case; `p
 
 *Done when* `town.py` and `events.py` no longer ask whether there is a sea, the harbour towns are the same or the difference is explained, a small test town on a site **without** a sea can lose a strip of ground, and one that loses its market and heart keeps running.
 
+**Handover, task 11, step 1.**
+
+*Built.* All 17 viewer towns are the same, byte for byte. Decisions 298 to 307.
+
+- `land.py`: the reports `Gained` and `Access`, and the exception `Refused`. Every kind has `ways`, `reach(way, at)` and `turn(t)`. The harbour's `silt` notes that silting begins, `turn` does it, and `make_ground` gives a `Gained` or refuses.
+- `town.py`: `nature` calls `turn` and hands each report on, to `gained` or `reached`. `soak` looks again at which places flood. `marsh` holds the years in which new ground will be dry. `arrives` is `passing` less what cannot get here.
+- `shore.py`: `begin`, `chart`, `access`, `strand`, `name_gate` and `gate_at` answer for every town, and do little or nothing without a sea. `tide` is gone.
+- `T.access` replaces `T.port`, and `access_below` replaces `port_below`.
+- A place in `T.dests` has a `way`. A road has `by`, such as `{'sea': 2.1}`, in place of `sea`. Neither is in the saved file, which has `sea` on a place as before.
+- `tests/scenarios/test_ground.py`: a coast that silts up; `Fen`, a river valley made up in the test, with a pool that runs dry and a road that gets worse; a refused quay; the loader. `tests/test_structure.py` keeps `town.py` and `events.py` from asking about water.
+
+*Differs from the design.*
+
+- The parameter `sea_gate` of `enclose` keeps its name. `events.py` reads it from its own event and hands it to `T.name_gate`.
+- The land has hardly a reason to refuse a quay yet: only where there is no water to fill in. The test for a refused quay makes the land refuse.
+- Access counts at both ends of a journey (row 302).
+
+*Step 2 needs to know.*
+
+- **What still asks about the sea.**
+  - `bites`: everything about where: `L.shoreline`, `L.inland`, `L.shelter`. It also reads the town: houses, the heart, what is `enclosed`, the wall. That is what step 3 takes away.
+  - `drown`, for the sea: `L.sink`, which only the harbour has; `chart`; `T.landing`, before and after; quays, which get `lost = 'taken'`; `by_sea`, the sea trade near the landing; a new landing with a street to it, and `reroute`; `metres`, measured from the old `water_poly`.
+  - `drown`, on any site: compounds lost, `T.clear`, `streets`, the wall and its gates, `T.slumps`. This is what the town should do with a report. It stands between the parts for the sea, and the order counts for the record ids.
+  - `streets`: only `by_sea` and `flow`, for the trade that goes over a street that joins a loose part again. The rest would work on any site. `link` asks for `water_poly`, which every site has.
+- **The way to do it.** `sink` can give its report straight to the verb, as `make_ground` does, and the verb hands it to the town. The note of the event needs `lost`, `metres` and `also` in the same turn, so the method of the town has to give them back. A report from `turn` goes to the same method, by way of `Town.nature`.
+- **Words.** The report has to carry what `drown` reads from its event: `title`, `why`, `left`, `way`, and the maker. The share `leave` is about people, not land. The record `lost` has its maker and cause in the code: "accident", "Dry land when the first people came".
+- **Maps of the land.** `Town.check` and `export.py` read `L.gone` and `L.lost`, which only `sink` sets. Another kind of site that loses ground must set them too.
+- **Landmarks are not closed** by `drown`: it counts on `bites` to spare them. A report from another site may hit one.
+- **A likely fault, from before this task, left alone.** `sink` does not clear `born`. If the sea takes marsh, `drain` later gives those cells the walking cost and height of dry ground, though they lie under water. Found by reading, not seen in a town. Clearing it may change towns.
+- **`strand`** acts only on a report about `sea`, and reads its words. An `Access` for the sea without words would close a quay without a reason.
+
 ### 12. A guide to the format
 
 `docs/scenario-format.md`: the five parts, what each may hold, how they combine, and every key. Today this is in comments in `northwest-europe.toml` and `rivertown.toml`. Keep comments in files for what is particular to them. Update `docs/how-it-works.md`, `README.md` and `CLAUDE.md`.

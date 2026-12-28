@@ -32,7 +32,7 @@ To show a new town in the viewers, add its file name to `TOWNS` near the top of 
 | `rivertown/plots.py` | The plot forms, long strips or courtyard plots, and how a house stands on each; the checks on plots, streets and lanes |
 | `rivertown/events.py` | The verbs events are made of (`stronghold`, `enclose`, `market_street`...), when an event may happen, and the checks on the scenario's events |
 | `rivertown/roles.py` | What a feature can be to the rest of the town (`apart`, `enclosed`, `shops`, `trade`) |
-| `rivertown/shore.py` | The changing coast: quays, silting, ground the sea has left or taken, and how well ships reach the town |
+| `rivertown/shore.py` | The town on a changing coast: quays, the landing, ground lost to the sea, and how well each way in serves the town |
 | `rivertown/plan.py` | Towns laid out in one act: a grid of streets (`lay_grid`) and a wall round it (`wall_grid`) |
 | `rivertown/past.py` | What one people leaves to the next: a town that empties (`dwindle`), ruins, old streets and walls, and the change of hands (`succeed`) |
 | `rivertown/shapes.py` | Small helpers for shapes, shared by the town and its events |

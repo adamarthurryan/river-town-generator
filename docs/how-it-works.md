@@ -30,7 +30,7 @@ This document covers the Python generator in `rivertown/`, the scenario files in
 
 ### Two speeds of map
 
-- **Slow maps** (`land.py`): height, water, rock, flood land and a cost of crossing each cell. They are made once from the seed. Only the sea can change them (silting, filling, land lost to storms).
+- **Slow maps** (`land.py`): height, water, rock, flood land and a cost of crossing each cell. They are made once from the seed. Only the land itself changes them, by nature or because people ask (silting, filling, land lost to storms), and it tells the town with a report ([section 4](#4-the-land)).
 - **Fast maps** (`town.py` and the verb modules): roads, plots, buildings, compounds, walls. These change every turn.
 
 Agents never read the slow arrays directly. They ask `Land` questions with the same names on every kind of site: `slope(x, y)`, `wet(x, y)`, `side(x, y)`, `sources(prop, x, y)`, `route(a, b, cost)`, `ways_in()`. That is what lets one town loop run on a river valley or on a coast.
@@ -63,7 +63,7 @@ flowchart LR
 | --- | --- |
 | `generate.py` | Reads the seed and options, loads the scenario, runs `Town`, rerolls on rejection, calls `export`, prints the log |
 | `rivertown/scenario.py` | Puts a culture together for its land, lays a scenario over its site, culture and context, adds the peoples who come later, and runs every module's `check` |
-| `rivertown/land.py` | `Land` and its two kinds, `River` and `Harbour`: the slow maps, where the town starts, and the questions agents ask |
+| `rivertown/land.py` | `Land` and its two kinds, `River` and `Harbour`: the slow maps, where the town starts, the questions agents ask, and what nature does each turn (`turn`), with its reports |
 | `rivertown/roads.py` | `destinations` (named places on the map edge), `lead` (trade routes that take those places), `tracks` (roads worn between them), `smooth` |
 | `rivertown/town.py` | `Town`: the record, roads and slots, walking surface, traffic, households, trades, compounds, shops, lanes, ageing, the loop and the final check |
 | `rivertown/plots.py` | `Frame` (the four corners of a plot) and the two plot forms, `Strips` and `Courtyards` |
@@ -74,7 +74,7 @@ flowchart LR
 | `rivertown/mechanisms.py` | Which words and settings each part of the generator reads, the neutral value of each setting, when each part is on, and the check on `[texts]` |
 | `rivertown/roles.py` | The roles a feature that stands can have, and the check on them |
 | `rivertown/events.py` | `Fate` (whether and when an event can happen), `happen`, and the general verbs |
-| `rivertown/shore.py` | The moving coast and its verbs: `quay`, `silt`, `drown` |
+| `rivertown/shore.py` | The town's side of a moving coast: quays, the landing in use, how well each way in serves the town (`access`), and the verbs `quay`, `silt`, `drown` |
 | `rivertown/plan.py` | Towns laid out in one act: `lay_grid`, `wall_grid` |
 | `rivertown/past.py` | Towns that empty, ruins and old streets, and the change of hands: `dwindle`, `succeed` |
 | `rivertown/shapes.py` | Small geometry helpers: largest piece, exact unions, building footprints |
@@ -351,6 +351,23 @@ The era of artillery arrives about 1550 and makes the wall useless; in 1635 the 
 5. `begin()` finds `start`, the place the town begins by.
 6. **Haul.** For each rock layer, one cost-distance pass (`skimage.graph.MCP_Geometric`) from every cell where that layer is at the surface and not buried under flood silt. `sources(prop, x, y)` answers "how good is the stone (or clay) and how far must it be carted here".
 
+### The land moves its own ground
+
+Every kind of site has these, so the town asks without knowing what kind it is:
+
+- `ways`: the ways in, how people come here from outside. `road` everywhere, and `sea` on a coast.
+- `reach(way, at)`: how well the land lets people come by a way, 0 to 1. A road is always 1 today.
+- `turn(t)`: what nature does in a turn. It gives a list of reports, which is empty on most sites.
+
+The land never touches the town or its records. A report (a namedtuple in `land.py`) holds the words for the record, which the land was given with the event. `Town.nature` hands each kind to one method:
+
+| Report | Holds | What the town does |
+| --- | --- | --- |
+| `Gained` | `area`, the year it will be `dry` (None: it is), `maker`, `cause`, `title` (None: no record of its own) | `Town.gained`: records it, looks again at which places flood, and once more in the year it is dry |
+| `Access` | `way`, and the words for what is left useless: `stranded`, `note`, `part` | `Town.reached`: strands quays, moves the landing, works out `T.access` again |
+
+People ask the land for ground with `make_ground`. It gives a `Gained`, or raises `Refused` with a reason, which becomes the `Impossible` of the event. Ground lost is not a report yet: `drown` still does all of it.
+
 ### The river site
 
 - **River**: a line across the map (north to south or west to east), offset by three sine waves of random phase and amplitude. Width varies along it between about 12 and 36 m.
@@ -365,7 +382,7 @@ The era of artillery arrives about 1550 and makes the wall useless; in 1635 the 
 - **Sea bed**: a shelf that deepens with distance from the shore, faster off the headlands.
 - **Shelter**: for each point of water, rays in 32 directions out to 800 m; shelter is high where most rays hit land.
 - **Landing** (`landings`, `begin`): every point along the shore is scored on shelter, nearness to water 2.5 m deep, room for a town behind it, gentle dry slopes inland, and an easy route inland. The best is where the town starts.
-- The shore can move later: `silt()` raises the bed, `make_ground()` fills it, `sink()` gives land to the sea, `drain()` makes new ground dry after `drains` years ([section 9](#9-coasts-planned-towns-and-one-people-after-another)).
+- The shore can move later: `silt()` begins the silting, `turn()` raises the bed every 20 years and dries out new ground after `drains` years, `make_ground()` fills the water in, `sink()` gives land to the sea ([section 9](#9-coasts-planned-towns-and-one-people-after-another)).
 
 ---
 
@@ -373,7 +390,7 @@ The era of artillery arrives about 1550 and makes the wall useless; in 1635 the 
 
 `Town.__init__` sets the town up before the first turn. The first people arrive (`adopt`) and name the town, and then the places outside it.
 
-**Outside places** (`roads.destinations`). Candidate points every 20 m along the map edge, at least 47 m from water. For each entry in the site's `sides` (river: 1, -1, 1, -1, 1, -1, alternating banks), the lowest candidate on that side (plus a random amount) that is at least 420 m from every place chosen so far. Each gets a name from `[names] place` and a trade weight from 0.5 to 1.6. A harbour adds places out at sea, with heavier weights from `[site] weight`.
+**Outside places** (`roads.destinations`). Candidate points every 20 m along the map edge, at least 47 m from water. For each entry in the site's `sides` (river: 1, -1, 1, -1, 1, -1, alternating banks), the lowest candidate on that side (plus a random amount) that is at least 420 m from every place chosen so far. Each gets a name from `[names] place` and a trade weight from 0.5 to 1.6. A harbour adds places out at sea, with heavier weights from `[site] weight`. Each place is reached by one `way` in.
 
 **Trade routes** (`roads.lead`). A context may have `[[routes]]`. None of the three has any yet.
 
@@ -393,7 +410,7 @@ Each route takes a place on the map edge that is there already, and gives it its
 1. Every pair of places gets a weight: the product of their weights, times 1.6 if they are on opposite banks (or one is overseas), else 0.5. Sea trade runs from its port to the landing.
 2. Pairs are routed heaviest first, each by least-cost path over the base cost (plus a little in thick woods). Cells already on a path cost 30% as much, so later travellers follow worn ground.
 3. The paths form a graph whose edges add up the weight of every pair that used them. Tiny diagonal triangles are collapsed.
-4. Chains of cells between junctions become roads, smoothed, each with `through` traffic equal to the median weight along it, and `pairs`, the traffic of each pair of places by itself.
+4. Chains of cells between junctions become roads, smoothed, each with `through` traffic equal to the median weight along it, `by`, how much of that came by a way in other than road, and `pairs`, the traffic of each pair of places by itself.
 
 `add_road()` cuts each road into pieces of about 110 m, records the map cells under it, and marks out slots along both sides ([7.3](#73-slots-and-plot-forms)).
 
@@ -405,7 +422,7 @@ Each route takes a place on the map edge that is there already, and gives it its
 
 `Town.run()` repeats this every `[time] step` years (5 in all three cultures):
 
-1. On a coast, `shore.tide()`: silting, and new ground drying out.
+1. `nature()`: the land has its turn, and the town deals with what it reports.
 2. If the town is emptying, or remains of an older town lie about, `past.turn()`.
 3. If nobody lives here, only an event can change anything; skip to the next turn unless one does.
 4. `fields.appraise()`: land value over the whole map.
@@ -509,7 +526,9 @@ with `reach = 85 + 6.5 sqrt(households)`. Ground inside a standing wall counts 1
 
 `0.22 * median walkers along it + through * trade.volume * through_weight`
 
-where `through` is outside traffic (less what comes by sea when ships reach the town badly) and `trade.volume` is a setting the eras raise. The grade is the number of thresholds passed (5, 14, 30), and only ever goes up; `[streets] widths` gives the drawn width for each grade. Flow is also what `traffic` reads, and loaded animals need a grade of at most 1 under a room built over the lane.
+where `through` is outside traffic, less what cannot get here (`Town.arrives`), and `trade.volume` is a setting the eras raise. The grade is the number of thresholds passed (5, 14, 30), and only ever goes up; `[streets] widths` gives the drawn width for each grade. Flow is also what `traffic` reads, and loaded animals need a grade of at most 1 under a room built over the lane.
+
+**Access** (`T.access`). A number from 0 to 1 for each way in. Traffic between two places outside uses the way in of both, and counts by the access of each: a road at 0.3 leaves 0.09 of what goes from road to road. All roads into a town share one number.
 
 **When a route changes** (`Town.passing`). `through` stays what it was when the tracks were laid. Each pair of places counts for its share of it, times what both ends weigh now against what they weighed then (`Town.against`). So when a route closes, the traffic of its road falls, and with it the price of the land and the pull on shops. The road keeps its line and its width, and the heart stays. A street with no pairs of its own, such as one along a new quay, counts as before.
 
@@ -572,7 +591,7 @@ An event is a table in `[[events]]`: an `id`, a `maker`, a `title`, a `cause`, a
 | `below = { wall.worth = 0.5 }` | Every setting named is below its value now |
 | `quay_dry_for = N` | The last quay was left dry when the sea drew back, N years ago or more. Coast only |
 | `quay_lost_for = N` | The sea took the ground of the last quay, N years ago or more. Coast only |
-| `port_below = X` | Ships reach the town worse than this. Coast only |
+| `access_below = { sea = 0.6 }` | By every way in named, people reach the town worse than this now. Any site; a way it does not have is refused by name |
 
 Each is a function registered with `@condition` in `events.py` or `shore.py`. A wall that the sea cut short counts from when it was first built. A wall that fell before these people came is no loss of theirs. A quay that was buried behind a new one is neither dry nor lost.
 
@@ -608,10 +627,12 @@ Each is a function registered with `@condition` in `events.py` or `shore.py`. A 
 
 ### The moving coast (`shore.py`)
 
-On a site that `offers` a sea, `shore.begin()` records the sea as the first people found it and computes `port`, how well ships reach the town: `(1 with a quay, else 0.6) * exp(-max(0, distance from the landing to deep water - 25) / 100)`. Through traffic that came by sea is scaled by `port`, so a silted harbour loses trade.
+The sea itself is in `land.py`: the water, the bed, the marsh and the silting under way. `shore.py` has the town's side: the records, the quays and the landing in use. `town.py` and `events.py` do not ask whether there is a sea (`tests/test_structure.py` checks it).
 
-- `silt`: every 20 years over `years`, the bed rises by up to `metres` in proportion, most in sheltered water. The new shore is charted; ground the sea left floods until it has drained (`[site] drains` years). A quay more than 12 m from the water is stranded and the landing moves to the nearest shore. The `decline` event waits on `port_below`, and `new_landing` on `quay_dry_for`. A quay that ends in either way says how on its record (`lost`: `dry` or `taken`), which is not saved.
-- `quay`: a quay `length` long, `out` metres beyond the shore, at the landing in use (or the best landing `within` so many metres). The water behind it is filled (`make_ground`), a street runs along it with a frontage on the landward side, and links join it to the town. Sea traffic is moved from the streets it used to take to the streets from the new landing. The north-west `reclaim` event puts a second quay 32 to 46 m in front of the first, and the old quay street becomes an inland street.
+Where there is a sea, `shore.begin()` records it as the first people found it. `shore.access()` works out how well each way in serves the town. By sea that is `(1 with a quay, else 0.6) * exp(-max(0, distance from the landing to deep water - 25) / 100)`: people build the first part, and the land says the second (`reach`). A silted harbour so loses trade.
+
+- `silt` only tells the land that silting begins. In the land's own `turn`, every 20 years over `years`, the bed rises by up to `metres` in proportion, most in sheltered water. The new shore is charted; ground the sea left floods until it has drained (`[site] drains` years). A quay more than 12 m from the water is stranded and the landing moves to the nearest shore. The `decline` event waits on `access_below`, and `new_landing` on `quay_dry_for`. A quay that ends in either way says how on its record (`lost`: `dry` or `taken`), which is not saved.
+- `quay`: a quay `length` long, `out` metres beyond the shore, at the landing in use (or the best landing `within` so many metres). The land is asked to fill the water behind it (`make_ground`), and may refuse; a street runs along it with a frontage on the landward side, and links join it to the town. Sea traffic is moved from the streets it used to take to the streets from the new landing. The north-west `reclaim` event puts a second quay 32 to 46 m in front of the first, and the old quay street becomes an inland street.
 - `drown`: candidate lens-shaped bites along the shore within 700 m of the heart are scored by the houses they would take and how open the coast is; the heart and everything `enclosed` are spared and a standing wall must stay in one piece. The best bite is sunk. Streets that are cut become shorter streets, pieces cut off are joined back, houses with no street left are given up, and the share `leave` of those who lost their homes never come back.
 
 ### Planned towns (`plan.py`)

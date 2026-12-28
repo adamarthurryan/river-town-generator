@@ -35,13 +35,13 @@ A town takes from half a minute to two minutes.
 | `planning/` | Sprint plans, and `what-makes-a-good-town.md` |
 | `ideas/` | Research notes (sources marked by how good they are) and later ideas; start with `ideas/backlog.md` |
 
-## State and direction (Dec 27, 2026)
+## State and direction (Dec 28, 2026)
 
 Working: three cultures (north-west Europe, the Maghreb, Rome), three contexts (medieval Europe, medieval Maghreb, the Roman west), three sites (river, dry valley, harbour), two traditions (Islamic town, waterside), five scenarios, one people after another.
 
 Under way: sprint 1a. Handover notes stand under each finished task. The later sprints are planned; ask before starting them:
 
-1. `planning/sprint-1a-cultures-as-parts.md`: tests, compare and report (tasks 1 and 2, done), a people as one object that code asks, so that only the loader and `people.py` read scenario data (task 3, done; `tests/test_structure.py` checks it), words and settings declared by the mechanism that reads them (task 4, done; `rivertown/mechanisms.py`), roles in place of the market and the hall by name (task 5, done; `rivertown/roles.py`), what happens from outside (**context**) split from who builds (**culture**), with events that ask about the town (tasks 6 and 7, done; `rivertown/outside.py`, `scenarios/contexts/`), and cultures with traditions they share and forms for different lands (task 8, done; `scenario.read_people`, `scenarios/traditions/`), and trade routes whose weight changes (task 9, done; `roads.lead`, `Town.passing`; no context has any yet), and sense against chance (task 10, done; `tests/sense.py`). Next, sites that move their own ground, and a guide to the format.
+1. `planning/sprint-1a-cultures-as-parts.md`: tests, compare and report (tasks 1 and 2, done), a people as one object that code asks, so that only the loader and `people.py` read scenario data (task 3, done; `tests/test_structure.py` checks it), words and settings declared by the mechanism that reads them (task 4, done; `rivertown/mechanisms.py`), roles in place of the market and the hall by name (task 5, done; `rivertown/roles.py`), what happens from outside (**context**) split from who builds (**culture**), with events that ask about the town (tasks 6 and 7, done; `rivertown/outside.py`, `scenarios/contexts/`), and cultures with traditions they share and forms for different lands (task 8, done; `scenario.read_people`, `scenarios/traditions/`), and trade routes whose weight changes (task 9, done; `roads.lead`, `Town.passing`; no context has any yet), and sense against chance (task 10, done; `tests/sense.py`). Under way, sites that move their own ground (task 11): ground gained and access as reports is done (step 1; `Land.turn`, `Town.nature`, `T.access`), next ground lost (step 2), then nature that does not choose (step 3). After that, a guide to the format.
 2. `planning/sprint-1b-livelihoods.md`: a town's size follows from what it lives on, losses are rebuilt only for a reason, and towns may fail.
 3. `planning/sprint-1c-caravan-city.md`: an oasis, the Silk Road, a Central Asian culture, a caravan city. The research for it is done.
 
