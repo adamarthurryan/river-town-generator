@@ -879,12 +879,12 @@ Dec 28, 2026. All twelve tasks are done.
 
 **What to look at.**
 
-- The four viewer towns with another history than before the sprint: **Marlhaven**, **Ellerwick**, **Marsa as-Sarw** and **Ras al-Qasab**, all harbours. In Stancester, Aldcaster and Millcaster only fields and trees changed. The other ten are as they were.
+- The four viewer towns with another history than before the sprint: **Marlhaven** (since swapped for Thornmouth), **Ellerwick**, **Marsa as-Sarw** and **Ras al-Qasab**, all harbours. In Stancester, Aldcaster and Millcaster only fields and trees changed. The other ten are as they were.
 - `planning/reports/after-1a/` beside `planning/reports/before-task-3/`: the same eight towns of every scenario. The coordinator found them neither duller nor livelier. That is for you to judge.
 
 **What waits for you.**
 
-1. **Should Marlhaven make way for another town?** Its label says that it lost land to the sea. It now loses three houses there, not 18, and keeps its quay. All three below lose more:
+1. *Answered on Dec 28: yes, harbour 22, which is Thornmouth.* **Should Marlhaven make way for another town?** Its label says that it lost land to the sea. It now loses three houses there, not 18, and keeps its quay. All three below lose more:
    - *Harbour, seed 22:* 534 households. In 1675 the sea takes 15 houses. Its closing question asks about the lost shore. The nearest to what Marlhaven was.
    - *Harbour, seed 40:* 322 households. In 1315 the sea takes 18 houses, the market place and the quay. The quay is built again in 1330 and the market in 1360, and then the harbour silts up. The richest story, but its last question asks about the wall.
    - *North African harbour, seed 22:* 506 households. In 1535 the sea takes 13 houses, a funduq and the quay, which is built again in 1605. It asks about the lost shore.

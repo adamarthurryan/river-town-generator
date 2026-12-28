@@ -63,9 +63,9 @@ scenario = "harbour"
 seed = 11
 
 [[towns]]
-name = "marlhaven"
+name = "thornmouth"
 scenario = "harbour"
-seed = 19
+seed = 22
 
 [[towns]]
 name = "ras-al-qasab"

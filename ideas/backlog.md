@@ -32,7 +32,7 @@ From the trial in `planning/what-makes-a-good-town.md`: most events are separate
 
 From the handovers of sprint 1a. The towns they are in are listed in `tests/known.py`.
 
-- **Streets with no gate** (`gate`). A wall opens no gate within 45 m of another, so the second street is walled up, though people still use it. Millcaster, Marlhaven, Marsa as-Sarw, Ras al-Qasab, Stancester.
+- **Streets with no gate** (`gate`). A wall opens no gate within 45 m of another, so the second street is walled up, though people still use it. Millcaster, Marsa as-Sarw, Ras al-Qasab, Stancester.
 - **Houses with no way out** (`emptied`, `rerouted`, `abandoned`). A street that nobody lives on is given up, also where people further along have no other way out. The same happens when travellers find another way. Stancester, Millcaster, Aldcaster, Ras al-Qasab.
 - **A lost bridge is not built again**, and the trade it drew is not taken back. Sprint 1b may answer this with its reasons to rebuild.
 - **Streets through water after a planned wall.** If `wall_grid` builds a gate on a street that was lost, travellers may be led through the water to it.

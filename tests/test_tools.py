@@ -67,7 +67,7 @@ def test_a_thing_from_another_part_is_told_so(saved, new):
 def test_households(saved): assert grow.houses(saved) == 373
 
 
-@pytest.mark.parametrize('name, scenario', [('marlhaven', 'harbour'), ('stancester', 'roman-grid')])
+@pytest.mark.parametrize('name, scenario', [('thornmouth', 'harbour'), ('stancester', 'roman-grid')])
 def test_a_page_for_a_saved_town(name, scenario):
     sc = grow.scenario.load(grow.path(scenario))
     with open(towns.saved(name)) as f: t = report.Town(json.load(f), 1, sc)
@@ -85,7 +85,7 @@ def test_a_page_for_a_town_that_failed(new):
 
 def test_chains_come_from_the_data():
     """`after` and `layer` are links. A condition nobody has heard of yet is shown as a question about the town."""
-    sc = copy.deepcopy(grow.scenario.load(grow.path('harbour'))); when = {e['id']: e['when'] for e in sc['events']}; when['unwall'] |= dict(layer='artillery'); when['wall']['near_enough'] = 7
-    with open(towns.saved('marlhaven')) as f: t = report.Town(json.load(f), 1, sc)
-    got = {l['id']: l['waited'] for l in t.events}; assert got['unwall'] == [('state', 'wall.worth below 0.5', None), ('era', 'Cannon make the wall useless', 1580)] and got['wall'] == [('state', 'near enough 7', None)]
-    assert got['reclaim'] == [('event', 'A quay is built', 1185)] and got['fire'] == []
+    sc = copy.deepcopy(grow.scenario.load(grow.path('harbour'))); when = {e['id']: e['when'] for e in sc['events']}; when['fire'] |= dict(below=dict(wall=dict(worth=.5)), layer='artillery'); when['market']['near_enough'] = 7
+    with open(towns.saved('thornmouth')) as f: t = report.Town(json.load(f), 1, sc)
+    got = {l['id']: l['waited'] for l in t.events}; assert got['fire'] == [('state', 'wall.worth below 0.5', None), ('era', 'Cannon make the wall useless', 1620)] and got['market'] == [('state', 'near enough 7', None)]
+    assert got['reclaim'] == [('event', 'A quay is built', 1080)] and got['quay'] == []

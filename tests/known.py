@@ -10,7 +10,6 @@ causes = dict(
     abandoned='Town.abandon gives up a lane nobody lives on, also where another street or a compound has no other way out')
 
 KNOWN = {
-    'marlhaven': {'gates_in_walls': [1032]},                                   # gate: 38 m from one
     'marsa-as-sarw': {'gates_in_walls': [1178]},                               # gate: 41 m from one
     'millcaster': {'gates_in_walls': [1633, 1698, 1750], 'ways_out': [160]},   # gate; emptied
     'ras-al-qasab': {'gates_in_walls': [385], 'ways_out': [246]},              # gate: the lane meets the wall twice, 17 m apart, and has one gate; abandoned: the way up to the kasbah
