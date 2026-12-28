@@ -5,10 +5,13 @@ import pytest
 import rules, towns
 from rivertown import events, scenario
 from rivertown.layers import Layers
+from rivertown.town import Town
 
 pytestmark = pytest.mark.xdist_group('context')
 HANDED_ON = 350
-EMPTY = '[context]\ntitle = "Nothing"\n'
+YEARS = '[time]\nstart = 1000\nend = 1750\nstep = 5\n'
+EMPTY = '[context]\ntitle = "Nothing"\n' + YEARS
+SAME = 'context = "town-context.toml"'                              # for a [[then]], since the scenario it names has a context of its own
 SICKNESS = '''
 [[events]]
 id = "sickness"
@@ -35,8 +38,8 @@ start = %d
 spread = 40
 sets = { trade.volume = %s }
 '''
-FIRST = '[context]\ntitle = "First"\n' + LAYER % ('peace', 'Peace', 140, 1.5) + LAYER % ('war', 'War', 430, 0.5) + SICKNESS % ('A sickness', 150)
-SECOND = '[context]\ntitle = "Second"\n' + LAYER % ('peace', 'Another peace', 430, 1.2) + SICKNESS % ('Another sickness', 400)
+FIRST = '[context]\ntitle = "First"\n' + YEARS.replace('1000', '50') + LAYER % ('peace', 'Peace', 140, 1.5) + LAYER % ('war', 'War', 430, 0.5) + SICKNESS % ('A sickness', 150)
+SECOND = '[context]\ntitle = "Second"\n' + YEARS + LAYER % ('peace', 'Another peace', 430, 1.2) + SICKNESS % ('Another sickness', 400)
 
 
 def followed(folder, **more): return towns.small(towns.variant(folder, 'roman-grid', FIRST, **more), events=dict(plan=50, resettled=HANDED_ON, sickness=None), houses=80, years=500)
@@ -45,7 +48,7 @@ def happened(T, id): return [(l['year'], l['title']) for l in T.log if l['id'] =
 
 
 @pytest.fixture(scope='module')
-def carried(tmp_path_factory): return followed(tmp_path_factory.mktemp('carried'))
+def carried(tmp_path_factory): return followed(tmp_path_factory.mktemp('carried'), then=SAME)
 
 
 @pytest.fixture(scope='module')
@@ -54,15 +57,23 @@ def replaced(tmp_path_factory):
 
 
 def test_an_empty_context_is_none(tmp_path):
-    a, b = towns.small('rivertown', events=['hall', 'plague']), towns.small(towns.variant(tmp_path, 'rivertown', EMPTY), events=['hall', 'plague'])
+    a, b = (towns.small(towns.variant(tmp_path, 'rivertown', *more), events=['hall', 'fire']) for more in (('', '', YEARS), (EMPTY,)))
     plain = lambda T: [{k: v.wkb if hasattr(v, 'wkb') else v for k, v in e.items() if k in ('id', 'kind', 'start', 'end', 'cause', 'why', 'geom')} for e in T.f]; assert plain(a) == plain(b) and a.log == b.log
 
 
 def test_the_years_are_those_of_the_context(tmp_path):
     """And the scenario may change them."""
-    culture = open(towns.os.path.join(towns.ROOT, 'scenarios', 'cultures', 'northwest-europe.toml')).read(); a, b = culture.index('\n[time]'), culture.index('\n[growth]'); (tmp_path / 'people.toml').write_text(culture[:a] + culture[b:])
-    file = tmp_path / 'town.toml'; towns.variant(tmp_path, 'rivertown', EMPTY + '[time]\nstart = 1100\nend = 1500\nstep = 10\n', more='[time]\nend = 1400')
-    file.write_text(file.read_text().replace(f'{towns.ROOT}/scenarios/cultures/northwest-europe.toml', 'people.toml')); assert scenario.load(file)['time'] == dict(start=1100, end=1400, step=10)
+    assert scenario.load(towns.variant(tmp_path, 'rivertown', EMPTY, more='[time]\nend = 1400') + '.toml')['time'] == dict(start=1000, end=1400, step=5)
+
+
+def test_without_a_context_the_years_are_missed(tmp_path):
+    with pytest.raises(ValueError, match=r'there is no \[time\].*name a "context"'): scenario.load(towns.variant(tmp_path, 'rivertown', '') + '.toml')
+
+
+def test_a_culture_with_years_is_refused(tmp_path):
+    file = tmp_path / 'town.toml'; towns.variant(tmp_path, 'rivertown'); culture = f'{towns.ROOT}/scenarios/cultures/northwest-europe.toml'; (tmp_path / 'people.toml').write_text(open(culture).read() + YEARS)
+    file.write_text(file.read_text().replace(culture, 'people.toml'))
+    with pytest.raises(ValueError, match=r'people.toml has a \[time\], which belongs to a context, not to a culture'): scenario.load(file)
 
 
 def test_a_context_carries_on(carried):
@@ -88,13 +99,17 @@ def test_both_towns_are_whole(carried, replaced):
     for T in (carried, replaced): assert not towns.undeclared(T) and not rules.problems(rules.from_town(T), [r for r in rules.RULES if r not in ('ways_out', 'gates_in_walls')])
 
 
-def test_the_same_file_named_again_carries_on(tmp_path):
-    first, later = (lambda sc: (sc, sc['then'][0]))(scenario.load(towns.variant(tmp_path, 'roman-grid', FIRST, then='context = "town-context.toml"') + '.toml')); assert not later['new_context']
+@pytest.mark.parametrize('again', [True, False], ids=['named again', 'none named'])
+def test_the_same_context_carries_on(tmp_path, again):
+    """The entry names the same file again, or neither it nor its scenario names any."""
+    file = tmp_path / 'town.toml'; towns.variant(tmp_path, 'roman-grid', FIRST, then=SAME if again else ''); towns.variant(tmp_path, 'rivertown', '', top='later')
+    if not again: file.write_text(file.read_text().replace(f'{towns.ROOT}/scenarios/rivertown.toml', 'later.toml'))
+    first, later = (lambda sc: (sc, sc['then'][0]))(scenario.load(file)); assert not later['new_context']
     assert [e for e in later['events'] if e['id'] == 'sickness'] == [e for e in first['events'] if e['id'] == 'sickness']
 
 
 def test_a_change_of_the_scenario_carries_on_too(tmp_path):
-    change = '[[events]]\nid = "sickness"\ntitle = "The sickness of this town"\n'; file = tmp_path / 'town.toml'; towns.variant(tmp_path, 'roman-grid', FIRST); file.write_text(file.read_text().replace('[[then]]\n', change + '\n[[then]]\n'))
+    change = '[[events]]\nid = "sickness"\ntitle = "The sickness of this town"\n'; file = tmp_path / 'town.toml'; towns.variant(tmp_path, 'roman-grid', FIRST, then=SAME); file.write_text(file.read_text().replace('[[then]]\n', change + '\n[[then]]\n'))
     sc = scenario.load(file); assert [(e['title'], e['part']) for p in (sc, sc['then'][0]) for e in p['events'] if e['id'] == 'sickness'] == [('The sickness of this town', 'context')] * 2
 
 
@@ -118,7 +133,7 @@ names = {{ town_a = ["A"], town_b = ["b"], sea = ["C", "D"] }}'''
 
 
 def test_later_people_may_not_change_what_carries_on(tmp_path):
-    name = towns.variant(tmp_path, 'roman-grid', FIRST, more='[[then.changes.events]]\nid = "sickness"\ntitle = "Mine"')
+    name = towns.variant(tmp_path, 'roman-grid', FIRST, then=SAME, more='[[then.changes.events]]\nid = "sickness"\ntitle = "Mine"')
     with pytest.raises(ValueError, match='number 1: its "changes" touch the event "sickness" of the context, which carries on'): scenario.load(name + '.toml')
 
 
@@ -129,12 +144,11 @@ def test_later_people_may_change_what_they_bring(tmp_path):
 
 @pytest.mark.parametrize('context, says', [
     (EMPTY + LAYER % ('masonry', 'x', 1200, 1), 'northwest-europe.toml and town-context.toml both hold the layer "masonry"'),
-    (EMPTY + '[time]\nend = 1500', 'both set "time.end"; two parts must not overlap'),
     (EMPTY + '[plots]\nwidth = [1, 2]', r'\[parts\] context: town-context.toml has an unknown key "plots"; a context may hold: context, events, layers, time'),
     ('[time]\nend = 1500', r'has no \[context\], so it is not a context'),
     ('[context]\nname = "x"', r'needs a "title" in \[context\]'),
     (EMPTY + SICKNESS.replace('earliest', 'after = "wall"\ngap') % ('x', 5), 'event "sickness" is of the context and waits for the event "wall", which is of the culture'),
-], ids=['a layer of the culture', 'a year of the culture', 'a key of a culture', 'no title', 'another title', 'an event of the culture'])
+], ids=['a layer of the culture', 'a key of a culture', 'no title', 'another title', 'an event of the culture'])
 def test_a_context_is_refused(tmp_path, context, says):
     with pytest.raises(ValueError, match=says): scenario.load(towns.variant(tmp_path, 'rivertown', context) + '.toml')
 
@@ -172,3 +186,12 @@ def test_what_became_of_the_last_quay():
     ask = lambda how, n, *quays: asked(how, n, quays=[dict(end=e, lost=l) if l else dict(end=e) for e, l in quays], t=500)
     assert ask('quay_dry_for', 20, (480, 'dry')) and not ask('quay_dry_for', 25, (480, 'dry')) and not ask('quay_lost_for', 0, (480, 'dry')) and ask('quay_lost_for', 20, (300, 'dry'), (480, 'taken'))
     assert not any(ask(how, 0, *q) for how in ('quay_dry_for', 'quay_lost_for') for q in ([], [(480, 'dry'), (None, None)], [(480, None)]))          # none ever, one that stands, one buried behind a new front
+
+
+# ---- what the reader is asked at the end
+def test_the_last_event_to_happen_asks():
+    """Not the last in the list; of two in one year, the later in the log. One people after another is asked about first."""
+    here, there = SimpleNamespace(done=dict(a=1300, b=1200, c=1400)), SimpleNamespace(done=dict(d=1300)); events_ = [dict(id=i, part='context' if i == 'd' else 'culture', **({} if i == 'c' else dict(closing=i.upper()))) for i in 'adbce']
+    log = lambda ids: [dict(id=i, year=(here.done | there.done)[i]) for i in ids]
+    ask = lambda ids, asked=None, **more: Town.closing.fget(SimpleNamespace(**dict(peoples=[SimpleNamespace(events=events_, closing='own', asked=asked)], log=log(ids), owner=lambda e: there if e['part'] == 'context' else here) | more))
+    assert (ask('badc'), ask('bdac'), ask('bdac', 'WHO')) == ('D', 'A', 'WHO') and ask('', owner=lambda e: SimpleNamespace(done={})) == 'own'

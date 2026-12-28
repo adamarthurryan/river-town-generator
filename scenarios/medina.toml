@@ -3,30 +3,14 @@
 name = "North African medina"
 
 [parts]
-site = "sites/river.toml"
+site = "sites/dry-valley.toml"
 culture = "cultures/maghreb.toml"
+context = "contexts/medieval-maghreb.toml"
 
 [map]
 width = 1100
 height = 800
 cell = 4
-
-[rock]
-tilt = 0.016
-
-[[rock.layers]]
-id = "marl"
-top = 13
-clay = 1.0
-
-[[rock.layers]]
-id = "limestone"
-top = 29
-stone = 1.0
-
-[[rock.layers]]
-id = "sandstone"
-stone = 0.6
 
 [agents.tanner]
 needs = { downstream = 0.7 }
@@ -62,3 +46,10 @@ traffic = 1.3
 verb = "attract"
 houses = 60
 per_year = 0.5
+
+[[events]]
+id = "earthquake"
+note = "It brings down {lost}, most of them of rammed earth."
+[events.when]
+earliest = 1522                 # Fez had earthquakes in 1522 and 1624
+latest = 1760

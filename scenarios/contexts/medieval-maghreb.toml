@@ -1,0 +1,67 @@
+# Context: the Maghreb from 800 to 1900, before the colonial new towns: caravan and sea trade, one conquest, and the plague.
+# Left out: people who came from al-Andalus and Kairouan, later wars and changes of rule, and which roads the trade takes.
+# Sources, and what is weakly supported: ideas/medina-research.md
+# What a context may hold is at the top of scenarios/rivertown.toml, and the keys are explained in scenarios/cultures/northwest-europe.toml.
+
+[context]
+title = "The Maghreb before the colonial towns"
+
+[time]
+start = 800         # Fez began in 789 and 809
+end = 1900          # before the colonial new towns
+step = 5
+
+# ---- layers
+[[layers]]
+id = "trade"
+kind = "economy"
+title = "Caravans come more often"
+marks = "Trade across the desert and the sea fills the main streets."
+start = 950
+full = 1300
+spread = 40
+sets = { trade.volume = 2.4 }
+
+# ---- events
+[[events]]
+id = "conquest"
+maker = "a conqueror"
+title = "The walls are torn down"
+short = "Walls down"
+cause = "The town held out against a siege, and this is its punishment"
+note = "{outside}% of the houses were already outside. The town lies open."
+closing = "This town's walls were torn down after a siege. Switch on “What is gone” to see where they stood, and what was built there since."
+[events.when]
+earliest = 1145     # Fez lost its walls in 1145 or 1146, after a siege
+latest = 1300
+spread = 40
+walled_for = 25
+odds = 0.5
+chance = 0.08
+[[events.do]]
+verb = "unenclose"
+why = "Pulled down with the wall"
+
+[[events]]
+id = "plague"
+maker = "accident"
+title = "Plague"
+short = "Plague"
+cause = "The sickness that crossed the Mediterranean reaches the town"
+note = "{emptied} stand empty. Growth takes generations to recover."
+[events.when]
+earliest = 1348     # the plague reaches Tunis
+latest = 1450
+houses = 80
+odds = 0.75
+chance = 0.25
+[[events.do]]
+verb = "depopulate"
+named = "the plague"
+share = [0.2, 0.45]
+where = { density = 0.3, taste = 1.5 }
+decay = [15, 80]
+joined = 0.04
+lapse = 120
+recover = [100, 220]
+lasting = [0, 0.7]

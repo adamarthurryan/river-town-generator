@@ -1,21 +1,22 @@
 # The river town: a north-west European town at a river crossing in a temperate, wooded land, grown from 1000 to 1750.
 # `python generate.py SEED` reads this file; pass --scenario PATH to use another. Everything can be changed without touching code.
 #
-# A scenario is put together from parts, named here by their paths from this file: a site, a culture, and perhaps a context, which holds what comes from
-# outside whoever lives here (trade, rule, war, plague). No two parts may set the same thing. What this file says goes on top of all, and is the place for
+# A scenario is put together from parts, named here by their paths from this file: a site, a culture and a context, which holds the first and last year and
+# what comes from outside whoever lives here (trade, rule, war, plague). No two parts may set the same thing. What this file says goes on top of all, and is the place for
 # whatever belongs to this culture on this site: the map size, the name, how the town began, and rules such as the bridge.
-#   - a context may hold [context] with a `title`, [time], [[layers]] and [[events]], and nothing else
+#   - a context may hold [context] with a `title`, [time], [[layers]] and [[events]], and nothing else. No other part may hold [time]
 #   - a table changes only the keys it names; any other value, and any plain list, takes the place of the old one
 #   - an event or a layer with an `id` that is already there changes that one; a new `id` adds one, at the end of the list
 #     or in front of the one named in `before`. The same goes for a new agent
 #   - an event may name another event or a layer (`after`, `layer`) only if both come from the same part; this file counts as one. One that is only changed here
 #     stays with its own part. Across parts, events ask about the state of the town (`walled_for` and others, see scenarios/cultures/northwest-europe.toml)
-# A file without [parts] must hold everything itself.
+# The context may be left out if this file has a [time] of its own. A file without [parts] must hold everything itself.
 name = "River town"
 
 [parts]
 site = "sites/river.toml"
 culture = "cultures/northwest-europe.toml"
+context = "contexts/medieval-europe.toml"
 
 [map]
 width = 1500        # metres, west to east

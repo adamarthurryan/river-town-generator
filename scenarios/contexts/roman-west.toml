@@ -1,0 +1,75 @@
+# Context: a northern province of the western Roman empire from 50 to 700: its trade fails, its army leaves, and its towns empty.
+# It is modelled on Britain, the hard case: many towns in Italy and Gaul never emptied. Left out: raids and wars, the new rulers, the church, plague, and which roads the trade takes.
+# What is known, and what is guessed, is in ideas/roman-research.md
+# What a context may hold is at the top of scenarios/rivertown.toml, and the keys are explained in scenarios/cultures/northwest-europe.toml.
+
+[context]
+title = "The end of the Roman west"
+
+[time]
+start = 50
+end = 700           # a scenario in which others follow sets its own last year
+step = 5
+
+# ---- layers
+[[layers]]
+id = "trade-fails"
+kind = "economy"
+title = "Trade dries up"
+marks = "Fewer carts use the main streets."
+start = 385
+full = 440
+spread = 20
+sets = { trade.volume = 0.3 }
+
+# ---- events. The verb `dwindle` is explained in scenarios/cultures/roman.toml
+[[events]]
+id = "decline"
+maker = "the people"
+title = "The town begins to empty"
+short = "Decline"
+cause = "The army and its pay are gone, and with them the reason for a town"
+note = "Year by year more houses stand empty."
+[events.when]
+earliest = 405
+spread = 30
+[[events.do]]
+verb = "dwindle"
+named = "the end of the Roman town"
+years = [60, 140]
+keep = [3, 9]
+where = { distance = 8.0, taste = 1.5 }
+decay = [10, 60]
+lapse = [20, 60]
+houses = [120, 700]
+public = [500, 1100]
+walls = [500, 2200]
+streets = [600, 2600]
+paving = [0.3, 0.9]
+luck = [0.5, 1.6]
+
+[[events]]
+id = "empty"
+maker = "the people"
+title = "The last households leave"
+cause = "Nobody is left to trade with"
+note = "Woods and rough ground come back over the streets."
+[events.when]
+after = "decline"
+gap = 150
+odds = 0.8
+chance = 0.3
+[[events.do]]
+verb = "dwindle"
+named = "the end of the Roman town"
+years = [30, 90]
+keep = [0, 0]
+where = { distance = 8.0, taste = 1.5 }
+decay = [10, 60]
+lapse = [20, 60]
+houses = [120, 700]
+public = [500, 1100]
+walls = [500, 2200]
+streets = [600, 2600]
+paving = [0.3, 0.9]
+luck = [0.5, 1.6]

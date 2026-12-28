@@ -1,6 +1,6 @@
 """Grows towns for the tests: whole ones as `generate.py` would, and small ones that take seconds. Each is grown once in a run and shared, so a test must not
 change the town it is given."""
-import copy, functools, glob, os, sys
+import copy, functools, glob, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, ROOT)
 from rivertown import mechanisms, scenario
@@ -74,9 +74,10 @@ def small(name, seed=1, events=(), houses=60, years=300, metres=900, changes=Non
 
 
 def variant(folder, name, context=None, then='', more='', top='town'):
-    """A copy of a scenario in another folder, with the text of a `context` file, more lines for its first [[then]] (`then`) and more tables at the end. Gives its name, for `small`."""
+    """A copy of a scenario in another folder, with the text of a `context` file in place of its own ('' for none), more lines for its first [[then]] (`then`) and more tables at the end. Gives its name, for `small`."""
     text = open(path(name)).read(); at = os.path.join(ROOT, 'scenarios')
-    for k in ('sites/', 'cultures/'): text = text.replace(f'"{k}', f'"{at}/{k}')
+    for k in ('sites/', 'cultures/', 'contexts/'): text = text.replace(f'"{k}', f'"{at}/{k}')
     text = text.replace('scenario = "', f'scenario = "{at}/')
-    if context is not None: (folder / f'{top}-context.toml').write_text(context); text = text.replace('[parts]\n', f'[parts]\ncontext = "{top}-context.toml"\n')
+    if context is not None: text = re.sub('(?m)^context = .*\n', '', text, count=1)
+    if context: (folder / f'{top}-context.toml').write_text(context); text = text.replace('[parts]\n', f'[parts]\ncontext = "{top}-context.toml"\n')
     (folder / f'{top}.toml').write_text(text.replace('[[then]]\n', f'[[then]]\n{then}\n') + '\n' + more); return str(folder / top)

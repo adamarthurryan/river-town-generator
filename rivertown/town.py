@@ -795,10 +795,12 @@ class Town:
 
     @property
     def closing(self):
-        """What the reader is asked at the end: from the last event in the list that happened and has something to ask, or the people's own."""
+        """What the reader is asked at the end: from the last event to happen that has something to ask, or the people's own."""
         for p in self.peoples:                     # one people after another is the first thing to ask about
             if p.asked: return p.asked
-        return next((e['closing'] for e in reversed(p.events) if e['id'] in self.owner(e).done and 'closing' in e), p.closing)
+        told = {(l['id'], l['year']): i for i, l in enumerate(self.log)}          # the order in which things happened
+        asks = {told[e['id'], y]: e['closing'] for e in p.events if 'closing' in e and (y := self.owner(e).done.get(e['id'])) is not None}
+        return asks[max(asks)] if asks else p.closing
 
     def check(self):
         """Any history will do, as long as it leaves a town that can be read. Say why if not, and let the caller reroll."""

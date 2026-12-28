@@ -12,6 +12,7 @@ people = "Romans"                # what the key calls them
 [parts]
 site = "sites/river.toml"
 culture = "cultures/roman.toml"
+context = "contexts/roman-west.toml"
 
 [map]
 width = 1500

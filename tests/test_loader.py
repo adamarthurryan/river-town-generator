@@ -93,5 +93,11 @@ def test_culture_is_no_site(tmp_path):
     with pytest.raises(ValueError, match='has no .site., so it is not a site'): scenario.combine(write(tmp_path, '[plots]\nwidth = [1, 2]', '[lanes]\ngap = 1'))
 
 
+def test_nature_need_not_know_the_materials(tmp_path):
+    """The earthquake takes `weak` houses first, and the people of the river town know no such thing. An event of their own may not say it."""
+    file = tmp_path / 'town.toml'; towns.variant(tmp_path, 'rivertown'); file.write_text(file.read_text().replace('sites/river.toml', 'sites/dry-valley.toml')); sc = scenario.load(file); assert any(e['id'] == 'earthquake' for e in sc['events'])
+    with pytest.raises(ValueError, match='needs a property of some material for "always"'): scenario.checked(scenario.lay(sc, dict(events=[verb('fire', 0, always='weak')])))
+
+
 def test_small_town_refuses_an_unknown_event():
     with pytest.raises(ValueError, match='has no event "flood"'): towns.small('rivertown', events=['flood'])

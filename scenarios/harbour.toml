@@ -6,6 +6,7 @@ closing = "Why does the town stand here and not further along the coast? Click t
 [parts]
 site = "sites/harbour.toml"
 culture = "cultures/northwest-europe.toml"
+context = "contexts/medieval-europe.toml"
 
 [map]
 width = 1500

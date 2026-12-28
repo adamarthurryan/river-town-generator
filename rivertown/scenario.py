@@ -1,6 +1,6 @@
 """A scenario is everything about a town that is data, not code: the land, map size, dates, growth, plots, agents, settings and the
 layers that change them, materials, names and the event list. It is one TOML file, usually put together from others: a site (what kind of land), a culture (who
-builds, and how) and perhaps a context (what comes from outside), with the scenario's own changes on top. It may name other peoples who take the place over later.
+builds, and how) and a context (the first and last year, and what comes from outside), with the scenario's own changes on top. It may name other peoples who take the place over later.
 Every event and layer says which `part` it came from: culture, site, context or scenario."""
 import os, tomllib
 from . import events, fields, land, layers, mechanisms, past, plan, plots, roles, shore      # `past`, `plan` and `shore` add their verbs to those in events
@@ -26,6 +26,7 @@ def check(sc):
     size = sc['growth']['max_houses']; num = lambda x: type(x) in (int, float)
     if not (isinstance(size, list) and len(size) == 2 and all(map(num, size)) and size[0] <= size[1]): raise ValueError(f'[growth] needs two numbers, [least, most], for "max_houses", not {size!r}')
     when = sc.get('time')
+    if when is None: raise ValueError('there is no [time], the first and last year; name a "context" file in [parts], which has it, or give the scenario one')
     if not isinstance(when, dict) or set(when) != {'start', 'end', 'step'} or not all(type(v) is int for v in when.values()) or when['step'] < 1 or when['start'] >= when['end']: raise ValueError(f'[time] needs "start", "end" and "step", whole numbers, and must end after it starts; it is {when!r}')
     if lost := [k for k in ('town_a', 'town_b', 'place') if not sc.get('names', {}).get(k)]: raise ValueError(f'[names] has no {", ".join(lost)}')
     if 'household' not in sc['agents']: raise ValueError('there is no agent "household"')
@@ -66,8 +67,8 @@ def check(sc):
 PARTS = ('culture', 'site', 'context')                    # in the order they are laid. The scenario goes on top
 BY_ID = 'events', 'layers'                                # lists whose entries a later part can change one by one
 CONTEXT = {'context', 'time', 'layers', 'events'}         # all that a context may hold
-# Tables that only some parts may hold. Task 7 takes 'culture' out of `time`, and a culture with a [time] is then refused by name
-ONLY = {'site': {'site'}, 'context': {'context'}, 'time': {'context', 'culture'}}
+# Tables that only some parts may hold. The scenario may hold any
+ONLY = {'site': {'site'}, 'context': {'context'}, 'time': {'context'}}
 
 
 def read(path):

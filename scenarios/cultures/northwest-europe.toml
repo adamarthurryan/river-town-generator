@@ -1,15 +1,10 @@
-# Culture: a town of north-west Europe, 1000 to 1750. Long strip plots, households and a ruler, a parish church, a town wall.
-# A scenario (see scenarios/rivertown.toml) puts this together with a site, and adds what belongs to the two together.
-# To move it to another period, shift every year in it: [time], growth.mid, the layers and the events.
+# Culture: a town of north-west Europe, made for the years 1000 to 1750. Long strip plots, households and a ruler, a parish church, a town wall.
+# A scenario (see scenarios/rivertown.toml) puts this together with a site and a context, and adds what belongs to the two together.
+# To move it to another period, shift every year in it: growth.mid, the layers and the events. The first and last year, and what comes from
+# outside (trade, plague, cannon), are in scenarios/contexts/medieval-europe.toml.
 
 # asked at the end year, unless an event that happened has its own `closing`
 closing = "This town never had a wall, so nothing marks where the old part ends. Can you tell? Switch on “Colour by age” to check."
-
-# ---- time. It belongs to a context, and stands here only until there is one
-[time]
-start = 1000        # first year simulated
-end = 1750          # last year simulated
-step = 5            # years per turn
 
 # ---- how many households, and when they come
 [growth]
@@ -239,25 +234,15 @@ high = "Smoke and stench"
 building.max_floors = 2
 material.timber.pull = 1.0
 
-# ---- layers over the town: techniques and markets that arrive from outside and change the settings
+# ---- layers over the town: techniques and customs that arrive and change the settings. A context has layers too, by the same rules
 #   title, marks  what arrives, and what it leaves to see; shown in the viewer
 #   kind          technology or economy; a label only
 #   start         the usual first year. Each town gets it up to `spread` years earlier or later, by its seed
 #   full          fully established; the settings move evenly to their new values from `start` until then.
 #                 Without it they change at once
 #   end           after this the layer changes nothing. Without it the layer lasts
-#   sets          the settings it changes. Where two layers set the same one, the later start goes on top
+#   sets          the settings it changes. Where two layers set the same one, whichever part they are from, the later start goes on top
 # The later years move with `start`. Keep spreads well under the gap to any layer that should come before.
-[[layers]]
-id = "trade"
-kind = "economy"
-title = "Trade picks up"
-marks = "More carts pass through, and the main roads widen."
-start = 1000
-full = 2050                   # still growing when the town's story ends
-spread = 40
-sets = { trade.volume = 4.0 }
-
 [[layers]]
 id = "masonry"
 kind = "technology"
@@ -278,15 +263,6 @@ spread = 40
 sets = { building.max_floors = 3 }
 
 [[layers]]
-id = "land-market"
-kind = "economy"
-title = "Plots begin to be bought and joined"
-marks = "Some old houses are replaced by one house across two plots."
-start = 1335
-spread = 40
-sets = { plot.merge_rate = 0.22 }
-
-[[layers]]
 id = "brickmaking"
 kind = "technology"
 title = "Brick comes into use"
@@ -295,15 +271,6 @@ start = 1420
 full = 1700
 spread = 60
 sets = { material.brick.pull = 0.8 }
-
-[[layers]]
-id = "artillery"
-kind = "technology"
-title = "Cannon make the wall useless"
-marks = "The ruler no longer needs it."
-start = 1590
-spread = 50
-sets = { wall.worth = 0 }
 
 # ---- traffic
 [traffic]
@@ -378,13 +345,14 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 
 # ---- events: each happens at most once, and none has to happen. Each turn, the first one whose conditions hold and whose
 # chance comes up. Agents with a project act only in turns without an event. An event draws from the seed and its own id,
-# so adding, removing or moving one leaves the others' chances alone.
+# so adding, removing or moving one leaves what is drawn for the others alone. When they happen may still shift a turn or so: an event
+# that happens takes the turn, and those after it in the list are not tried.
 #   maker      who does it
 #   cause      why, for the records
 #   note       what the log says about it; {names} are facts given by its verbs
 #   note_none  the note when nothing was hit
 #   short      label on the time slider; without it there is none
-#   closing    asked at the end year if this happened; the last such event in this list wins
+#   closing    asked at the end year if this happened. If several did, the last one to happen asks
 # [events.when]: all of these must hold
 #   earliest, latest  first and last year it may happen
 #   spread     each town has both up to this many years earlier or later, by its seed
@@ -425,7 +393,7 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 #   attract      `houses` more households in the end, `per_year` of them a year
 #   damage       destroys houses, up to `share` of them: the highest on the fields in `where` (weights, as in an agent's needs)
 #                that score at least `least`; or, without `where`, from a crowded spot outwards and furthest downwind, as far
-#                as the river or a wall. `starts` picks that spot instead by weights on the fields: one of the 25 highest houses. A material with the property `always` always goes, and `others` is the share of the
+#                as the river or a wall. `starts` picks that spot instead by weights on the fields: one of the 25 highest houses. A material with the property `always` always goes (no material need have it, if the event is of a site or a context), and `others` is the share of the
 #                rest that do. Its mark shows for `scar` years. Each turn, `rebuild` is the chance that an owner builds again.
 #                Fact: lost ("12 houses")
 #   depopulate   `share` of the households go, the highest on `where` (and `least`) first. Their houses stand empty and fall
@@ -543,31 +511,6 @@ others = 0.55
 starts = { density = 1.0, fire_risk = 0.3 }     # among crowded houses, sooner near a forge
 scar = 25
 rebuild = 0.35
-
-[[events]]
-id = "plague"
-maker = "accident"
-title = "Plague"
-short = "Plague"
-cause = "Sickness came up the road with the traders"
-note = "{emptied} stand empty. Growth takes decades to recover, and may never make up the whole loss."
-closing = "Plague once emptied part of this town. Can you tell where? Wide plots may be two that were joined. Switch on “What is gone” to check."
-[events.when]
-earliest = 1340
-latest = 1600
-houses = 80
-odds = 0.58
-chance = 0.04
-[[events.do]]
-verb = "depopulate"
-named = "the plague"
-share = [0.25, 0.5]
-where = { density = 0.6, flood = 0.4, taste = 1.5 }
-decay = [10, 60]
-joined = 0.06
-lapse = 90
-recover = [80, 160]
-lasting = [0, 0.9]
 
 [[events]]
 id = "unwall"

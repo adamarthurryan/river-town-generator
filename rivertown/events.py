@@ -453,6 +453,7 @@ def check(sc, settings):
             for k, x in v.items():
                 if k == 'verb': continue
                 if V['params'][k] == 'weights' and isinstance(x, dict) and set(x) - places: raise ValueError(f'{at} reads an unknown field "{sorted(set(x) - places)[0]}"; the fields are: {listed(places)}')
+                if V['params'][k] == 'property' and e['part'] in ('site', 'context') and isinstance(x, str) and x: continue          # these cannot know what the people build with
                 if not kind(x, V['params'][k], sc['materials'], places): raise ValueError(f'{at} needs {SAY[V["params"][k]]} for "{k}", not {x!r}')
         for k in ('note', 'note_none'):
             for _, f, _, _ in string.Formatter().parse(e.get(k, '')):
