@@ -33,7 +33,7 @@ A town takes from half a minute to two minutes.
 | `tests/` | `rules.py` (what every town must obey), `known.py` (faults in today's towns, and agents that do no better than chance, by name), `sense.py` (agents against chance), `towns.py` (grows whole and small towns), `test_guide.py` (the guide against the loader), `scenarios/` (small towns, one file for each new behaviour; `test_wall.py` is the pattern) |
 | `tools/` | `compare.py` (what a change did to the viewer towns), `viewer-towns.toml` (what made each of them), `report.py` (maps, timelines and chains of a batch of towns on one page) |
 | `web/` | The viewers and 17 chosen towns |
-| `DECISIONS.md` | Every decision, with who made it and why. Read the last 20 rows first |
+| `DECISIONS.md` | Decisions about what the project is and where it goes, with who made each and why. Some 50 rows: read them all |
 | `planning/` | Sprint plans, and `what-makes-a-good-town.md` |
 | `ideas/` | Research notes (sources marked by how good they are) and later ideas; start with `ideas/backlog.md` |
 
@@ -66,6 +66,7 @@ Sprint 1a is done. Its towns will be replaced, so the user's review of them is s
 - Tests run by hand, never on GitHub.
 - After changing the generator, look at the maps, not only at whether it ran.
 - After changing the generator, run `tools/compare.py`. If towns changed on purpose, say why, and refresh `web/` and `tests/known.py` in the same commit.
-- Record each decision as a row in `DECISIONS.md` (who: `user` or `coordinator`). Add rows; do not rewrite old ones.
+- `DECISIONS.md` is for decisions about the nature and direction of the project: its aims and principles, the shape of the architecture, what towns should be like, what is in and out of scope. It is short on purpose, and binds whoever works here. Add a row for such a decision (who: `user` or `coordinator`); do not rewrite old rows.
+- It is not a log of the work. How a task was done goes in its handover note in the plan. A number or a fact about a culture goes in its pack, with its source or marked as a guess. A rule for the code goes in this file or in the plan's standards. If in doubt whether something is a decision of direction, it is not.
 - Write notes and comments in short, plain sentences.
 - Update this file when the state or the direction changes.

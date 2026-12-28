@@ -87,7 +87,7 @@ Three rules, each held by a test that reads the syntax tree:
 - Every number that is a judgement is a named parameter with a unit and a line of meaning; a guess is marked.
 - No sentence that reaches a record is in `townkit/`, but for the defaults a pack may replace.
 - Tests of the thing itself, in milliseconds, before any town is grown.
-- A row in `DECISIONS.md` for each decision. Short, plain sentences.
+- A row in `DECISIONS.md` for a decision of principle or direction only. How a task was done goes in its handover note. Short, plain sentences.
 - **Design reviews** are marked in phases 1 and 3, where the shapes are set that everything later stands on. At a review, work stops until the user has looked. What was decided there gets a row in `DECISIONS.md`, and `docs/redesign/` is changed to match.
 - At the end of each phase: towns are **looked at** (`townkit look`, and the viewer), a batch report of eight seeds is laid beside the old generator's, and this plan gets a handover note under the phase, as the sprint plans have.
 - A town takes no longer than today: 60 s for the river town of seed 2.
@@ -370,6 +370,8 @@ From phase 3 on, this is how every pack in this plan is written, and how later o
 | A pack reaches round the vocabulary | The test on imports; `check` runs it |
 
 ## Earlier decisions, read against this plan
+
+Row numbers in this section are those of `DECISIONS.md` before it was pruned (git, commit `f5cfe26`); many of the rows named are no longer in the file, and this section is what is left of them.
 
 All 360 rows of `DECISIONS.md` were read on Dec 28, 2026. Most are about one culture's numbers, the viewer, or how the old code is cut up, and are untouched or simply end with `rivertown/` in phase 9. The rows below are the ones that matter. Old rows are not rewritten; this table is where they are answered.
 
