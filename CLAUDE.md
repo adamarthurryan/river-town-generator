@@ -26,8 +26,8 @@ A town takes from half a minute to two minutes.
 | Path | What |
 | --- | --- |
 | `docs/scenario-format.md` | The guide to the data: how the parts of a scenario combine, a small culture that grows, every key, word, field and verb. Read before writing a scenario file. `tests/test_guide.py` holds it to the code: a new key, verb or word goes in here too |
-| `docs/how-it-works.md` | How the generator works, in full. Read before changing code |
-| `rivertown/` | The code. `town.py` runs the loop, `scenario.py` loads and checks the data, `events.py` holds the verbs. `README.md` lists every file |
+| `docs/how-it-works.md` | How the generator works, in full: "Start here" for a new developer, the algorithms, how to change it (section 12), and a critical review of the design (section 13). Read before changing code |
+| `rivertown/` | The code. `town.py` runs the loop, `scenario.py` loads and checks the data, `events.py` holds the verbs. `docs/how-it-works.md` lists every file, in "Modules" |
 | `scenarios/` | A scenario is a site, a culture and a context (the years, and what comes from outside), with changes on top. A culture has forms for different lands (`[on.sea]`) and may use `traditions/`. The files hold comments only on what is particular to them |
 | `tests/` | `rules.py` (what every town must obey), `known.py` (faults in today's towns, and agents that do no better than chance, by name), `sense.py` (agents against chance), `towns.py` (grows whole and small towns), `test_guide.py` (the guide against the loader), `scenarios/` (small towns, one file for each new behaviour; `test_wall.py` is the pattern) |
 | `tools/` | `compare.py` (what a change did to the viewer towns), `viewer-towns.toml` (what made each of them), `report.py` (maps, timelines and chains of a batch of towns on one page) |
