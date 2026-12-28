@@ -75,6 +75,7 @@ Three rules, each held by a test that reads the syntax tree:
 - No sentence that reaches a record is in `townkit/`, but for the defaults a pack may replace.
 - Tests of the thing itself, in milliseconds, before any town is grown.
 - A row in `DECISIONS.md` for each decision. Short, plain sentences.
+- **Design reviews** are marked in phases 1 and 3, where the shapes are set that everything later stands on. At a review, work stops until the user has looked. What was decided there gets a row in `DECISIONS.md`, and `docs/redesign/` is changed to match.
 - At the end of each phase: towns are **looked at** (`townkit look`, and the viewer), a batch report of eight seeds is laid beside the old generator's, and this plan gets a handover note under the phase, as the sprint plans have.
 - A town takes no longer than today: 60 s for the river town of seed 2.
 
@@ -117,6 +118,18 @@ Nothing here knows what a town is.
 **1.4 Change.** `with world.act(by=..., why=...) as tx:` gives `tx.add`, `tx.end`, `tx.reshape`, `tx.replace`, `tx.give_up(text)`. Giving up leaves the world as it was: changes are held in the transaction and applied on commit. An act may be marked as *told*, with a title and a note; those are the town's log.
 
 **1.5 Views.** Dependence is by kind of record ("roads", "plots"), which is coarse and enough. A view may depend on other views.
+
+#### Design reviews in phase 1
+
+Three stops. At each, work halts and the user looks, before any later task builds on it. Whoever did the task prepares what is listed under "to look at", so the review takes minutes and needs no reading of the whole code.
+
+| Stop | After | Why here | To look at | Questions to settle |
+| --- | --- | --- | --- | --- |
+| **R1.a Records** | 1.2 | Every later line of code reads and writes these classes. A change afterwards touches everything | The classes for three kinds (plot, road, building), each on one screen. One of each as it is written to the saved file, beside the same record from today's file. The same three written with plain dataclasses and with a library (open decision 3) | Is it plain what is saved and what is working data? Does `by` hold an actor, a process or the times without strain? Does a record read well where it is used (`plot.frame.width`, not `p['fr'].width`)? Which of the two ways of writing them? |
+| **R1.b Change** | 1.4 | The transaction is the only way anything changes the world. Its shape decides how every project is written | Three short acts written against it: one that adds, one that ends and replaces, one that gives up halfway. The history they leave, printed. An act that is told, as a line of the town's log | Can code inside an act see its own changes before it commits? (A project that cuts a lane and then marks out plots along it needs to.) What does giving up cost? Is the history enough to answer "why is this here", and no more than that? Is one act the right unit: a whole wall, or each gate? |
+| **R1.c The kernel's face** | 1.9, the end of the phase | Phase 2 and all after it use this and nothing behind it | Every public name of `townkit/kernel` on one page, each with one line. The hand-made world in the viewer. The saved file's schema | Is anything there that knows what a town is? Is anything missing that phase 3 will have to reach behind for? Are views by kind of record fine enough? Does a refusal by capability read well? |
+
+Tasks 1.3 and 1.5 to 1.8 need no stop of their own; they are seen at R1.c.
 
 *Done when* a test builds a world of three streets and twenty plots by hand, ends some and reshapes others through transactions, gives one act up halfway and finds nothing changed, saves the world, `tests/rules.py` passes on the file, and the old viewer shows it. Every module has tests of its own, and `pyright` is clean.
 
@@ -163,6 +176,19 @@ The first phase in which something grows. It is also the trial of the design: if
 **3.11 Where newcomers come from, for now.** Until phase 7 there are no livelihoods. The context gives a condition, `arrivals`, which follows today's growth curve, and newcomers are that many households without a home. This is steering, kept on purpose and in one place, so that phases 3 to 6 change the model before they change the behaviour. It is in the context, where what comes from outside belongs, and phase 7 takes it out.
 
 **3.9 Errors.** A constructor notes the file and line it was called from. Every refusal says what, where, what is valid, and the nearest match (`docs/redesign/7-authoring-format.md`).
+
+#### Design reviews in phase 3
+
+This phase is the trial of the model, so it has four stops. The first two come **before** the ports of 3.6 and 3.7, which are large and would have to be done again if the contracts moved.
+
+| Stop | After | Why here | To look at | Questions to settle |
+| --- | --- | --- | --- | --- |
+| **R3.a Actors, wants and projects** | 3.3 and 3.4, before 3.6 and 3.7 | This is the redesign's one new idea. Everything people do will be written in this shape | The contracts, on one page. One small project written against them from start to end (a household takes the nearest free place: no geometry, forty lines). The table of options it makes, printed for one turn, with scores and the winner. The reason that goes on the record | Does a project read as "who wants what, among which options, and why this one"? Does the cohort of households hide anything a single household would need (its means, its craft, where it lives now)? Are urgencies of different wants truly on one scale, or is the order between them a hidden list? Is the reason taken from the strongest field a true sentence, in cases where two fields are close? Can a project be tested with no town? |
+| **R3.b Processes, the times and the turn** | 3.5 | It fixes what nature and the context may see, which is a promise the whole design rests on | The three contracts side by side, with what each is handed. The turn, as code, on one screen. One toy process (ground that floods now and then) and one toy shock, with what the town did afterwards | Is "the ground only" enough for every process that is planned: silting, the sea, an earthquake, water that weakens? What exactly is fire handed? Which measures of the town may the context see, and is the list short? Is the order of the turn right: do people respond in the same turn, or the next? |
+| **R3.c The pack, as a model writes it** | 3.9 and 3.11 | The format is for a language model, and this is the first real pack | The first culture and scenario, whole. Six mistakes planted in it one at a time (a misspelt field, a need the site cannot answer, a name used twice, a number of the wrong kind, a missing word, an import from outside the vocabulary), each with the message it gives. The output of `describe` | Could the pack be written from `describe` and the example alone, without reading `townkit/`? Does each message say what to do next? Is anything said twice in the pack? Is anything about one thing in two places? What did the model that wrote it get wrong on the way, and would a better vocabulary have stopped it? |
+| **R3.d The trial as a whole** | 3.11, the end of the phase | Phase 4 ports most of the old generator onto this. It is the last cheap moment to change the design | Three villages, in pictures and in the viewer, beside the old generator's villages of the same seeds. `explain` on five houses. A short note: what did not fit, what was bent to make it fit, and what was added to the kernel that the design did not foresee | Do the villages make sense? Is the code of a project clearer than the method of `Town` it came from? What does the note say must change in `docs/redesign/` before phase 4? Go on, change the design, or stop |
+
+Tasks 3.1, 3.2, 3.6, 3.7, 3.8 and 3.10 need no stop of their own.
 
 *Done when* `python -m townkit try rivertown --seeds 1-3` grows three villages of about 150 households in under 30 s each, the rules find nothing, `look` writes PNGs in which houses line the roads near the ford, `explain` says for any house which want and which options led to it, and a misspelt field in the pack is refused with its line and the nearest match. Growing the same seed twice gives the same file.
 
