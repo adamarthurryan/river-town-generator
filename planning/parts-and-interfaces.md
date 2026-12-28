@@ -1,6 +1,6 @@
 # How the parts talk to each other
 
-Dec 27, 2026. A design note for sprint 1a. Built so far: contexts, events that ask about the town, and cultures with forms and traditions (tasks 6 to 8); of the reports, ground gained and access changed (task 11, step 1). Ground lost is still all in `drown`, and nature still chooses.
+Dec 27, 2026. A design note for sprint 1a. Built so far: contexts, events that ask about the town, and cultures with forms and traditions (tasks 6 to 8); all three reports, ground gained, ground lost and access changed (task 11, steps 1 and 2). Nature still chooses, in `bites`.
 
 ## The idea
 
@@ -28,7 +28,7 @@ So travel distance belongs to the town and nuisance to the culture; neither is t
 
 ## The worked example: the sea moves
 
-**Today.** `harbour.toml` holds the events, but the code is in `shore.py`. `drown` does everything: it picks the ground, moves the water, closes streets and houses, cuts the wall, finds a new landing and mends the roads. `Town.run` asks every turn whether there is a sea, and `events.py` has a condition, `port_below`, that only a coast can use.
+**Before task 11.** `harbour.toml` holds the events, but the code is in `shore.py`. `drown` does everything: it picks the ground, moves the water, closes streets and houses, cuts the wall, finds a new landing and mends the roads. `Town.run` asks every turn whether there is a sea, and `events.py` has a condition, `port_below`, that only a coast can use.
 
 **After.** The site changes itself and reports what changed. The town deals with the result without knowing why.
 

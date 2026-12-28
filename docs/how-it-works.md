@@ -53,6 +53,8 @@ flowchart LR
     S --> M[mechanisms.py<br/>words and settings needed]
     T --> E[events.py<br/>when, and the verbs]
     E -.verbs.- SH[shore.py]
+    T --> LO[losses.py<br/>ground that is gone]
+    LO --> SH
     E -.verbs.- PL[plan.py]
     E -.verbs.- PA[past.py]
     G --> X[export.py<br/>countryside and JSON]
@@ -75,6 +77,7 @@ flowchart LR
 | `rivertown/roles.py` | The roles a feature that stands can have, and the check on them |
 | `rivertown/events.py` | `Fate` (whether and when an event can happen), `happen`, and the general verbs |
 | `rivertown/shore.py` | The town's side of a moving coast: quays, the landing in use, how well each way in serves the town (`access`), and the verbs `quay`, `silt`, `drown` |
+| `rivertown/losses.py` | What becomes of a town when ground goes from under it, on any site: `take`, for `Town.lost_ground` |
 | `rivertown/plan.py` | Towns laid out in one act: `lay_grid`, `wall_grid` |
 | `rivertown/past.py` | Towns that empty, ruins and old streets, and the change of hands: `dwindle`, `succeed` |
 | `rivertown/shapes.py` | Small geometry helpers: largest piece, exact unions, building footprints |
@@ -132,7 +135,7 @@ What stands on ground of its own is of two sorts. **Compounds** (`Town.compounds
 | `apart` | Lanes keep 52 m from the point it was laid out round | `lane_ground`, for `lane`, `way`, `nook` and `cut` |
 | `enclosed` | A new wall takes it in, if it is within 130 m of the houses to be walled. The sea spares it | `events.round_houses`, `shore.bites` |
 | `shops` | It holds cells that shop trades rent. Each cell knows whose it is (`of`) | `Town.hold`, `Town.let` |
-| `trade` | It is closed when the town is empty and nobody comes to trade. While one stands, new plots may give it as their reason | `past.finish`, `Town.claim` |
+| `trade` | It is closed when the town is empty and nobody comes to trade. While one stands, new plots may give it as their reason, and a heart that loses its ground moves near it. If it is lost, its event may found it again | `past.finish`, `Town.claim`, `Town.move_heart`, `events.again` |
 
 The loader refuses a role that is not in the table (`roles.py`), or that the thing cannot have: an open square has no room for shops, and lanes cannot keep away from a market made of streets. A verb that puts up a landmark takes `most`, how many of its kind may stand at a time (1 if left out). `T.lose(record, why)` ends a landmark or a compound, with its buildings and shops. Lanes go round a hall whatever its roles, and may cross a market (`open` on the record).
 
@@ -364,9 +367,23 @@ The land never touches the town or its records. A report (a namedtuple in `land.
 | Report | Holds | What the town does |
 | --- | --- | --- |
 | `Gained` | `area`, the year it will be `dry` (None: it is), `maker`, `cause`, `title` (None: no record of its own) | `Town.gained`: records it, looks again at which places flood, and once more in the year it is dry |
+| `Lost` | `area`, `maker`, `cause`, and the words for the record: `title`, `why` on all that went, `left` on what remains of a street or wall, `way` on streets round it; with a `note` it is told in the log | `Town.lost_ground`: closes, cuts and joins (below) |
 | `Access` | `way`, and the words for what is left useless: `stranded`, `note`, `part` | `Town.reached`: strands quays, moves the landing, works out `T.access` again |
 
-People ask the land for ground with `make_ground`. It gives a `Gained`, or raises `Refused` with a reason, which becomes the `Impossible` of the event. Ground lost is not a report yet: `drown` still does all of it.
+People ask the land for ground with `make_ground`. It gives a `Gained`, or raises `Refused` with a reason, which becomes the `Impossible` of the event. Ground lost comes from `sink(area, year, ...)`, from the land's own `turn` or for a verb. It is the same for every kind of site: it puts the ground under water and keeps all maps right, with `gone` (the outline), `lost` (the year for each cell) and `before` (the water until then). Only the height stays, since the saved file has one height map. On a river, a ford beside the lost ground grows as wide as the water.
+
+**When ground is lost** (`losses.take`), whoever took it, everything within 5 m of it is hit:
+
+1. A compound or a landmark is lost if a third of its first ground goes, or a building other than a small shop. Else it keeps the rest.
+2. Plots, houses, the bridge and old remains there are closed.
+3. **The wall** may be left in pieces. Each piece over 24 m stands on, as a record of its own that replaces the whole. `T.wall` holds them all (`parts`, `geom`, `area`, `built`, its years), and `T.walled` stays true: no other wall is built, and it is as old as it was. It is lost, and the pieces with it, if less than half of its first length is left, or if the heart or every home is outside.
+4. What is left of each street becomes a street of its own, as old as it was when it is asked whether anybody will ever build there. From now on, an unused lane stays if streets that people live on hang on it. If no road leads out of town, travellers wear new ones.
+5. **The heart** moves if it stood there ([section 5](#5-the-first-roads-and-the-heart)).
+6. Loose parts are joined again by a street round the water, the nearest first. Houses with no street in reach are given up, and so is a part that leads nowhere.
+7. `shore.landfall` closes the quays, finds a new landing with a street to it, and moves the trade by sea.
+8. Those without a home look for a place in the next turns. The event may say that a share of them leaves for good.
+
+It gives back what the note of an event may quote, `lost` and `also`.
 
 ### The river site
 
@@ -415,6 +432,8 @@ Each route takes a place on the map edge that is there already, and gives it its
 `add_road()` cuts each road into pieces of about 110 m, records the map cells under it, and marks out slots along both sides ([7.3](#73-slots-and-plot-forms)).
 
 **The heart** (`pick_heart`). Points every 10 m along the roads within 260 m of `start`, far enough from the water, scored `0.35 * through - 14 * slope - 2.2 * wet - distance / 90`, plus what the land promises (1.2 within 260 m of the river bluff). The best point is the heart: where households walk to, where the market goes, and the centre of `nearness`.
+
+It moves only if its ground is lost (`move_heart`). The measure is the same (`find_heart`), but from the market if one stands, or else from the old heart, and with `2 * density` for the homes around. If nothing dry is left within 260 m, it looks further. `T.moved` keeps where it was.
 
 ---
 
@@ -578,7 +597,7 @@ A house that is not worn out may get a room built over the lane (`span`, at `lan
 
 ## 8. Events and their verbs
 
-An event is a table in `[[events]]`: an `id`, a `maker`, a `title`, a `cause`, a `note` for the log, conditions under `when`, and under `do` a list of verbs with their parameters. Each event happens at most once, and none has to.
+An event is a table in `[[events]]`: an `id`, a `maker`, a `title`, a `cause`, a `note` for the log, conditions under `when`, and under `do` a list of verbs with their parameters. Each event happens at most once, and none has to. Only what people come to trade at (the role `trade`) may be founded again: when it has been lost for 10 years, by the same event under the same conditions (`events.again`). Then only the verb that put it up is done, so it draws nobody twice. A hall is not built again.
 
 **Fate.** Before the first turn, each event draws from `[seed, 8, crc32(id)]` whether it can happen in this town at all (`odds`) and how many years early or late (`spread`). The same stream decides everything the event does later, so events leave each other's draws alone (`tests/test_draws.py`). They can still shift each other by a turn or so: an event that happens takes the turn, and those after it in the list do not try their `chance`.
 
@@ -593,7 +612,7 @@ An event is a table in `[[events]]`: an `id`, a `maker`, a `title`, a `cause`, a
 | `quay_lost_for = N` | The sea took the ground of the last quay, N years ago or more. Coast only |
 | `access_below = { sea = 0.6 }` | By every way in named, people reach the town worse than this now. Any site; a way it does not have is refused by name |
 
-Each is a function registered with `@condition` in `events.py` or `shore.py`. A wall that the sea cut short counts from when it was first built. A wall that fell before these people came is no loss of theirs. A quay that was buried behind a new one is neither dry nor lost.
+Each is a function registered with `@condition` in `events.py` or `shore.py`. A wall that is left in pieces stands, and counts from when it was first built. One of which too little is left is gone from that year. A wall that fell before these people came is no loss of theirs. A quay that was buried behind a new one is neither dry nor lost.
 
 **The last question.** The viewer ends with a question to the reader, `closing`. It is that of the last event to happen that has one (`Town.closing`), or else the people's own. Where one people follows another, the event that brought them is asked about first.
 
@@ -609,7 +628,7 @@ Each is a function registered with `@condition` in `events.py` or `shore.py`. A 
 | `bridge` | River only: a bridge at the ford; roads within 60 m get `traffic` times their through traffic, and the ford's wait is gone |
 | `enclose` | A town wall (below) |
 | `unenclose` | The wall and gates are pulled down; ground along them can be built on |
-| `wall_street` | A ring street on the line of the wall that was |
+| `wall_street` | A ring street on the line of the wall that was; if that stood in pieces, on each piece that meets a street |
 | `attract` | `houses` more households in the end, at `per_year` |
 | `damage` | Houses destroyed (below); owners rebuild with chance `rebuild` per turn |
 | `depopulate` | The share `share` of households highest on `where` leave; houses stand empty for `decay` years; neighbours may buy the plots; after `lapse` years they go back to open ground. Growth makes up the loss over `recover` years, all but `lasting` |
@@ -633,7 +652,7 @@ Where there is a sea, `shore.begin()` records it as the first people found it. `
 
 - `silt` only tells the land that silting begins. In the land's own `turn`, every 20 years over `years`, the bed rises by up to `metres` in proportion, most in sheltered water. The new shore is charted; ground the sea left floods until it has drained (`[site] drains` years). A quay more than 12 m from the water is stranded and the landing moves to the nearest shore. The `decline` event waits on `access_below`, and `new_landing` on `quay_dry_for`. A quay that ends in either way says how on its record (`lost`: `dry` or `taken`), which is not saved.
 - `quay`: a quay `length` long, `out` metres beyond the shore, at the landing in use (or the best landing `within` so many metres). The land is asked to fill the water behind it (`make_ground`), and may refuse; a street runs along it with a frontage on the landward side, and links join it to the town. Sea traffic is moved from the streets it used to take to the streets from the new landing. The north-west `reclaim` event puts a second quay 32 to 46 m in front of the first, and the old quay street becomes an inland street.
-- `drown`: candidate lens-shaped bites along the shore within 700 m of the heart are scored by the houses they would take and how open the coast is; the heart and everything `enclosed` are spared and a standing wall must stay in one piece. The best bite is sunk. Streets that are cut become shorter streets, pieces cut off are joined back, houses with no street left are given up, and the share `leave` of those who lost their homes never come back.
+- `drown`: candidate lens-shaped bites along the shore within 700 m of the heart are scored by the houses they would take and how open the coast is; the heart and everything `enclosed` are spared and a standing wall must stay in one piece. The best bite is sunk (`Land.sink`), and the report goes to `Town.lost_ground` with the share `leave` of those who lose their home and never come back ([section 4](#4-the-land)).
 
 ### Planned towns (`plan.py`)
 
@@ -668,10 +687,10 @@ What the remains do afterwards follows from costs and weights, not from any rule
 
 `export.export()` writes a JSON array with one record per line. Nothing in it depends on Python.
 
-1. A `meta` record: name, seed, the scenario and options it was made with, map size, years, the heart, street widths, the log, the eras that reached this town (both with the `part` they came from), rock layer names, outside places, the trades, the closing question, and with several peoples, who held the town when.
+1. A `meta` record: name, seed, the scenario and options it was made with, map size, years, the heart (and `heart_was`, as [until, place], if it moved), street widths, the log, the eras that reached this town (both with the `part` they came from), rock layer names, outside places, the trades, the closing question, and with several peoples, who held the town when.
 2. A `grid` record: height, rock and flood land at twice the cell size.
 3. `map` records: charted fields (land value, nuisance, privacy) every 50 years.
-4. `contour` lines every 4 m, the `river` outline, and on a coast the sea `depth` at each chart.
+4. `contour` lines every 4 m, the `river` outline as it was at first (what it took since are records of the kind `lost`), and on a coast the sea `depth` at each chart.
 5. The countryside (`countryside()`): trees on a jittered 13 m grid, each with the year it was cut; fields as Voronoi cells about 118 m across, minus water and roads. How far out fields reach grows with the town (`150 + 21 sqrt(plots)` metres from the heart, by decade); a field is laid out when that reach covers it, gives way where lanes cross it, and ends when more than 22% of it is built over. Between two peoples, given-up fields may grow back to wood (`regrowth`).
 6. Every record of the town: `id`, `kind`, `start`, `end`, `maker`, `cause`, `why`, `replaces` and the kind's own keys (`road`, `plot`, `material`, `use`, `trade`, `floors`, `grade`, `through`...), with geometry `g` as a flat list of coordinates. Courts are written as `holes`, earlier outlines of a plot as `was`, and years a plot or house stood empty as `empty`. A plot, building or compound has `people`, the number of the people who built it, unless it was the first (0). A house put up later on a Roman plot is the later people's, and the plot stays Roman.
 

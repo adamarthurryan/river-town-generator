@@ -356,7 +356,7 @@ place = ["Saltmere", "Highfold", "Corran", "Westerby", "Dunmoor", "Ashwick", "To
 church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nicholas's Church", "Holy Cross Church",
           "St John's Church", "Trinity Church", "St Michael's Church", "St Margaret's Church"]
 
-# ---- events: each happens at most once, and none has to happen. Each turn, the first one whose conditions hold and whose
+# ---- events: each happens at most once, and none has to happen. (What has the role `trade` may be founded again, 10 years or more after it was lost.) Each turn, the first one whose conditions hold and whose
 # chance comes up. Agents with a project act only in turns without an event. An event draws from the seed and its own id,
 # so adding, removing or moving one leaves what is drawn for the others alone. When they happen may still shift a turn or so: an event
 # that happens takes the turn, and those after it in the list are not tried.
@@ -375,7 +375,7 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 #   odds       share of towns in which it can happen at all (1 if left out)
 #   chance     of happening in a turn when all the rest holds (1 if left out)
 # and these ask about the state of the town, whichever part had a hand in it:
-#   walled_for    a wall has been standing for so many years or more (0: one stands)
+#   walled_for    a wall has been standing for so many years or more (0: one stands). One left in pieces still stands, and is as old as the whole
 #   unwalled_for  these people had a wall, and have been without one for so many years or more
 #   below         settings that must be below a value now, such as { wall.worth = 0.5 }
 #   quay_dry_for  on a coast: the last quay was left dry when the sea drew back, so many years ago or more
@@ -390,7 +390,7 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 #     apart      lanes keep 52 m away from its middle. Not for the last two, which are made of streets
 #     enclosed   a new wall takes it in, unless it is more than 130 m from the houses to be walled
 #     shops      it holds small shops. Only for market_street, which must have it, and for compounds
-#     trade      people come there to trade, and it is closed when nobody does. Needs the word `plot_market`
+#     trade      people come there to trade, and it is closed when nobody does. If its ground is lost, its event may found it again. Needs the word `plot_market`
 #   and `most`: how many landmarks of its kind may stand at a time, 1 if left out. The two markets are of one kind
 #   stronghold   a ruler's seat on high ground: `away` from the heart and `radius`, metres; `buildings` as for a church,
 #                but measured from the middle of the ring; `way` names the road up to it. `corners` sets its shape (10 if left out)

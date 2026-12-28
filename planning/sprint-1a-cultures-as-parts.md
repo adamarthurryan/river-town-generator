@@ -725,6 +725,33 @@ Harbour towns will change in this task, on purpose. The sea is the test case; `p
 - **A likely fault, from before this task, left alone.** `sink` does not clear `born`. If the sea takes marsh, `drain` later gives those cells the walking cost and height of dry ground, though they lie under water. Found by reading, not seen in a town. Clearing it may change towns.
 - **`strand`** acts only on a report about `sea`, and reads its words. An `Access` for the sea without words would close a quay without a reason.
 
+**Handover, task 11, step 2.**
+
+*Built.* Decisions 308 to 323.
+
+- `land.py`: the report `Lost`, made by `Land.sink(area, year, metres, **words)` on any kind of site. `gone`, `lost`, `before` and `crossing` belong to every land. The harbour keeps the bed, the marsh and what was filled in. The river widens its ford.
+- `losses.py`: `take`, called by `Town.lost_ground(report, leave)`. It closes, cuts and joins, and gives back `lost` and `also` for the note. The order of its steps is the order of the record ids.
+- `shore.py`: `trade` before the loss and `landfall` after it. `drown` is now only where (`bites`), `L.sink`, and `T.lost_ground`.
+- A wall may stand in pieces: `T.wall` is a dict with `parts`. The heart moves (`Town.move_heart`, `T.moved`). A market is founded again (`events.again`).
+- The rules `ground_gone` and `heart_stands`. The viewers draw lost ground as water where there is no sea.
+- `tests/scenarios/test_losses.py`: `Slip`, a river valley that loses a piece in the year 1200, in seven cases. The marsh fault of step 1 is mended (`test_ground.py`), and no town changed by it.
+
+*Differs from the design.*
+
+- A wall in pieces is one wall, but not one record: each piece is a record that replaces the whole. The saved file and the rules need no new shape.
+- The height map is not lowered where ground went. The file has one for all years.
+- Only water takes ground so far. A landslide that leaves dry ground needs another word in the report, and a look of its own.
+- A river that takes its own bank makes the ford wider. This was not asked for, but the two sides could not be joined without it.
+
+*Step 3 needs to know.*
+
+- **`bites` and `what_stands` in `shore.py`** still spare the heart, what is `enclosed`, and a wall that would fall into pieces, and still want five houses. The town can live through all of it now, so these can go. The harbour towns will change then.
+- **Whose doing.** A report from `Land.turn` needs `part` and `note` to be told in the log. When a verb gives it, the event tells it, and `note` stays empty.
+- **`leave`** is an argument of `lost_ground`. With a report from `turn` it is 0, so everybody looks for a new home in the town.
+- **Shelter** (`L.shelter`) is worked out once, at the start. A coast that has been bitten does not change what is open to the sea. That counts once the most exposed stretch is what goes, for it might go again and again.
+- **Known limits.** A bridge that is lost is not built again, and the trade it drew is not taken back. If the whole map goes under, the rule `heart_stands` complains, as there is nowhere to go. If a planned wall goes up after its street was lost, travellers may be led through the water to its gate. Stretches of wall near an old crossing without a gate carry the known fault of `gates_in_walls` on.
+- **Guesses**: `STUB`, `HOLDS`, `GRAZED` and `REACH` in `losses.py`, `AGAIN` in `events.py`, the weight of the homes in `move_heart`.
+
 ### 12. A guide to the format
 
 `docs/scenario-format.md`: the five parts, what each may hold, how they combine, and every key. Today this is in comments in `northwest-europe.toml` and `rivertown.toml`. Keep comments in files for what is particular to them. Update `docs/how-it-works.md`, `README.md` and `CLAUDE.md`.
