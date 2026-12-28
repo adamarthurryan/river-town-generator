@@ -16,7 +16,6 @@ error, all of it is undone.
 
 from collections import defaultdict
 from collections.abc import Callable, Iterator, Sequence
-from copy import copy
 from dataclasses import dataclass, fields
 from types import TracebackType
 from typing import Any, NoReturn, Self
@@ -26,7 +25,7 @@ from shapely import Polygon
 from .ask import Ask
 from .reasons import Reason
 from .records import Earlier, Record, Source
-from .store import Entry, Store, stands_in
+from .store import Entry, Store, copy_of, stands_in
 
 # ---- The history
 
@@ -127,7 +126,7 @@ class Transaction:
         supplied = {"start": self._store.year, "cause": self.why}
         entry = make(*args, id=self._store.next_id, by=self.by, **(supplied | values))
         self._store.add(entry)
-        self._before[entry.id] = copy_of(entry)
+        self._keep_before(entry)
         return entry
 
     def end(self, entry: Entry, why: Reason | None = None) -> None:
@@ -210,7 +209,7 @@ class Transaction:
             if not self.done:
                 self._undo()
             self._open = False
-            self._store.in_act = False
+            self._store.end_act()
         return isinstance(error, GivenUp)
 
     def _commit(self) -> None:
@@ -253,21 +252,16 @@ class Transaction:
         if not stands_in(entry, self._store.year):
             raise ValueError(f"{entry!r} ended in {entry.end}, and can no longer change")
         if entry.id not in self._before:
-            self._before[entry.id] = copy_of(entry)
+            self._keep_before(entry)
+
+    def _keep_before(self, entry: Entry) -> None:
+        before = copy_of(entry)
+        self._before[entry.id] = before
+        self._store.touch(before)
 
     def _check_open(self) -> None:
         if not self._open or self.given_up is not None:
             raise RuntimeError(f"the act {self.why.key} is not open: changes are made inside its `with`")
-
-
-def copy_of[Kind: Entry](entry: Kind) -> Kind:
-    """A copy with lists of its own, so that adding to those of the entry leaves the copy as it is."""
-    kept = copy(entry)
-    for one in fields(entry):
-        value = getattr(entry, one.name)
-        if isinstance(value, list | dict | set):
-            setattr(kept, one.name, copy(value))
-    return kept
 
 
 def names_changed(before: Entry, now: Entry) -> Iterator[str]:

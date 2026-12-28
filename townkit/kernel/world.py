@@ -49,4 +49,4 @@ class World:
             raise RuntimeError(f"the world cannot leave {self.year} while an act is open")
         if year <= self.year:
             raise ValueError(f"the world is in {self.year}, and cannot go on to {year}")
-        self._store.year = year
+        self._store.advance(year)

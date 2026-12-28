@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Tasks 1.1 to 1.4 are done, and reviews R1.a and R1.b are held.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Tasks 1.1 to 1.5 are done, and reviews R1.a and R1.b are held.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -180,6 +180,20 @@ Nothing here knows what a town is.
 > - **For 1.9:** the log line of today also has `id`, `short`, `minor` and `part`. The viewer puts a label on the time line only for a line with `short`. Checks after each act belong near the start of `_commit`, after `_changed` and before the first `sort_out`: an error there undoes the act whole. Later is too late, for `_undo` does not put back what `sort_out` took from those that stand, nor take an act out of the history.
 > - **Not caught:** setting an attribute without `tx`. It works, but is not in the history, and is undone only if the act had touched that thing. A wrong type that pyright was not shown is taken too, but for shapes.
 > - `building.plot` is not an address: `tests/rules.py` wants what a building stands on to be older than the building. A house that stays when plots are joined keeps naming the old plot.
+
+> **Handover, 1.5.** Made: `townkit/kernel/views.py` (`View`, the decorator `view`, the spatial index), `ask.view` and `ask.near` in `ask.py`, and marks in `store.py`, with tests in `tests/kernel/test_views.py`.
+>
+> - **A view** is a function of an `Ask` under `@view(depends=(Spring, other_view), year=False)`. `ask.view(it)` gives the answer, with its type. The function gets an `Ask` that refuses every kind, view or year that was not declared, so a circle is refused too. A kind stands for its subclasses.
+> - **`ask.near(Kind, shape, metres)`** gives what stands within that distance, edge to edge, lowest id first. Its index is one view for each kind that is asked for, and a view that reads the kind may use it.
+> - **How a view gets old.** The store has a number for each class, its mark. It goes up when an entry of that class or of a subclass changes, and never goes down. An answer is kept with the marks of all that the view reads, and holds as long as they are the same.
+> - **Inside an act**, attributes can be set at any time after `tx.change` or `tx.add`. So at each question, what the act has touched is compared with a copy of it. Only a real change makes a view old. At the end of an act, done or undone, the marks of all kinds it touched go up once more, so nothing worked out from half an act is kept. This is done in `Store.end_act`, not in `_commit` as the note of 1.4 proposed.
+> - **Working data counts as a change too**, for a view may read it. An array is compared by identity: replace it, do not write into it.
+> - **Years.** `advance` sorts out what has its end by then, and raises the marks. `year=True` is only for a view that reads `ask.year`.
+> - **Measured** with 500 and 3,000 things: a question to a kept index takes 0.1 ms, and a loop over all of them 0.5 and 2.9 ms. Working the index out takes 0.2 and 1.1 ms. A hundred questions in an act that has changed one thing take 11 and 14 ms; after 200 changes, some 75 ms. A hundred times adding one and asking takes 0.1 and 0.4 s.
+> - **An answer is shared.** Arrays in it are locked, also inside tuples and frozen dataclasses. A list, dict, set, iterator or open dataclass is refused. Not protected: the records in an answer, what a library object holds, and the array that a locked one is a slice of. An array that belongs to a record is locked with the answer: copy it if that is not wanted.
+> - **Not caught:** a view that reads something by another way than its `Ask`, such as a global; and a record that is changed without `tx`.
+> - **For 2.1, the ground.** A view cannot read the ground yet, for `Ask` does not have it. Give `Ask` the ground, let a view declare `ground=True` as it does `year=True`, and add a count of the ground's changes to the marks in `Ask._answer`, as the year is. If an act can move the ground, undoing it must raise that count as well.
+> - **For 3.2 and R1.c: for a costly view, by kind may be too coarse.** In the old generator, river town of seed 3, one survey takes 35 ms. It runs 166 times, and plots are claimed 2,847 times. A walking view that depends on plots would be old after each plot. Asked for between any two, it would take some 100 s in a town. So ask once for a turn and hold the answer while the households choose, or leave plots out of what walking depends on. The index is cheap enough either way.
 
 **1.2 Records.** The kinds of today, from `export.py` and `how-it-works.md`, section 10: road, plot, building, compound, landmark (hall, market), wall, gate, bridge, quay, ground, lost, sea, damage, trace, ruin, old wall. Each with `id`, `start`, `end`, `by` (a source: actor, process or the times), `cause` and `why` (reasons), `replaces`, `geom`, `was`. Working data (map cells, frames) is on the class too, marked not saved.
 

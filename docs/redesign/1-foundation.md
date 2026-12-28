@@ -86,14 +86,24 @@ What this buys:
 
 ## 1.3 Views
 
-Whatever is worked out from the world is a **view**: walking distance, distance to the nearest street, land value, the union of all streets, the homes as an array. A view says what it depends on. A change to those things marks it old, and it is worked out again when next asked for.
+Whatever is worked out from the world is a **view**: walking distance, distance to the nearest street, land value, the union of all streets, the homes as an array. A view says what it depends on: kinds of record or of people, other views, and the year. A change to those things makes it old, and it is worked out again when next asked for.
 
 ```python
-@view(depends=('road', 'plot', 'wall', 'crossing'))
-def walking(world) -> Walking: ...          # the cost map, and the distance from each centre
+@view(depends=(Road, Plot, Wall, crossings))        # crossings is another view
+def walking(ask: Ask) -> Walking: ...               # the cost map, and the distance from each centre
+
+far = ask.view(walking).far
 ```
 
-There is no `stale` flag, no `find_centres()` to remember, no `survey(); traffic()` in five places. A spatial index is a view too: `world.near(Plot, shape, 75)` in place of a loop over every plot. That loop is a quarter of the running time today.
+The code is `townkit/kernel/views.py`.
+
+- **A view is handed an `ask` that refuses what it did not declare**, so nothing it reads can be forgotten. A circle of views is refused in the same way.
+- **Inside an act a view sees the work done so far**, and is worked out again only if something it reads has changed since. When the act ends, done or undone, every view of a kind it touched is old.
+- **The year** makes a view old if it reads the year, or if an end that was set beforehand has come.
+- **An answer is shared**, so it must be something that cannot be changed. Its arrays are locked.
+- **The ground** cannot be read by a view yet. That comes with task 2.1.
+
+There is no `stale` flag, no `find_centres()` to remember, no `survey(); traffic()` in five places. A spatial index is a view too: `ask.near(Plot, shape, 75)` in place of a loop over every plot. That loop is a quarter of the running time today.
 
 ## 1.4 Chance
 
