@@ -1,6 +1,6 @@
 # Sprint 1a: tests, and cultures as parts
 
-Dec 27, 2026. Status: tasks 1 to 6 are done. Followed by `sprint-1b-livelihoods.md` and `sprint-1c-caravan-city.md`.
+Dec 27, 2026. Status: tasks 1 to 7 are done. Followed by `sprint-1b-livelihoods.md` and `sprint-1c-caravan-city.md`.
 
 ## Goal
 
@@ -462,6 +462,41 @@ The hall gets `apart` and `enclosed`; the market gets `enclosed`, `shops` and `t
 - Test: adding, removing or moving one layer or event leaves the *dates drawn* for the others alone. (Whether they then happen still depends on the town.)
 
 *Done when* every scenario names a context, and any change in the viewer towns is explained.
+
+**Handover, task 7.**
+
+*Built.* 14 of the 17 viewer towns are the same but for `part` in `meta` (Ellerwick also has another closing question). Marlhaven, Ras al-Qasab and Marsa as-Sarw changed.
+
+- `scenarios/contexts/`: `medieval-europe`, `medieval-maghreb`, `roman-west`, as in the table. All five scenarios name one. A culture with a `[time]` is refused, and a scenario with no years at all is told to name a context.
+- `scenarios/sites/dry-valley.toml`: the river kind, the medina's rock, and the earthquake. `medina-harbour` holds the earthquake itself.
+- The cultures are shorter: north-west Europe 541 lines (was 598), Maghreb 531 (614), Rome 248 (314).
+- `Town.closing` takes the question of the last event to happen.
+- `tests/test_draws.py`: removing, moving or adding any event or layer, for each people of each scenario, leaves what is drawn for the others alone. Moving one between culture and context keeps its own dates too.
+
+*Why three towns changed.* One cause for all. An event that happens takes the turn, and those after it in the list do not try their `chance`, so they use one draw less from their own stream. The order of the list changed, and with it who loses a try:
+
+| Town | First difference | What follows |
+| --- | --- | --- |
+| Marlhaven | 1340: the sea takes land. `plague` was tried before `drowning`, and now comes after it | Plague 1350, not 1345. The storm gets a try in 1345, so it comes in 1455, not 1460. 531 households, not 550 |
+| Ras al-Qasab | 1140: the conquest. `storm` came after it, and is now tried first | The storm comes in 1270, not 1275. 270 households, not 272 |
+| Marsa as-Sarw | 1155: the conquest. `silting` came after it, and is now tried first | Silting 1190, not 1195, and with it the dry quay and the decline, each five years earlier. 295 households, not 280 |
+
+All three still look right, and still show what their labels say. In `tests/known.py`, Marlhaven now has two streets shut out by the wall of 1490 (it had one) and Marsa as-Sarw one, by the known fault `gate`. The grown towns there did not change.
+
+*Closing questions that changed.* Ellerwick asks where the sea once came up to the old quay (the new quay, 1630), not where the old shore was (the decline, 1515). Marlhaven asks where the wall stood (pulled down 1705), not which part lies under the sea (1340). That is duller, and its label in the menu still speaks of the sea. Left as it is, for the coordinator.
+
+*Differs from the plan.*
+
+- The dry valley's earthquake has no years and does not speak of rammed earth. `medina.toml` says both, as `harbour.toml` does for storms.
+- `always` may name a property that no material of these people has, if the event is of a site or a context. Without this only the Maghreb culture could live in the dry valley.
+
+*The next tasks need to know.*
+
+- **Task 8.** `dry-valley` is ready to take `[country] ground = "dry"`. The coast is green for one culture and dry for the other, so `medina-harbour` has to say that itself. The earthquake in `medina-harbour` can stay there. `medina` still changes the tanner for the river (`downstream`), as `rivertown` does: a case for a form.
+- **Task 9.** Routes go into the three contexts, beside their `trade` layers. The later people of `roman-grid` bring `medieval-europe`, so roads there meet a second set of routes.
+- **Task 11.** Two events may then happen in one turn; the closing question already goes by the log. If events no longer take the turn from each other, the shifts in the table above cannot happen again. The dry valley's earthquake still waits for 80 houses.
+- **Sprint 1c.** The Roman context and the harbour site both have an event `decline`, so they cannot be combined until one is renamed. This was so before, with the culture.
+- **Tests.** `towns.variant` puts a context in place of the scenario's own; `''` takes it away, and then the scenario needs a `[time]`. A `[[then]]` that names a scenario file now brings that file's context, unless the entry names another.
 
 ### 8. Traditions, and forms of a culture
 

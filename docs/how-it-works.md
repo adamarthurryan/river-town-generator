@@ -40,7 +40,7 @@ Agents never read the slow arrays directly. They ask `Land` questions with the s
 ```mermaid
 flowchart LR
     G[generate.py<br/>command line] --> S[scenario.py<br/>combine and check]
-    S --> TOML[(scenarios/*.toml<br/>sites/ and cultures/)]
+    S --> TOML[(scenarios/*.toml<br/>sites/, cultures/ and contexts/)]
     G --> T[town.py<br/>Town: the turn loop]
     T --> L[land.py<br/>River, Harbour]
     T --> R[roads.py<br/>places and tracks]
@@ -165,21 +165,21 @@ Not every history makes a readable town. `Town.check()` runs at the end and rais
 
 ## 2. Rule sets: scenarios, sites, contexts and cultures
 
-All behaviour that differs between towns is data. A **scenario** is one TOML file that names two parts, and may name a third:
+All behaviour that differs between towns is data. A **scenario** is one TOML file that names three parts:
 
-- a **site**: what kind of land (`scenarios/sites/river.toml`, `scenarios/sites/harbour.toml`)
+- a **site**: what kind of land (`scenarios/sites/river.toml`, `dry-valley.toml`, `harbour.toml`), with its rock and what nature does there
 - a **culture**: who builds and how (`scenarios/cultures/northwest-europe.toml`, `maghreb.toml`, `roman.toml`)
-- a **context**: what comes from outside, whoever lives there, such as trade, rule, war and plague, and the first and last year. No scenario has one yet, so the cultures still hold these
+- a **context**: the first and last year, and what comes from outside, whoever lives there, such as trade, rule, war and plague (`scenarios/contexts/medieval-europe.toml`, `medieval-maghreb.toml`, `roman-west.toml`). It may be left out if the scenario has a `[time]` of its own
 
 and adds what belongs to that combination alone (map size, the town's names, a bridge, the merchants of a port).
 
-| Scenario | Site | Culture | Years |
-| --- | --- | --- | --- |
-| `rivertown` | river | north-west Europe | 1000 to 1750 |
-| `harbour` | harbour | north-west Europe | 1000 to 1750 |
-| `medina` | river | Maghreb | 800 to 1900 |
-| `medina-harbour` | harbour | Maghreb | 800 to 1900 |
-| `roman-grid` | river | Roman, then north-west Europe | 50 to 1750 |
+| Scenario | Site | Culture | Context | Years |
+| --- | --- | --- | --- | --- |
+| `rivertown` | river | north-west Europe | medieval Europe | 1000 to 1750 |
+| `harbour` | harbour | north-west Europe | medieval Europe | 1000 to 1750 |
+| `medina` | dry valley | Maghreb | medieval Maghreb | 800 to 1900 |
+| `medina-harbour` | harbour | Maghreb | medieval Maghreb | 800 to 1900 |
+| `roman-grid` | river | Roman, then north-west Europe | Roman west, then medieval Europe | 50 to 1750 |
 
 ### How the parts are combined
 
@@ -188,7 +188,7 @@ and adds what belongs to that combination alone (map size, the town's names, a b
 - tables merge key by key; any other value, and any plain list, replaces the old one
 - `[[events]]` and `[[layers]]` merge entry by entry, matched on `id`. A new `id` is added at the end, or in front of the entry named in `before`. A new agent can use `before` too
 - no two parts may set the same key, or hold an event or a layer with the same `id` (`apart()`). The scenario file may change anything
-- a context may hold `[context]` with a `title`, `[time]`, `[[layers]]` and `[[events]]`, and nothing else
+- a context may hold `[context]` with a `title`, `[time]`, `[[layers]]` and `[[events]]`, and nothing else. A culture or a site with a `[time]` is refused
 - the loader writes on every event and layer the `part` it came from: `culture`, `site`, `context` or `scenario`. One that the scenario only changes keeps its part. The saved file and the viewer show it
 - there is one list of events, in the order culture, site, context, scenario, but for `before`. Each turn they are tried in that order
 
@@ -200,7 +200,6 @@ and adds what belongs to that combination alone (map size, the town's names, a b
 
 | Table | What it sets |
 | --- | --- |
-| `[time]` | First and last year, years per turn. It belongs to a context, and is here until there is one |
 | `[growth]` | `max_houses` (a range; each town draws its size), `mid` and `width` of the growth curve |
 | `[plots]` | The plot form (`strips` or `courtyards`), widths and depths, when plots split and join, what sheds in back yards are made of |
 | `[streets]`, `[lanes]` | Setbacks, street widths by grade, when and how lanes are cut; `[lanes.closed]` for dead ends |
@@ -229,10 +228,13 @@ and adds what belongs to that combination alone (map size, the town's names, a b
 | Households want | Nearness, little slope, dry ground, some traffic; inside the wall | Nearness and short walks above all; `privacy` (deep in a dead end); no traffic | Nearness, dry ground |
 | Trades | Tanner, dyer, smith (plots); church (compound) | Tanner, dyer, smith (plots); booksellers, perfumers, cloth sellers, shoemakers, coppersmiths (shops); great mosque, mosques, bathhouses, funduqs (compounds) | Baths, amphitheatre (compounds) |
 | Materials | Timber, then stone (from 1180) and brick (from 1420) | Rammed earth, stone, more and more brick | Timber, then stone |
-| Eras | Trade, masonry, upper floors, a market in plots, brick, artillery | Caravans, brick, an upper floor and rooms over lanes, three floors | Masonry; trade fails after 385 |
-| Events | Hall, market place, wall, fire, plague, wall comes down | Suq, kasbah, wall, conquest and walls torn down, walls rebuilt, plague, earthquake | Grid laid out, bridge, wall, decline, the last households leave |
+| Eras | Masonry, upper floors, brick | Brick, an upper floor and rooms over lanes, three floors | Masonry |
+| Events | Hall, market place, wall, fire, wall comes down | Suq, kasbah, wall, walls rebuilt | Grid laid out, bridge, wall |
+| Context | Medieval Europe | Medieval Maghreb | Roman west |
+| Its eras | Trade, a market in plots, artillery | Caravans | Trade fails after 385 |
+| Its events | Plague | Conquest and walls torn down, plague | Decline, the last households leave |
 
-The site adds its own: the river site adds a ford whose crossing costs 150 m of walking until a bridge is built, and the field `downstream`; the harbour site adds sea trade, the fields `landing` and `exposed`, merchants, fishers and shipwrights, and the events storm, silting, decline and drowning.
+The site adds its own: the two river sites add a ford whose crossing costs 150 m of walking until a bridge is built, and the field `downstream`, and the dry valley an earthquake. (`medina-harbour` holds the earthquake itself, because the coast is shared with north-west Europe.) The harbour site adds sea trade, the fields `landing` and `exposed`, merchants, fishers and shipwrights, and the events storm, silting, decline and drowning.
 
 ### One people after another
 
@@ -518,7 +520,7 @@ A house that is not worn out may get a room built over the lane (`span`, at `lan
 
 An event is a table in `[[events]]`: an `id`, a `maker`, a `title`, a `cause`, a `note` for the log, conditions under `when`, and under `do` a list of verbs with their parameters. Each event happens at most once, and none has to.
 
-**Fate.** Before the first turn, each event draws from `[seed, 8, crc32(id)]` whether it can happen in this town at all (`odds`) and how many years early or late (`spread`). The same stream decides everything the event does later, so events leave each other's draws alone.
+**Fate.** Before the first turn, each event draws from `[seed, 8, crc32(id)]` whether it can happen in this town at all (`odds`) and how many years early or late (`spread`). The same stream decides everything the event does later, so events leave each other's draws alone (`tests/test_draws.py`). They can still shift each other by a turn or so: an event that happens takes the turn, and those after it in the list do not try their `chance`.
 
 **When.** `Fate.ready()` checks, with the shifted year: `earliest` and `latest`, at least `houses` households, `layer` holding, `after` another event by at least `gap` years, the questions below, and then `chance` per turn. `layer` and `after` name something in the event's own part. The questions ask about the town, so an event of any part may use them:
 
@@ -532,6 +534,8 @@ An event is a table in `[[events]]`: an `id`, a `maker`, a `title`, a `cause`, a
 | `port_below = X` | Ships reach the town worse than this. Coast only |
 
 Each is a function registered with `@condition` in `events.py` or `shore.py`. A wall that the sea cut short counts from when it was first built. A wall that fell before these people came is no loss of theirs. A quay that was buried behind a new one is neither dry nor lost.
+
+**The last question.** The viewer ends with a question to the reader, `closing`. It is that of the last event to happen that has one (`Town.closing`), or else the people's own. Where one people follows another, the event that brought them is asked about first.
 
 **Whose it is.** `Town.events` goes through one list and asks the owner of each event (`T.owner(e)`: the people, the site or the context) for its fate and whether it has happened.
 
@@ -555,7 +559,7 @@ Each is a function registered with `@condition` in `events.py` or `shore.py`. A 
 
 **The wall** (`enclose`). Plots on the heart's side of the water are sorted by walking distance, and the nearest `takes_in` share is taken, with a 70 m circle round the heart, and everything `enclosed` within 130 m of those. What does not touch them comes with a strip of ground between it and the heart. `wall_round()` closes that shape (buffer out 125 m, in 103 m), takes its outline resampled every 46 m, keeps it 9 m back from the water, and removes the stretch along the water, so a river wall is open on the river side. It must be at least 350 m long, on the map, and in one piece. If it would cut through a churchyard it is widened round it, up to five times; if no line fits, it takes in 10% fewer houses, down to `at_least`. Gates go where roads cross the line, at least 45 m apart; those on busy or through roads are named after the outside place in their direction (`{place} Gate`), the rest are posterns. A 7 m band is cleared and a band along both sides is kept free of building while the wall stands. On a coast, `sea_gate` makes it run along the shore instead, with a gate by the landing. With `repair`, an older wall that still partly stands is mended instead, if that is less work per house inside. A lane cut later through a standing wall gets a postern (`gate_later`). The wall is of the `material` the event says; that is for the records and the viewer.
 
-**Damage.** With `where`, the hit houses are the `share` highest on those fields (a storm takes the most `exposed`). Without it the damage spreads like a fire: it starts at one of the 25 most crowded houses (or the 25 highest on `starts`; the river-town fire starts sooner near a forge's `fire_risk`), a wind direction is drawn, and houses are taken in order of a distance stretched 2.4 times downwind and shrunk 1.5 times upwind, on the same bank and the same side of a standing wall, until `share` are reached. Houses of a material with the property `always` (`burns`, `weak`) all go; the rest with chance `others`. A scar shows for `scar` years, and when owners rebuild, the material that failed has its pull multiplied by `after_loss`.
+**Damage.** With `where`, the hit houses are the `share` highest on those fields (a storm takes the most `exposed`). Without it the damage spreads like a fire: it starts at one of the 25 most crowded houses (or the 25 highest on `starts`; the river-town fire starts sooner near a forge's `fire_risk`), a wind direction is drawn, and houses are taken in order of a distance stretched 2.4 times downwind and shrunk 1.5 times upwind, on the same bank and the same side of a standing wall, until `share` are reached. Houses of a material with the property `always` (`burns`, `weak`) all go; the rest with chance `others`. An event of a site or a context may name a property that these people's materials have not got. A scar shows for `scar` years, and when owners rebuild, the material that failed has its pull multiplied by `after_loss`.
 
 ---
 
