@@ -1,6 +1,6 @@
 # Sprint 1a: tests, and cultures as parts
 
-Dec 27, 2026. Status: tasks 1 to 7 are done. Followed by `sprint-1b-livelihoods.md` and `sprint-1c-caravan-city.md`.
+Dec 27, 2026. Status: tasks 1 to 8 are done. Followed by `sprint-1b-livelihoods.md` and `sprint-1c-caravan-city.md`.
 
 ## Goal
 
@@ -513,6 +513,56 @@ The earlier plan also had `courtyard-house`, shared by the Maghreb and Rome. A c
 - **Climate moves to the site** (`[country] ground`). The river site then serves both a green and a dry valley, so the medina scenario sets the climate.
 
 *Done when* the Maghreb culture uses the tradition, both harbour scenarios are much shorter, their towns are the same or the difference is explained, and a culture on a land it does not know gives a warning and still grows.
+
+**Handover, task 8.**
+
+*Built.* 16 of the 17 viewer towns have the same records and dates; at most `part` in `meta` changed, because bridges and quays are now the culture's. Marlhaven changed a little. The loaded scenarios are the same before and after, but for order, `part` and where the climate stands.
+
+- `scenario.read_people` puts a culture together for a site, in pieces: its traditions, its core, and the forms that apply, each on top of the traditions it uses. `combine` compares each piece with the site and the context, so a message names the tradition or the form. `followers` uses it for a bare culture.
+- `HOLDS` lists what a culture, a tradition, a form, a site and a context may hold. It replaces `ONLY` and `CONTEXT`.
+- `land.LANDS`, all the lands there can be, and `land.offered(site)`. They follow from `offers` of each kind of site, so a kind that offers `channels` makes `[on.channels]` possible with no other change.
+- `scenarios/traditions/islamic-town.toml` and `waterside.toml`.
+- `[site] climate`, kept on the land as `T.land.climate`. `[country]` has no `ground`; the saved file still does.
+- `[culture] lands`, and a warning. `generate.py` prints it as one line.
+- `tests/scenarios/test_lands.py`. It also grows Romans on a coast, north-west Europeans in the dry valley, and a bare culture that comes second on a coast.
+
+*Why Marlhaven changed.* The order of tries again, as in task 7. In 1385 the quay is built again. The storm was tried before it, and is now tried after it, so it loses one try. It comes in 1460, not 1455, and the houses it takes are others. The wall of 1490 then takes in 91% of the houses, not 92%, and the town ends with 532 households, not 531. It still shows the land the sea took, as its label says, and looks right. In `tests/known.py` one lane there is shut out by the wall, by the known fault `gate`; there were two.
+
+*Length, in lines.*
+
+| File | Before | Now |
+| --- | --- | --- |
+| `harbour.toml` | 167 | 33 |
+| `medina-harbour.toml` | 253 | 62, of which 26 are the earthquake |
+| `rivertown.toml` | 70 | 26, mostly the explanation of parts |
+| `medina.toml` | 55 | 20 |
+| `roman-grid.toml` | 78 | 73 |
+| `cultures/northwest-europe.toml` | 541 | 741 |
+| `cultures/maghreb.toml` | 531 | 669 |
+| `cultures/roman.toml` | 248 | 259 |
+| `sites/harbour.toml` | 175 | 130 |
+| `traditions/` | | 125 and 48 |
+
+*Left out of `islamic-town`, and why.* `serves` of the neighbourhood mosque, bathhouse and funduq (counted in Fez), `facing` and `sway` of the mosques (measured in the Maghreb), and all names. The suq, shops and tanners stay in the culture too: nobody has compared them with another region yet.
+
+*Differs from the plan.*
+
+- The one great mosque for the town stays in the tradition (row 272).
+- A form's traditions are laid over the core, not under it (row 268).
+- The core has founding words and name endings for any land (row 274). These are new, and no scenario shows them yet.
+
+*The next tasks need to know.*
+
+- **Task 9.** Add `routes` to `HOLDS['context']`. If a context is to name the places its routes lead to, add `names` there too, or keep the names in the route.
+- **Task 11.** `[on.sea]` of both cultures holds the quays, with `quay_dry_for` and `quay_lost_for`. They are tried before the site's own events now. When the site moves its ground in its own `turn`, that order no longer matters. The words of the site's storm speak of a quay, also in a town that has none. The site holds no people, so what is left in `sites/harbour.toml` is only what nature does.
+- **Task 12.** The rules are in the comments at the top of `rivertown.toml`, and above the forms in `northwest-europe.toml`.
+- **Sprint 1c.**
+  - The buildings in `islamic-town` are drawn after the Maghreb: a square minaret in a corner of the court, a funduq of three floors, bearings aside. Central Asia will want its own `buildings`; a list replaces the whole list. If it replaces most of them, move the buildings to the Maghreb.
+  - The words `funduq` and `hammam` are ids and lists of names. Titles can be changed by the culture. The titles of a funduq say "funduq".
+  - A dry oasis needs `dry` and what it offers in `lands`. Neither culture has a form for a climate yet.
+  - People who follow others may need a table those had: a Maghreb after north-west Europeans needs `[plots] yard_material` (row 234). A form cannot give that, because it depends on people and not on land. It goes in `changes`.
+  - The harbour site and the context `roman-west` still both have an event `decline`. Romans on a coast need another context.
+  - People with no coast in their file need `[names] sea` from the scenario.
 
 ### 9. Trade routes whose weight changes
 

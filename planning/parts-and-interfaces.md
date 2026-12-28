@@ -1,6 +1,6 @@
 # How the parts talk to each other
 
-Dec 27, 2026. A design note for sprint 1a. Built so far: contexts, and events that ask about the town (tasks 6 and 7).
+Dec 27, 2026. A design note for sprint 1a. Built so far: contexts, events that ask about the town, and cultures with forms and traditions (tasks 6 to 8).
 
 ## The idea
 
@@ -57,14 +57,14 @@ The payoff is reuse. A river that shifts its course, a landslide or sand over an
 
 ## A culture has a core and forms
 
-A culture is not the same everywhere. The river-town people on a coast have fishers, merchants and shipwrights, and their tanners want something else. Today that is written by hand in `harbour.toml`, for one pairing.
+A culture is not the same everywhere. The river-town people on a coast have fishers, merchants and shipwrights, and their tanners want something else. Before task 8 that was written by hand in `harbour.toml`, for one pairing.
 
 - **Core:** what these people do anywhere.
 - **Forms:** changes that apply where the land offers something: `[on.sea]`, `[on.channels]`, `[on.dry]`. They are laid over the core, by the same rules as other parts. They are tied to what the land offers, not to a site's name, so a new coast gets them for free.
 - **Lands it knows.** A culture lists the offers and climates it has been written for. Another pairing gives a warning, not an error: north-west Europeans at an oasis are odd, but a people out of place can be a good story.
-- **Order:** core, then forms, then the scenario's own changes, which should become few.
+- **Order:** traditions, core, forms, then the scenario's own changes, which are few now.
 
-Climate moves to the site. Today `[country] ground` (green or dry) is in the culture, so the same valley turns dry when Maghrebis live there. What people plant and what they call it stay with the culture.
+Climate is the site's (`[site] climate`). It was in the culture, so the same valley turned dry when Maghrebis lived there. What people plant and what they call it stay with the culture.
 
 ## Keep it small
 

@@ -62,7 +62,7 @@ flowchart LR
 | Module | What it holds |
 | --- | --- |
 | `generate.py` | Reads the seed and options, loads the scenario, runs `Town`, rerolls on rejection, calls `export`, prints the log |
-| `rivertown/scenario.py` | Lays a scenario over its site, culture and context, adds the peoples who come later, and runs every module's `check` |
+| `rivertown/scenario.py` | Puts a culture together for its land, lays a scenario over its site, culture and context, adds the peoples who come later, and runs every module's `check` |
 | `rivertown/land.py` | `Land` and its two kinds, `River` and `Harbour`: the slow maps, where the town starts, and the questions agents ask |
 | `rivertown/roads.py` | `destinations` (named places on the map edge), `tracks` (roads worn between them), `smooth` |
 | `rivertown/town.py` | `Town`: the record, roads and slots, walking surface, traffic, households, trades, compounds, shops, lanes, ageing, the loop and the final check |
@@ -92,7 +92,7 @@ Only the loader (`scenario.py`, `mechanisms.py` and each module's `check`), `peo
 | A thing that stands | The form of its plot, the people who made it | `p['form']`, `T.peoples[e['people']]` |
 | The site and the context | When their layers reach this town, and which of their events have happened | `T.site`, `T.context` |
 | The town | A setting at the present, with the layers of people, site and context, the rules of the dead ends that stand, first and last year, the fewest households it may end with | `T.now('trade.volume')`, `T.dead_ends`, `T.time`, `T.least` |
-| The land | Size, water, rock, ford, how long new ground takes to dry. It reads its own tables once, while it is made | `T.land.water`, `T.land.drains` |
+| The land | Size, climate, water, rock, ford, how long new ground takes to dry. It reads its own tables once, while it is made | `T.land.water`, `T.land.drains` |
 
 `tests/test_structure.py` fails if anything else reads them.
 
@@ -167,11 +167,11 @@ Not every history makes a readable town. `Town.check()` runs at the end and rais
 
 All behaviour that differs between towns is data. A **scenario** is one TOML file that names three parts:
 
-- a **site**: what kind of land (`scenarios/sites/river.toml`, `dry-valley.toml`, `harbour.toml`), with its rock and what nature does there
-- a **culture**: who builds and how (`scenarios/cultures/northwest-europe.toml`, `maghreb.toml`, `roman.toml`)
+- a **site**: what kind of land (`scenarios/sites/river.toml`, `dry-valley.toml`, `harbour.toml`), its climate, its rock and what nature does there, but no people
+- a **culture**: who builds and how (`scenarios/cultures/northwest-europe.toml`, `maghreb.toml`, `roman.toml`), with forms for different lands, and perhaps **traditions** it shares with others (`scenarios/traditions/`)
 - a **context**: the first and last year, and what comes from outside, whoever lives there, such as trade, rule, war and plague (`scenarios/contexts/medieval-europe.toml`, `medieval-maghreb.toml`, `roman-west.toml`). It may be left out if the scenario has a `[time]` of its own
 
-and adds what belongs to that combination alone (map size, the town's names, a bridge, the merchants of a port).
+and adds what is about that town alone: map size, its name, and dates that belong to this pair, such as those of storms.
 
 | Scenario | Site | Culture | Context | Years |
 | --- | --- | --- | --- | --- |
@@ -188,13 +188,32 @@ and adds what belongs to that combination alone (map size, the town's names, a b
 - tables merge key by key; any other value, and any plain list, replaces the old one
 - `[[events]]` and `[[layers]]` merge entry by entry, matched on `id`. A new `id` is added at the end, or in front of the entry named in `before`. A new agent can use `before` too
 - no two parts may set the same key, or hold an event or a layer with the same `id` (`apart()`). The scenario file may change anything
-- a context may hold `[context]` with a `title`, `[time]`, `[[layers]]` and `[[events]]`, and nothing else. A culture or a site with a `[time]` is refused
+- each kind of file holds only what belongs to it (`HOLDS`), and anything else is refused by name. A context has `[context]` with a `title`, `[time]`, `[[layers]]` and `[[events]]`; a site has `[site]`, `[rock]`, `[traffic]`, `[[layers]]` and `[[events]]`
 - the loader writes on every event and layer the `part` it came from: `culture`, `site`, `context` or `scenario`. One that the scenario only changes keeps its part. The saved file and the viewer show it
 - there is one list of events, in the order culture, site, context, scenario, but for `before`. Each turn they are tried in that order
 
 **No event names another part.** `after` and `layer` may only name an event or a layer of the event's own part, and the scenario counts as a part of its own. Across parts, an event asks about the state of the town ([section 8](#8-events-and-their-verbs)), so any parts can be put together. The loader refuses the rest, and says which part holds what was named.
 
 `scenario.load()` then runs each module's `check()`. Every unknown table, key, field name, verb, parameter, word or setting stops the run with a message naming it and listing the valid ones. A field or verb that needs something the site lacks (`downstream` needs a river; `quay` needs a sea) is refused by name, using the `offers` set on each kind of `Land`.
+
+### Traditions and forms
+
+A culture is put together before it meets the other parts (`read_people()`). Later pieces go over earlier ones, by the rules above:
+
+1. **The traditions it `uses`**, a list of paths from its own file. A tradition is a file with `[tradition] title`, and otherwise what a culture may hold, but no `uses`, no forms and no `[culture]`. Two traditions may not set the same thing. What is in one may be incomplete, since only the whole is checked.
+2. **Its core**: what these people do anywhere. It may change any detail of its traditions.
+3. **Its forms**, tables `[on.<land>]`: what these people do where the land offers that. The lands are what the kind of site offers (`river`, `sea`) and its climate (`green`, `dry`). A form holds what a culture may hold, and may use traditions of its own, which are laid just under it. Two forms that both apply may not set the same thing.
+
+All this counts as the culture's (`part`). The other parts may not set what any of these pieces sets, and the message names the piece.
+
+| Tradition | Used by | Holds | The culture adds |
+| --- | --- | --- | --- |
+| `islamic-town` | Maghreb | Great mosque, neighbourhood mosque, bathhouse, funduq: buildings, needs, words | Households to each, which way mosques face, names |
+| `waterside` | The `[on.sea]` of north-west Europe and the Maghreb | Merchant, fisher, shipwright: needs | Share, titles, houses, reasons |
+
+The scenario may change `[site] climate`, and that counts before the forms are chosen: `medina-harbour` makes the shared coast dry. People who come later have their forms for the land the town stands on, whichever way they are named.
+
+`[culture] lands` lists the lands a culture was written for. Where the site offers something else, the loader warns and goes on. It still stops if something is missing, such as names of places overseas (`[names] sea`) for people who never had a coast.
 
 ### What a culture holds
 
@@ -210,6 +229,7 @@ and adds what belongs to that combination alone (map size, the town's names, a b
 | `[[events]]` | What may happen to the town, when, and the verbs that carry it out |
 | `[texts]`, `[names]`, `[country]` | Every word the records use, names, and how the fields round the town look |
 | `[checks]` | When to throw a history away |
+| `uses`, `[on.*]`, `[culture]` | Its traditions, its forms, and the lands it knows |
 
 **Agents** come in four kinds, by `project`:
 
@@ -226,15 +246,17 @@ and adds what belongs to that combination alone (map size, the town's names, a b
 | Streets | Setback 4.2 m; widths 2.6 to 8 m | Setback 2.2 m; widths 2.4 to 4.2 m | Setback 5.4 m; widths 3 to 9.6 m |
 | Lanes | Through lanes to ground 44 m or more from any street | Lanes at 21 m; 82% of new lanes are dead ends (`[lanes.closed]`) owned by those who live on them | Almost none: the plan lays the streets |
 | Households want | Nearness, little slope, dry ground, some traffic; inside the wall | Nearness and short walks above all; `privacy` (deep in a dead end); no traffic | Nearness, dry ground |
-| Trades | Tanner, dyer, smith (plots); church (compound) | Tanner, dyer, smith (plots); booksellers, perfumers, cloth sellers, shoemakers, coppersmiths (shops); great mosque, mosques, bathhouses, funduqs (compounds) | Baths, amphitheatre (compounds) |
+| Trades | Tanner, dyer, smith (plots); church (compound). On a coast also merchant, fisher, shipwright | Tanner, dyer, smith (plots); booksellers, perfumers, cloth sellers, shoemakers, coppersmiths (shops); great mosque, mosques, bathhouses, funduqs (compounds). On a coast also merchant, fisher, shipwright, a customs house, an arsenal, funduqs for foreigners | Baths, amphitheatre (compounds) |
 | Materials | Timber, then stone (from 1180) and brick (from 1420) | Rammed earth, stone, more and more brick | Timber, then stone |
 | Eras | Masonry, upper floors, brick | Brick, an upper floor and rooms over lanes, three floors | Masonry |
-| Events | Hall, market place, wall, fire, wall comes down | Suq, kasbah, wall, walls rebuilt | Grid laid out, bridge, wall |
+| Events | Hall, market place, wall, fire, wall comes down | Suq, kasbah, wall, walls rebuilt | Grid laid out, wall |
+| At a river | A bridge; tanners and dyers downstream | A bridge; tanners downstream | A bridge |
+| On a coast | Quays, a waterfront that moves out | A quay kept clear, a wall with a sea gate | Not written |
 | Context | Medieval Europe | Medieval Maghreb | Roman west |
 | Its eras | Trade, a market in plots, artillery | Caravans | Trade fails after 385 |
 | Its events | Plague | Conquest and walls torn down, plague | Decline, the last households leave |
 
-The site adds its own: the two river sites add a ford whose crossing costs 150 m of walking until a bridge is built, and the field `downstream`, and the dry valley an earthquake. (`medina-harbour` holds the earthquake itself, because the coast is shared with north-west Europe.) The harbour site adds sea trade, the fields `landing` and `exposed`, merchants, fishers and shipwrights, and the events storm, silting, decline and drowning.
+The site adds its own: the two river sites add a ford whose crossing costs 150 m of walking until a bridge is built, and the field `downstream`, and the dry valley an earthquake. (`medina-harbour` holds the earthquake itself, because the coast is shared with north-west Europe.) The harbour site adds sea trade, the fields `landing` and `exposed`, and the events storm, silting, decline and drowning.
 
 ### One people after another
 

@@ -1,6 +1,6 @@
 # River town
 
-Grows a town over centuries, as a stack of dated maps. The scenario decides which kind, by naming a site and a culture:
+Grows a town over centuries, as a stack of dated maps. The scenario decides which kind, by naming a site, a culture and a context:
 
 | | At a river crossing | On a coast |
 | --- | --- | --- |
@@ -42,15 +42,16 @@ To show a new town in the viewers, add its file name to `TOWNS` near the top of 
 | `rivertown/outside.py` | The events and layers of the site and of a context, which stay when one people follows another |
 | `rivertown/mechanisms.py` | Which words and settings each part of the generator needs, and when it is on |
 | `rivertown/export.py` | Woods and fields, and the plain data file: one JSON record per line |
-| `scenarios/*.toml` | The five scenarios. Each names a site, a culture and a context, and holds what belongs to that pair alone: map size, sea trade, a bridge, a sea gate |
-| `scenarios/sites/` | `river`, `dry-valley` and `harbour`: the land, its rock, and what water and earthquakes do to a town |
+| `scenarios/*.toml` | The five scenarios. Each names a site, a culture and a context, and holds what is about that town alone: map size, name, the years of storms and earthquakes |
+| `scenarios/sites/` | `river`, `dry-valley` and `harbour`: the land, its climate and rock, and what water and earthquakes do to a town |
 | `scenarios/contexts/` | `medieval-europe`, `medieval-maghreb` and `roman-west`: the first and last year, and what comes from outside: trade, conquest, plague, the end of an empire |
-| `scenarios/cultures/` | `northwest-europe`, `maghreb` and `roman`: growth, plots, what each agent looks for, eras, materials, names and events. Change them without touching code |
+| `scenarios/cultures/` | `northwest-europe`, `maghreb` and `roman`: growth, plots, what each agent looks for, eras, materials, names and events, and at the end what these people do at a river or on a coast. Change them without touching code |
+| `scenarios/traditions/` | What several cultures share: `islamic-town` (mosques, bathhouses, funduqs) and `waterside` (merchants, fishers, shipwrights) |
 | `tests/` | Rules every town must obey, small towns that take seconds, tests of the loader, and a check on which code may read the scenario. `pip install -r requirements-dev.txt`, then `pytest`, or `pytest --full` |
 | `rivertown/scenario.py` | Puts a scenario together from its parts, and stops on names it does not know |
 
-A scenario's own lines go on top of its parts, a site, a culture and a context (the years, and what comes from outside); no two parts may set the same thing. The rules are at the top of `scenarios/rivertown.toml`. A culture can be tried on any site,
-and what a site does not have is refused by name: `downstream` on a coast stops the run and says that it needs a river.
+A scenario's own lines go on top of its parts, a site, a culture and a context (the years, and what comes from outside); no two parts may set the same thing. The rules are at the top of `scenarios/rivertown.toml`. A culture can be tried on any site.
+Its forms, `[on.river]` or `[on.sea]`, apply where the land offers that. On land it was not written for, you get a warning and a town. What a site does not have is refused by name: `downstream` in a scenario on a coast stops the run and says that it needs a river.
 
 Houses are timber, stone or brick, in shares set by the rock nearby and how far it must be carted, the date, and what the household can pay.
 To try other mixes, change `[rock]` in the site or `[materials.*]` in the culture; `--tilt` moves the outcrops without touching the land.
