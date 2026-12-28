@@ -9,6 +9,9 @@
 A view depends on kinds of record or of people, on other views, and on the year and the ground if it says so.
 Its function is handed an `Ask` that refuses all else, so a view cannot read what it did not declare. It is
 worked out when it is first asked for, and again only after a change to what it depends on.
+
+One that costs much, or that all should see alike, can say that it is an overlay. Then it is worked out once
+in a turn and held by whoever runs the turn, and `ask.view` refuses it unless told `now=True`.
 """
 
 from collections.abc import Callable, Iterator, Sequence
@@ -38,6 +41,7 @@ class View[Answer]:
         depends: Sequence[object],
         year: bool = False,
         ground: bool = False,
+        overlay: bool = False,
     ) -> None:
         self.name = name
         self.work_out = work_out
@@ -61,6 +65,8 @@ class View[Answer]:
         """Whether a new year makes it old."""
         self.on_ground = ground or any(other.on_ground for other in self.views)
         """Whether it is old when the ground moves."""
+        self.is_overlay = overlay or any(other.is_overlay for other in self.views)
+        """Whether it is worked out once in a turn. What asks an overlay is one too."""
 
     def __repr__(self) -> str:
         return f"the view {self.name}"
@@ -84,17 +90,22 @@ class View[Answer]:
 
 
 def view[Answer](
-    *, depends: Sequence[type[Entry] | View[Any]], year: bool = False, ground: bool = False
+    *,
+    depends: Sequence[type[Entry] | View[Any]],
+    year: bool = False,
+    ground: bool = False,
+    overlay: bool = False,
 ) -> "Callable[[Callable[[Ask], Answer]], View[Answer]]":
     """Makes a function a view. `year=True` is for one that reads the present year, and `ground=True` for one
-    that reads the ground. What reads the ground alone has no kinds: `depends=()`.
+    that reads the ground. What reads the ground alone has no kinds: `depends=()`. `overlay=True` is for one
+    that is worked out once in a turn.
 
     What stands may change with the year too, when an end comes that was set beforehand. That is a change to
     its kind, and needs no `year=True`.
     """
 
     def define(work_out: "Callable[[Ask], Answer]") -> View[Answer]:
-        return View(work_out.__name__, work_out, depends, year, ground)
+        return View(work_out.__name__, work_out, depends, year, ground, overlay)
 
     return define
 

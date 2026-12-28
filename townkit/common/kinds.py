@@ -12,6 +12,7 @@ from shapely import LineString, Point, Polygon
 
 from townkit.kernel.records import Link, Record, Saved, Working, record
 
+from .centres import HEART, CentreKind
 from .frame import Frame, Place
 
 # How far a saved shape may be off, in metres.
@@ -52,6 +53,7 @@ class Road(Record[LineString]):
     title: Saved[str | None] = None
     grade: Saved[list[GradeChange]] = field(default_factory=list[GradeChange])
     traffic: Saved[list[TrafficCount]] = field(default_factory=list[TrafficCount], metadata={"key": "hist"})
+    """Its traffic in some of the years, for the saved file. That of today is a view: `walking.traffic`."""
     through: Saved[float] = 0.0
     """Travellers between places outside who come this way. 0 for a street of the town only."""
     closed: Saved[int] = 0
@@ -62,11 +64,6 @@ class Road(Record[LineString]):
     """Laid out as part of a plan."""
     old: Saved[bool] = False
     """On the line of a street of an earlier people."""
-
-    cells: Working[Cells | None] = None
-    """The cells of the maps along it."""
-    flow: Working[float] = 0.0
-    """Its traffic this year. `traffic` keeps some of the years."""
 
 
 @record("plot", detail=OUTLINE)
@@ -109,7 +106,17 @@ class Building(Record[Polygon]):
     """Years from its start until it is worn out."""
 
 
-# ---- Compounds and landmarks
+# ---- The heart, compounds and landmarks
+
+
+@record("heart")
+class Heart(Record[Point]):
+    """The one place that everybody walks to. It is there before there is a market.
+
+    When it moves, another replaces it.
+    """
+
+    centre_of: Working[tuple[CentreKind, ...]] = (HEART,)
 
 
 @record("compound", detail=OUTLINE)
@@ -120,12 +127,18 @@ class Compound(Record[Polygon]):
     """What covers the yard, if not earth."""
     people: Saved[int] = 0
 
+    centre_of: Working[tuple[CentreKind, ...]] = ()
+    """What people come here for, such as to pray. Whoever founds it says so."""
+
 
 @record("", detail=OUTLINE)
 class Landmark(Record[Polygon]):
     """What halls and markets share. It is not a kind by itself."""
 
     title: Saved[str]
+
+    centre_of: Working[tuple[CentreKind, ...]] = ()
+    """What people come here for, such as to trade. Whoever makes it says so."""
 
 
 @record("hall", detail=OUTLINE)

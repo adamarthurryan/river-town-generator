@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from typing import Any, ClassVar, Protocol, Self
 
 import numpy as np
-from numpy.typing import ArrayLike
+from numpy.typing import ArrayLike, NDArray
 
 from townkit.kernel.capabilities import Capability
 from townkit.kernel.params import Parameters
@@ -31,6 +31,9 @@ from townkit.kernel.views import View
 
 from .ground import Ground
 from .maps import Numbers, locked
+
+NOT_SAID = -1
+"""In `Places.facing`: whoever made the places does not know what they front on."""
 
 
 @dataclass(frozen=True, eq=False, init=False)
@@ -41,14 +44,26 @@ class Places:
     """Where one would live or work: some way back from the street."""
     fronts: Numbers
     """Where one steps out onto the street."""
+    facing: NDArray[np.int64]
+    """The id of what each fronts on, or `NOT_SAID`. Then a field takes what is nearest to the front."""
 
-    def __init__(self, middles: ArrayLike, fronts: ArrayLike | None = None) -> None:
-        """Without `fronts` they are the middles, as for places that are not on a street."""
+    def __init__(
+        self, middles: ArrayLike, fronts: ArrayLike | None = None, facing: ArrayLike | None = None
+    ) -> None:
+        """Without `fronts` they are the middles, as for places that are not on a street.
+
+        Say what they are `facing` if you know it. The nearest may be another: at a corner, or if what they
+        face was made this turn.
+        """
         checked = as_places(middles)
         object.__setattr__(self, "middles", checked)
         object.__setattr__(self, "fronts", checked if fronts is None else as_places(fronts))
         if len(self.middles) != len(self.fronts):
             raise ValueError(f"{len(self.middles)} places cannot have {len(self.fronts)} fronts")
+        ids = np.full(len(self.middles), NOT_SAID) if facing is None else np.array(facing, np.int64)
+        if ids.shape != (len(self.middles),):
+            raise ValueError(f"{len(self.middles)} places cannot be facing {ids.shape} things")
+        object.__setattr__(self, "facing", locked(ids))
 
     def __len__(self) -> int:
         return len(self.middles)

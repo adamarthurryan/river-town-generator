@@ -79,10 +79,18 @@ class Ask:
             raise ValueError(f"nothing can be {metres} metres near")
         return self._answer(index_of(kind)).near(shape, metres)
 
-    def view[Answer](self, view: View[Answer]) -> Answer:
-        """The answer of a view. Whoever asks gets the same object, until something the view reads changes."""
+    def view[Answer](self, view: View[Answer], *, now: bool = False) -> Answer:
+        """The answer of a view. Whoever asks gets the same object, until something the view reads changes.
+
+        An overlay is refused, for it is held for the turn. `now=True` gives it as things are now.
+        """
         if self._reader:
             self._reader.check_view(view)
+        elif view.is_overlay and not now:
+            raise ValueError(
+                f"{view!r} is an overlay, which is worked out once in a turn and held. Ask whoever holds it, "
+                "or say now=True to have it worked out as things are now"
+            )
         return self._answer(view)
 
     def _answer[Answer](self, view: View[Answer]) -> Answer:

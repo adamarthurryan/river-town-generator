@@ -97,10 +97,10 @@ What this buys:
 Whatever is worked out from the world is a **view**: walking distance, distance to the nearest street, land value, the union of all streets, the homes as an array. A view says what it depends on: kinds of record or of people, other views, and the year. A change to those things makes it old, and it is worked out again when next asked for.
 
 ```python
-@view(depends=(Road, Plot, Wall, crossings))        # crossings is another view
-def walking(ask: Ask) -> Walking: ...               # the cost map, and the distance from each centre
+@view(depends=(Plot,))
+def homes(ask: Ask) -> Numbers: ...                 # the middle of each plot that people live on
 
-far = ask.view(walking).far
+ask.view(homes)
 ```
 
 The code is `townkit/kernel/views.py`.
@@ -112,6 +112,8 @@ The code is `townkit/kernel/views.py`.
 - **The ground** is read by a view that says so: `@view(depends=(Road,), ground=True)`. It is old when the ground moves.
 
 **Overlays are held for a turn** (row 377). When nature and the times have done their part, and before anybody chooses, the turn takes an *outlook*: whatever the fields of places read is worked out then and held. So all who choose in a turn see the same, whoever asks first. A field that is `live`, such as who lives next door or how crowded it is, sees what stands now. This is not in the kernel: the answer of a view cannot be changed, so it is enough to keep it. The code is `townkit/model/outlook.py`.
+
+The kernel helps in one way. A view can say that it is an overlay, as the cost of walking and the traffic do, and then `ask.view` refuses it: who wants it asks the outlook. So nobody works it out again in the middle of a turn by mistake. Walking (`townkit/common/walking.py`) does not depend on plots.
 
 There is no `stale` flag, no `find_centres()` to remember, no `survey(); traffic()` in five places. A spatial index is a view too: `ask.near(Plot, shape, 75)` in place of a loop over every plot. That loop is a quarter of the running time today.
 
@@ -155,7 +157,7 @@ The code is `townkit/kernel/capabilities.py`. The capabilities of a town are dec
 | `feature.flow` (water that runs one way) | A river, a channel | The field `flow.below` |
 | `feature.shore`, `way.water` (one can come by boat) | A coast | Quays, the field `landing`, sea trade |
 | `feature.channel` | An oasis | Gardens, pools, the field `drawn_water` |
-| `centre.trade` | Whatever can make a market | Shops, the reason "near the market" |
+| `centre.trade` and the like, one for each kind of centre | Whatever can make one, such as a market | Shops, the field `near.trade` |
 | `condition.trade.volume` | A context | Traffic |
 
 - **What every site has is no capability**: height, slope, wet, cost, rock. Code may ask for it without a word. The climate is one of these: `if site.climate == 'dry'`.

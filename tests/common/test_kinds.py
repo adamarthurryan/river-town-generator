@@ -22,6 +22,7 @@ from townkit.common.kinds import (
     Gate,
     GradeChange,
     Hall,
+    Heart,
     Landmark,
     LostGround,
     Market,
@@ -123,6 +124,7 @@ EXAMPLES: list[Record[Any]] = [
     Trace(id=15, geom=LINE, title="Old street", replaces=[0], **FIRST),
     Ruin(id=16, geom=OUTLINE, title="Ruin", material="stone", replaces=[2], **FIRST),
     OldWall(id=17, geom=LINE, title="Old wall", material="stone", replaces=[6], **FIRST),
+    Heart(id=18, geom=SPOT, **FIRST),
 ]
 
 

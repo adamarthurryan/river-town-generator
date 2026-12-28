@@ -1,15 +1,16 @@
-"""A small valley on which tests put square plots, and a few fields of their own."""
+"""A small valley on which tests put square plots, streets and centres, and a few fields of their own."""
 
 from collections.abc import Sequence
 from functools import cache
 from typing import Any
 
 import numpy as np
-from shapely import box
+from shapely import LineString, Point, box
 
 from tests.ground.hand_made_sites import SMALL, valley
+from townkit.common.centres import CentreKind
 from townkit.common.frame import Frame
-from townkit.common.kinds import Plot, Vacancy
+from townkit.common.kinds import Compound, Heart, Plot, Road, Vacancy
 from townkit.ground.field import Field, Places, Sight
 from townkit.ground.maps import Numbers, Place
 from townkit.ground.site import Land
@@ -50,6 +51,26 @@ def settle(world: World, *middles: Place, trade: str | None = None) -> None:
     with act(world) as tx:
         for middle in middles:
             add_plot(tx, middle, trade=trade)
+
+
+def make_street(world: World, *places: Place, through: float = 0) -> Road:
+    with act(world) as tx:
+        return tx.add(Road, geom=LineString(places), through=through)
+    raise AssertionError("the act gave up")
+
+
+def put_heart(world: World, place: Place) -> None:
+    with act(world) as tx:
+        tx.add(Heart, geom=Point(place))
+
+
+def found_centre(world: World, middle: Place, *kinds: CentreKind) -> Compound:
+    """A yard of 20 by 20 metres. It has no street, which nobody here asks about."""
+    x, y = middle
+    with act(world) as tx:
+        yard = box(x - 10, y - 10, x + 10, y + 10)
+        return tx.add(Compound, geom=yard, title="A yard", road=0, centre_of=kinds)
+    raise AssertionError("the act gave up")
 
 
 class Column(Field):

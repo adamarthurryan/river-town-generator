@@ -1,6 +1,6 @@
 """Which fields there are, how much somebody cares for each, and fields that are given off by things.
 
-    fields = Fields([*fields_of_every_town(centre), *site.own_fields()])
+    fields = Fields([*fields_of_every_town(), *site.own_fields()])
     needs = Weights("the craft 'tanner'", {"water": 2.4, "flow.below": 1.2, "steepness": -9.0})
     check_contracts([site.contract, *fields.contracts(needs)])
 

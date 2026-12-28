@@ -455,3 +455,16 @@ def test_the_list_that_near_gives_belongs_to_whoever_asked() -> None:
     ask = world_with(0).ask
     ask.near(Spring, square(0), 1).clear()
     assert len(ask.near(Spring, square(0), 1)) == 1
+
+
+# ---- Overlays
+
+
+def test_an_overlay_is_not_asked_by_mistake() -> None:
+    world = world_with(0, 50)
+    wetness = View("wetness", total_flow, depends=[Spring], overlay=True)
+    twice = View("twice", lambda ask: 2 * ask.view(wetness), depends=[wetness])
+    for one in (wetness, twice):
+        with pytest.raises(ValueError, match="is an overlay, which is worked out once in a turn and held"):
+            world.ask.view(one)
+        assert world.ask.view(one, now=True) == 0

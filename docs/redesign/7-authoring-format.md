@@ -78,9 +78,9 @@ def culture(site):
 
     c.add(Households(
         home=TakePlot(
-            needs={'near.market': 4.0, 'steepness': -9.0, 'flood': -3.0, 'traffic': 0.4},
+            needs={'near.heart': 4.0, 'steepness': -9.0, 'flood': -3.0, 'traffic': 0.4},
             lean={'land_value': 1.2, 'nuisance': -2.0},          # the rich add these, the poor take them away
-            because={'traffic': 'Frontage on a busy street', 'near.market': 'Close to the market'},
+            because={'traffic': 'Frontage on a busy street', 'near.heart': 'Close to the middle of the town'},
         ),
     ))
 
@@ -88,7 +88,7 @@ def culture(site):
         'tanner', title='Tanner', share=guess(0.035),
         emits={'nuisance': Emits(strength=0.6, reach=45)},
         workplace=TakePlot(
-            needs={'water': 2.4, 'near.market': 1.5, 'steepness': -9.0},
+            needs={'water': 2.4, 'near.trade': 1.5, 'steepness': -9.0},
             because='Hides need water, and the smell keeps other people away',
         ),
     ))

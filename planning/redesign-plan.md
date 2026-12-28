@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: task 3.1 is done. It stops at review R3.a, after 3.4.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 and 3.2 are done. It stops at review R3.a, after 3.4.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -62,8 +62,8 @@ The user has agreed to the first (row 359). The other two follow from rows 350 a
 townkit/
     kernel/      world, store, ask, people, records, change (transactions, history), views, chance, clock, params, reasons, names, capabilities, export, schema
     ground/      Ground, features (crossing, flow, shore, bluff), the contract of a site, raster helpers (cost distance, distance transform)
-    model/       actors, wants, projects, processes, the times, centres, fields, the turn
-    common/      what every town needs: the projects take_plot, build_house, cut_lane, found_compound, wear_road, way_out;
+    model/       actors, wants, projects, processes, the times, fields, the turn
+    common/      what every town needs: the kinds of record, centres, walking and traffic; the projects take_plot, build_house, cut_lane, found_compound, wear_road, way_out;
                  the process wear; the plot forms strips and courtyards
     author/      the vocabulary a pack may import, and the commands check, describe, try, look, explain
 packs/
@@ -608,6 +608,75 @@ The first phase in which something grows. It is also the trial of the design: if
 > **Measured**, in ms, old in brackets: 500 places by 8 fields 2.8 (6.8) in `rivertown`, and by 7 fields 4.3 (8.8) in `medina`. An outlook of all six and the smells 1.5 after a change to plots, 0.03 without. A claim and `neighbours` asked again at 500 places 1.1 to 1.6. `map_of` density 5 to 7 at every fourth cell, 80 to 120 at every cell.
 >
 > **Not caught:** nature that moves after the outlook was taken; a record inside a frozenset or a mapping in a held answer; a `live` field that did not need to be; numbers outside `runs`. A culture's own field cannot import numpy, though it can use the arrays it is handed; see at 4.8 whether that is enough.
+
+> **Handover, 3.2.** Made: `townkit/common/centres.py` (`CentreKind`, the kinds `HEART`, `TRADE`, `FAITH`, `POWER`, `WATER`), `townkit/common/walking.py` (`Walking`, `Streets`, `Traffic`, `centres_of`), the record `Heart`, the fields `near.<centre>`, `walk.<centre>` and `traffic`, `Places.facing`, `Outlook(..., also=)` with `outlook.view`. The kernel was opened in one place: a view can be an **overlay**. Tests are in `tests/common/test_walking.py`, and beside those of 3.1.
+>
+> **Centres.**
+>
+> - **A kind of centre is a capability.** `TRADE = CentreKind("centre.trade", "a place to trade")`. The one constant is what a project `provides`, what the field `near.trade` requires, and what the thing says it is: `tx.add(Market, ..., centre_of=(TRADE,))`. `Compound`, `Landmark` and `Heart` have `centre_of`. It is working data, and not in the file. For a gate or a quay, give the kind `centre_of` and add it to `CAN_BE_CENTRES`.
+> - **These are in `common/`, not in `model/`**, for they read the kinds. The layout above is changed.
+> - **The heart is a kind of its own.** It is a record, a point on a street, there before any market, and 3.6 makes the first. Traffic goes to it, and `flow.below` is measured from it. It does not stand in for a kind of which there is none: without a market, `near.trade` is 0 everywhere, and nobody is told that he lives close to one. So a household that wants to be central weighs `near.heart`, as today, and `near.trade` is for whoever needs the market itself. Whether the heart should stay special is a question for R3.a.
+> - **For 3.6 and 5.8:** when it moves, `tx.replace([old], Heart, geom=...)`. `ask.ever(Heart)` then gives `heart` and `heart_was` of the saved file. That there is only one is not checked.
+>
+> **Walks.** The unit is a metre along a street. Off the streets a metre costs `4 + 5 * ground.cost`, so 9 on level ground, as before. The water of a crossing costs `wait / width` more, on a street or not.
+>
+> | Ask the outlook for | It gives |
+> | --- | --- |
+> | `ON_FOOT.ways_to(TRADE)` | `Ways` from the nearest centre of that kind; a walk ends at the edge of a yard or a market |
+> | `streets` | Maps: the id of the street in each cell, metres to the nearest, and which cell that is |
+> | `ON_FOOT.cost` | What a metre costs on foot |
+> | `ON_FOOT.traffic` | `flow` of each street by its id, and `walkers`, how many households pass through each cell |
+>
+> **For 5.1 and 5.2, `Walking.cost` is the one place.** `Bridge`, `Wall` and `Gate` are kinds in `kinds.py`, as `Road` is, so there is nothing to register: name them in `depends` and add the lines. A crossing that a bridge meets costs no wait. A wall costs 4000 after the streets are laid, but for its gates; the old one let every street through, gate or not. What only one culture builds in the way cannot be added from its pack yet. No task needs it.
+>
+> **Once in a turn.** These are overlays: `@view(..., overlay=True)`. **`ask.view` refuses an overlay**, and says to ask whoever holds it. So a project cannot work a walk anew by mistake, in an act or out of one, nor can a live field. `now=True` is for whoever means it. What reads an overlay is one too. A project that reads a map itself names it in `also`; `outlook.view` refuses one that was not named, even if some field reads it, or the project would run in one culture and fail in the next. **For 3.4:** a project needs a `reads`, as a field has, from which the turn makes `also`.
+>
+> **Traffic is a view, not `Road.flow`.** Working data counts as a change, so setting it would make every view of streets old in each turn. `Road.flow` and `Road.cells` are gone: the cells follow from the line, by `ground.cells_along`. `Road.traffic` stays, the counts of some years for the saved file. Whoever writes one (3.6, 3.11), or widens a street, makes walks old for the next turn, which costs one sweep.
+>
+> - Each home sends one household to the heart. A street has 0.22 for each at its middle value along it, and `through` on top. **For 3.6:** `through` is taken as it is. The conditions of trade and the weights of routes multiply it there.
+> - **For 4.6 and 5.2, whether anybody uses a street:** `walkers[ground.cells_along(line)].max() > 0`. `flow` is a middle value, and may be 0 where a few houses use one end.
+>
+> **Fields. Two in place of three.** `nearness` and `centrality` are both a fading of one walk: they put all places in the same order, and differ in the curve only. So there is `near.<centre>`, with `reach` and `growth` as parameters. `centrality` is `Near(centre=HEART, name="...", reach=260, growth=0)`, if 4.5 wants it. `distance` is `walk.<centre>`. It is needed, for far out `near` is all but 0 at every place and only it still says which is further. A pack that has its own kind of centre gives it to `fields_of_every_town(centres=...)`. Unused ones cost nothing after `fields.used_by`.
+>
+> - **`Places.facing`, the id of the street in front.** For `traffic` the nearest street will not do. It is another one at 20 of 342 free places (28 of 486, 28 of 452), mostly at corners, and then a back lane can get the traffic of the high street. A street that was made this turn is not on the held map at all, and counts as one with a traffic of 1, as before. Without `facing`, as for a map, the nearest is taken. The word street is not allowed in `ground/`, hence the name. 4.8, 5.2 and 6.4 need it too.
+> - Refused before a town is grown: `the field 'near.trade', for the household needs 'centre.trade' (a place to trade), which no part here provides. The nearest by name is 'centre.heart' (the middle of the town).`
+>
+> **What leaving out the plots does**, on finished old towns. The old map made 25 more of each cell under a plot or a yard:
+>
+> | | `rivertown` 3 | `medina` 9 | `medina` 2 |
+> | --- | --- | --- | --- |
+> | Homes, streets | 373, 90 | 321, 94 | 499, 147 |
+> | Homes whose walk changes; by how much, on average over all | 56%; 35 m less | 32%; 16 m less | 34%; 17 m less |
+> | Free places whose walk changes; on average, at most | 16%; 12 m, 213 m | 19%; 10 m, 164 m | 23%; 12 m, 212 m |
+> | Order of the free places by walk, old against new (1 is the same) | 0.994 | 0.984 | 0.979 |
+> | Cells of the ways home that are streets, with and without | 98.5%, 98.5% | 99.0%, 99.0% | 99.3%, 99.3% |
+> | Most that the walkers on any street change | 1 | 0 | 0 |
+>
+> So streets carry the ways as before: a metre beside one costs nine times as much. Most of the change at homes is no walk at all. The front of a plot may lie in a cell of the street or in one of the plot, and the old map charged the second half a cell of plot, some 60 m. The real change is at places behind the houses, which are now reached straight through the yards.
+>
+> **Held against the old `survey`** without plots, yards and wall, with the streets, homes and heart of these towns as records:
+>
+> | | `rivertown` 3 | `medina` 9 | `medina` 2 |
+> | --- | --- | --- | --- |
+> | Cells of streets that differ | 1 of 1,823 | 150 of 1,333 | 162 of 1,892 |
+> | Walks at homes, 1 in so many off by more than 10 m | None | 1 in 19 (59 m at most) | 1 in 31 (47 m) |
+> | `near.heart`: largest difference, mean | 0.007, 0.0000 | 0.14, 0.004 | 0.13, 0.002 |
+> | `walk.heart`: the same, in hours | 0.011, 0.0000 | 0.014, 0.0006 | 0.013, 0.0004 |
+> | `flow.below` | 0 | 0 | 0 |
+> | `traffic` at places on streets that stand | 0.07, 0.004 | 0.74, 0.028 | 1.09, 0.017 |
+>
+> - **All of it comes from the cells of streets.** The old one looked at a line every 3 m, and the new one every 0.6 of a cell. In cells of 4 m the old one missed cells at corners, and the new one finds them. In cells of 5 m both are the same.
+> - The flow of four streets is off by more than 2, the worst by 29. They are busy along half their length and quiet along the other, and a middle value falls on the one side or the other. The old one had this too.
+> - Taken as if no bridge stood, `medina` 2 is up to 100 m less across the river. The old one charged the wait on every cell of a street that is marked as water, and two of those lie on the bank. The new one charges it at the crossing only.
+> - With plots, yards and wall in the old one, `near.heart` differs by 0.27 at most and 0.02 on average.
+>
+> **Measured**, in ms, old in brackets: `streets` 6 to 8, `cost` 1, `ways_to` 24 to 31, `traffic` 6 to 9. A whole outlook of eight fields for a household takes 35 to 42 in a turn after streets changed (survey and traffic together: 49 to 70), 6 to 9 if only plots did, and 0.02 if nothing did. At 160 turns that is 7 s a town at most. Each further kind of centre that somebody weighs costs 25 to 30 more in a turn after streets changed.
+>
+> **Updating in place is not called for.** A street is made in many turns, and that is where it gains little (`ideas/walking-kept-up-to-date.md`). Plots, where it gains much, do not count.
+>
+> **For 3.7 and 4.1, a lane that was cut this turn** is still a field on the held map. So the places on it seem far, at 9 a metre to the next street, and few will take them before the next turn. The old town looked again after each lane. If towns grow too slowly by this, measure it there first. A project that cuts several lanes in one turn must see the first when it plans the second: `ask.view(streets, now=True)` costs 7 ms.
+>
+> **Not caught:** a landmark that is made without `centre_of` is no centre, and nobody is told, also if its project promises one; two hearts; two `Walking` with other numbers in one table of fields; a pass through hills whose crossing has a wait, for the wait is on water only.
 
 **3.3 Households as a cohort.** One actor stands for all households of a people. Its members are the households, each with its means and its craft. Its want "a home" has as many places to fill as there are members without one. So options are scored once for all, as today.
 

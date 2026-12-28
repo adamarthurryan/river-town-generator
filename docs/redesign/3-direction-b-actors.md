@@ -124,13 +124,13 @@ In B the land takes the ground and that is all it does. The wants arise from the
 
 **Growth by cause.** Newcomers are actors who want a living. Things in the town offer livings (a market, a port, a court, a craft's share of custom). The context says how many people are looking. The town's size follows. This is sprint 1b, and in B it needs no special place: it is a want and a project like any other.
 
-**Several centres.** Today everybody walks to the heart. In B an actor's needs name what it wants to be near: `near.market`, `near.mosque`, `near.landing`, `near.gate`. Anything that stands can be a centre of some kind (today's `roles`, widened). Walking distance is worked out for each kind of centre, one pass each. A quarter round its own mosque, which sprint 1c asks for, is then only a weight.
+**Several centres.** Today everybody walks to the heart. In B an actor's needs name what it wants to be near: `near.trade`, `near.faith`, `near.landing`, `near.gate`. Anything that stands can be a centre of some kind, or of several, and says so itself (today's `roles`, widened). The heart stays, as a kind of its own, `near.heart`: it is there before the first market, and does not stand in for a kind of which there is none. The code is `townkit/common/centres.py`. Walking distance is worked out for each kind of centre, one pass each. A quarter round its own mosque, which sprint 1c asks for, is then only a weight.
 
 **Several peoples at once.** An actor belongs to a people, and brings its own projects and plot forms. Two peoples in one town are two sets of actors. One people after another is the first leaving while the second arrives. There is no `Town.people` to swap, and no question of who answers for an old plot: its holder does.
 
 **Works that take time.** A wall can stand half built for thirty years, and stop when the money does. See the next section.
 
-**The reason is the decision.** A score is a sum of weighted fields. The field that set the winning option apart from the average one *is* the reason, and not the one with the largest share, which may be as large everywhere: `because.traffic = "Frontage on a busy street"`, `because.near.market = "Close to the market"`. Today that sentence is chosen by an `if` chain in `Town.claim()` that guesses at what the score saw.
+**The reason is the decision.** A score is a sum of weighted fields. The field that set the winning option apart from the average one *is* the reason, and not the one with the largest share, which may be as large everywhere: `because.traffic = "Frontage on a busy street"`, `because.near.trade = "Close to the market"`. Today that sentence is chosen by an `if` chain in `Town.claim()` that guesses at what the score saw.
 
 ## Long works
 
@@ -175,7 +175,7 @@ emits = { nuisance = { strength = 0.6, reach = 45 } }
 
 [actors.tanner.wants.workplace]
 project = "take_plot"
-needs = { water = 2.4, "flow.below" = 1.2, "near.market" = 1.5, steepness = -9.0 }
+needs = { water = 2.4, "flow.below" = 1.2, "near.trade" = 1.5, steepness = -9.0 }
 ```
 
 `flow.below` requires the capability `feature.flow`, so it works on a river and on a channel, and is refused on a coast.

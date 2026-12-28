@@ -8,24 +8,16 @@ import pytest
 
 from tests.ground.hand_made_sites import island, valley
 from tests.model.small_world import Column, act, add_plot, new_world, settle
+from townkit.common.centres import HEART
 from townkit.common.fields import Steepness, fields_of_every_town
 from townkit.common.kinds import Plot, Vacancy
 from townkit.ground.field import Places
-from townkit.ground.maps import Place
-from townkit.kernel.ask import Ask
-from townkit.kernel.capabilities import check_contracts
+from townkit.kernel.capabilities import Contract, check_contracts
 from townkit.kernel.params import guess, source
-from townkit.kernel.views import view
 from townkit.model.fields import Emits, Emitted, Emitter, Fields, Weights
 from townkit.model.outlook import Outlook
 
-
-@view(depends=())
-def no_centre(ask: Ask) -> Place | None:
-    return None
-
-
-FIELDS = Fields(fields_of_every_town(no_centre))
+FIELDS = Fields(fields_of_every_town())
 
 
 # ---- Weights
@@ -59,11 +51,12 @@ def test_a_misspelt_field_is_refused_with_who_named_it_and_the_nearest() -> None
 
 def test_a_field_that_the_land_cannot_answer_is_refused_by_who_uses_it() -> None:
     needs = FIELDS.contracts(Weights("the craft 'tanner'", {"water": 2.4, "flow.below": 1.2}))
-    check_contracts([valley().contract, *needs])
+    town = Contract("the project 'first centre'", provides=[HEART])
+    check_contracts([valley().contract, town, *needs])
     with pytest.raises(
         LookupError, match="the field 'flow.below', for the craft 'tanner' needs 'feature.flow'"
     ):
-        check_contracts([island().contract, *needs])
+        check_contracts([island().contract, town, *needs])
 
 
 def test_two_fields_of_one_name_are_refused_and_a_change_says_so() -> None:

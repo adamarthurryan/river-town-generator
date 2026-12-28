@@ -1,22 +1,25 @@
-"""The fields that every town has. Those that need streets, or a walk to a centre, come with task 3.2.
+"""The fields that every town has: of the ground, of the walk to each kind of centre, and of who lives there.
 
 All numbers are those of the old generator, `rivertown/fields.py`, which had no source for them.
 """
 
+from collections.abc import Iterable
 from typing import Any, ClassVar
 
 import numpy as np
 import shapely
 
 from townkit.ground.features import FLOW
-from townkit.ground.field import Field, Places, Sight, fading
-from townkit.ground.maps import Numbers, Place
+from townkit.ground.field import NOT_SAID, Field, Places, Sight, fading
+from townkit.ground.maps import Numbers
 from townkit.kernel.ask import Ask
 from townkit.kernel.capabilities import Capability
 from townkit.kernel.params import guess, param
 from townkit.kernel.views import View, view
 
+from .centres import COMMON_CENTRES, HEART, CentreKind
 from .kinds import Plot
+from .walking import NO_STREET, ON_FOOT, Walking, centres_of, streets
 
 # ---- Of the ground
 
@@ -64,28 +67,131 @@ class Water(Field):
 
 class FlowBelow(Field):
     name: str = "flow.below"
-    meaning: str = "how far down running water: 0 beside the centre, 1 well below it, -1 well above it"
+    meaning: str = "how far down running water: 0 beside a centre, 1 well below it, -1 well above it"
     low: str = "Upstream"
     high: str = "Downstream"
     runs: ClassVar[tuple[float, float]] = (-1, 1)
 
-    centre: View[Place | None]
-    """From where it is measured. If the view answers None there is no centre now, and it is 0 everywhere."""
+    centre: CentreKind = HEART
+    """From where it is measured. If there are several, only what is below all of them is below. If there is
+    none, it is 0 everywhere."""
     far: float = param(guess(200.0), "m", "from here on it makes no difference how far", least=1)
 
     @property
     def requires(self) -> tuple[Capability, ...]:
-        return (FLOW,)
+        return FLOW, self.centre
 
     @property
     def reads(self) -> tuple[View[Any], ...]:
-        return (self.centre,)
+        return (centres_of(self.centre),)
 
     def at(self, sight: Sight, places: Places) -> Numbers:
-        centre = sight.view(self.centre)
-        if centre is None:
+        centres = sight.view(centres_of(self.centre))
+        if not len(centres):
             return np.zeros(len(places))
-        return np.clip(sight.ground.metres_below(centre, places.middles) / self.far, -1, 1)
+        below = [sight.ground.metres_below((east, south), places.middles) for east, south in centres.tolist()]
+        return np.clip(np.min(below, axis=0) / self.far, -1, 1)
+
+
+# ---- Of the walk to a centre, and of the street in front
+
+
+class Near(Field):
+    """It fades with the walk, so it counts most close by. In a bigger town the same walk seems shorter."""
+
+    name: str = ""
+    """If it is not given, it follows from the centre: `near.trade`."""
+    meaning: str = "how near a centre is on foot: 1 there, 0 far from it, and 0 everywhere if there is none"
+    low: str = "Far"
+    high: str = "Near"
+
+    centre: CentreKind
+    walking: Walking = ON_FOOT
+    reach: float = param(guess(80.0), "m", "a walk after which about a third is left, in a hamlet", least=1)
+    growth: float = param(
+        guess(6.0), "m", "how much further that is for each step of the square root of the homes", least=0
+    )
+
+    def __post_init__(self) -> None:
+        name_after_centre(self, "near")
+        super().__post_init__()
+
+    @property
+    def requires(self) -> tuple[Capability, ...]:
+        return (self.centre,)
+
+    @property
+    def reads(self) -> tuple[View[Any], ...]:
+        return self.walking.ways_to(self.centre), homes
+
+    def at(self, sight: Sight, places: Places) -> Numbers:
+        walk = sight.view(self.walking.ways_to(self.centre)).distance[sight.ground.cells_at(places.fronts)]
+        return fading(walk, self.reach + self.growth * np.sqrt(len(sight.view(homes))))
+
+
+class Walk(Field):
+    """It grows with every metre, so it counts far out too, where `Near` hardly tells places apart."""
+
+    name: str = ""
+    """If it is not given, it follows from the centre: `walk.trade`."""
+    meaning: str = "hours on foot to a centre, by street or not. 0 everywhere if there is none"
+    low: str = "Close by"
+    high: str = "A long walk"
+    runs: ClassVar[tuple[float, float]] = (0, 0.3)
+
+    centre: CentreKind
+    walking: Walking = ON_FOOT
+    pace: float = param(guess(4800.0), "m", "how far one gets in an hour", least=1)
+
+    def __post_init__(self) -> None:
+        name_after_centre(self, "walk")
+        super().__post_init__()
+
+    @property
+    def requires(self) -> tuple[Capability, ...]:
+        return (self.centre,)
+
+    @property
+    def reads(self) -> tuple[View[Any], ...]:
+        return self.walking.ways_to(self.centre), centres_of(self.centre)
+
+    def at(self, sight: Sight, places: Places) -> Numbers:
+        if not len(sight.view(centres_of(self.centre))):
+            return np.zeros(len(places))
+        ways = sight.view(self.walking.ways_to(self.centre))
+        return ways.distance[sight.ground.cells_at(places.fronts)] / self.pace
+
+
+def name_after_centre(field: Near | Walk, sort: str) -> None:
+    if not field.name:
+        object.__setattr__(field, "name", f"{sort}.{field.centre.short}")
+
+
+class Passers(Field):
+    name: str = "traffic"
+    meaning: str = "how many pass in front, on a scale of logarithms: the first passers-by matter most"
+    low: str = "Quiet"
+    high: str = "Busy"
+    runs: ClassVar[tuple[float, float]] = (0, 4)
+
+    walking: Walking = ON_FOOT
+    unknown: float = param(
+        guess(1.0), "count", "the traffic people expect on a street that was made this turn", least=0
+    )
+
+    @property
+    def reads(self) -> tuple[View[Any], ...]:
+        return streets, self.walking.traffic
+
+    def at(self, sight: Sight, places: Places) -> Numbers:
+        found = sight.view(streets)
+        rows, columns = found.nearest
+        fronts = sight.ground.cells_at(places.fronts)
+        nearest = found.ids[rows[fronts], columns[fronts]]
+        in_front = np.where(places.facing == NOT_SAID, nearest, places.facing)
+        flow = sight.view(self.walking.traffic).flow
+        passing = [0 if one == NO_STREET else flow.get(one, self.unknown) for one in in_front.tolist()]
+        return np.log1p(np.array(passing, float))
 
 
 # ---- Of who lives there
@@ -146,6 +252,18 @@ def count_near(places: Numbers, others: Numbers, metres: float) -> Numbers:
     return np.bincount(found, minlength=len(places)).astype(float)
 
 
-def fields_of_every_town(centre: View[Place | None]) -> tuple[Field, ...]:
-    """With the numbers they have by default. `centre` is what `flow.below` is measured from."""
-    return Steepness(), Flood(), Water(), FlowBelow(centre=centre), Neighbours(), Density()
+def fields_of_every_town(
+    walking: Walking = ON_FOOT, centres: Iterable[CentreKind] = COMMON_CENTRES
+) -> tuple[Field, ...]:
+    """With the numbers they have by default. For a kind of centre of its own a pack adds it to `centres`."""
+    to_centres = [kind(centre=centre, walking=walking) for centre in centres for kind in (Near, Walk)]
+    return (
+        Steepness(),
+        Flood(),
+        Water(),
+        FlowBelow(),
+        *to_centres,
+        Passers(walking=walking),
+        Neighbours(),
+        Density(),
+    )

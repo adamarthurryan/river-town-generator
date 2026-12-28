@@ -11,11 +11,19 @@
 in a turn see the same, whoever asks first and whatever was built meanwhile. It is the same inside an act, and
 after one that was undone. Each turn needs a new outlook, and an old one is refused.
 
+**A project that reads a map itself**, and not through a field, names its view when the outlook is taken, and
+asks the outlook for it:
+
+    outlook = Outlook(world, fields, also=(ON_FOOT.ways_to(TRADE),))
+    ways = outlook.view(ON_FOOT.ways_to(TRADE))
+
+`ask.view` refuses such a view, for it would work out another town than the one that all others see.
+
 A field that is `live` sees what stands at the moment it is asked. Inside an act that is what the act has done
 so far. What ground is free is no field: ask the world.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from functools import cached_property
 from typing import Any
@@ -91,20 +99,24 @@ class Held:
 class Outlook:
     """Take one after nature and the times have done their part, and before anybody chooses."""
 
-    def __init__(self, world: World, fields: Fields) -> None:
-        """This works out all that the fields read and that has changed since it was last asked for."""
+    def __init__(self, world: World, fields: Fields, also: Iterable[View[Any]] = ()) -> None:
+        """This works out all that the fields read and that has changed since it was last asked for.
+
+        `also` are the views that somebody will ask this outlook for, with `outlook.view`.
+        """
         if world.in_act:
             raise RuntimeError("people cannot look round while an act is open: it may still be undone")
         self.year = world.year
         self.fields = fields
         self._ask = world.ask
         self._ground = world.ask.ground(Ground)
-        self._held = Held(
-            {one: self._found(str(field), one) for field in fields if not field.live for one in field.reads}
-        )
+        self._also = tuple(also)
+        by_fields = {one: str(field) for field in fields if not field.live for one in field.reads}
+        by_name = dict.fromkeys(self._also, "whoever takes this outlook")
+        self._held = Held({one: self._found(whose, one) for one, whose in (by_name | by_fields).items()})
 
     def _found(self, whose: str, view: View[Any]) -> object:
-        answer = self._ask.view(view)
+        answer = self._ask.view(view, now=True)
         if holds_records(answer):
             raise TypeError(
                 f"{whose} reads {view!r}, which answers with records. They would change during the turn: "
@@ -112,12 +124,25 @@ class Outlook:
             )
         return answer
 
-    def read(self, name: str, places: Places, *, whose: str = "the outlook") -> Numbers:
-        """The number that one field gives each place. `whose` is for a refusal."""
+    def view[Answer](self, view: View[Answer]) -> Answer:
+        """The answer of a view as it was when people looked round. It must have been named in `also`.
+
+        That a field reads it is not enough, or it would be there for one people and not for the next.
+        """
+        self._check_year()
+        if view not in self._also:
+            raise LookupError(f"{view!r} is not held by this outlook: name it in `also` when it is taken")
+        return self._held.view(view)
+
+    def _check_year(self) -> None:
         if self._ask.year != self.year:
             raise RuntimeError(
                 f"this is the outlook of {self.year}, and it is {self._ask.year}: take a new one"
             )
+
+    def read(self, name: str, places: Places, *, whose: str = "the outlook") -> Numbers:
+        """The number that one field gives each place. `whose` is for a refusal."""
+        self._check_year()
         field = self.fields.find(name, whose)
         if field.live:
             sight = Sight(field, self._ask.ground(Ground), self._ask)

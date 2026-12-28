@@ -134,6 +134,31 @@ def test_a_view_is_worked_out_once_in_a_turn_and_not_at_all_if_nothing_changed()
     assert len(times) == 2
 
 
+def test_an_outlook_gives_the_views_it_was_asked_to_hold() -> None:
+    world = new_world()
+    settle(world, (100, 150))
+    plots, _ = counted(world)
+    also_read = Asking(asks=plots, says=(plots,))
+    outlook = Outlook(world, Fields([]), also=(plots,))
+    settle(world, (200, 150))
+    assert outlook.view(plots) == 1
+    with pytest.raises(LookupError, match="the view plots is not held by this outlook: name it in `also`"):
+        Outlook(world, Fields([also_read])).view(plots)
+    world.advance()
+    with pytest.raises(RuntimeError, match="take a new one"):
+        outlook.view(plots)
+
+
+def test_a_live_field_cannot_read_an_overlay() -> None:
+    class Impatient(Asking):
+        live: ClassVar[bool] = True
+
+    overlay = View("roads", lambda ask: 1.0, depends=[Plot], overlay=True)
+    outlook = Outlook(new_world(), Fields([Impatient(asks=overlay, says=(overlay,))]))
+    with pytest.raises(ValueError, match="the view roads is an overlay"):
+        outlook.read("asking", HERE)
+
+
 @view(depends=(Plot,))
 def all_plots(ask: Ask) -> tuple[Plot, ...]:
     return tuple(ask.standing(Plot))
