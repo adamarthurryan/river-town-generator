@@ -17,7 +17,7 @@ def lay_grid(T, e, v, rng):
     `clear` metres round it are kept free for a wall. The block beside the middle holds the public buildings of the `centre`. Facts: blocks (how many), name (of the town)"""
     L = T.land; good = (L.sl < v.get('steepest', .16)) & ~L.flood & ~L.water_mask & (L.away > 12); lo, hi = map(round, v['blocks']); best = None
     good[:9] = good[-9:] = False; good[:, :9] = good[:, -9:] = False
-    a, b = rng.uniform(*v['long']), rng.uniform(*v['short']); a, b = (a, b) if rng.random() < .5 else (b, a); w = 2 * T.sc['streets']['setback']; pu, pv = a + w, b + w
+    a, b = rng.uniform(*v['long']), rng.uniform(*v['short']); a, b = (a, b) if rng.random() < .5 else (b, a); w = 2 * T.people.streets['setback']; pu, pv = a + w, b + w
     many = [(i, j) for i in range(lo, hi + 1) for j in range(lo, hi + 1)]; first = many[rng.integers(len(many))]
     for n1, n2 in sorted(many, key=lambda n: abs(n[0] * n[1] - first[0] * first[1])):
         for at, way in L.ways_in():
@@ -61,12 +61,12 @@ def lay_grid(T, e, v, rng):
     if 'centre' in v:
         i, j = max(((i, j) for i in (c - 1, c) for j in (m - 1, m) if kept(i, j)), key=lambda k: share[k] + .01 * (k[0] == c), default=(None, None))
         if i is not None:
-            g = box(i, j, T.sc['streets']['setback']); at = np.array(g.centroid.coords[0]); title = v.get('centre_title', 'Public buildings'); road = min(T.roads, key=lambda r: r['geom'].distance(Point(at)))['id']
+            g = box(i, j, T.people.streets['setback']); at = np.array(g.centroid.coords[0]); title = v.get('centre_title', 'Public buildings'); road = min(T.roads, key=lambda r: r['geom'].distance(Point(at)))['id']
             f = T.add('compound', g, e['maker'], e['cause'], title=title, agent=title.lower(), road=road, replaces=[], c=at, emits={}, margin=1, ground=v.get('centre_ground', 'paved'))
             for B, q in zip(v['centre'], footprints(v['centre'], np.degrees(np.arctan2(e1[1], e1[0])), at)):
                 T.add('building', q.intersection(g.buffer(-.5)), e['maker'], e['cause'], plot=f['id'], material=B['material'], use=B['use'], floors=B.get('floors', 1), replaces=[])
             T.compounds.append(f); T.yards |= shapely.contains_xy(g.buffer(1), L.XX, L.YY)
-    if v.get('clear'): edge = T.plan['area'].buffer(T.sc['streets']['setback'], join_style='mitre'); T.nobuild = edge.buffer(v['clear'], join_style='mitre').difference(edge)
+    if v.get('clear'): edge = T.plan['area'].buffer(T.people.streets['setback'], join_style='mitre'); T.nobuild = edge.buffer(v['clear'], join_style='mitre').difference(edge)
     T.survey(); return dict(blocks=int(keep.sum()), name=T.name)
 
 
@@ -76,7 +76,7 @@ def wall_grid(T, e, v, rng):
     L = T.land
     if T.walled: raise Impossible('a wall stands already')
     if not getattr(T, 'plan', None): raise Impossible('there is no plan')
-    out = v['out'] + T.sc['streets']['setback']; g = T.plan['area'].buffer(60, join_style='mitre').buffer(out - 60, join_style='mitre')
+    out = v['out'] + T.people.streets['setback']; g = T.plan['area'].buffer(60, join_style='mitre').buffer(out - 60, join_style='mitre')
     g = big(Polygon(big(g).exterior).difference(L.water_poly.buffer(12))); area = Polygon(g.exterior).simplify(3); line = LineString(area.exterior.coords)
     if not shapely.box(8, 8, L.W - 8, L.H - 8).contains(area): raise Impossible('the wall would run off the map')
     if any(c['geom'].distance(line) < 5 for c in T.compounds): raise Impossible('the wall would cut through a yard')
