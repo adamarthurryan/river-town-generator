@@ -4,7 +4,7 @@ builds, and how) and a context (the first and last year, and what comes from out
 A culture is put together too: from traditions it shares with others, its core, and its forms for the land it is on (`read_people`).
 Every event and layer says which `part` it came from: culture, site, context or scenario."""
 import os, tomllib, warnings
-from . import events, fields, land, layers, mechanisms, past, plan, plots, roles, shore      # `past`, `plan` and `shore` add their verbs to those in events
+from . import events, fields, land, layers, mechanisms, past, plan, plots, roads, roles, shore      # `past`, `plan` and `shore` add their verbs to those in events
 
 DEFAULT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scenarios', 'rivertown.toml')
 
@@ -66,11 +66,11 @@ def check(sc):
 
 
 PARTS = ('culture', 'site', 'context')                    # in the order they are laid. The scenario goes on top
-BY_ID = 'events', 'layers'                                # lists whose entries a later part can change one by one
+BY_ID = 'events', 'layers', 'routes'                      # lists whose entries a later part can change one by one
 # What each kind of file may hold. A form is a table of a culture, [on.<land>]
 PEOPLE = {'closing', 'growth', 'plots', 'streets', 'lanes', 'agents', 'land_value', 'maps', 'settings', 'layers', 'traffic', 'materials', 'country', 'texts', 'names', 'events', 'checks'}
 HOLDS = {'culture': PEOPLE | {'culture', 'uses', 'on'}, 'tradition': PEOPLE | {'tradition'}, 'form': PEOPLE | {'uses'},
-         'site': {'site', 'rock', 'traffic', 'layers', 'events'}, 'context': {'context', 'time', 'layers', 'events'}}
+         'site': {'site', 'rock', 'traffic', 'layers', 'events'}, 'context': {'context', 'time', 'layers', 'events', 'routes'}}
 NOT_ON_TOP = {'culture', 'tradition', 'uses', 'on'}       # what a scenario may not hold. It may hold any other table
 
 
@@ -82,11 +82,12 @@ def read(path):
 
 
 def marked(d, part):
-    """The tables of one file, with the part they came from written on every event and layer."""
+    """The tables of one file, with the part they came from written on every event, layer and route. A route is always the context's, also if the scenario adds it, for it has to go on
+    under the people who come after."""
     for k in BY_ID:
         for e in d.get(k, []):
             if 'part' in e: raise ValueError(f'{k[:-1]} "{e.get("id", "?")}" has an unknown key "part"; the loader writes that itself')
-            e['part'] = part
+            e['part'] = 'context' if k == 'routes' else part
     return d
 
 
@@ -156,15 +157,15 @@ def place(items, key, value, before, at):
 
 
 def lay(under, over, at=''):
-    """One set of tables laid over another. Tables combine key by key, and events and layers entry by entry; anything else is replaced. An event or a layer that is
-    only changed stays with the part it came from. A new one that does not say where it is from is the scenario's."""
+    """One set of tables laid over another. Tables combine key by key, and events, layers and routes entry by entry; anything else is replaced. An event or a layer that is
+    only changed stays with the part it came from. A new one that does not say where it is from is the scenario's, but a route is always the context's."""
     out = dict(under)
     for k, v in over.items():
         if at == '' and k in BY_ID:
             items = [(e.get('id'), e) for e in out.get(k, [])]
             for e in v:
                 i = next((i for i, (n, _) in enumerate(items) if n == e.get('id')), None); rest = {q: x for q, x in e.items() if q != 'before'}; name = f'{k[:-1]} "{e.get("id", "?")}"'
-                if i is None: place(items, e.get('id'), {'part': 'scenario', **rest}, e.get('before'), name)
+                if i is None: place(items, e.get('id'), {'part': 'context' if k == 'routes' else 'scenario', **rest}, e.get('before'), name)
                 elif 'before' in e: raise ValueError(f'{name} is there already, so it cannot be put before another')
                 else: items[i] = (e['id'], lay(items[i][1], {q: x for q, x in rest.items() if q not in ('id', 'part')}, f'{name}, '))
             out[k] = [e for _, e in items]
@@ -216,7 +217,7 @@ def combine(path, context=None, site=None):
 
 
 def carry_on(sc, held, parts):
-    """The events and layers that these `parts` have in `sc` give way to those of `held`, which are there already and go on as they are."""
+    """The events, layers and routes that these `parts` have in `sc` give way to those of `held`, which are there already and go on as they are."""
     out = dict(sc)
     for k in BY_ID:
         on = {e['id']: e for e in held[k] if e['part'] in parts}
@@ -245,6 +246,7 @@ def followers(sc, then, path):
                 sub = carry_on(lay(culture, {k: sc[k] for k in ('site', 'rock')} | {'traffic': {k: x for k, x in sc['traffic'].items() if k != 'through_weight'}}), now, on)
                 if not same: d = read_part(at, new, 'context'); apart(sub, d, (e['culture'], e['context'])); sub = lay(sub, d)
             if 'then' in sub: raise ValueError('it has a [[then]] of its own; list all the peoples in one scenario')
+            if same and changes.get('routes'): raise ValueError(f'its "changes" touch the route "{changes["routes"][0].get("id", "?")}", but the context carries on from the people before, with its routes; change them in the scenario itself, or name another "context"')
             for k in BY_ID:
                 for c in changes.get(k, []):
                     if held := next((h for h in sub[k] if h['part'] in on and h['id'] == c.get('id')), None): raise ValueError(f'its "changes" touch the {k[:-1]} "{c["id"]}" of the {held["part"]}, which carries on from the people before; change it in the scenario itself' + (', or name another "context"' if held['part'] == 'context' else ''))
@@ -257,7 +259,7 @@ def followers(sc, then, path):
 
 def checked(sc, before=()):
     """The scenario of one people, if nothing is wrong with it. `before` are those of the peoples who held the place before them."""
-    sc.setdefault('events', []); sc.setdefault('layers', []); land.check(sc); check(sc); plots.check(sc, before); fields.check(sc)
+    sc.setdefault('events', []); sc.setdefault('layers', []); sc.setdefault('routes', []); land.check(sc); check(sc); plots.check(sc, before); fields.check(sc); roads.check(sc)
     settings = mechanisms.neutral(sc); layers.check(sc, settings); events.check(sc, settings); mechanisms.check(sc, before)
     return sc
 

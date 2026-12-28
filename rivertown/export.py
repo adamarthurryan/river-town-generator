@@ -115,7 +115,7 @@ def export(T, path, title=None, made=None):
     """`made` says how the town was made, for the meta record: `scenario`, by the name of its file, and `options`, those that were given."""
     L = T.land; out = []; W, H, C, NX, NY = L.W, L.H, L.C, L.NX, L.NY; many = len(T.peoples) > 1; until = lambda p: p.end or T.time['end'] + 1
     trades = {k: a for p in T.peoples for k, a in p.trades.items()}
-    places = [dict(name=d['name'], at=r1(d['at']), **({'sea': True} if 'sea' in d else {}), **(dict(start=p.start, end=until(p)) if many else {})) for p in T.peoples for d in p.dests or T.dests]
+    places = [dict(name=d['name'], at=r1(d['at']), **({'sea': True} if 'sea' in d else {}), **({'title': d['route']['title']} if 'route' in d else {}), **(dict(start=p.start, end=until(p)) if many else {})) for p in T.peoples for d in p.dests or T.dests]
     country = lambda p: dict(ground=L.climate, **p.country)          # green or dry, and what these people plant there
     form = lambda e: T.peoples[e['people']].form           # whose shapes these are
     out.append(dict(kind='meta', name=T.name, note=title or '', seed=T.seed, w=W, h=H, start=T.time['start'], end=T.time['end'], step=T.time['step'],

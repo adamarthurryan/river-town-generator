@@ -40,10 +40,11 @@ class Town:
         self.nobuild = None; self.widened = {}
         self.ruins, self.goal = {}, 0            # plots to rebuild after damage
         self.site = Outside('site', sc, seed, self.t, self.time['step']); self.contexts = []          # what comes from outside: from the land, and from each context there has been
-        self.adopt(); self.dests = R.destinations(self.land, self.people.naming, self.people.names)
+        self.adopt(); self.dests = R.lead(self.land, R.destinations(self.land, self.people.naming, self.people.names), self.context.routes)
         if 'sea' in self.land.offers: shore.begin(self)
-        for line, w, sea in R.tracks(self.land, self.dests):
-            self.add_road(LineString(line), 'travellers', self.people.word('track'), w, **({'sea': sea} if sea else {}))
+        self.weigh()
+        for line, w, sea, pairs in R.tracks(self.land, self.dests):
+            self.add_road(LineString(line), 'travellers', self.people.word('track'), w, pairs=pairs, **({'sea': sea} if sea else {}))
         self.pick_heart()
 
     def adopt(self):
@@ -158,12 +159,13 @@ class Town:
 
     def pick_heart(self, draw=None):
         """The busiest dry ground close to where the town starts; `draw` is weights on fields that count as well."""
-        best = None; L = self.land
+        best = None; L = self.land; k = self.against()
         for r in self.roads:
+            through, _ = self.passing(r, k)
             for s in np.arange(5, r['geom'].length, 10):
                 p = np.array(r['geom'].interpolate(s).coords[0]); d = np.hypot(*(p - L.start))
                 if d > 260 or L.away[L.cell(*p)] < L.clear: continue
-                v = r['through'] * .35 - 14 * L.slope(*p) - 2.2 * L.wet(*p) - d / 90
+                v = through * .35 - 14 * L.slope(*p) - 2.2 * L.wet(*p) - d / 90
                 v += L.promise(*p)
                 if draw: v += fields.score(self, draw, [dict(front=p, c=p, road=r['id'], slope=0, wet=0, taste=0)])[0]
                 if best is None or v > best[0]: best = (v, p, r, s)
@@ -199,15 +201,37 @@ class Town:
             self.open_d = distance_transform_edt(~(self.roadmask & ~shut)) * L.C
         self.stale = False
 
+    def pull(self, d):
+        """What a place outside weighs in trade today. One that no route leads to weighs what it always did."""
+        return d['route']['weight'] * self.now(f'route.{d["route"]["id"]}.weight') if 'route' in d else d['weight']
+
+    def weigh(self):
+        """Before tracks are laid: they follow the trade of today. A closed route weighs a little even so, for its place is still there."""
+        for d in self.dests:
+            if 'route' in d: d['weight'] = max(.05, self.pull(d))
+
+    def against(self):
+        """What each place outside weighs today, against what it did when the tracks were laid."""
+        return [self.pull(d) / d['weight'] for d in self.dests]
+
+    def passing(self, r, k):
+        """Outside traffic on a road today, and how much of it came by sea, with `k` from `against`. A road keeps the traffic of each pair of places apart (`pairs`),
+        and each goes by both its ends. What has no pairs is as it was."""
+        w, sea = r['through'], r.get('sea', 0)
+        if all(x == 1 for x in k): return w, sea
+        def now(by_sea):
+            ps = [(x, k[i] * k[j]) for (i, j), x in r.get('pairs', {}).items() if ('sea' in self.dests[j]) == by_sea]; return sum(x * f for x, f in ps) / sum(x for x, _ in ps) if ps else 1.
+        land, sea = max(0, w - sea) * now(False), sea * now(True); return land + sea, sea
+
     def traffic(self):
         """Every household walks to the heart; busy ways are widened and paved."""
-        n = np.zeros((self.land.NY, self.land.NX)); u = self.now('trade.volume')
+        n = np.zeros((self.land.NY, self.land.NX)); u = self.now('trade.volume'); against = self.against()
         for p in self.plots.values():
             if p['empty']: continue
             for r, c in self.mcp.traceback(self.land.cell(*p['front'])): n[r, c] += 1
         for r in self.roads:
             if r['end'] is not None: continue
-            k = r['cells']; v = float(np.median(n[k[:, 0], k[:, 1]])) * .22 + (r['through'] - r.get('sea', 0) * (1 - self.port)) * u * self.people.through_weight
+            k = r['cells']; through, sea = self.passing(r, against); v = float(np.median(n[k[:, 0], k[:, 1]])) * .22 + (through - sea * (1 - self.port)) * u * self.people.through_weight
             r['flow'] = v; r['walkers'] = float(np.max(n[k[:, 0], k[:, 1]]))
             if self.since % 50 == 0: r.setdefault('hist', []).append([self.t, round(v, 1)])
             g = int(v > 5) + int(v > 14) + int(v > 30)

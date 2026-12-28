@@ -110,20 +110,20 @@ def wear(T, cause, shut=None):
     for e in of(T, 'trace') + sorted((r for r in T.roads if r.get('planned')), key=lambda r: r['grade'][-1][1]):
         k = tuple(np.asarray(e['cells']).T); on[k] = e['id']
         if e['kind'] == 'road': cost[k] = np.where(L.water_mask[k], cost[k], .3)
-    ways = []; flows = {}
-    for cells, w, sea in R.tracks(L, T.dests, cost): ways += pieces(T, cells, on, w, sea, flows)
+    ways = []; flows = {}; T.weigh()
+    for cells, *load in R.tracks(L, T.dests, cost): ways += pieces(T, cells, on, load, flows)
     for r in list(T.roads):
-        if r.get('planned'): r.update(through=0., sea=0)
+        if r.get('planned'): r.update(through=0., sea=0, pairs={})
         elif r['through']: T.close(r, 'Travellers took another way'); T.roads.remove(r)
-    for i, (w, sea) in flows.items(): T.f[i].update(through=w, sea=sea)
-    for g, w, sea in ways: T.add_road(g, 'travellers', cause, w, **({'sea': sea} if sea else {}))
+    for i, (w, sea, pairs) in flows.items(): T.f[i].update(through=w, sea=sea, pairs=pairs)
+    for g, (w, sea, pairs) in ways: T.add_road(g, 'travellers', cause, w, pairs=pairs, **({'sea': sea} if sea else {}))
     ends = {r['id'] for r in T.roads}; tree = shapely.STRtree([r['geom'] for r in T.roads])
     for o in [*T.plots.values(), *T.compounds]:
         if o['road'] not in ends: o['road'] = T.roads[tree.nearest(Point(o['front'] if 'front' in o else o['c']))]['id']
 
 
-def pieces(T, cells, on, w, sea, flows):
-    """A way as the parts that lie on a street, or on the trace of one, and the parts between them. Writes what goes along a street into `flows`."""
+def pieces(T, cells, on, load, flows):
+    """A way as the parts that lie on a street, or on the trace of one, and the parts between them, each with its `load`: traffic, how much of it by sea, and the pairs. Writes what goes along a street into `flows`."""
     runs = [[k, [c for _, c in g]] for k, g in groupby(zip([int(on[c]) for c in cells], cells), key=lambda o: o[0])]; out = []
     runs = [[k if len(c) > 2 else None, c] for k, c in runs]; met = []             # a street that is only crossed, or touched at a corner
     for k, c in runs:
@@ -139,13 +139,13 @@ def pieces(T, cells, on, w, sea, flows):
     for i, (k, c) in enumerate(met):
         if k == -1:
             pts = ([at(i - 1, 1)] if i else []) + [xy(q) for q in c] + ([at(i + 1, 0)] if i + 1 < len(met) else [])
-            if len(pts) > 1: out.append((LineString(R.smooth(pts, 5)), w, sea))
+            if len(pts) > 1: out.append((LineString(R.smooth(pts, 5)), load))
         else:
-            if T.f[k]['kind'] == 'road': o = flows.get(k, (0, 0)); flows[k] = max(o[0], w), max(o[1], sea)
+            if T.f[k]['kind'] == 'road': o = flows.get(k, (0, 0, {})); flows[k] = max(o[0], load[0]), max(o[1], load[1]), max(o, load, key=lambda x: x[0])[2]
             else:
                 g = substring(T.f[k]['geom'], min(ends[i]), max(ends[i]))
-                if g.length > 3: out.append((g, w, sea))
-            if i + 1 < len(met) and met[i + 1][0] != -1 and np.hypot(*(p := at(i, 1)) - (q := at(i + 1, 0))) > 3: out.append((LineString([p, q]), w, sea))
+                if g.length > 3: out.append((g, load))
+            if i + 1 < len(met) and met[i + 1][0] != -1 and np.hypot(*(p := at(i, 1)) - (q := at(i + 1, 0))) > 3: out.append((LineString([p, q]), load))
     return out
 
 
@@ -263,7 +263,8 @@ def succeed(T, e, v, rng):
     old, left, gone = T.name, T.households, T.people; gone.dests, gone.heart = T.dests, T.heart; T.leaving = None
     T.adopt(); people = T.people; people.asked = e.get('closing'); r = people.naming
     land, sea = list(r.permutation(people.names['place'])), list(r.permutation(people.names.get('sea', [])))
-    T.dests = [{**d, 'name': str((sea if 'sea' in d else land).pop())} for d in T.dests]
+    called = [str((sea if 'sea' in d else land).pop()) for d in T.dests]; there = [{**d, 'name': n} for d, n in zip(T.dests, called)]          # the places are where they were
+    T.dests = R.lead(T.land, there, T.context.routes) if people.brings else [d if 'route' in d else e for d, e in zip(T.dests, there)]          # the routes of a context that goes on keep their names
     for p in T.plots.values():
         if p['trade'] not in people.trades: p['trade'] = None
     T.lane_tabu[:] = 1

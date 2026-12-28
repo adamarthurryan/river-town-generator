@@ -1,4 +1,4 @@
-"""The road network: tracks between outside places first, then lanes and a ring street."""
+"""The road network: the places outside and the trade routes that lead to them, and the tracks between those places. Lanes and streets come later."""
 import numpy as np, networkx as nx
 from scipy.ndimage import gaussian_filter1d
 from shapely.geometry import LineString
@@ -36,19 +36,64 @@ def destinations(land, rng, names):
     return out
 
 
+# ---- trade routes: places outside with a weight and a name of their own, which a context gives
+SIDES = dict(north=(0, -1), east=(1, 0), south=(0, 1), west=(-1, 0))          # which way each side of the map lies
+ROUTE = {'id', 'title', 'weight', 'side', 'names'}
+
+
+def check(sc):
+    """Stop on a route with a key that is missing, unknown or makes no sense."""
+    num = lambda x: type(x) in (int, float); ids = set()
+    for r in sc['routes']:
+        name = f'route "{r.get("id", "?")}"'
+        if odd := set(r) - ROUTE - {'part'}: raise ValueError(f'{name} has an unknown key "{sorted(odd)[0]}"; the keys are: {", ".join(sorted(ROUTE))}')
+        if lost := ROUTE - set(r): raise ValueError(f'{name} has no {", ".join(sorted(lost))}')
+        for k in ('id', 'title'):
+            if not isinstance(r[k], str): raise ValueError(f'{name} needs a text for "{k}", not {r[k]!r}')
+        if r['id'] in ids: raise ValueError(f'{name} is there twice')
+        ids.add(r['id']); w = r['weight']
+        if not (num(w) and w > 0 or isinstance(w, list) and len(w) == 2 and all(map(num, w)) and 0 < w[0] <= w[1]): raise ValueError(f'{name} needs a number above 0 for "weight", or a range, [least, most], not {w!r}')
+        if r['side'] not in (*SIDES, 'any'): raise ValueError(f'{name} has an unknown "side", {r["side"]!r}; it can be: {", ".join(SIDES)}, any')
+        if not isinstance(r['names'], list) or not r['names'] or not all(isinstance(n, str) for n in r['names']): raise ValueError(f'{name} needs a list of names for "names", not {r["names"]!r}')
+
+
+def route(r, rng):
+    """A route as it reaches one town: its weight, its names in the order the town would take them, and which way it leads. One for `any` side draws a way."""
+    w = r['weight']; w = rng.uniform(*(w if isinstance(w, list) else (w, w))); a = rng.uniform(0, 2 * np.pi)
+    return dict(id=r['id'], title=r['title'], weight=float(w), names=[str(n) for n in rng.permutation(r['names'])], any=r['side'] == 'any', way=SIDES.get(r['side'], (float(np.cos(a)), float(np.sin(a)))))
+
+
+def lead(land, dests, routes):
+    """The places outside, with the `route` that leads to each. Every route takes the free place on the map edge that lies furthest its way, in their order and those for `any` side last.
+    Of places as far, it is the one nearest the middle of that side. Routes for which no place is left are not there. A place takes a name of its route that no other has."""
+    out = [{k: v for k, v in d.items() if k != 'route'} for d in dests]; taken = []; mid = np.array([land.W, land.H]) / 2
+    for r in sorted(routes, key=lambda r: r['any']):
+        free = [d for d in out if 'sea' not in d and 'route' not in d]
+        if not free: break
+        def far(d): x, y = np.array(d['at']) - mid; a, b = r['way']; return a * x + b * y, -abs(a * y - b * x)
+        d = max(free, key=far); d['route'] = r; taken.append(d)
+    names = {d['name'] for d in out if 'route' not in d}
+    for d in taken: d['name'] = next((n for n in d['route']['names'] if n not in names), d['route']['names'][0]); names.add(d['name'])
+    return out
+
+
 def tracks(land, dests, over=None):
     """Send traffic between every pair of places; worn ground attracts later travellers.
-    Trade by sea comes ashore where the town starts, and goes on by land. Gives each track, its traffic, and how much of that came by sea.
+    Trade by sea comes ashore where the town starts, and goes on by land. Gives each track, its traffic, how much of that came by sea,
+    and the traffic of each pair of places by itself, {(i, j): traffic}, of which only the proportions count.
     With `over`, a map of how hard each cell is to cross, it gives the cells of each track and not a smooth line."""
     cost = (land.base_cost if over is None else over) + .5 * (land.wood > .6)
     G = nx.Graph(); used = np.zeros((land.NY, land.NX), bool)
     pairs = [(a['weight'] * b['weight'] * (1.6 if a['side'] != b['side'] or 'sea' in b else .5), i, j)
              for i, a in enumerate(dests) for j, b in enumerate(dests) if i < j and 'sea' not in a]
+    def add(to, more):
+        for k, w in more.items(): to[k] = to.get(k, 0) + w
     for w, i, j in sorted(pairs, reverse=True):
         sea = w if 'sea' in dests[j] else 0; path, _ = land.route(dests[i]['at'], land.start if sea else dests[j]['at'], np.where(used, cost * .3, cost))
         for a, b in zip(path, path[1:]):
             if G.has_edge(a, b): G[a][b]['w'] += w; G[a][b]['sea'] += sea
-            else: G.add_edge(a, b, w=w, sea=sea)
+            else: G.add_edge(a, b, w=w, sea=sea, pairs={})
+            add(G[a][b]['pairs'], {(i, j): w})
         for c in path: used[c] = True
     for a in list(G):                                 # drop the long side of tiny triangles
         for b in list(G[a]) if a in G else []:
@@ -56,6 +101,7 @@ def tracks(land, dests, over=None):
                 for m in ((a[0], b[1]), (b[0], a[1])):
                     if G.has_edge(a, m) and G.has_edge(m, b):
                         for k in ('w', 'sea'): w = G[a][b][k]; G[a][m][k] += w; G[m][b][k] += w
+                        for e in (G[a][m], G[m][b]): add(e['pairs'], G[a][b]['pairs'])
                         G.remove_edge(a, b); break
     chains, seen = [], set()
     for n in [n for n in G if G.degree(n) != 2]:
@@ -66,6 +112,7 @@ def tracks(land, dests, over=None):
             while G.degree(b) == 2:
                 c = [k for k in G[b] if k != a][0]
                 seen.add(frozenset((b, c))); ws.append(G[b][c]); ch.append(c); a, b = b, c
-            chains.append((ch, *(float(np.median([e[k] for e in ws])) for k in ('w', 'sea'))))
-    if over is not None: return [(ch, w, sea) for ch, w, sea in chains if len(ch) > 1]
-    return [(smooth(land.xy(ch), 5), w, sea) for ch, w, sea in chains if len(ch) > 1]
+            by = {}
+            for e in ws: add(by, e['pairs'])
+            chains.append((ch, *(float(np.median([e[k] for e in ws])) for k in ('w', 'sea')), by))
+    return [(ch if over is not None else smooth(land.xy(ch), 5), *more) for ch, *more in chains if len(ch) > 1]

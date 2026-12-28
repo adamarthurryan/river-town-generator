@@ -43,14 +43,17 @@ def everything():
 def pulls(sc): return {f'material.{m}.pull': 0. for m in sc['materials']}          # a material that nothing gives a pull is used for no house
 
 
+def routes(sc): return {f'route.{r["id"]}.weight': 1. for r in sc['routes']}          # what a trade route counts for, against its own weight
+
+
 def neutral(sc):
     """Every setting there is for a people, with its neutral value."""
-    return {k: v for m in everything() for k, v in m['settings'].items()} | pulls(sc)
+    return {k: v for m in everything() for k, v in m['settings'].items()} | pulls(sc) | routes(sc)
 
 
 def at_work(sc, before=()):
     """What is on for a people who come after those in `before`, as (name, words it reads, settings it reads)."""
-    out = [('building houses', set(), set(pulls(sc))), ('what events ask', set(), {k for e in sc['events'] for k in flat(e['when'].get('below', {}))})]; before = list(before)
+    out = [('building houses', set(), set(pulls(sc))), ('trade routes', set(), set(routes(sc))), ('what events ask', set(), {k for e in sc['events'] for k in flat(e['when'].get('below', {}))})]; before = list(before)
     for m in everything():
         if m['on'](sc, before): out.append((m['name'], m['words'] | m['stands'], set(m['settings'])))
         elif m['stands'] and any(m['on'](p, before[:i]) for i, p in enumerate(before)): out.append((f'{m["name"]} of an earlier people', m['stands'], set()))

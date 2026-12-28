@@ -141,7 +141,7 @@ def test_later_people_may_change_what_they_bring(tmp_path):
 
 @pytest.mark.parametrize('context, says', [
     (EMPTY + LAYER % ('masonry', 'x', 1200, 1), 'northwest-europe.toml and town-context.toml both hold the layer "masonry"'),
-    (EMPTY + '[plots]\nwidth = [1, 2]', r'\[parts\] context: town-context.toml has "plots", which belongs to a culture or a tradition, not to a context; a context may hold: context, events, layers, time'),
+    (EMPTY + '[plots]\nwidth = [1, 2]', r'\[parts\] context: town-context.toml has "plots", which belongs to a culture or a tradition, not to a context; a context may hold: context, events, layers, routes, time'),
     ('[time]\nend = 1500', r'has no \[context\], so it is not a context'),
     ('[context]\nname = "x"', r'needs a "title" in \[context\]'),
     (EMPTY + SICKNESS.replace('earliest', 'after = "wall"\ngap') % ('x', 5), 'event "sickness" is of the context and waits for the event "wall", which is of the culture'),
