@@ -14,7 +14,7 @@ import grow
 
 # conditions of an event that say when and how likely, or how large the town must be. Every other key is what it waits for
 PLAIN = {'earliest', 'latest', 'spread', 'houses', 'odds', 'chance', 'gap'}
-LINKS = {'after': 'event', 'layer': 'era'}                                     # those that name an event or an era. The rest ask about the state of the town
+LINKS = {'after': 'event', 'layer': 'era'}; OUTSIDE = 'site', 'context'                                     # those that name an event or an era. The rest ask about the state of the town
 MAP, WIDE, LEFT, RIGHT, CHAR = 385, 1160, 150, 1070, 6.1                       # pixels: the width of a map and of a timeline, where its line begins and ends, and a letter
 MOST = .96                                                                     # share of the households of every town that the maps have room for
 
@@ -40,14 +40,20 @@ class Town:
         """What an event that happened had waited for: (sort, text, year or None)."""
         out = []
         for k, v in waits(self.when(l)):
-            if k not in LINKS: out.append(('state', f'{words(k).lower()} {v}', None)); continue
-            source = self.events if LINKS[k] == 'event' else self.eras; hit = [x for x in source if x['id'] == v and x['people'] == l['people'] and x['year'] <= l['year']]
+            if k not in LINKS: out.append(('state', asked(k, v), None)); continue
+            source = self.events if LINKS[k] == 'event' else self.eras; hit = [x for x in source if x['id'] == v and (x['people'] == l['people'] or x.get('part') in OUTSIDE) and x['year'] <= l['year']]
             out.append((LINKS[k], hit[-1]['title'] if hit else words(v), hit[-1]['year'] if hit else None))
         return out
 
     def quiet(self, eras):
         """The longest stretch in which nothing happened to the town: (years, from, to)."""
         m = self.meta; at = sorted({m['start'], m['end'], *(l['year'] for l in self.events + (self.eras if eras else []) if m['start'] < l['year'] < m['end'])}); return max((b - a, a, b) for a, b in zip(at, at[1:]))
+
+
+def asked(k, v):
+    """A condition on the state of the town in words. Settings are given as tables, such as { wall = { worth = 0.5 } }."""
+    if not isinstance(v, dict): return f'{words(k).lower()} {v}'
+    flat = lambda d, at='': [x for n, y in d.items() for x in (flat(y, f'{at}{n}.') if isinstance(y, dict) else [f'{at}{n} {words(k).lower()} {y}'])]; return ', '.join(flat(v))
 
 
 def waits(when): return [(k, v) for k, v in when.items() if k not in PLAIN]
@@ -158,7 +164,7 @@ def often(towns, sc):
     seen = lambda i, of: {l['id']: l['title'] for t in towns for l in of(t) if l['people'] == i}
     for i, p in enumerate(peoples):
         who = f'{escape(p.get("people", ""))}: ' if len(peoples) > 1 else ''; part = lambda name: who + name if who else name.capitalize(); ids = {e['id'] for e in p['events']}
-        rows += [part('events')] + [add(e['id'], escape(e['title']), i, lambda t: t.events, escape(', '.join(f'{words(k).lower()} {words(v).lower() if k in LINKS else v}' for k, v in waits(e.get('when', {}))))) for e in p['events']]
+        rows += [part('events')] + [add(e['id'], escape(e['title']), i, lambda t: t.events, escape(', '.join(f'{words(k).lower()} {words(v).lower()}' if k in LINKS else asked(k, v) for k, v in waits(e.get('when', {}))))) for e in p['events']]
         rows += [add(k, escape(v), i, lambda t: t.events, 'what the site did') for k, v in seen(i, lambda t: t.events).items() if k not in ids]
         first = {k: a['title'] for k, a in p['agents'].items() if a.get('project') == 'compound'}
         if first: rows += [part('foundings')] + [add(k, escape(v), i, lambda t: t.founded) for k, v in first.items()]

@@ -4,7 +4,7 @@ import numpy as np, shapely
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import nearest_points, substring, unary_union
 from . import roads as R
-from .events import Impossible, mask_wall, verb
+from .events import Impossible, condition, mask_wall, verb
 from .shapes import areas, big
 
 TURN = 20                   # years between one drawn shoreline and the next while the harbour silts up
@@ -37,6 +37,27 @@ def reach(T):
     return (1 if standing(T) else .6) * float(np.exp(-max(0, T.land.to_deep[T.land.cell(*T.landing)] - 25) / 100))
 
 
+@condition(only='sea')
+def port_below(T, least):
+    """Ships reach the town worse than this."""
+    return T.port < least
+
+
+def lost(T, how, years): q = T.quays[-1] if T.quays else {}; return q.get('lost') == how and T.t - q['end'] >= years
+
+
+@condition(only='sea')
+def quay_dry_for(T, years):
+    """The last quay was left dry when the sea drew back, so many years ago or more."""
+    return lost(T, 'dry', years)
+
+
+@condition(only='sea')
+def quay_lost_for(T, years):
+    """The sea took the ground of the last quay, so many years ago or more."""
+    return lost(T, 'taken', years)
+
+
 def tide(T):
     """What the sea does in a turn, while a harbour is silting up."""
     L = T.land
@@ -47,7 +68,7 @@ def tide(T):
         for q in standing(T):
             m = q['geom'].interpolate(.5, True); off = L.to_water[L.cell(m.x, m.y)]
             if off > 12:
-                T.close(q, w['stranded'])
+                T.close(q, w['stranded']); q['lost'] = 'dry'
                 T.log.append(dict(year=T.t, title=w['stranded'], note=w['stranded_note'], id='stranded', short=''))
         if not standing(T): p = nearest_points(L.shoreline(), Point(T.landing))[0]; T.landing = np.array([p.x, p.y])
         T.port = reach(T)
@@ -171,7 +192,7 @@ def drown(T, e, v, rng):
         T.lose(c, v['why']); also.append(c['title'])
     T.clear(cut, v['why']); streets(T, cut, v); harbour = any(q['geom'].intersects(cut) for q in standing(T)) or cut.distance(Point(last)) < 8
     for q in standing(T):
-        if q['geom'].intersects(cut): T.close(q, v['why'])
+        if q['geom'].intersects(cut): T.close(q, v['why']); q['lost'] = 'taken'
     if T.walled and T.wall['geom'].intersects(cut):
         w = T.wall; g = what_stands(w['geom'], cut) or w['geom']; T.close(w, v['why'])
         T.wall = T.add('wall', g, w['maker'], v['left'], title=w['title'], material=w['material'], area=w['area'], replaces=[w['id']]); mask_wall(T, g)

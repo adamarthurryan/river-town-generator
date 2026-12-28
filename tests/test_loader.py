@@ -22,6 +22,12 @@ def verb(event, i, **more):
     ('harbour', {'agents': {'tanner': {'needs': {'downstream': 1.0}}}}, 'downstream'),
     ('rivertown', {'events': [{'id': 'wall', 'do': [{'verb': 'fly'}]}]}, 'event "wall" has an unknown verb "fly"'),
     ('rivertown', {'events': [{'id': 'wall', 'when': {'after': 'conquest'}}]}, 'waits for an unknown event "conquest"'),
+    ('rivertown', {'events': [{'id': 'wall', 'when': {'below': {'wall': {'wort': 1}}}}]}, 'asks about an unknown setting "wall.wort"'),
+    ('rivertown', {'events': [{'id': 'wall', 'when': {'below': 0.5}}]}, 'needs settings with a number each for "below"'),
+    ('rivertown', {'events': [{'id': 'wall', 'when': {'quay_dry_for': 10}}]}, 'has the condition "quay_dry_for", '),
+    ('harbour', {'events': [{'id': 'quay', 'when': {'after': 'storm'}}]}, 'event "quay" is of the scenario and waits for the event "storm", which is of the site'),
+    ('rivertown', {'events': [{'id': 'bridge', 'when': {'layer': 'masonry'}}]}, 'waits for the layer "masonry", which is of the culture'),
+    ('rivertown', {'time': {'end': 900}}, r'\[time\] needs "start", "end" and "step"'),
     ('rivertown', {'events': [{'id': 'wall', 'note': '{ships}'}]}, 'unknown fact "{ships}"'),
     ('rivertown', {'layers': [{'id': 'trade', 'sets': {'trade': {'volum': 2.0}}}]}, 'unknown setting "trade.volum"'),
     ('rivertown', {'texts': {'hello': 'x'}}, r'\[texts\] has an unknown key "hello"'),
@@ -38,7 +44,7 @@ def verb(event, i, **more):
     ('rivertown', {'agents': {'church': {'roles': ['holy']}}}, 'agent "church" has an unknown role "holy"'),
     ('rivertown', {'agents': {'church': {'roles': ['shops']}}}, 'agent "church" needs both the role "shops" and a table "shops"'),
     ('medina', {'agents': {'mosque': {'roles': ['shops'], 'shops': {'front': [2, 3], 'depth': [2, 3]}}}}, 'agent "mosque" has no "yard"'),
-], ids=['key', 'field', 'project', 'field of the sea', 'field of a river', 'verb', 'event', 'fact', 'setting', 'word', 'quote in a word', 'word for a setting', 'word for a layer', 'nothing to build with', 'material of yards', 'material of a wall',
+], ids=['key', 'field', 'project', 'field of the sea', 'field of a river', 'verb', 'event', 'setting asked about', 'below a number', 'quay without a sea', 'event of another part', 'layer of another part', 'an end before the start', 'fact', 'setting', 'word', 'quote in a word', 'word for a setting', 'word for a layer', 'nothing to build with', 'material of yards', 'material of a wall',
         'role', 'role of a square', 'a suq without shops', 'most', 'role of a compound', 'shops not laid out', 'shops without a yard'])
 def test_refused_by_name(name, changes, says):
     with pytest.raises(ValueError, match=says): scenario.checked(scenario.lay(copy.deepcopy(scenario.load(towns.path(name))), changes))

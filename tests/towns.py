@@ -59,7 +59,9 @@ def small(name, seed=1, events=(), houses=60, years=300, metres=900, changes=Non
     if odd := set(when) - {e['id'] for p in [sc, *then] for e in p['events']}: raise ValueError(f'{name} has no event "{sorted(odd)[0]}"')
     for p in (sc, *then): p['events'] = [e for e in p['events'] if e['id'] in when]
     if not any(v['verb'] == 'succeed' for e in sc['events'] for v in e['do']): then = []
-    sc = scenario.lay(sc, changes or {}); peoples = [sc, *then]; start = sc['time']['start']; share = years / len(peoples)
+    sc = scenario.lay(sc, changes or {}); now = sc
+    for i, p in enumerate(then): then[i] = now = {**p, **{k: v for k, v in scenario.carry_on(p, now, ('site',) if p['new_context'] else ('site', 'context')).items() if k in scenario.BY_ID}}          # what carries on is changed with the rest
+    peoples = [sc, *then]; start = sc['time']['start']; share = years / len(peoples)
     for i, p in enumerate(peoples):
         p.pop('checks', None); p['time'] = {**p['time'], 'start': start, 'end': start + years}; p['map'] = {**sc['map'], 'width': metres, 'height': metres}
         p['growth'] = dict(max_houses=[houses - 5, houses - 5], mid=start + share * (i + .5), width=share / 10)
@@ -69,3 +71,12 @@ def small(name, seed=1, events=(), houses=60, years=300, metres=900, changes=Non
         scenario.checked(p, peoples[:i])
     if then: sc['then'] = then
     return Town(seed, 0, sc).run()
+
+
+def variant(folder, name, context=None, then='', more='', top='town'):
+    """A copy of a scenario in another folder, with the text of a `context` file, more lines for its first [[then]] (`then`) and more tables at the end. Gives its name, for `small`."""
+    text = open(path(name)).read(); at = os.path.join(ROOT, 'scenarios')
+    for k in ('sites/', 'cultures/'): text = text.replace(f'"{k}', f'"{at}/{k}')
+    text = text.replace('scenario = "', f'scenario = "{at}/')
+    if context is not None: (folder / f'{top}-context.toml').write_text(context); text = text.replace('[parts]\n', f'[parts]\ncontext = "{top}-context.toml"\n')
+    (folder / f'{top}.toml').write_text(text.replace('[[then]]\n', f'[[then]]\n{then}\n') + '\n' + more); return str(folder / top)

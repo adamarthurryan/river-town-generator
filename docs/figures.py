@@ -186,7 +186,7 @@ def fig_materials(T):
         for m in MAT: n[m].append(hs.count(m))
     ax[1].stackplot(years, *[n[m] for m in MAT], colors=list(MAT.values()), labels=list(MAT)); ax[1].legend(loc='upper left'); ax[1].set_xlim(1000, 1750)
     ax[1].set_title('Houses standing, by material', loc='left'); ax[1].set_xlabel('year')
-    for l in T.people.layers.order:
+    for l in T.eras:
         if l['id'] in ('masonry', 'brickmaking'): ax[1].axvline(l['start'], color='k', lw=.6, ls=':'); ax[1].annotate(l['title'], (l['start'], ax[1].get_ylim()[1] * .6), rotation=90, fontsize=7, ha='right', va='top')
     save(fig, 'materials.png')
 

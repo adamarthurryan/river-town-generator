@@ -8,11 +8,14 @@ import numpy as np, shapely
 from shapely.geometry import LineString, Polygon, Point, box
 from shapely.ops import substring, unary_union
 from . import fields, land, roads as R, roles
+from .layers import flat
 from .shapes import big, footprints
 
 KEYS = {'id', 'maker', 'title', 'short', 'cause', 'note', 'note_none', 'closing', 'when', 'do'}
-WHEN = {'earliest', 'latest', 'spread', 'houses', 'layer', 'after', 'gap', 'odds', 'chance', 'port_below'}
+WHEN = {'earliest', 'latest', 'spread', 'houses', 'layer', 'after', 'gap', 'odds', 'chance'}          # and those that ask about the town, in CONDITIONS
 VERBS = {}
+CONDITIONS = {}
+WORTH = {'wall.worth': 1.}                                             # a setting, declared by the verbs that build walls: what a wall is worth to those who have one
 GATES = 'gate', 'gate_cause', 'postern', 'postern_cause'             # the words a wall is built with (`raise_wall`)
 
 
@@ -29,6 +32,34 @@ def verb(facts=(), optional=(), only=None, only_with=None, words=(), stands=(), 
     return reg
 
 
+# ---- what an event may ask about the state of the town, whichever part it is from
+def condition(only=None):
+    """Registers a condition: a question to the town, with the value the scenario gives. `only` is what a site must have for it to mean anything."""
+    def add(run): CONDITIONS[run.__name__] = dict(run=run, only=only); return run
+    return add
+
+
+@condition()
+def walled_for(T, years):
+    """A wall has been standing for so many years or more. What is left of one that was cut is as old as the whole."""
+    if not T.walled: return False
+    w = T.wall
+    while older := [T.f[i] for i in w.get('replaces', []) if T.f[i]['kind'] == 'wall']: w = older[0]
+    return T.t - w['start'] >= years
+
+
+@condition()
+def unwalled_for(T, years):
+    """These people had a wall, and have been without one for so many years or more."""
+    return T.wall is not None and not T.walled and T.wall['end'] > T.people.start and T.t - T.wall['end'] >= years
+
+
+@condition()
+def below(T, settings):
+    """Every setting named is below its value now."""
+    return all(T.now(k) < v for k, v in flat(settings).items())
+
+
 # ---- when an event happens, and what it leaves in the log
 class Fate:
     """What is settled for one town about one event before it starts: whether it can happen here at all, and how early
@@ -38,13 +69,13 @@ class Fate:
         self.may = self.rng.random() < w.get('odds', 1)
         self.by = step * round(self.rng.uniform(-1, 1) * w.get('spread', 0) / step)
 
-    def ready(self, T, e):
-        """Whether the event happens now, if the town has a place for it."""
+    def ready(self, T, e, owner):
+        """Whether the event happens now, if the town has a place for it. `owner` is who the event belongs to: the people, the site or the context."""
         w = e['when']; t = T.t - self.by
         return (self.may and w.get('earliest', t) <= t <= w.get('latest', t) and T.households >= w.get('houses', 0)
-                and ('layer' not in w or T.people.layers.holds(w['layer'], T.t))
-                and ('port_below' not in w or T.port < w['port_below'])
-                and ('after' not in w or T.t >= T.people.done.get(w['after'], np.inf) + w.get('gap', 0)) and self.rng.random() < w.get('chance', 1))
+                and ('layer' not in w or owner.layers.holds(w['layer'], T.t))
+                and all(c['run'](T, w[k]) for k, c in CONDITIONS.items() if k in w)
+                and ('after' not in w or T.t >= owner.done.get(w['after'], np.inf) + w.get('gap', 0)) and self.rng.random() < w.get('chance', 1))
 
 
 def happen(T, e, rng):
@@ -182,7 +213,7 @@ def bridge(T, e, v, rng):
         if r['geom'].distance(Point(L.ford)) < 60: r['through'] *= v['traffic']
 
 
-@verb(facts=('gates', 'inside', 'mended'), optional=('sea_gate', 'at_least', 'repair', 'mended'), only_with={'sea_gate': 'sea'}, words=GATES, stands=('plot_outside',),
+@verb(facts=('gates', 'inside', 'mended'), optional=('sea_gate', 'at_least', 'repair', 'mended'), only_with={'sea_gate': 'sea'}, words=GATES, stands=('plot_outside',), settings=WORTH,
       takes_in='number', at_least='number', title='text', material='material', why='text', sea_gate='text', repair='number', mended='text')
 def enclose(T, e, v, rng):
     """A wall round the nearest houses on the heart's side of the water, with a gate wherever a road goes through. It stops short of the water;
@@ -383,23 +414,28 @@ SAY = dict(number='a number', count='a whole number, 1 or more', roles='a list o
            buildings='a list of { use, material, parts } with known materials')
 
 
-def check(sc):
-    """Stop on any unknown key, verb, parameter or name, before the town is grown."""
-    ids = set(); all_ids = {e.get('id') for e in sc['events']}; layers = {l['id'] for l in sc.get('layers', [])}; listed = lambda s: ', '.join(sorted(s))
+def check(sc, settings):
+    """Stop on any unknown key, verb, parameter or name, before the town is grown. `settings` are those there are (`mechanisms.neutral`)."""
+    ids = set(); there = dict(after=('event', {e.get('id'): e['part'] for e in sc['events']}), layer=('layer', {l['id']: l['part'] for l in sc['layers']})); listed = lambda s: ', '.join(sorted(s))
     places = fields.known(sc['agents'])
     for e in sc['events']:
         name = f'event "{e.get("id", "?")}"'
         def known(what, got, keys):
             if got - set(keys): raise ValueError(f'{name} has an unknown {what} "{sorted(got - set(keys))[0]}"; the {what}s are: {listed(keys)}')
-        known('key', set(e), KEYS)
+        known('key', set(e) - {'part'}, KEYS)
         if missing := {'id', 'maker', 'title', 'cause', 'when', 'do'} - set(e): raise ValueError(f'{name} has no {listed(missing)}')
         if e['id'] in ids: raise ValueError(f'{name} is there twice')
-        ids.add(e['id']); w = e['when']; known('condition', set(w), WHEN)
-        land.needs(f'{name} has the condition "port_below"', 'sea' if 'port_below' in w else None, sc)
+        ids.add(e['id']); w = e['when']; known('condition', set(w), WHEN | set(CONDITIONS))
         for k, x in w.items():
-            if k == 'layer' and x not in layers: raise ValueError(f'{name} waits for an unknown layer "{x}"; the layers are: {listed(layers)}')
-            if k == 'after' and x not in all_ids - {e['id']}: raise ValueError(f'{name} waits for an unknown event "{x}"; the others are: {listed(all_ids - {e["id"]})}')
-            if k not in ('layer', 'after') and type(x) not in (int, float): raise ValueError(f'{name} needs a number for "{k}", not {x!r}')
+            if k in CONDITIONS: land.needs(f'{name} has the condition "{k}"', CONDITIONS[k]['only'], sc)
+            if k in there:                                # an event may only name what is in its own part, so that parts can be put together in any way
+                what, parts = there[k]; near = {i for i, p in parts.items() if p == e['part'] and (what, i) != ('event', e['id'])}
+                if x not in parts or (what, x) == ('event', e['id']): raise ValueError(f'{name} waits for an unknown {what} "{x}"; those of its own part, the {e["part"]}, are: {listed(near) or "none"}')
+                if x not in near: raise ValueError(f'{name} is of the {e["part"]} and waits for the {what} "{x}", which is of the {parts[x]}. An event may name only what is in its own part; let it ask about the town: {listed(CONDITIONS)}')
+            elif k == 'below':
+                if not isinstance(x, dict) or not x or not all(type(v) in (int, float) for v in flat(x).values()): raise ValueError(f'{name} needs settings with a number each for "below", such as {{ wall.worth = 0.5 }}, not {x!r}')
+                if odd := set(flat(x)) - set(settings): raise ValueError(f'{name} asks about an unknown setting "{sorted(odd)[0]}"; the settings are: {listed(settings)}')
+            elif type(x) not in (int, float): raise ValueError(f'{name} needs a number for "{k}", not {x!r}')
         if not 0 < w.get('odds', 1) <= 1 or not 0 < w.get('chance', 1) <= 1: raise ValueError(f'{name} needs "odds" and "chance" above 0 and up to 1')
         if w.get('earliest', -np.inf) > w.get('latest', np.inf): raise ValueError(f'{name} is over before it may happen')
         if 'gap' in w and 'after' not in w: raise ValueError(f'{name} has a "gap" but no "after"')

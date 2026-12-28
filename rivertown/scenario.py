@@ -1,6 +1,7 @@
 """A scenario is everything about a town that is data, not code: the land, map size, dates, growth, plots, agents, settings and the
-layers that change them, materials, names and the event list. It is one TOML file, usually put together from two others:
-a site (what kind of land) and a culture (who builds, and how), with the scenario's own changes on top. It may name other peoples who take the place over later."""
+layers that change them, materials, names and the event list. It is one TOML file, usually put together from others: a site (what kind of land), a culture (who
+builds, and how) and perhaps a context (what comes from outside), with the scenario's own changes on top. It may name other peoples who take the place over later.
+Every event and layer says which `part` it came from: culture, site, context or scenario."""
 import os, tomllib
 from . import events, fields, land, layers, mechanisms, past, plan, plots, roles, shore      # `past`, `plan` and `shore` add their verbs to those in events
 
@@ -24,6 +25,8 @@ def check(sc):
     """Stop on an agent with an unknown project or key, or without one it must have."""
     size = sc['growth']['max_houses']; num = lambda x: type(x) in (int, float)
     if not (isinstance(size, list) and len(size) == 2 and all(map(num, size)) and size[0] <= size[1]): raise ValueError(f'[growth] needs two numbers, [least, most], for "max_houses", not {size!r}')
+    when = sc.get('time')
+    if not isinstance(when, dict) or set(when) != {'start', 'end', 'step'} or not all(type(v) is int for v in when.values()) or when['step'] < 1 or when['start'] >= when['end']: raise ValueError(f'[time] needs "start", "end" and "step", whole numbers, and must end after it starts; it is {when!r}')
     if lost := [k for k in ('town_a', 'town_b', 'place') if not sc.get('names', {}).get(k)]: raise ValueError(f'[names] has no {", ".join(lost)}')
     if 'household' not in sc['agents']: raise ValueError('there is no agent "household"')
     for name, a in sc['agents'].items():
@@ -60,8 +63,11 @@ def check(sc):
         if c[k] not in ok: raise ValueError(f'[country] has an unknown "{k}", "{c[k]}"; it can be: {", ".join(sorted(ok))}')
 
 
-PARTS = ('site', 'culture')
-BY_ID = {'events', 'layers'}                              # lists whose entries a later part can change one by one
+PARTS = ('culture', 'site', 'context')                    # in the order they are laid. The scenario goes on top
+BY_ID = 'events', 'layers'                                # lists whose entries a later part can change one by one
+CONTEXT = {'context', 'time', 'layers', 'events'}         # all that a context may hold
+# Tables that only some parts may hold. Task 7 takes 'culture' out of `time`, and a culture with a [time] is then refused by name
+ONLY = {'site': {'site'}, 'context': {'context'}, 'time': {'context', 'culture'}}
 
 
 def read(path):
@@ -71,6 +77,29 @@ def read(path):
     except tomllib.TOMLDecodeError as why: raise ValueError(f'{path} cannot be read: {why}') from None
 
 
+def marked(d, part):
+    """The tables of one file, with the part they came from written on every event and layer."""
+    for k in BY_ID:
+        for e in d.get(k, []):
+            if 'part' in e: raise ValueError(f'{k[:-1]} "{e.get("id", "?")}" has an unknown key "part"; the loader writes that itself')
+            e['part'] = part
+    return d
+
+
+def read_part(folder, name, part):
+    """The file of a site, a culture or a context, if it holds nothing that belongs to another part."""
+    d = read(os.path.join(folder, name)); listed = ', '.join(sorted(CONTEXT))
+    if 'parts' in d: raise ValueError(f'{name} is put together from parts itself; only a scenario can be')
+    if part in ('site', 'context') and part not in d: raise ValueError(f'{name} has no [{part}], so it is not a {part}')
+    for k, may in ONLY.items():
+        if k in d and part not in may: raise ValueError(f'{name} has a [{k}], so it is not a {part}' if k in PARTS else f'{name} has a [{k}], which belongs to a context, not to a {part}')
+    if part == 'context':
+        if odd := set(d) - CONTEXT: raise ValueError(f'{name} has an unknown key "{sorted(odd)[0]}"; a context may hold: {listed}')
+        if set(d['context']) != {'title'}: raise ValueError(f'{name} needs a "title" in [context], and nothing else')
+        d['context']['file'] = os.path.realpath(os.path.join(folder, name))          # to tell whether two peoples share it
+    return marked(d, part)
+
+
 def place(items, key, value, before, at):
     """Put a new entry into a list of (key, value) pairs, in front of the one named in `before` if there is one."""
     names = [k for k, _ in items]
@@ -78,76 +107,100 @@ def place(items, key, value, before, at):
     items.insert(names.index(before) if before is not None else len(items), (key, value))
 
 
-def lay(under, over, at='', own=None):
-    """One set of tables laid over another. Tables combine key by key, and events and layers entry by entry; anything else is
-    replaced. With `own` (what the two are called) neither may replace what the other has set."""
+def lay(under, over, at=''):
+    """One set of tables laid over another. Tables combine key by key, and events and layers entry by entry; anything else is replaced. An event or a layer that is
+    only changed stays with the part it came from. A new one that does not say where it is from is the scenario's."""
     out = dict(under)
     for k, v in over.items():
-        here = f'{at}{k}'
         if at == '' and k in BY_ID:
             items = [(e.get('id'), e) for e in out.get(k, [])]
             for e in v:
                 i = next((i for i, (n, _) in enumerate(items) if n == e.get('id')), None); rest = {q: x for q, x in e.items() if q != 'before'}; name = f'{k[:-1]} "{e.get("id", "?")}"'
-                if i is None: place(items, e.get('id'), rest, e.get('before'), name)
-                elif own: raise ValueError(f'{own[0]} and {own[1]} both hold the {name}')
+                if i is None: place(items, e.get('id'), {'part': 'scenario', **rest}, e.get('before'), name)
                 elif 'before' in e: raise ValueError(f'{name} is there already, so it cannot be put before another')
-                else: items[i] = (e['id'], lay(items[i][1], {q: x for q, x in rest.items() if q != 'id'}, f'{name}, '))
+                else: items[i] = (e['id'], lay(items[i][1], {q: x for q, x in rest.items() if q not in ('id', 'part')}, f'{name}, '))
             out[k] = [e for _, e in items]
-        elif k in out and isinstance(v, dict) and isinstance(out[k], dict): out[k] = lay(out[k], v, f'{here}.', own)
-        elif k in out and own: raise ValueError(f'{own[0]} and {own[1]} both set "{here}"; a site and a culture must not overlap, so move it to one of them or to the scenario')
+        elif k in out and isinstance(v, dict) and isinstance(out[k], dict): out[k] = lay(out[k], v, f'{at}{k}.')
         elif at == 'agents.' and isinstance(v, dict) and k not in out:
             items = list(out.items()); place(items, k, {q: x for q, x in v.items() if q != 'before'}, v.get('before'), f'agent "{k}"'); out = dict(items)
         else: out[k] = v
     return out
 
 
-def combine(path):
-    """The scenario file with its parts under it. Paths in [parts] start from the folder the scenario is in."""
-    top = read(path); parts = top.pop('parts', None)
-    if parts is None: return top
-    if not isinstance(parts, dict) or set(parts) != set(PARTS) or not all(isinstance(p, str) for p in parts.values()): raise ValueError('[parts] must name a "site" file and a "culture" file, and nothing else')
-    got = {}
-    for k in PARTS:
-        try: got[k] = read(os.path.join(os.path.dirname(os.path.abspath(path)), parts[k]))
+def apart(one, other, names, at=''):
+    """Stop if two parts, called `names`, set the same thing. Neither may replace what the other says."""
+    for k in [k for k in other if k in one]:
+        if at == '' and k in BY_ID:
+            if both := {e.get('id') for e in one[k]} & {e.get('id') for e in other[k]}: raise ValueError(f'{names[0]} and {names[1]} both hold the {k[:-1]} "{sorted(map(str, both))[0]}"')
+        elif isinstance(one[k], dict) and isinstance(other[k], dict): apart(one[k], other[k], names, f'{at}{k}.')
+        else: raise ValueError(f'{names[0]} and {names[1]} both set "{at}{k}"; two parts must not overlap, so move it to one of them or to the scenario')
+
+
+def combine(path, context=None):
+    """The scenario file with its parts under it. Paths in [parts] start from the folder the scenario is in. With `context`, a path, that context takes the place of its own."""
+    top = marked(read(path), 'scenario'); parts = top.pop('parts', None); folder = os.path.dirname(os.path.abspath(path))
+    if parts is not None and (not isinstance(parts, dict) or not {'site', 'culture'} <= set(parts) <= set(PARTS) or not all(isinstance(p, str) for p in parts.values())):
+        raise ValueError('[parts] must name a "site" file and a "culture" file, may name a "context" file, and nothing else')
+    if context: parts = {**(parts or {}), 'context': context}
+    out = {}; got = {}
+    for k in PARTS:                                       # the site goes on the culture, so what the water does comes last in the lists: a town that lost its harbour is asked about that
+        if k not in (parts or {}): continue
+        try: d = read_part(folder, parts[k], k)
         except ValueError as why: raise ValueError(f'[parts] {k}: {why}') from None
-        if 'parts' in got[k]: raise ValueError(f'[parts] {k}: {parts[k]} is put together from parts itself; only a scenario can be')
-    if 'site' not in got['site']: raise ValueError(f'{parts["site"]} has no [site], so it is not a site')
-    if 'site' in got['culture']: raise ValueError(f'{parts["culture"]} has a [site], so it is not a culture')
-    # the site goes on the culture, so what the water does comes last in the lists: a town that lost its harbour is asked about that
-    return lay(lay(got['culture'], got['site'], own=(parts['culture'], parts['site'])), top)
+        for name, o in got.items(): apart(o, d, (name, parts[k]))
+        got[parts[k]] = d; out = lay(out, d)
+    if 'context' in top and 'context' not in out: raise ValueError('the scenario has a [context], but names no "context" file in [parts]')
+    return lay(out, top)
+
+
+def carry_on(sc, held, parts):
+    """The events and layers that these `parts` have in `sc` give way to those of `held`, which are there already and go on as they are."""
+    out = dict(sc)
+    for k in BY_ID:
+        on = {e['id']: e for e in held[k] if e['part'] in parts}
+        for e in sc.get(k, []):
+            if e['part'] not in parts and e.get('id') in on: raise ValueError(f'it has a {k[:-1]} "{e["id"]}", and so has the {on[e["id"]]["part"]} that carries on')
+        out[k] = [on.pop(e['id']) if e['part'] in parts else e for e in sc.get(k, []) if e['part'] not in parts or e.get('id') in on]; out[k] += on.values()
+    return out
 
 
 def followers(sc, then, path):
     """The peoples who come after, one for each [[then]]. Each is a whole scenario of its own on the same site: another scenario file, or a culture file put on
-    this one's site, with `changes` laid on top. The map, the land and the first and last year are those of the scenario that names them."""
-    out = []; at = os.path.dirname(os.path.abspath(path))
+    this one's site, with `changes` laid on top. The map, the land and the first and last year are those of the scenario that names them. So are the events and layers of
+    the site. The context there is carries on as well, unless the entry names another, or the scenario file it names has another."""
+    out = []; at = os.path.dirname(os.path.abspath(path)); now = sc          # `now` holds the context of the day
     for i, e in enumerate(then):
         name = f'[[then]] number {i + 1}'
-        if not isinstance(e, dict) or set(e) - {'scenario', 'culture', 'people', 'changes'} or ('scenario' in e) == ('culture' in e): raise ValueError(f'{name} must name either a "scenario" or a "culture" file, and may have "people" and "changes", and nothing else')
+        if not isinstance(e, dict) or set(e) - {'scenario', 'culture', 'context', 'people', 'changes'} or ('scenario' in e) == ('culture' in e): raise ValueError(f'{name} must name either a "scenario" or a "culture" file, and may have "context", "people" and "changes", and nothing else')
         try:
-            if 'scenario' in e: sub = combine(os.path.join(at, e['scenario']))
+            file = os.path.join(at, e['scenario']) if 'scenario' in e else None; own = read(file).get('parts', {}).get('context') if file else None
+            here = now.get('context', {}).get('file'); new = os.path.realpath(os.path.join(at, e['context'])) if 'context' in e else os.path.realpath(os.path.join(os.path.dirname(file), own)) if own else here
+            same = new == here; on = ('site', 'context') if same else ('site',); changes = marked(dict(e.get('changes', {})), 'scenario')
+            if file: sub = carry_on(combine(file, new), now, on)
             else:
-                sub = read(os.path.join(at, e['culture']))
-                if 'site' in sub: raise ValueError(f'{e["culture"]} has a [site], so it is not a culture')
-                if 'parts' in sub: raise ValueError(f'{e["culture"]} is put together from parts; name it as a scenario')
-                sub = lay(sub, {k: sc[k] for k in ('site', 'rock')} | {'traffic': {k: x for k, x in sc['traffic'].items() if k != 'through_weight'}})
+                culture = read_part(at, e['culture'], 'culture'); sub = carry_on(lay(culture, {k: sc[k] for k in ('site', 'rock')} | {'traffic': {k: x for k, x in sc['traffic'].items() if k != 'through_weight'}}), now, on)
+                if not same: d = read_part(at, new, 'context'); apart(sub, d, (e['culture'], e['context'])); sub = lay(sub, d)
             if 'then' in sub: raise ValueError('it has a [[then]] of its own; list all the peoples in one scenario')
             if 'site' in sub and sub['site']['kind'] != sc['site']['kind']: raise ValueError(f'it is made for the site "{sub["site"]["kind"]}", and this town stands on the site "{sc["site"]["kind"]}"')
-            sub = lay(sub, e.get('changes', {})); sub.update({k: sc[k] for k in ('map', 'site', 'rock', 'time')}, people=e.get('people', sub.get('name', f'People {i + 2}'))); out.append(checked(sub, [sc, *out]))
+            for k in BY_ID:
+                for c in changes.get(k, []):
+                    if held := next((h for h in sub[k] if h['part'] in on and h['id'] == c.get('id')), None): raise ValueError(f'its "changes" touch the {k[:-1]} "{c["id"]}" of the {held["part"]}, which carries on from the people before; change it in the scenario itself' + (', or name another "context"' if held['part'] == 'context' else ''))
+            sub = lay(sub, changes); sub.update({k: sc[k] for k in ('map', 'site', 'rock', 'time')}, people=e.get('people', sub.get('name', f'People {i + 2}')), new_context=not same)
+            if same: sub.pop('context', None); sub |= {'context': now['context']} if here else {}
+            out.append(checked(sub, [sc, *out])); now = sub
         except ValueError as why: raise ValueError(f'{name}: {why}') from None
     return out
 
 
 def checked(sc, before=()):
     """The scenario of one people, if nothing is wrong with it. `before` are those of the peoples who held the place before them."""
-    sc.setdefault('events', []); land.check(sc); check(sc); plots.check(sc, before); fields.check(sc)
-    layers.check(sc, mechanisms.neutral(sc))
-    events.check(sc); mechanisms.check(sc, before)
+    sc.setdefault('events', []); sc.setdefault('layers', []); land.check(sc); check(sc); plots.check(sc, before); fields.check(sc)
+    settings = mechanisms.neutral(sc); layers.check(sc, settings); events.check(sc, settings); mechanisms.check(sc, before)
     return sc
 
 
 def load(path=None):
-    path = path or DEFAULT; sc = combine(path); then = sc.pop('then', []); checked(sc); then = followers(sc, then, path)
+    path = path or DEFAULT; sc = combine(path); sc['new_context'] = True; then = sc.pop('then', []); checked(sc); then = followers(sc, then, path)
     peoples = [sc, *then]; hand = [sum(v['verb'] == 'succeed' for e in c['events'] for v in e['do']) for c in peoples]
     if hand[-1] or not all(hand[:-1]): raise ValueError('an event with the verb "succeed" ends each people but the last, so there must be a [[then]] for each such event, and one such event for each [[then]]')
     if then: sc['then'] = then

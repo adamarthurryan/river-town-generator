@@ -13,7 +13,7 @@ HANDED_ON = 300
 def T():
     """The towns by name. In the last two the later people do not know mud, which the first built with. The Romans of `followed` stay, with their wall, and those of `left` go."""
     return dict(
-        harbour=towns.small('harbour', 2, events=dict(hall=1030, market=1045, quay=1060, wall=1080, unwall=1110, plague=1140, fire=1150, silting=1160, drowning=1165), years=190, changes={'settings': {'plot': {'merge_rate': 0.2}}}),
+        harbour=towns.small('harbour', 2, events=dict(hall=1030, market=1045, quay=1060, wall=1080, unwall=dict(below=dict(wall=dict(worth=.5))), plague=1140, fire=1150, silting=1160, drowning=1165), years=190, changes={'settings': {'plot': {'merge_rate': 0.2}}, 'layers': [dict(id='artillery', start=1110, spread=0)]}),
         medina=towns.small('medina', events=dict(suq=850, wall=880), houses=20, years=150, metres=700, changes={'settings': {'lane': {'cover_rate': 0.05}}}),
         followed=towns.small('roman-grid', events=dict(plan=50, bridge=90, wall=120, resettled=HANDED_ON, market=310, hall=320, fire=350), years=500, changes=MUD),
         left=towns.small('roman-grid', events=dict(plan=50, wall=120, empty=180, resettled=350), houses=120, years=500, changes=MUD))
@@ -25,7 +25,7 @@ def test_all_that_is_read_is_declared(T): assert {k: towns.undeclared(t) for k, 
 def test_the_towns_use_everything(T):
     """Or the test above shows less than it says. This also finds a word or a setting that is declared, and that nothing reads any more."""
     peoples = [(p, [q.data for q in t.peoples[:p.n]]) for t in T.values() for p in t.peoples]
-    ran = {v['verb'] for p, _ in peoples for e in p.events if e['id'] in p.done for v in e['do']}; assert ran == set(events.VERBS)
+    ran = {v['verb'] for t in T.values() for p in t.peoples for e in p.events if any(l['id'] == e['id'] for l in t.log) for v in e['do']}; assert ran == set(events.VERBS)
     read = {(m, k) for p, before in peoples for m, words, settings in mechanisms.at_work(p.data, before) for _, k, _ in p.reads if k in words | settings}
     declared = {k for m in mechanisms.everything() for k in m['words'] | m['stands'] | set(m['settings'])}; assert declared == {k for _, k in read if not k.startswith('material.')}
     assert ('the verb "wall_grid" of an earlier people', 'plot_outside') in read

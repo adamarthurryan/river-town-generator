@@ -190,9 +190,7 @@ cause = "The old quay stands dry, and deep water has moved away from it"
 note = "It stands {moved} m from the old landing, and a road crosses the silt to reach it."
 closing = "The sea once came up to the old quay. Can you find where? Switch on “What is gone” to check."
 [events.when]
-after = "silting"
-gap = 50
-port_below = 0.6
+quay_dry_for = 0
 odds = 0.5
 chance = 0.05
 [[events.do]]
@@ -214,9 +212,7 @@ short = "Quay again"
 cause = "The sea took the old quay, and goods come through the surf again"
 note = "It stands {moved} m from the last landing, on the shore as the sea left it."
 [events.when]
-after = "drowning"
-gap = 15
-port_below = 0.61        # without a quay it is 0.6 at best
+quay_lost_for = 15
 odds = 0.95
 chance = 0.1
 [[events.do]]

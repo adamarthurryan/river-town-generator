@@ -1,4 +1,4 @@
-"""Who may read what, and that code asks for the role of a thing that stands (at the end). Scenario data is read by the loader (`scenario.py`, and `mechanisms.py`, which says what is on) and by a people (`people.py`); all other code asks the people, the land or the town.
+"""Who may read what, and that code asks for the role of a thing that stands (at the end). Scenario data is read by the loader (`scenario.py`, and `mechanisms.py`, which says what is on) by a people (`people.py`), and by what comes from outside (`outside.py`); all other code asks the people, the land or the town.
 
 The test looks at the syntax tree of each module. By custom the scenario is called `sc` everywhere, and `sc` is never the name of anything else, so any use of
 that name outside the functions listed here is a fault, whether it reads a table or hands it on. So is any use of the tables of peoples still to come, but to
@@ -9,7 +9,7 @@ import towns
 from rivertown import land, scenario
 
 CODE = pathlib.Path(land.__file__).parent
-READERS = {'scenario', 'mechanisms', 'people'}
+READERS = {'scenario', 'mechanisms', 'people', 'outside'}
 CHECKS = 'the loader calls it, to check the data before any town is made'
 SITE = 'the land reads its own part of the scenario while it is made, and keeps what it needs'
 MAY = {'events.check': CHECKS, 'fields.check': CHECKS, 'land.check': CHECKS, 'layers.check': CHECKS, 'plots.check': CHECKS,

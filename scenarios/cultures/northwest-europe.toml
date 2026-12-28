@@ -234,6 +234,7 @@ high = "Smoke and stench"
 #   lane.cover_rate       chance each turn, in a full town, that a household builds a room over the lane. Needs the words `cover` and `cover_use`
 #   plot.merge_rate       chance that a household joins its plot to the next when its house wears out
 #   material.<name>.pull  how much households want each material (see [materials]). At least one needs a pull from the start
+#   wall.worth            what a wall is worth to those who have one, against 1. Nothing but events asks for it (`below`)
 [settings]
 building.max_floors = 2
 material.timber.pull = 1.0
@@ -302,6 +303,7 @@ title = "Cannon make the wall useless"
 marks = "The ruler no longer needs it."
 start = 1590
 spread = 50
+sets = { wall.worth = 0 }
 
 # ---- traffic
 [traffic]
@@ -570,7 +572,7 @@ cause = "Cannon have made it useless, and the stone is wanted"
 note = "Its line becomes a ring street. {outside}% of houses were already outside."
 closing = "Can you tell where the wall stood? Switch on “What is gone” to check, or click a house for its history."
 [events.when]
-layer = "artillery"
+below = { wall.worth = 0.5 }
 odds = 0.75
 chance = 0.08
 [[events.do]]

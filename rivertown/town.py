@@ -7,10 +7,11 @@ from shapely.ops import unary_union, substring, nearest_points
 from skimage.graph import MCP_Geometric
 from scipy.ndimage import distance_transform_edt
 from skimage.draw import polygon as fillpoly
+from .outside import Outside
 from .people import People
 from .plots import Frame
 from .shapes import big, common, footprints, less, within
-from . import roads as R, events, fields, land, past, plan, scenario, shore      # plan adds its verbs to those in events, as shore and past do
+from . import roads as R, events, fields, land, layers, past, plan, scenario, shore      # plan adds its verbs to those in events, as shore and past do
 
 PARTS = 'house', 'rear', 'over'          # what may stand on a plot, or reach out from it over the lane
 APART = 52                               # how far lanes keep from the middle of what stands apart, metres
@@ -38,6 +39,7 @@ class Town:
         self.compounds = []; self.yards = np.zeros((self.land.NY, self.land.NX), bool)
         self.nobuild = None; self.widened = {}
         self.ruins, self.goal = {}, 0            # plots to rebuild after damage
+        self.site = Outside('site', sc, seed, self.t, self.time['step']); self.contexts = []          # what comes from outside: from the land, and from each context there has been
         self.adopt(); self.dests = R.destinations(self.land, self.people.naming, self.people.names)
         if 'sea' in self.land.offers: shore.begin(self)
         for line, w, sea in R.tracks(self.land, self.dests):
@@ -45,9 +47,13 @@ class Town:
         self.pick_heart()
 
     def adopt(self):
-        """The next people to come take the town over: from now on they build, by their own rules, words, layers and events. Whatever stands stays."""
+        """The next people to come take the town over: from now on they build, by their own rules, words, layers and events. Whatever stands stays,
+        and so do the events and layers of the site, and of the context unless they bring another."""
         if self.people: self.people.end = self.t
-        p = self.people = People(self.coming.pop(0), len(self.peoples), self.seed, self.t); self.peoples.append(p); self.name = p.town
+        p = self.people = People(self.coming.pop(0), len(self.peoples), self.seed, self.t, self.time['step']); self.peoples.append(p); self.name = p.town
+        if p.brings:
+            if self.contexts: self.context.end = self.t
+            self.contexts.append(p.brings)
         for m in p.maps: self.charts.setdefault(m['field'], [])
         self.dead_ends = p.closed or self.dead_ends; self.size = p.base          # households the town heads for, with what events add
         self.booms, self.slumps = [], []         # what events add to the town's growth, and take from it
@@ -57,7 +63,9 @@ class Town:
     port = 1.                             # how well ships reach the town, 0 to 1; without a sea, trade never hangs on it
 
     since = property(lambda self: self.t - self.time['start'])          # years since the town began
-    def now(self, setting): return self.people.setting(setting, self.t)
+    context = property(lambda self: self.contexts[-1])
+    def now(self, setting): return self.people.setting(setting, self.t, self.site.layers, self.context.layers)
+    def owner(self, e): return self.site if e['part'] == 'site' else self.context if e['part'] == 'context' else self.people          # who an event of today belongs to
 
     households = property(lambda self: sum(not p['empty'] for p in self.plots.values()))          # plots somebody lives on
 
@@ -528,7 +536,7 @@ class Town:
             v = s['fr'].b - s['fr'].a; v = v / np.hypot(*v); into = s['side'] * np.array([-v[1], v[0]]); c = s['front'] + into * d / 2
             if not (30 < c[0] < L.W - 30 and 30 < c[1] < L.H - 30): continue
             places.append(dict(front=s['front'], c=c, road=s['road'], slope=L.slope(*c), wet=L.wet(*c) + L.wet(*(s['front'] + into * 3)), taste=s['taste'], along=v, into=into))
-        self.find_centres(); score = fields.score(self, a['needs'], places); best = None; look = self.site if 'yard' in a else self.fit
+        self.find_centres(); score = fields.score(self, a['needs'], places); best = None; look = self.ground if 'yard' in a else self.fit
         cost = lambda site: a.get('buys', {}).get('price', 0) * sum(not self.plots[i]['empty'] for i in site[2])      # empty plots go for nothing
         for i in np.argsort(-score)[:None if 'yard' in a else 400]:
             if best and score[i] <= best[0]: break
@@ -556,7 +564,7 @@ class Town:
         self.log.append(dict(year=self.t, title=a['title_again'] if n and 'title_again' in a else a['title'], id=name, minor=True, short='' if n else a.get('short', ''),
                              note=f'{title}. {room}, {round(np.hypot(*(e["c"] - self.heart)), -1):.0f} m from the centre.'))
 
-    def site(self, a, p, w, d, k, turn):
+    def ground(self, a, p, w, d, k, turn):
         """The yard, buildings and bought plots at one place, or None if they do not fit. A plot mostly
         inside the yard is bought whole, and the yard bends round the others."""
         P = lambda u, v: p['front'] + p['along'] * u * w + p['into'] * v * d
@@ -714,13 +722,12 @@ class Town:
 
     def events(self):
         """The first event whose conditions hold and whose chance comes up; one at most in a turn."""
-        p = self.people                          # an event may bring another people, and still happened to these
-        for e in p.events:
-            fate = p.fates[e['id']]
-            if e['id'] in p.done or not fate.ready(self, e): continue
+        for e in self.people.events:
+            owner = self.owner(e); fate = owner.fates[e['id']]          # asked before it happens, since it may bring another people or context
+            if e['id'] in owner.done or not fate.ready(self, e, owner): continue
             try: note = events.happen(self, e, fate.rng)
             except events.Impossible: continue
-            p.done[e['id']] = self.t; self.log.append(dict(year=self.t, title=e['title'], note=note, id=e['id'], short=e.get('short', ''))); return
+            owner.done[e['id']] = self.t; self.log.append(dict(year=self.t, title=e['title'], note=note, id=e['id'], short=e.get('short', ''))); return
 
     old_circuit = lambda self: past.old_circuit(self) if self.remains else None
     def mend(self):
@@ -780,11 +787,18 @@ class Town:
         return self
 
     @property
+    def eras(self):
+        """The layers that reached this town, oldest first. Where peoples or contexts follow one another, only those that began in their time."""
+        first, many = self.time['start'], len(self.peoples) > 1
+        return sorted([l for h in (self.site, *self.contexts, *self.peoples) for l in h.layers.order
+                       if not many or (h.start == first or l['start'] > h.start) and l['start'] < (h.end or self.time['end'] + 1)], key=layers.age)
+
+    @property
     def closing(self):
         """What the reader is asked at the end: from the last event in the list that happened and has something to ask, or the people's own."""
         for p in self.peoples:                     # one people after another is the first thing to ask about
             if p.asked: return p.asked
-        return next((e['closing'] for e in reversed(p.events) if e['id'] in p.done and 'closing' in e), p.closing)
+        return next((e['closing'] for e in reversed(p.events) if e['id'] in self.owner(e).done and 'closing' in e), p.closing)
 
     def check(self):
         """Any history will do, as long as it leaves a town that can be read. Say why if not, and let the caller reroll."""

@@ -535,8 +535,7 @@ closing = "This town's walls were torn down after a siege. Switch on “What is 
 earliest = 1145
 latest = 1300
 spread = 40
-after = "wall"
-gap = 25
+walled_for = 25
 odds = 0.5
 chance = 0.08
 [[events.do]]
@@ -552,8 +551,7 @@ cause = "A later ruler of the same dynasty wants the town safe"
 note = "The town has grown, so they take in more ground. They have {gates} gates, and {inside}% of the houses are inside."
 closing = "This town's walls were torn down and built again on another line. Switch on “What is gone” to see where the first ones stood."
 [events.when]
-after = "conquest"
-gap = 40
+unwalled_for = 40
 odds = 0.9
 chance = 0.08
 [[events.do]]

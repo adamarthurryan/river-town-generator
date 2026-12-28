@@ -50,7 +50,7 @@ def neutral(sc):
 
 def at_work(sc, before=()):
     """What is on for a people who come after those in `before`, as (name, words it reads, settings it reads)."""
-    out = [('building houses', set(), set(pulls(sc)))]; before = list(before)
+    out = [('building houses', set(), set(pulls(sc))), ('what events ask', set(), {k for e in sc['events'] for k in flat(e['when'].get('below', {}))})]; before = list(before)
     for m in everything():
         if m['on'](sc, before): out.append((m['name'], m['words'] | m['stands'], set(m['settings'])))
         elif m['stands'] and any(m['on'](p, before[:i]) for i, p in enumerate(before)): out.append((f'{m["name"]} of an earlier people', m['stands'], set()))
