@@ -16,6 +16,9 @@ A town takes from half a minute to two minutes.
     pytest                                                       # quick set: small towns, the loader, one whole town, the saved towns
     pytest --full                                                # three towns of every scenario as well
     python tests/rules.py web/town-3.json                        # the town rules on one saved town
+    python tools/compare.py                                      # regrow the viewer towns, say how they differ from web/ (under 3 min)
+    python tools/compare.py medina millford --write              # only these, and save them once the change is explained
+    python tools/report.py harbour 1-8                           # one page about eight towns, to planning/reports/now/
 
 ## Where things are
 
@@ -25,6 +28,7 @@ A town takes from half a minute to two minutes.
 | `rivertown/` | The code. `town.py` runs the loop, `scenario.py` loads and checks the data, `events.py` holds the verbs. `README.md` lists every file |
 | `scenarios/` | A scenario is a site plus a culture, with changes on top. The keys are explained in `cultures/northwest-europe.toml` |
 | `tests/` | `rules.py` (what every town must obey), `known.py` (faults in today's towns, by name), `towns.py` (grows whole and small towns), `scenarios/` (small towns, one file for each new behaviour; `test_wall.py` is the pattern) |
+| `tools/` | `compare.py` (what a change did to the viewer towns), `viewer-towns.toml` (what made each of them), `report.py` (maps, timelines and chains of a batch of towns on one page) |
 | `web/` | The viewers and 17 chosen towns |
 | `DECISIONS.md` | Every decision, with who made it and why. Read the last 20 rows first |
 | `planning/` | Sprint plans, and `what-makes-a-good-town.md` |
@@ -36,7 +40,7 @@ Working: three cultures (north-west Europe, the Maghreb, Rome), two sites (river
 
 Under way: sprint 1a. Handover notes stand under each finished task. The later sprints are planned; ask before starting them:
 
-1. `planning/sprint-1a-cultures-as-parts.md`: tests (done), then split what happens from outside (**context**) from who builds (**culture**), and stop code reading scenario data from everywhere. Sites also start to move their own ground, and cultures get forms for different lands.
+1. `planning/sprint-1a-cultures-as-parts.md`: tests, compare and report (tasks 1 and 2, done), then split what happens from outside (**context**) from who builds (**culture**), and stop code reading scenario data from everywhere. Sites also start to move their own ground, and cultures get forms for different lands.
 2. `planning/sprint-1b-livelihoods.md`: a town's size follows from what it lives on, losses are rebuilt only for a reason, and towns may fail.
 3. `planning/sprint-1c-caravan-city.md`: an oasis, the Silk Road, a Central Asian culture, a caravan city. The research for it is done.
 
@@ -56,6 +60,7 @@ Under way: sprint 1a. Handover notes stand under each finished task. The later s
 
 - Tests run by hand, never on GitHub.
 - After changing the generator, look at the maps, not only at whether it ran.
+- After changing the generator, run `tools/compare.py`. If towns changed on purpose, say why, and refresh `web/` and `tests/known.py` in the same commit.
 - Record each decision as a row in `DECISIONS.md` (who: `user` or `coordinator`). Add rows; do not rewrite old ones.
 - Write notes and comments in short, plain sentences.
 - Update this file when the state or the direction changes.

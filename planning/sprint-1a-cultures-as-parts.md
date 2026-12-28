@@ -1,6 +1,6 @@
 # Sprint 1a: tests, and cultures as parts
 
-Dec 27, 2026. Status: planned, nothing built yet. Followed by `sprint-1b-livelihoods.md` and `sprint-1c-caravan-city.md`.
+Dec 27, 2026. Status: tasks 1 and 2 are done. Followed by `sprint-1b-livelihoods.md` and `sprint-1c-caravan-city.md`.
 
 ## Goal
 
@@ -148,6 +148,34 @@ Put this in a file the script reads, and have `generate.py` write the scenario a
 **Report.** `tools/report.py SCENARIO SEEDS` writes one page: small maps side by side, each town's events and eras on a timeline, which events followed from others, the longest quiet stretch, how often each event happens at all, and the number of different causes in the records. No thresholds. Save one report of today's scenarios before task 3, as the thing to compare with.
 
 *Done when* a changed weight gives a readable difference, and the report exists for all five scenarios.
+
+**Handover, task 2.**
+
+*Built.* Today's code gives all 17 viewer towns exactly as saved, byte for byte. The river of `millford-moved` was moved 150 m, as guessed.
+
+- `tools/viewer-towns.toml`: what made each viewer town. `generate.py` and the tools write `scenario` and `options` into `meta`. The files in `web/` now have them, and nothing else in them changed.
+- `tools/compare.py`: regrows the viewer towns and says what differs. 2 min 35 s for all 17 on 4 cores, 30 s or so for one or two. Takes names of towns or scenarios, `--against DIR` and `--write`. The exit status is 1 if anything differs.
+- `tools/report.py SCENARIO SEEDS`: one page with maps at one scale, timelines, chains of events, a table of numbers, and how often each thing happened. Works without a server, in light and dark.
+- `planning/reports/before-task-3/`: seeds 1 to 8 of all five scenarios, 220 to 380 kB each. Eight seeds take one to two minutes.
+- `tests/test_tools.py`: 10 quick tests, on saved towns.
+
+*Differs from the plan.*
+
+- The report also shows eras, foundings (churches, mosques, inns) and households at the end. A quiet stretch is given twice: with events only, and with eras. Foundings do not break it.
+- The number of different causes counts the texts in both `cause` and `why`.
+- `--write` ends with status 0, because `web/` then holds what the code gives.
+
+*The next tasks need to know.*
+
+- **When towns change on purpose:** explain the change, then refresh `web/` (`compare.py --write`) and `tests/known.py` in the same commit. The next task then starts from a clean comparison.
+- Work in steps with `--against DIR --write`: it saves today's towns in a folder of your own, to compare the next step with.
+- Records are matched by kind, first year and first shape, never by id. If only ids moved, the tool says so, and still counts it as a difference, because `known.py` lists ids.
+- Read the first year that differs, and what differs in it. What comes later is mostly knock-on: a tanner's weight for water, changed from 2.4 to 1.8, moved one tannery in Millford in 1035, and in the end no building from after it was the same.
+- The tools read saved rows and the loaded scenario, never the `Town` object. They call `Town(seed, river, sc, tilt).run()`, `export` and `scenario.load` in `tools/grow.py` only. From the scenario the report reads `events`, `layers`, `agents`, `people` and `then`. If task 3 or 6 changes what `load` returns, look there and in `report.py`.
+- A new condition on an event shows up in the report by itself, as a question about the town. If it names an event or an era, add it to `LINKS` in `report.py`; if it is only a date, a chance or a size, add it to `PLAIN`.
+- `port_below` is shown as a question. The data does not say which event made the port worse. `stranded` is in the log but is no event of the scenario, so its cause (silting) is not shown.
+- In Roman towns the longest quiet stretch is often the time when nobody lived there.
+- What the reports show, for later sprints: medinas are quietest, with 320 to 740 years without an event in all eight, nearly always up to 1900. In five of eight river towns, six of eight medinas and one of eight harbours nothing follows from anything else. In the medina harbour the walls are never built again and the lost quay is never rebuilt (0 of 8).
 
 ### 3. The people as one object
 

@@ -518,7 +518,7 @@ What the remains do afterwards follows from costs and weights, not from any rule
 
 `export.export()` writes a JSON array with one record per line. Nothing in it depends on Python.
 
-1. A `meta` record: name, seed, map size, years, the heart, street widths, the log, the eras that reached this town, rock layer names, outside places, the trades, the closing question, and with several peoples, who held the town when.
+1. A `meta` record: name, seed, the scenario and options it was made with, map size, years, the heart, street widths, the log, the eras that reached this town, rock layer names, outside places, the trades, the closing question, and with several peoples, who held the town when.
 2. A `grid` record: height, rock and flood land at twice the cell size.
 3. `map` records: charted fields (land value, nuisance, privacy) every 50 years.
 4. `contour` lines every 4 m, the `river` outline, and on a coast the sea `depth` at each chart.
