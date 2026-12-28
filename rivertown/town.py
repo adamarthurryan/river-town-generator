@@ -327,6 +327,10 @@ class Town:
             pull.append(self.now(f'material.{name}.pull') * self.supply(m, *at) * (1 + m.get('rich', 0) * means) * (m['after_loss'] if m.get(shun) else 1))
         return list(M)[int(np.searchsorted(np.cumsum(pull), self.rng.random() * sum(pull), 'right'))]      # one draw, always
 
+    def made_of(self, b):
+        """The properties of the material of a building that stands, as those who built it know it. Newcomers may not know it, also where they put old walls to another use."""
+        return next(p.materials[b['material']] for p in reversed(self.peoples[:b['people'] + 1]) if b['material'] in p.materials)
+
     def build(self, p, cause=None, old=None, shun=None):
         """A house, in the shape its kind of plot asks for and in whatever the household can get and afford."""
         rng, means, a = self.rng, p['means'], self.people.trades.get(p['trade'], {})
@@ -357,7 +361,7 @@ class Town:
                 near = self.far[self.land.cell(*p['front'])] < 330
                 for b in PARTS[1:]:
                     if p[b]: self.close(p[b], 'Cleared with the old house'); p[b] = None
-                if near and p['fr'].width > self.people.plots['split_over'] and not p['trade'] and rng.random() < .3 * press: self.split(p, h); continue
+                if near and p['fr'].width > self.people.plots.get('split_over', np.inf) and not p['trade'] and rng.random() < .3 * press: self.split(p, h); continue
                 if merging > 0 and not p['trade'] and rng.random() < merging and self.merge(p, h): continue
                 cause = self.handover(p); g = p['form'].grow(self, p)
                 if g is not None: self.redraw(p, g); cause += ', with the open ground beside it'
@@ -369,7 +373,7 @@ class Town:
     def yard(self, p, use, cause):
         rng = self.rng; fr = p['fr']; u = rng.choice([0, 1]); a, b = (.06, rng.uniform(.4, .6)) if u else (rng.uniform(.4, .6), .94)
         v = p['hv'] + rng.uniform(0, .06); g = big(fr.box(a, b, v, min(.94, v + rng.uniform(.2, .42))).intersection(p['geom'].buffer(-.3)))
-        if g and g.area > 14: p['rear'] = self.add('building', g, 'household', cause, plot=p['id'], material='timber', use=use, floors=1, replaces=[])
+        if g and g.area > 14: p['rear'] = self.add('building', g, 'household', cause, plot=p['id'], material=self.people.plots['yard_material'], use=use, floors=1, replaces=[])
 
     def span(self, p):
         """The household builds a room over the lane, from its own front to the house across it, if there is one there."""

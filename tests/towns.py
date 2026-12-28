@@ -3,11 +3,38 @@ change the town it is given."""
 import copy, functools, glob, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, ROOT)
-from rivertown import scenario
+from rivertown import mechanisms, scenario
+from rivertown.people import People
 from rivertown.town import Town
 
 SCENARIOS = sorted(os.path.basename(p)[:-5] for p in glob.glob(os.path.join(ROOT, 'scenarios', '*.toml')))          # a new scenario joins by itself
 VIEWER = sorted(os.path.basename(p)[:-5] for p in glob.glob(os.path.join(ROOT, 'web', '*.json')))
+
+
+
+def watch():
+    """From now on every people keeps its scenario (`data`), and every question it is asked for a word or a setting (`reads`), as (how, name, answer)."""
+    init = People.__init__
+    def born(self, sc, *a): self.data, self.reads = sc, set(); init(self, sc, *a)
+    def heard(how):
+        ask = getattr(People, how)
+        def f(self, name, *a, **k): got = ask(self, name, *a, **k); self.reads.add((how, name, got)); return got
+        return f
+    People.__init__, People.word, People.has_word, People.setting = born, heard('word'), heard('has_word'), heard('setting')
+
+
+watch()
+
+
+def undeclared(T):
+    """What the peoples of a town were asked that nothing which is on for them declares. The word or setting that turns something on may always be asked, and
+    then the answer is that it is off."""
+    out = []
+    for i, p in enumerate(T.peoples):
+        on = mechanisms.at_work(p.data, [q.data for q in T.peoples[:i]]); words = set().union(*(w for _, w, _ in on)); settings = set().union(*(s for _, _, s in on)); neutral = mechanisms.neutral(p.data)
+        ok = dict(word=lambda k, got: k in words, has_word=lambda k, got: k in mechanisms.SWITCHES, setting=lambda k, got: k in settings or got == neutral.get(k))
+        out += [f'{p.title}: {how} "{k}"' for how, k, got in sorted(p.reads, key=str) if not ok[how](k, got)]
+    return sorted(set(out))
 
 
 def path(name): return os.path.join(ROOT, 'scenarios', f'{name}.toml')
@@ -39,6 +66,6 @@ def small(name, seed=1, events=(), houses=60, years=300, metres=900, changes=Non
         for e in p['events']:
             w = when.get(e['id'])
             if w is not None: e['when'] = w if isinstance(w, dict) else dict(earliest=w)
-        scenario.checked(p)
+        scenario.checked(p, peoples[:i])
     if then: sc['then'] = then
     return Town(seed, 0, sc).run()

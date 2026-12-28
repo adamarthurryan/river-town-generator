@@ -4,8 +4,6 @@ and never for the date itself."""
 import zlib
 import numpy as np
 
-# the settings the code reads; besides these, every building material has a `material.<name>.pull`
-SETTINGS = {'trade.volume', 'building.max_floors', 'plot.merge_rate', 'lane.cover_rate'}
 KEYS = {'id', 'kind', 'title', 'marks', 'start', 'full', 'end', 'spread', 'sets'}
 
 
@@ -38,9 +36,9 @@ class Layers:
         return v
 
 
-def check(sc):
-    """Stop on anything misspelt or missing, before the town is grown."""
-    known = SETTINGS | {f'material.{m}.pull' for m in sc['materials']}; base = flat(sc.get('settings', {})); ids = set()
+def check(sc, known):
+    """Stop on anything misspelt or missing, before the town is grown. `known` are the settings there are (`mechanisms.neutral`)."""
+    base = flat(sc.get('settings', {})); ids = set()
     def unknown(where, names):
         for k in names:
             if k not in known: raise ValueError(f'{where} an unknown setting "{k}"; the settings are: {", ".join(sorted(known))}')
@@ -49,7 +47,6 @@ def check(sc):
             if type(v) not in (int, float): raise ValueError(f'{where} sets "{k}" to {v!r}, which is not a number')
     unknown('[settings] has', base)
     numbers('[settings]', base)
-    if known - set(base): raise ValueError(f'[settings] has no value for: {", ".join(sorted(known - set(base)))}')
     for l in sc.get('layers', []):
         if missing := {'id', 'title', 'start'} - set(l): raise ValueError(f'layer "{l.get("id", "?")}" has no {", ".join(sorted(missing))}')
         name = f'layer "{l["id"]}"'

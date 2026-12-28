@@ -13,15 +13,17 @@ from .shapes import big, footprints
 KEYS = {'id', 'maker', 'title', 'short', 'cause', 'note', 'note_none', 'closing', 'when', 'do'}
 WHEN = {'earliest', 'latest', 'spread', 'houses', 'layer', 'after', 'gap', 'odds', 'chance', 'port_below'}
 VERBS = {}
+GATES = 'gate', 'gate_cause', 'postern', 'postern_cause'             # the words a wall is built with (`raise_wall`)
 
 
 class Impossible(Exception): pass
 
 
-def verb(facts=(), optional=(), only=None, only_with=None, **params):
+def verb(facts=(), optional=(), only=None, only_with=None, words=(), stands=(), settings=None, **params):
     """Registers a verb: its parameters with the kind of value each takes, those that may be left out, and its facts. `only` is what a site must
-    have for the verb to mean anything, and `only_with` the same for some of its parameters."""
-    def reg(f): VERBS[f.__name__] = dict(run=f, only=only, only_with=only_with or {}, params=params, optional=set(optional), facts=set(facts)); return f
+    have for the verb to mean anything, and `only_with` the same for some of its parameters. `words` and `settings` are those of the scenario that it reads, and `stands` the words that are
+    read while what it made stands (see mechanisms.py)."""
+    def reg(f): VERBS[f.__name__] = dict(run=f, only=only, only_with=only_with or {}, params=params, optional=set(optional), facts=set(facts), words=words, stands=stands, settings=settings or {}); return f
     return reg
 
 
@@ -86,7 +88,7 @@ def stronghold(T, e, v, rng):
         for r in T.add_road(line, e['maker'], v['way']): r['kept'] = True
 
 
-@verb(length='range', width='range', title='text', why='text')
+@verb(stands=('plot_market',), length='range', width='range', title='text', why='text')
 def open_square(T, e, v, rng):
     """The street at the heart is widened into an open place, with new frontage around it."""
     if T.market: raise Impossible('there is one already')
@@ -103,7 +105,7 @@ def open_square(T, e, v, rng):
     T.make_slots(T.heart_road, LineString(ring.coords), .2, (-1,))
 
 
-@verb(facts=('shops',), reach='number', front='range', depth='range', title='text', why='text')
+@verb(facts=('shops',), stands=('plot_market',), reach='number', front='range', depth='range', title='text', why='text')
 def market_street(T, e, v, rng):
     """The busier streets within `reach` metres' walk of the heart are lined with small shops on both sides. They take the front
     rooms of the houses there, but leave the doors free. Agents with the project "shop" then bid for them."""
@@ -152,7 +154,8 @@ def bridge(T, e, v, rng):
         if r['geom'].distance(Point(L.ford)) < 60: r['through'] *= v['traffic']
 
 
-@verb(facts=('gates', 'inside', 'mended'), optional=('sea_gate', 'at_least', 'repair', 'mended'), only_with={'sea_gate': 'sea'}, takes_in='number', at_least='number', title='text', why='text', sea_gate='text', repair='number', mended='text')
+@verb(facts=('gates', 'inside', 'mended'), optional=('sea_gate', 'at_least', 'repair', 'mended'), only_with={'sea_gate': 'sea'}, words=GATES, stands=('plot_outside',),
+      takes_in='number', at_least='number', title='text', material='material', why='text', sea_gate='text', repair='number', mended='text')
 def enclose(T, e, v, rng):
     """A wall round the nearest houses on the heart's side of the water, with a gate wherever a road goes through. It stops short of the water;
     but with a `sea_gate` it runs on along the shore, and the gate nearest the landing has that name. Where there is no line for a wall
@@ -192,7 +195,7 @@ def raise_wall(T, e, v, area, line):
     if len(ways) < 2: raise Impossible('fewer than two gates')
     T.enclosure = area; T.clear(line.buffer(7), v['why'], .5)
     T.nobuild = line.buffer(9).union(line.buffer(17).difference(area))
-    T.wall = T.add('wall', line, e['maker'], e['cause'], title=v['title'], area=area)
+    T.wall = T.add('wall', line, e['maker'], e['cause'], title=v['title'], material=v['material'], area=area)
     T.gates = []; free = {d['name']: d for d in T.dests}; word = T.people.word
     for i, (q, r) in enumerate(ways):
         main = r['through'] > 0 and r['grade'][-1][1] > 0 or i < 2; nm = None
@@ -254,7 +257,7 @@ def unenclose(T, e, v, rng):
     return dict(outside=round(100 * out))
 
 
-@verb(cause='text', why='text')
+@verb(stands=('plot_ring',), cause='text', why='text')
 def wall_street(T, e, v, rng):
     """A street is laid on the line of a wall that is gone."""
     if not T.wall or T.walled: raise Impossible('no wall has been pulled down')
@@ -298,9 +301,9 @@ def damage(T, e, v, rng):
     """Houses are destroyed. It reaches `share` of them: those highest on the fields in `where`, or without that, outwards
     from a crowded spot, or one of the 25 houses highest on `starts`, and furthest downwind. Of the houses reached, those of a material with the property `always` all go,
     and `others` of the rest. Owners rebuild on their plots."""
-    share = rng.uniform(*v['share']); M = T.people.materials
+    share = rng.uniform(*v['share'])
     hit = struck(T, v['where'], share, v.get('least', -np.inf), rng) if 'where' in v else downwind(T, share, v.get('starts'), rng)
-    hit = [p for p in hit if p['house'] and (M[p['house']['material']].get(v.get('always')) or rng.random() < v['others'])]
+    hit = [p for p in hit if p['house'] and (T.made_of(p['house']).get(v.get('always')) or rng.random() < v['others'])]
     if not hit: return dict(lost='no houses', none=True)
     area = unary_union([p['geom'] for p in hit]).buffer(12).buffer(-6)
     for g in getattr(area, 'geoms', [area]):
@@ -336,13 +339,14 @@ def kind(v, k, materials, known):
     num = lambda x: type(x) in (int, float)
     if k == 'number': return num(v)
     if k == 'range': return isinstance(v, list) and len(v) == 2 and all(map(num, v)) and v[0] <= v[1]
+    if k == 'material': return isinstance(v, str) and v in materials
     if k == 'property': return isinstance(v, str) and any(v in m for m in materials.values())
     if k == 'weights': return isinstance(v, dict) and v and all(f in known and num(w) for f, w in v.items())
     if k == 'buildings': return isinstance(v, list) and all(isinstance(b, dict) and {'use', 'material', 'parts'} <= set(b) and b['material'] in materials for b in v)
     return isinstance(v, str) and v != ''
 
 
-SAY = dict(number='a number', range='two numbers, [least, most]', property='a property of some material', text='a text',
+SAY = dict(number='a number', range='two numbers, [least, most]', material='one of the materials', property='a property of some material', text='a text',
            weights='a table of field = weight',
            buildings='a list of { use, material, parts } with known materials')
 

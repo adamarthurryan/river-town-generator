@@ -93,7 +93,7 @@ def finish(T, w):
     for c in list(T.compounds): close_compound(T, c, w['public'])
     if T.walled:
         line = T.wall['geom']; n = max(1, round(line.length / 24)); T.close(T.wall, 'Nobody was left to man it'); T.circuit = T.wall['area'], line
-        for i in range(n): leave(T, 'oldwall', substring(line, i / n, (i + 1) / n, normalized=True), 'Nobody keeps it up', T.means_rng.uniform(*w['walls']) * T.luck, title='Old town wall', material='stone', stock=70, replaces=[T.wall['id']])
+        for i in range(n): leave(T, 'oldwall', substring(line, i / n, (i + 1) / n, normalized=True), 'Nobody keeps it up', T.means_rng.uniform(*w['walls']) * T.luck, title='Old town wall', material=T.wall['material'], stock=70, replaces=[T.wall['id']])
         for g in T.gates: T.close(g, why)
     T.nobuild = None
     if T.bridge: T.close(T.bridge, why); T.bridge = None

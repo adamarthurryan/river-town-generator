@@ -2,7 +2,8 @@
 them; it does not look things up in the scenario itself. What belongs to the place (land, map, first and last year, what stands) is not here."""
 import numpy as np
 from .events import Fate
-from .layers import Layers
+from .layers import Layers, flat
+from .mechanisms import neutral
 from .plots import FORMS
 
 
@@ -18,7 +19,7 @@ class People:
         # ---- their tables
         self.plots, self.streets, self.lanes, self.agents, self.materials = (sc[k] for k in ('plots', 'streets', 'lanes', 'agents', 'materials'))
         self.land_value, self.country, self.names, self.growth, self.events = (sc[k] for k in ('land_value', 'country', 'names', 'growth', 'events'))
-        self.maps, self.closing, self._texts = sc.get('maps', []), sc.get('closing', ''), sc['texts']          # `closing` is asked at the end, if no event has a question
+        self.maps, self.closing, self._texts = sc.get('maps', []), sc.get('closing', ''), sc.get('texts', {})          # `closing` is asked at the end, if no event has a question
         self.through_weight = sc['traffic']['through_weight']         # what outside traffic counts for beside their own
         # ---- what follows from them
         self.form = FORMS[self.plots['form']](self.plots)
@@ -27,7 +28,7 @@ class People:
         # ---- what is drawn for them
         self.naming = np.random.default_rng([seed, 3, *more])         # names their town here, and the places outside after that
         self.town = str(self.naming.choice(self.names['town_a'])) + str(self.naming.choice(self.names['town_b']))
-        self.layers = Layers(sc['settings'], sc.get('layers', []), seed, step, more)
+        self.layers = Layers(neutral(sc) | flat(sc.get('settings', {})), sc.get('layers', []), seed, step, more)
         self.fates = {e['id']: Fate(e, seed, step, more) for e in self.events}; self.done = {}                      # and the year of each event that has happened
         self.base = np.random.default_rng([seed, 10, *more]).uniform(*self.growth['max_houses'])                    # households the town heads for by its own luck
 
@@ -35,7 +36,9 @@ class People:
         """A text of theirs, with what it quotes filled in."""
         return self._texts[key].format(**quotes)
 
-    def has_word(self, key): return key in self._texts
+    def has_word(self, key):
+        """Whether they give a word that turns something on by being there (`mechanisms.SWITCHES`)."""
+        return key in self._texts
 
     def setting(self, name, t):
         """A setting at a date, as their layers change it. For the present, ask the town: `T.now(name)`."""

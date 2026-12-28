@@ -343,8 +343,6 @@ high = "Smoke and stench"
 
 # ---- settings, and the layers that change them
 [settings]
-trade.volume = 1.0
-building.max_floors = 1
 plot.merge_rate = 0.03
 lane.cover_rate = 0.001       # chance each turn, in a full town, that a household builds a room over the lane
 material.earth.pull = 1.0
@@ -421,7 +419,6 @@ wet_title = "Irrigated garden"
 [texts]
 track = "The easiest way between places further off"
 plot_outside = "Room outside the wall, along the road to the gate"
-plot_ring = "Ground where the wall had been"
 plot_busy = "A place on the main street, though a home would rather be off it"
 plot_closed = "A quiet place on a dead end, away from the street"
 plot_market = "A place in the lanes behind the suq"
@@ -520,6 +517,7 @@ chance = 0.12
 [[events.do]]
 verb = "enclose"
 title = "Town wall"
+material = "earth"   # the walls of Fez are rammed earth with much lime
 takes_in = 0.9
 why = "Cleared for the wall"
 
@@ -559,6 +557,7 @@ chance = 0.08
 [[events.do]]
 verb = "enclose"
 title = "Town wall"
+material = "earth"
 takes_in = 0.94
 why = "Cleared for the new wall"
 

@@ -18,6 +18,13 @@ def test_whole_town(name, seed, rule):
     assert not known.differences(f'{name} {seed}', rule, rules.RULES[rule](rules.from_town(T)))
 
 
+@pytest.mark.parametrize('name, seed', [one(n, s, marks=[pytest.mark.full] * ((n, s) != QUICK)) for n in towns.SCENARIOS for s in SEEDS])
+def test_whole_town_reads_only_what_is_declared(name, seed):
+    try: T = towns.whole(name, seed)
+    except Reject as why: pytest.skip(f'this history is thrown away: {why}')
+    assert not towns.undeclared(T)
+
+
 @pytest.mark.parametrize('name', [pytest.param(n, marks=pytest.mark.xdist_group(f'small {n}')) for n in towns.SCENARIOS])
 def test_small_town(name):
     """Every scenario grows a small town with no events."""

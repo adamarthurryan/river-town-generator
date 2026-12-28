@@ -26,7 +26,7 @@ class Frame:
 
 
 class Strips:
-    keys = set()                              # what [plots] must hold besides KEYS
+    keys = set()                              # what [plots] must hold besides KEYS, and `yard_material` where yards are built over
     least, half = 90, 60                      # square metres: the smallest plot, and the smallest half of one
     breaks, gap = .12, (2.5, 5)               # how often a row of plots stops, and the metres left open there
     touch = .15, .85                          # the part of the front that must lie on the street
@@ -122,21 +122,21 @@ class Courtyards:
 
 
 FORMS = {'strips': Strips, 'courtyards': Courtyards}
-KEYS = {'form', 'width', 'depth', 'split_over', 'join_up_to'}
+KEYS = {'form', 'width', 'depth', 'join_up_to'}               # `split_over` may be left out: then no plot is split
 STREETS = {'setback', 'keep', 'cut', 'widths'}
 LANES = {'gap', 'deepest', 'farthest', 'shortest', 'bend', 'bank'}
 CLOSED = {'share', 'setback', 'keep', 'longest', 'room', 'bid', 'branches', 'title', 'maker', 'cause'}
 
 
-def check(sc):
-    """Stop on an unknown plot form, and on any key of the plots, streets or lanes that is misspelt or missing."""
+def check(sc, before=()):
+    """Stop on an unknown plot form, and on any key of the plots, streets or lanes that is misspelt or missing. `before` are the peoples who came first, whose plots may still be there."""
     num = lambda x: type(x) in (int, float)
     def table(name, d, must, may=(), texts=(), ranges=()):
         if not isinstance(d, dict): raise ValueError(f'there is no [{name}]')
         if odd := set(d) - set(must) - set(may): raise ValueError(f'[{name}] has an unknown key "{sorted(odd)[0]}"; the keys are: {", ".join(sorted(set(must) | set(may)))}')
         if missing := set(must) - set(d): raise ValueError(f'[{name}] has no {", ".join(sorted(missing))}')
         for k, v in d.items():
-            if k in may or k in ('form', 'widths'): continue
+            if k in ('form', 'widths', 'closed', 'old'): continue
             if k in texts:
                 if not isinstance(v, str): raise ValueError(f'[{name}] needs a text for "{k}", not {v!r}')
             elif k in ranges:
@@ -144,7 +144,9 @@ def check(sc):
             elif not num(v) or v < 0: raise ValueError(f'[{name}] needs a number, 0 or more, for "{k}", not {v!r}')
     form = sc.get('plots', {}).get('form')
     if form not in FORMS: raise ValueError(f'[plots] has an unknown form "{form}"; the forms are: {", ".join(sorted(FORMS))}')
-    table('plots', sc['plots'], KEYS | FORMS[form].keys, ranges=('width', 'depth', 'court'))
+    yards = any(FORMS[p['plots']['form']].yards for p in (sc, *before))
+    table('plots', sc['plots'], KEYS | FORMS[form].keys | ({'yard_material'} if yards else set()), {'split_over', 'yard_material'}, texts=('yard_material',), ranges=('width', 'depth', 'court'))
+    if (m := sc['plots'].get('yard_material')) and m not in sc['materials']: raise ValueError(f'[plots] has an unknown "yard_material", "{m}"; the materials are: {", ".join(sorted(sc["materials"]))}')
     table('streets', sc.get('streets'), STREETS)
     if not (isinstance(w := sc['streets']['widths'], list) and len(w) == 4 and all(map(num, w))): raise ValueError(f'[streets] needs four numbers for "widths", from the quietest lane to the busiest street, not {w!r}')
     table('lanes', sc.get('lanes'), LANES, ('closed', 'old'))

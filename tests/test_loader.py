@@ -21,9 +21,40 @@ def test_scenario_loads(name): assert scenario.load(towns.path(name))['events']
     ('rivertown', {'layers': [{'id': 'trade', 'sets': {'trade': {'volum': 2.0}}}]}, 'unknown setting "trade.volum"'),
     ('rivertown', {'texts': {'hello': 'x'}}, r'\[texts\] has an unknown key "hello"'),
     ('rivertown', {'texts': {'track': 'To {place}'}}, r'\[texts\] may use no {} in "track"'),
-], ids=['key', 'field', 'project', 'field of the sea', 'field of a river', 'verb', 'event', 'fact', 'setting', 'word', 'quote in a word'])
+    ('rivertown', {'settings': {'lane': {'cover_rate': 0.01}}}, r'\[texts\] has no cover, cover_use, needed for rooms over lanes'),
+    ('rivertown', {'layers': [{'id': 'trade', 'sets': {'lane': {'cover_rate': 0.01}}}]}, 'needed for rooms over lanes'),
+    ('rivertown', {'settings': {'material': {'timber': {'pull': 0}}}}, 'gives no material a pull'),
+    ('rivertown', {'plots': {'yard_material': 'straw'}}, 'unknown "yard_material", "straw"'),
+    ('medina', {'events': [{'id': 'wall', 'do': [{'verb': 'enclose', 'title': 'x', 'takes_in': 0.9, 'why': 'x', 'material': 'straw'}]}]}, 'needs one of the materials for "material"'),
+], ids=['key', 'field', 'project', 'field of the sea', 'field of a river', 'verb', 'event', 'fact', 'setting', 'word', 'quote in a word', 'word for a setting', 'word for a layer', 'nothing to build with', 'material of yards', 'material of a wall'])
 def test_refused_by_name(name, changes, says):
     with pytest.raises(ValueError, match=says): scenario.checked(scenario.lay(copy.deepcopy(scenario.load(towns.path(name))), changes))
+
+
+def without(name, *words, **more):
+    """A scenario with some of its words taken out, and other tables laid over it."""
+    sc = scenario.lay(copy.deepcopy(scenario.load(towns.path(name))), more)
+    for w in words: del sc['texts'][w]
+    return sc
+
+
+@pytest.mark.parametrize('word, needs', [('gate', 'the verb "enclose"'), ('plot_ring', 'the verb "wall_street"'), ('plot_market', 'the verb "open_square"'), ('split', 'splitting plots'), ('lane_trade', 'trades that open a lane'),
+                                         ('postern', 'gates opened later'), ('track', 'the founding of a town'), ('lane_cut', 'every town')])
+def test_a_missing_word_names_what_needs_it(word, needs):
+    with pytest.raises(ValueError, match=f'has no .*{word}.*, needed for {needs}'): scenario.checked(without('rivertown', word))
+
+
+def test_words_of_what_is_off_are_not_asked_for():
+    """Rooms over lanes and dead ends are off, and this town has no wall and no market. It may keep a word all the same."""
+    sc = without('rivertown', 'gate', 'gate_cause', 'postern', 'postern_cause', 'gate_later', 'plot_outside', 'plot_ring', events=[]); sc['texts']['cover_use'] = 'room'
+    sc['events'] = [e for e in sc['events'] if e['id'] not in ('wall', 'unwall')]; assert scenario.checked(sc)
+
+
+def test_newcomers_need_words_for_what_may_still_stand():
+    """The Romans built a wall, so whoever follows needs a word for a plot outside it, but no words for gates."""
+    sc = without('rivertown', 'gate', 'gate_cause', 'postern', 'postern_cause', 'gate_later', 'plot_outside', 'plot_ring', 'founded', 'founded_note', 'track'); sc['events'] = [e for e in sc['events'] if e['id'] not in ('wall', 'unwall')]
+    with pytest.raises(ValueError, match='has no plot_outside, needed for the verb "wall_grid" of an earlier people'): scenario.checked(sc, [scenario.load(towns.path('roman-grid'))])
+    sc['texts']['plot_outside'] = 'Outside the old wall'; assert scenario.checked(sc, [scenario.load(towns.path('roman-grid'))])
 
 
 def write(tmp_path, site, culture, more=''):

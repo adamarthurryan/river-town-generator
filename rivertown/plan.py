@@ -3,7 +3,7 @@ import numpy as np, networkx as nx, shapely
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 from . import past, roads as R
-from .events import Impossible, mask_wall, raise_wall, verb
+from .events import GATES, Impossible, mask_wall, raise_wall, verb
 from .shapes import big, footprints
 
 
@@ -70,9 +70,9 @@ def lay_grid(T, e, v, rng):
     T.survey(); return dict(blocks=int(keep.sum()), name=T.name)
 
 
-@verb(facts=('gates', 'inside'), out='number', title='text', why='text')
+@verb(facts=('gates', 'inside'), words=GATES, stands=('plot_outside',), out='number', title='text', material='material', why='text')
 def wall_grid(T, e, v, rng):
-    """A wall `out` metres outside the edge of a planned town, with gates only where the main streets go out. Facts: gates, inside (%)"""
+    """A wall `out` metres outside the edge of a planned town, of a `material`, with gates only where the main streets go out. Facts: gates, inside (%)"""
     L = T.land
     if T.walled: raise Impossible('a wall stands already')
     if not getattr(T, 'plan', None): raise Impossible('there is no plan')

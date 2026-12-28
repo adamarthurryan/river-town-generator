@@ -1,8 +1,8 @@
 """A scenario is everything about a town that is data, not code: the land, map size, dates, growth, plots, agents, settings and the
 layers that change them, materials, names and the event list. It is one TOML file, usually put together from two others:
 a site (what kind of land) and a culture (who builds, and how), with the scenario's own changes on top. It may name other peoples who take the place over later."""
-import os, string, tomllib
-from . import events, fields, land, layers, past, plan, plots, shore      # the last but `plots` add their verbs to those in events
+import os, tomllib
+from . import events, fields, land, layers, mechanisms, past, plan, plots, shore      # `past`, `plan` and `shore` add their verbs to those in events
 
 DEFAULT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scenarios', 'rivertown.toml')
 
@@ -15,10 +15,6 @@ AGENTS = {'household': ({'needs', 'lean', 'few_rich', 'bidders'}, set()),
                        {'yard', 'ground', 'title_again', 'cause_again', 'short', 'names', 'buys', 'emits', 'facing', 'sway', 'scale'})}
 
 
-# words the town uses for things that are not one agent's or one event's; the last two only where rooms are built over lanes
-TEXTS = {'founded', 'founded_note', 'track', 'plot_first', 'plot_market', 'plot_busy', 'plot_outside', 'plot_ring', 'plot_closed', 'split',
-         'lane', 'lane_trade', 'lane_cut', 'gate', 'gate_cause', 'postern', 'postern_cause', 'cover', 'cover_use', 'gate_later', 'lane_old'}                     # without `gate_later` no gate is opened in a wall that stands; `lane_old` is for a scenario where one people follows another
-QUOTES = {'gate': 'place', 'lane_trade': 'trade'}                   # what the town fills in, in the only texts that quote anything
 COUNTRY = {'ground': {'green', 'dry'}, 'fields': {'strips', 'trees'}}
 
 MATERIAL = {'rich', 'rock', 'carry', 'imported', 'after_loss', 'life'}
@@ -52,13 +48,6 @@ def check(sc):
             if k not in MATERIAL and type(v) is not bool: raise ValueError(f'material "{name}" has an unknown key "{k}"; the keys are: {", ".join(sorted(MATERIAL))}, and properties that are true or false')
     for p in ('plot', 'shop'):
         if sum(a.get('share', 0) for a in sc['agents'].values() if a.get('project') == p) > 1.001: raise ValueError(f'the shares of the agents with the project "{p}" add up to more than 1')
-    x = sc.get('texts', {})
-    if odd := set(x) - TEXTS: raise ValueError(f'[texts] has an unknown key "{sorted(odd)[0]}"; the keys are: {", ".join(sorted(TEXTS))}')
-    if missing := TEXTS - {'gate_later', 'lane_old'} - set(x): raise ValueError(f'[texts] has no {", ".join(sorted(missing))}')
-    if bad := [k for k, v in x.items() if not isinstance(v, str)]: raise ValueError(f'[texts] needs a text for "{bad[0]}", not {x[bad[0]]!r}')
-    for k, v in x.items():
-        f = QUOTES.get(k)
-        if set(n for _, n, _, _ in string.Formatter().parse(v) if n is not None) - {f}: raise ValueError(f'[texts] may use ' + (f'only {{{f}}}' if f else 'no {}') + f' in "{k}"')
     c = sc.get('country', {}); keys = set(COUNTRY) | {'dry_title', 'wet_title'}
     if set(c) != keys: raise ValueError(f'[country] must have {", ".join(sorted(keys))}, and nothing else; it has: {", ".join(sorted(c)) or "nothing"}')
     for k, ok in COUNTRY.items():
@@ -138,15 +127,16 @@ def followers(sc, then, path):
                 sub = lay(sub, {k: sc[k] for k in ('site', 'rock')} | {'traffic': {k: x for k, x in sc['traffic'].items() if k != 'through_weight'}})
             if 'then' in sub: raise ValueError('it has a [[then]] of its own; list all the peoples in one scenario')
             if 'site' in sub and sub['site']['kind'] != sc['site']['kind']: raise ValueError(f'it is made for the site "{sub["site"]["kind"]}", and this town stands on the site "{sc["site"]["kind"]}"')
-            sub = lay(sub, e.get('changes', {})); sub.update({k: sc[k] for k in ('map', 'site', 'rock', 'time')}, people=e.get('people', sub.get('name', f'People {i + 2}'))); out.append(checked(sub))
+            sub = lay(sub, e.get('changes', {})); sub.update({k: sc[k] for k in ('map', 'site', 'rock', 'time')}, people=e.get('people', sub.get('name', f'People {i + 2}'))); out.append(checked(sub, [sc, *out]))
         except ValueError as why: raise ValueError(f'{name}: {why}') from None
     return out
 
 
-def checked(sc):
-    sc.setdefault('events', []); land.check(sc); check(sc); plots.check(sc); fields.check(sc)
-    layers.check(sc)
-    events.check(sc)
+def checked(sc, before=()):
+    """The scenario of one people, if nothing is wrong with it. `before` are those of the peoples who held the place before them."""
+    sc.setdefault('events', []); land.check(sc); check(sc); plots.check(sc, before); fields.check(sc)
+    layers.check(sc, mechanisms.neutral(sc))
+    events.check(sc); mechanisms.check(sc, before)
     return sc
 
 

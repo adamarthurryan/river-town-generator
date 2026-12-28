@@ -68,6 +68,7 @@ note = "It has {gates} gates. {inside}% of the houses are inside.{mended}"
 [[then.changes.events.do]]
 verb = "enclose"
 title = "Town wall"
+material = "stone"
 takes_in = 0.84
 why = "Cleared for the wall and its ditch"
 repair = 0.4                     # a metre of old wall that stands is so much of the work of a new one

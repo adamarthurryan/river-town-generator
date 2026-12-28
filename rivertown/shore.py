@@ -177,7 +177,7 @@ def drown(T, e, v, rng):
         if q['geom'].intersects(cut): T.close(q, v['why'])
     if T.walled and T.wall['geom'].intersects(cut):
         w = T.wall; g = what_stands(w['geom'], cut) or w['geom']; T.close(w, v['why'])
-        T.wall = T.add('wall', g, w['maker'], v['left'], title=w['title'], area=w['area'], replaces=[w['id']]); mask_wall(T, g)
+        T.wall = T.add('wall', g, w['maker'], v['left'], title=w['title'], material=w['material'], area=w['area'], replaces=[w['id']]); mask_wall(T, g)
         for q in T.gates:
             if q['geom'].distance(g) > 2: T.close(q, v['why'])
         T.gates = [q for q in T.gates if q['end'] is None]

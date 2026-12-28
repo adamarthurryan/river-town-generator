@@ -156,11 +156,11 @@ per_year = 0.5
 id = "wall"
 note = "It has {gates} gates, and one opens on the sea. {inside}% of the houses are inside."
 closing = "Start at the sea gate and find your way to the congregational mosque. Which turnings end in a dead end, and why did people want them to?"
-do = [{ verb = "enclose", title = "Town wall", takes_in = 0.9, why = "Cleared for the wall", at_least = 0.6, sea_gate = "Bab al-Bahr" }]
+do = [{ verb = "enclose", title = "Town wall", material = "earth", takes_in = 0.9, why = "Cleared for the wall", at_least = 0.6, sea_gate = "Bab al-Bahr" }]
 
 [[events]]
 id = "rewall"
-do = [{ verb = "enclose", title = "Town wall", takes_in = 0.94, why = "Cleared for the new wall", at_least = 0.6, sea_gate = "Bab al-Bahr" }]
+do = [{ verb = "enclose", title = "Town wall", material = "earth", takes_in = 0.94, why = "Cleared for the new wall", at_least = 0.6, sea_gate = "Bab al-Bahr" }]
 
 [[events]]
 id = "storm"

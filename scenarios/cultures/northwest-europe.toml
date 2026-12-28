@@ -25,8 +25,9 @@ width = 78          # years; larger spreads the growth over a longer time
 form = "strips"
 width = [7, 12.5]   # street frontage, metres (uniform range)
 depth = [28, 44]    # front to back, metres (uniform range)
-split_over = 10.4   # a plot wider than this may be split in two when its house wears out
+split_over = 10.4   # a plot wider than this may be split in two when its house wears out. Without it no plot is split
 join_up_to = 24     # two plots may be joined if together they are no wider than this
+yard_material = "timber"        # what buildings in the back yards are made of: only for "strips", and for people who come after those who had them
 
 # ---- streets and lanes, in metres
 [streets]
@@ -223,14 +224,15 @@ range = [0, 1.5]
 low = "Clean air"
 high = "Smoke and stench"
 
-# ---- settings that change with the times: their values when no layer below says otherwise
+# ---- settings that change with the times: their values when no layer below says otherwise. Any may be left out, and then has no effect until a
+# layer changes it. rivertown/mechanisms.py lists them all:
+#   trade.volume          outside traffic, against that of the first year
+#   building.max_floors   1, 2 or 3; richer households use them. Left out, houses have a ground floor only
+#   lane.cover_rate       chance each turn, in a full town, that a household builds a room over the lane. Needs the words `cover` and `cover_use`
+#   plot.merge_rate       chance that a household joins its plot to the next when its house wears out
+#   material.<name>.pull  how much households want each material (see [materials]). At least one needs a pull from the start
 [settings]
-trade.volume = 1.0            # outside traffic, against that of the first year
-building.max_floors = 2       # 1, 2 or 3; richer households use them
-lane.cover_rate = 0.0         # chance each turn, in a full town, that a household builds a room over the lane
-plot.merge_rate = 0.0         # chance that a household joins its plot to the next when its house wears out
-material.stone.pull = 0.0     # how much households want each material (see [materials])
-material.brick.pull = 0.0
+building.max_floors = 2
 material.timber.pull = 1.0
 
 # ---- layers over the town: techniques and markets that arrive from outside and change the settings
@@ -338,14 +340,17 @@ fields = "strips"
 dry_title = "Ploughed strips"
 wet_title = "Water meadow"
 
-# ---- words the records use for things that are not one agent's or one event's
+# ---- words the records use for things that are not one agent's or one event's. A culture gives the words for what happens in its towns: `gate` and `postern`
+# with their causes for a wall, `plot_outside` too, `plot_ring` for a street on the line of a wall, `plot_market` for a market, `lane_trade` for a trade with `lane`,
+# `split` with `split_over`, `cover` and `cover_use` for rooms over lanes, `plot_closed` with [lanes.closed]. The loader says what is missing, and what for.
+# People who come after others also need `plot_outside`, `plot_ring`, `plot_market` and `plot_closed` for what those built, which may still stand.
+# Words for what never happens may stay
 [texts]
 track = "The easiest way between places further off"
 # why a household takes a plot: the first of these that fits
 plot_outside = "Cheap ground along the road outside the gate"
 plot_ring = "Frontage on the ring street, where the wall and ditch had been"
 plot_busy = "Frontage on a busy street"
-plot_closed = "A quiet place on a dead end"
 plot_market = "Room on a quieter lane, close to the market"
 split = "Split in two as rents rose"
 lane = "A way in to unbuilt land behind the streets"
@@ -355,9 +360,7 @@ gate = "{place} Gate"
 gate_cause = "Every way in is a place to take a toll"
 postern = "Postern"
 postern_cause = "A small door so a lane is not cut off"
-gate_later = "A new lane needed a way through the wall"     # optional: a lane that crosses a standing wall gets a small gate, with this cause
-cover = "Built over the lane to gain a room"
-cover_use = "room over the lane"
+gate_later = "A new lane needed a way through the wall"     # optional: with it, a lane that crosses a standing wall gets a small gate, with this cause
 
 # ---- names
 [names]
@@ -396,7 +399,7 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 #   market_street  the busier streets within `reach` metres' walk of the heart are lined with shops, `front` wide and `depth` deep,
 #                which agents with project = "shop" bid for (see scenarios/cultures/maghreb.toml). Fact: shops
 #   bridge       only where a river runs: takes the place of the ford; `traffic` multiplies outside traffic on the roads there
-#   enclose      a wall round `takes_in` of the houses on the heart's side of the water. Where no line fits, it
+#   enclose      a wall of a `material` round `takes_in` of the houses on the heart's side of the water. Where no line fits, it
 #                may take in fewer, down to `at_least`. On a coast it stops at the water, or with a `sea_gate` it runs on along the
 #                shore and the gate nearest the landing has that name. Where an older wall is left, `repair` is what a metre of it counts against
 #                a new one, and the fact mended is then the text `mended`. Facts: gates, inside (%)
@@ -494,6 +497,7 @@ chance = 0.08
 [[events.do]]
 verb = "enclose"
 title = "Town wall"
+material = "stone"
 takes_in = 0.84
 why = "Cleared for the wall and its ditch"
 

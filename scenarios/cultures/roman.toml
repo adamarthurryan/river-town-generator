@@ -23,8 +23,7 @@ court = [0.14, 0.26]
 wing = 5.5
 fill = 5.0
 doors = 3.0
-split_over = 60     # nobody splits or joins plots
-join_up_to = 0
+join_up_to = 0      # nobody joins plots, or splits them
 
 # [streets] widths are drawn from the quietest to the busiest; a plan starts its main streets at the widest and the others at the second
 [streets]
@@ -120,10 +119,7 @@ low = "Cheap land"
 high = "Dear land"
 
 [settings]
-trade.volume = 1.0
 building.max_floors = 2
-lane.cover_rate = 0.0
-plot.merge_rate = 0.0
 material.stone.pull = 0.1
 material.timber.pull = 1.0
 
@@ -171,21 +167,14 @@ wet_title = "Water meadow"
 [texts]
 track = "The easiest way between places further off"
 plot_outside = "Cheap ground outside the gate"
-plot_ring = "Frontage on the street along the old wall"
 plot_busy = "Frontage on a main street"
-plot_closed = "A quiet place on a dead end"
-plot_market = "A plot in the plan"
-split = "Split in two"
 lane = "A way in to land the plan left out"
-lane_trade = "A way to ground that suits a {trade}"
 lane_cut = "Cleared for a street of the plan"
 gate = "{place} Gate"
 gate_cause = "The main streets leave the town here"
 postern = "Postern"
 postern_cause = "A small door for a lesser way"
 gate_later = "A new way needed a door through the wall"
-cover = "Built over the lane to gain a room"
-cover_use = "room over the lane"
 
 [names]
 place = ["Abonna", "Vectura", "Litanum", "Caluria", "Durovia", "Sabrica", "Tamesis", "Corinna", "Lavinum", "Arbona"]
@@ -197,7 +186,7 @@ town_b = ["dunum", "magus", "briga", "ritum"]
 #                from the water. Its main street runs `along` the way in from the "water", the busiest "road" or the "slope", give or take `turn` degrees. Blocks on wet or
 #                steep ground (above `steepest`) are left out, and there is no plan if less than the share `least` is good. `clear` metres round it stay free for a
 #                wall. `main` and `title` name the streets; `centre` holds the public buildings of the block by the crossing. Facts: blocks, name
-#   wall_grid    a wall `out` metres beyond the plan, with gates where the main streets leave it. Facts: gates, inside (%)
+#   wall_grid    a wall of a `material`, `out` metres beyond the plan, with gates where the main streets leave it. Facts: gates, inside (%)
 #   dwindle      people leave over `years`, those highest on `where` first, until about `keep` households are left, and nobody comes. An empty house stands for `decay`
 #                years, its plot for `lapse` more. Ruins of stone `houses` and `public` buildings, the `walls` and the lines of `streets` last so many years after that,
 #                times the town's `luck`; `paving` is how hard an old street is to walk, against open ground at 1
@@ -266,6 +255,7 @@ chance = 0.15
 [[events.do]]
 verb = "wall_grid"
 title = "Town wall"
+material = "stone"
 out = 12
 why = "Cleared for the wall and its ditch"
 
