@@ -6,7 +6,8 @@
 
     wet = ask.view(wet_ground)
 
-A view depends on kinds of record or of people, on other views, and on the year and the ground if it says so.
+A view depends on kinds of record or of people, on other views, and on the year, the ground and the conditions
+of the times if it says so.
 Its function is handed an `Ask` that refuses all else, so a view cannot read what it did not declare. It is
 worked out when it is first asked for, and again only after a change to what it depends on.
 
@@ -42,6 +43,7 @@ class View[Answer]:
         year: bool = False,
         ground: bool = False,
         overlay: bool = False,
+        conditions: Sequence[str] = (),
     ) -> None:
         self.name = name
         self.work_out = work_out
@@ -51,6 +53,8 @@ class View[Answer]:
         """The views it may ask."""
         self.reads_year = year
         self.reads_ground = ground
+        self.conditions = tuple(conditions)
+        """The conditions of the times that it reads itself."""
         for one in depends:
             if isinstance(one, View):
                 self.views.append(one)
@@ -65,6 +69,9 @@ class View[Answer]:
         """Whether a new year makes it old."""
         self.on_ground = ground or any(other.on_ground for other in self.views)
         """Whether it is old when the ground moves."""
+        of_views = [name for other in self.views for name in other.all_conditions]
+        self.all_conditions = tuple(dict.fromkeys([*self.conditions, *of_views]))
+        """The conditions that make it old when they change."""
         self.is_overlay = overlay or any(other.is_overlay for other in self.views)
         """Whether it is worked out once in a turn. What asks an overlay is one too."""
 
@@ -88,6 +95,12 @@ class View[Answer]:
         if not self.reads_ground:
             raise ValueError(f"{self!r} reads the ground, and does not say so with ground=True")
 
+    def check_condition(self, name: str) -> None:
+        if name not in self.conditions:
+            raise ValueError(
+                f"{self!r} reads the condition '{name}', and does not name it in its `conditions`"
+            )
+
 
 def view[Answer](
     *,
@@ -95,17 +108,18 @@ def view[Answer](
     year: bool = False,
     ground: bool = False,
     overlay: bool = False,
+    conditions: Sequence[str] = (),
 ) -> "Callable[[Callable[[Ask], Answer]], View[Answer]]":
     """Makes a function a view. `year=True` is for one that reads the present year, and `ground=True` for one
     that reads the ground. What reads the ground alone has no kinds: `depends=()`. `overlay=True` is for one
-    that is worked out once in a turn.
+    that is worked out once in a turn. `conditions` names those of the times that it reads.
 
     What stands may change with the year too, when an end comes that was set beforehand. That is a change to
     its kind, and needs no `year=True`.
     """
 
     def define(work_out: "Callable[[Ask], Answer]") -> View[Answer]:
-        return View(work_out.__name__, work_out, depends, year, ground, overlay)
+        return View(work_out.__name__, work_out, depends, year, ground, overlay, conditions)
 
     return define
 

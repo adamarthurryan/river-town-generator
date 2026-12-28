@@ -13,7 +13,7 @@ from .views import View, index_of, protect
 class Kept(NamedTuple):
     """The answer of a view, and how things were when it was worked out."""
 
-    marks: tuple[int, ...]
+    marks: tuple[float, ...]
     answer: Any
 
 
@@ -36,6 +36,12 @@ class Ask:
         if self._reader:
             self._reader.check_year()
         return self._store.year
+
+    def condition(self, name: str) -> float:
+        """How the times are now in one respect, such as how much trade passes."""
+        if self._reader:
+            self._reader.check_condition(name)
+        return self._store.condition(name)
 
     def ground[Kind: AnyGround](self, kind: type[Kind]) -> Kind:
         """The present ground. The class says what it is, as it does for things, so its maps have types."""
@@ -95,7 +101,9 @@ class Ask:
 
     def _answer[Answer](self, view: View[Answer]) -> Answer:
         self._store.mark_changes()
-        marks = tuple(self._store.mark(kind) for kind in view.all_kinds)
+        marks: tuple[float, ...] = tuple(self._store.mark(kind) for kind in view.all_kinds)
+        # The numbers themselves: what is worked out from them is as old as they are.
+        marks += tuple(self._store.condition(name) for name in view.all_conditions)
         if view.ages:
             marks = (*marks, self._store.year)
         if view.on_ground:

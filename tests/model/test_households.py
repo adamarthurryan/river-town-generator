@@ -301,7 +301,7 @@ def test_a_cohort_is_housed_with_places_scored_once() -> None:
     needs = Weights("the household", {"water": 1.0})
     places = Places([(100, south) for south in range(60, int(SMALL.height) - 20, 15)])
     outlook = Outlook(world, Fields(fields_of_every_town()).used_by(needs))
-    eyes = Eyes(world.ask, outlook, {})
+    eyes = Eyes(world.ask, outlook)
     [want] = gather(eyes)
     take_the_best(world, eyes, want, places, needs)
     assert want.as_it_is(eyes) is None

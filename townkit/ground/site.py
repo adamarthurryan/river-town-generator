@@ -15,8 +15,9 @@ A `Site` holds what is the same for every seed. A `Land` is what it makes for on
 
 **A new site must give** a name, a climate, `make_ground` and `start`. If its ground has features, it lists
 their capabilities in `provides`. If it has open water, it names it. **It may give** `ways_in`, if some come
-by water, and `own_fields`, if places can be weighed by something that only this kind of land has. Its own
-numbers are parameters. All that is special at one place is a feature of the ground.
+by water, `own_fields`, if places can be weighed by something that only this kind of land has, and
+`processes`, if nature does something there. Its own numbers are parameters. All that is special at one place
+is a feature of the ground.
 
 A site says where people can come in and what is there. It never says who comes, how many, or what they build.
 """
@@ -38,6 +39,7 @@ from .features import Crossing
 from .field import Field
 from .ground import Ground
 from .maps import Numbers, Place
+from .process import Process
 
 type Climate = Literal["green", "dry"]
 
@@ -135,10 +137,7 @@ class WaysByLand(Parameters):
 
 
 class Site(Parameters, ABC):
-    """The base of all sites. Whatever is used of a site is here, or in the `Land` that it makes.
-
-    One thing is still to come, with its type: the processes of nature (task 3.5 of the plan).
-    """
+    """The base of all sites. Whatever is used of a site is here, or in the `Land` that it makes."""
 
     name: str
     """What a refusal calls it."""
@@ -149,6 +148,9 @@ class Site(Parameters, ABC):
     open water needs it."""
     by_land: WaysByLand = WaysByLand()
     """How `ways_in` finds the ways by land."""
+    processes: tuple[Process[Ground], ...] = ()
+    """What nature does here, such as a sea that takes land. It is a description, and what a process remembers
+    is made anew for each run. So one site serves many towns, and a scenario can give it others."""
     provides: ClassVar[tuple[Capability, ...]] = ()
     """What there is on every ground it makes, whatever the seed: the capabilities of its features, and
     `WATERWAY` if one can come by water."""

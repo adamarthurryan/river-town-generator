@@ -69,7 +69,7 @@ def wanting(project: Project[str], *numbers: Planted) -> tuple[World, Eyes, Want
     settle(world, (300, 250))
     aim = Aim(name="something", project=project, when=none_stands(Quay))
     founded(world, Body(name="commune", title="the commune", aims=(aim,)))
-    eyes = Eyes(world.ask, Outlook(world, Fields(numbers)), {})
+    eyes = Eyes(world.ask, Outlook(world, Fields(numbers)))
     [want] = gather(eyes)
     return world, eyes, want
 
@@ -244,7 +244,7 @@ def test_a_project_can_be_tried_with_no_town() -> None:
     """The table alone: three places on bare land, and nobody who does anything."""
     world, eyes, want = wanting(Pick(what=()))
     project = TakePlace(needs={"sun": 2.0})
-    eyes = Eyes(world.ask, Outlook(world, Fields([Planted(name="sun", numbers=(1, 3, 2))])), {})
+    eyes = Eyes(world.ask, Outlook(world, Fields([Planted(name="sun", numbers=(1, 3, 2))])))
     what = [Lot((100.0 * number, 200), (100.0 * number, 200), 0) for number in (1, 2, 3)]
     options = Options(what, Places([lot.middle for lot in what]))
     table = Table(project, Case(eyes, want, world.rng("a test", "options")), options)

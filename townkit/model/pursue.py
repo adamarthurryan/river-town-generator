@@ -1,8 +1,7 @@
 """How a want is pursued: the part that is alike for every project.
 
-    for want in gather(eyes):
-        if want := want.as_it_is(eyes):
-            pursue(world, eyes, want)
+    go_on_with_works(world, eyes, want)             # what is begun goes on in every turn
+    pursue(world, eyes, want)                       # when somebody gets round to it: see `turn.py`
 
 1. The project gives its options, a table. If there are none, nothing is done and nothing is recorded.
 2. Each option gets a score, from fields and from the project's own columns.
@@ -173,6 +172,19 @@ def pursue(world: World, eyes: Eyes, want: Want) -> list[Chosen[Any]]:
         seekers = [who for who in seekers if not builders.go_on(who, done)]
     if seekers:
         choose_in_turn(world, eyes, want, seekers, done)
+    return done
+
+
+def go_on_with_works(world: World, eyes: Eyes, want: Want) -> list[Chosen[Any]]:
+    """Goes on with what they have begun for the sake of a want, and begins nothing. `pursue`, if it comes
+    later in the same turn, finds their years spent."""
+    project = want.aim.project
+    done: list[Chosen[Any]] = []
+    if isinstance(project, LongProject):
+        builders = Builders(world, eyes, want, project)
+        for who in want.members or (want.actor,):
+            if own_works(world.ask, who, want.aim.name):
+                builders.go_on(who, done)
     return done
 
 

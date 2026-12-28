@@ -4,12 +4,13 @@ Packs and projects read through `Ask`, and change through a transaction.
 """
 
 from collections import defaultdict
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from copy import copy
 from dataclasses import fields
 from typing import Any, cast
 
 from .ground import AnyGround
+from .names import not_known
 from .people import Group
 from .records import Record
 
@@ -64,6 +65,8 @@ class Store:
         self.year = year
         self.ground = ground
         self.ground_mark = 0
+        self.conditions: Mapping[str, float] = {}
+        """How the times are now, by name."""
         self.in_act = False
         """Whether an act is open."""
         self._entries: list[Entry] = []
@@ -90,6 +93,11 @@ class Store:
     def maybe_standing[Kind: Entry](self, kind: type[Kind]) -> Collection[Kind]:
         """All that stands now, and the few that have ended since they were last sorted out."""
         return cast(Collection[Kind], self._standing.get(kind, {}).values())
+
+    def condition(self, name: str) -> float:
+        if name not in self.conditions:
+            raise LookupError(not_known("the condition", name, self.conditions))
+        return self.conditions[name]
 
     def add(self, entry: Entry) -> None:
         if entry.id != self.next_id:

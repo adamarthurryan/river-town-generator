@@ -10,13 +10,11 @@ A pack can bring a cause of its own: a class that builds on `Condition`, or on `
 """
 
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, NamedTuple
 
 from townkit.kernel.ask import Ask
-from townkit.kernel.names import not_known
 from townkit.kernel.params import Parameters, param
 from townkit.kernel.people import Group
 from townkit.kernel.records import Record
@@ -43,16 +41,9 @@ class Eyes:
     """
 
     ask: Ask
-    """What stands, and who is there, as it is now."""
+    """What stands, who is there, and how the times are, as it is now."""
     outlook: Outlook
     """The maps over the town, as they were when people looked round this turn."""
-    conditions: Mapping[str, float]
-    """How the times are: the threat, the trade that passes."""
-
-    def condition(self, name: str) -> float:
-        if name not in self.conditions:
-            raise LookupError(not_known("the condition", name, self.conditions))
-        return self.conditions[name]
 
 
 class Lack(NamedTuple):
@@ -134,7 +125,7 @@ class Above(Condition):
         return (self.name,)
 
     def size(self, eyes: Eyes, actor: Group) -> float:
-        value = eyes.condition(self.name)
+        value = eyes.ask.condition(self.name)
         return value / self.limit if value > self.limit else 0
 
     def __str__(self) -> str:

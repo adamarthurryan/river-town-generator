@@ -133,7 +133,7 @@ A clock with a first and a last date and a step. Whatever recurs says so in year
 
 The code is `townkit/kernel/clock.py`. `world.clock` is how the time stands in this turn, and cannot be changed by whoever is handed it. Only `world.advance()` goes on to the next turn. A date is a whole number, and the clock knows how many make a year: `clock.dates(2.5)` is how many dates it takes until two and a half years are over.
 
-Settings and layers stay as they are: a named number, changed by dated layers, asked for at the present. They are the right way for history to reach a town. They are called **conditions** below, to keep them apart from a pack's own parameters.
+Settings and layers stay as they are: a named number, changed by dated layers, asked for at the present. They are the right way for history to reach a town. They are called **conditions** below, to keep them apart from a pack's own parameters. `world.set_conditions(...)` says how the times are from now on, once a turn, and `ask.condition('trade')` reads one.
 
 ## 1.6 Contracts between parts
 
@@ -189,7 +189,7 @@ land.ground, land.start, land.ways_in                              # a Land: wha
 - **A site says where people can come in, and by what: land or water.** Who comes, from which place and how many, is for the context, and what the places are called for the culture.
 - **It gives one place to start**, which is what draws people: a crossing, a landing, an outlet. Where near it the first centre comes is for the model.
 - **A site draws before there is a world**, from the seed and a purpose: `self.rng(seed, 'hills')`.
-- **It lists the fields that only its kind of land has** (`own_fields`), such as how near a landing is.
+- **It lists the fields that only its kind of land has** (`own_fields`), such as how near a landing is, and **what nature does there** (`processes`).
 - **A site is put together from parts**, such as the river, the hills, the rock and the ford. Each is a class of parameters with the one thing it makes. The pattern is `packs/sites/river.py`.
 
 ## 1.7 Words and numbers

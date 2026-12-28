@@ -170,6 +170,7 @@ class Transaction:
         self,
         old: Sequence[Record[Any]],
         kind: Callable[Values, Kind],
+        /,  # A thing may have an attribute called `old`, as a street has.
         *args: Values.args,
         **values: Values.kwargs,
     ) -> Kind:

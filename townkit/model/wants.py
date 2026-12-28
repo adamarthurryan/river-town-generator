@@ -1,6 +1,6 @@
 """Wants: what each actor lacks this turn, how badly, and in which order they are answered.
 
-    eyes = Eyes(world.ask, outlook, conditions)
+    eyes = Eyes(world.ask, outlook)
     for want in gather(eyes):                       # the most pressing first
         if want := want.as_it_is(eyes):             # others have acted since: does it still hold?
             ...                                     # its project looks for an answer (task 3.4)

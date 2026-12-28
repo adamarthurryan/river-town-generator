@@ -10,7 +10,8 @@ The packages are nearly empty at first, so each rule is also tried on planted co
 
 import ast
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
+from functools import cache
 from pathlib import Path
 
 import pytest
@@ -318,7 +319,9 @@ def test_the_hand_made_sites_need_no_more_than_a_site_may_import() -> None:
 
 # ---- 3. A process and the times are never handed the world
 
-BLIND_BASES = {"Process", "Context"}
+BLIND_BASES = {"Process", "Context", "Shock", "Course"}
+WAYS_TO_THE_WORLD = {"World", "Ask", "Transaction"}
+"""Whoever holds one of these can see all that stands."""
 
 
 def last_name(node: ast.expr) -> str:
@@ -330,19 +333,56 @@ def last_name(node: ast.expr) -> str:
     return node.id if isinstance(node, ast.Name) else ""
 
 
-def names_world(annotation: ast.expr | None) -> bool:
-    """Whether a type hint has World in it anywhere, also as part of another type or as a text."""
+@cache
+def classes_of(code: str) -> tuple[ast.ClassDef, ...]:
+    return tuple(node for node in ast.walk(ast.parse(code)) if isinstance(node, ast.ClassDef))
+
+
+def classes_in(*codes: str) -> list[ast.ClassDef]:
+    return [one for code in codes for one in classes_of(code)]
+
+
+def names_any(annotation: ast.expr | None, names: set[str]) -> bool:
+    """Whether a type hint has one of these in it anywhere, also as part of another type or as a text."""
     if annotation is None:
         return False
     texts = [text for node in ast.walk(annotation) for text in texts_of(node)]
-    return any(re.search(r"\bWorld\b", text) for text in texts)
+    return any(word in names for text in texts for word in re.findall(r"\w+", text))
 
 
-def handed_the_world(code: str, module: str) -> list[str]:
-    """Every parameter by which a method of a process or a context would get the world."""
+def is_handed_or_holds(owner: ast.ClassDef, names: set[str]) -> bool:
+    """Whether a class has an attribute of one of these types, or is made with one."""
+    held = [node.annotation for node in owner.body if isinstance(node, ast.AnnAssign)]
+    for method in owner.body:
+        if isinstance(method, ast.FunctionDef) and method.name == "__init__":
+            held += [node.annotation for node in ast.walk(method.args) if isinstance(node, ast.arg)]
+    return any(names_any(annotation, names) for annotation in held)
+
+
+def with_all_that_follow(first: set[str], classes: list[ast.ClassDef], *, holders: bool) -> set[str]:
+    """These names, the classes that build on them, and those that build on those. With `holders` also the
+    classes that have one of them in an attribute."""
+    found = set(first)
+    while True:
+        more = {
+            one.name
+            for one in classes
+            if not found.isdisjoint(map(last_name, one.bases)) or (holders and is_handed_or_holds(one, found))
+        }
+        if more <= found:
+            return found
+        found |= more
+
+
+def handed_the_world(code: str, module: str, others: Sequence[str] = ()) -> list[str]:
+    """Every parameter by which a method of a process or of the times would get the world, or an object that
+    holds it. `others` are the modules where its bases and what it is handed may be."""
     found: list[str] = []
-    for owner in ast.walk(ast.parse(code)):
-        if not isinstance(owner, ast.ClassDef) or BLIND_BASES.isdisjoint(map(last_name, owner.bases)):
+    classes = classes_in(code, *others)
+    blind = with_all_that_follow(BLIND_BASES, classes, holders=False)
+    ways = with_all_that_follow(WAYS_TO_THE_WORLD, classes, holders=True)
+    for owner in classes_in(code):
+        if owner.name not in blind:
             continue
         for method in owner.body:
             if not isinstance(method, ast.FunctionDef | ast.AsyncFunctionDef):
@@ -350,14 +390,59 @@ def handed_the_world(code: str, module: str) -> list[str]:
             for parameter in ast.walk(method.args):
                 if not isinstance(parameter, ast.arg):
                     continue
-                if parameter.arg == "world" or names_world(parameter.annotation):
+                if parameter.arg == "world" or names_any(parameter.annotation, ways):
                     found.append(f"{module}, line {parameter.lineno}: {owner.name}.{method.name}")
     return found
 
 
-@pytest.mark.parametrize("module", modules_in("townkit", "packs"))
+def all_code() -> tuple[str, ...]:
+    return tuple(map(source, [*modules_in("townkit", "packs"), TOYS]))
+
+
+TOYS = "tests/model/toy_times.py"
+"""Written as a pack would be: the first processes and shocks there are."""
+
+
+@pytest.mark.parametrize("module", [*modules_in("townkit", "packs"), TOYS])
 def test_no_process_or_context_is_handed_the_world(module: str) -> None:
-    assert not handed_the_world(source(module), module)
+    assert not handed_the_world(source(module), module, all_code())
+
+
+def test_the_rule_finds_the_real_classes() -> None:
+    classes = classes_in(*all_code())
+    blind = with_all_that_follow(BLIND_BASES, classes, holders=False)
+    assert blind & {one.name for one in classes} >= {
+        "Process",
+        "Context",
+        "RestlessBank",
+        "Fire",
+        "Plague",
+        "Dated",
+    }
+    ways = with_all_that_follow(WAYS_TO_THE_WORLD, classes, holders=True)
+    assert ways >= {"Eyes", "Outlook", "Case", "Run", "Times"}
+    assert ways.isdisjoint({"Ground", "Fabric", "Piece", "Measures", "Clock", "GroundChange"})
+
+
+@pytest.mark.parametrize(
+    ("code", "other"),
+    [
+        ("class Flood(River):\n    def step(self, sees: World): ...", "class River(Process): ..."),
+        (
+            "class Flood(River):\n    def step(self, sees: World): ...",
+            "class Water(Process[Ground]): ...\nclass River(Water): ...",
+        ),
+        ("class Flood(Process):\n    def step(self, sees: Sight): ...", "class Sight:\n    all: World"),
+        ("class Flood(Process):\n    def step(self, sees: Ask): ...", ""),
+        ("class Plague(Shock):\n    def strike(self, state, town: Eyes): ...", "class Eyes:\n    ask: Ask"),
+        (
+            "class Plague(Shock):\n    def strike(self, state, town: Handed): ...",
+            "class Eyes:\n    ask: Ask\nclass Handed:\n    def __init__(self, eyes: Eyes): ...",
+        ),
+    ],
+)
+def test_a_world_by_a_way_round_is_caught(code: str, other: str) -> None:
+    assert handed_the_world(code, "packs/contexts/planted.py", [other])
 
 
 @pytest.mark.parametrize(

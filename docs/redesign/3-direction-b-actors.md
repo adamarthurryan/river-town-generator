@@ -31,10 +31,10 @@ Kept apart, each can have what is its own:
 | --- | --- | --- | --- |
 | Owned by | A culture | A site | A context |
 | Has | Wants, means, things it holds, a people it belongs to | A state of its own that moves on every turn (silt, shelter, the flow of a spring), and rates | Conditions: named numbers over the years (trade, threat, people looking for a living). Routes. Shocks |
-| Has not | | Wants, options, means, any knowledge of the town | Wants, options, any knowledge of places |
+| Has not | | Wants, options, means. Nature has no knowledge of the town | Wants, options, any knowledge of places |
 | Decides | By weighing options | Nothing. It follows from its state, and chance | Nothing. Its dates are history's |
-| May see | The world, through `ask` | **The ground only** | **A few measures of the town**: how many live there, whether it is walled. No places |
-| Changes | Things, through projects | The ground. Code in `common/` ends what stood there | Conditions and routes; and by a shock, people: some die, some arrive |
+| May see | The world, through `ask` | Nature: **the ground only**. Fire and wear: **the fabric**, which is what stands, of what, how old, and since when nobody keeps it up | **One measure of the town**: how many live there. No places |
+| Changes | Things, through projects | The ground, or what stands by a force over the land. Code in `common/` works out what that ends | Conditions; and by a shock, people: some die, some arrive. Never a thing |
 | Can be refused | Yes: no room, no money | No | No |
 | When | When the town calls for it | By chance, at its own rate | As the context says |
 
@@ -43,36 +43,48 @@ Two gains come from the split that the single abstraction did not give:
 - **"Nature does not know the town" becomes a fact of the code.** A process is handed the ground and nothing else. The ground cannot be changed: a process gives back the change it would make, and an act carries it out. It cannot pick the shore with the most houses, because it cannot see houses. Today that rule is kept by care (`Harbour.weak_shore`), and as an actor it would have been kept by care again.
 - **Each can grow in its own direction.** Processes want things actors never will: states that move slowly, rates that depend on each other (a bay that fills grows more sheltered, and silts faster), and time scales of their own. The times want series, routes and flows. Neither is bent to fit "want, options, choice".
 
-**Wear is a process** (review R1.a). It makes the ruins, the traces and the old walls, which today are the work of `time`. It has to see what is built, and so breaks the rule in the table that a process sees the ground only. What it is handed is settled at review R3.b, with fire.
+**Fire and wear are processes too** (review R1.a). They work on what is built, so the ground alone cannot do for them. They are handed the fabric: a copy of the outline, material and age of each building. It has no people in it, no trades and no values. *Proposed at review R3.b.*
 
 What ties the three together is only this: **nature and the times change what is so, and people respond to what is left.** That is the project's principle of cause and effect, and the turn below is that sentence in code.
 
 ```python
-class Process:                                   # the site's
-    def step(self, ground, clock, rng) -> list[GroundChange]: ...
+class Process[Sees](Parameters):                                     # Sees is Ground for nature, Fabric for fire and wear
+    def begin(self, sees, rng) -> state: ...                         # what it has to remember, made anew for each run
+    def step(self, state, sees, clock, rng) -> Iterable[Effect]: ... # a move of the ground, a harm over the land, or pieces that fall
 
-class Context:                                   # the times
-    def conditions(self, year) -> dict[str, float]: ...
-    def shocks(self, measures, year, rng) -> list[Shock]: ...      # plague: who is hit goes by exposure, a field, not by choice
+class Context(Parameters):                                           # the times
+    conditions: tuple[Course, ...]                                   # each a number with a name, and its course over the years
+    routes: tuple[Route, ...]
+    shocks: tuple[Shock, ...]
+
+class Shock(Parameters):                                             # the plague: who is hit goes by exposure, fields with weights, not by choice
+    def strike(self, state, measures, conditions, clock, rng) -> Iterable[Blow]: ...   # a toll, newcomers, or a shift of a condition
 ```
+
+The code is `townkit/ground/process.py`, and `townkit/model/fabric.py` and `times.py`. What building it showed:
+
+- **A process is a description, and its memory is apart.** The first sketch made processes anew for each run, since they have a state. Now a site lists them once, as all else that a pack writes, and the run holds what `begin` gave.
+- **A harm needs no sight of houses.** An earthquake says how strong the force is in every cell. Common code asks each building at its place whether it falls.
+- **Conditions are part of the world**, read with `ask.condition(name)`. A view names those that it reads, and is worked out again when they change.
+- **What becomes of the town is one object, in `common/`** (`consequences.py`), which the run is handed. The model does not know what a plot is.
 
 ## The turn
 
 ```python
-def turn(world):
-    world.advance()                                                  # the clock goes on by its step
-    world.conditions = context.conditions(world.year)                # the times: what is so this year
-    for process in site.processes:                                   # nature moves the ground, and asks nobody
-        for change in process.step(world.ask.ground(Ground), world.clock, rng):
-            move_the_ground(world, process, change)                  #   an act: what stood there is ended, by code in common/
-    world.apply(context.shocks(world.measures(), world.year, rng))   # and what comes from outside
-    outlook = Outlook(world, fields)                                 # people look round, once for all of them
-    eyes = Eyes(world.ask, outlook, world.conditions)                # all that people are handed when they ask what they want
-    for want in gather(eyes):                                        # then people respond, the most pressing first
-        if want := want.as_it_is(eyes):                              #   unless another has met it meanwhile
-            pursue(world, outlook, want)                             #   its project acts (task 3.4)
-    world.apply(wear.step(world.fabric, world.clock, rng))           # houses wear out: a process on what is built
+def turn(self):
+    world.set_conditions(times.conditions(world.year))               # the times: what is so this year
+    for process in nature: ...                                       # nature is handed the ground
+    for process in on_fabric: ...                                    # fire and wear are handed what stands
+    for shock in context.shocks: ...                                 # and what comes from outside
+    eyes = Eyes(world.ask, Outlook(world, fields))                   # people look round, once for all of them
+    wants = gather(eyes)
+    for want in wants: go_on_with_works(world, eyes, want)           # what is begun goes on, and waits for nobody
+    for want in in_time(world, wants): pursue(world, eyes, want)     # and what somebody gets round to, the earliest first
 ```
+
+The code is `townkit/model/turn.py`. The order is one rule: **all that nobody wants comes first, and then people respond, in the same turn.** The first sketch had wear at the end. Then a house that fell in would have stood empty for a whole turn, for no reason but our clock.
+
+**Each want draws how many years pass until somebody gets round to it**, by its urgency. What falls within the turn is done. So it does not matter how long a turn is, and of two who want the same, the one who would wait three times as long is first in one case of four.
 
 There is no "one event in a turn". Nature does not queue behind a market charter. What limits a body of people is that it does one large thing at a time, which is true of rulers.
 

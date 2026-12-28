@@ -7,10 +7,12 @@ from townkit.ground.features import CROSSING, FLOW, SHORE, Bluff, Crossing, Feat
 from townkit.ground.field import Field, Places, Sight, fading
 from townkit.ground.ground import Going, Ground, Layer, slope_of
 from townkit.ground.maps import Counts, Marks, Numbers, Place, cell_centres, cells_at
+from townkit.ground.process import Effect, Harm, Process, happens
 from townkit.ground.raster import noise, smoothed
 from townkit.ground.shapes import polygons_of
 from townkit.ground.site import WATERWAY, Climate, MapSize, Site, WayIn, WaysByLand
 from townkit.kernel.capabilities import Capability
+from townkit.kernel.clock import Clock
 from townkit.kernel.params import Parameters, guess, param, source
 
 __all__ = [
@@ -21,13 +23,16 @@ __all__ = [
     "Bluff",
     "Capability",
     "Climate",
+    "Clock",
     "Counts",
     "Crossing",
+    "Effect",
     "Feature",
     "Field",
     "Flow",
     "Going",
     "Ground",
+    "Harm",
     "Layer",
     "MapSize",
     "Marks",
@@ -35,6 +40,7 @@ __all__ = [
     "Parameters",
     "Place",
     "Places",
+    "Process",
     "Shore",
     "Sight",
     "Site",
@@ -44,6 +50,7 @@ __all__ = [
     "cells_at",
     "fading",
     "guess",
+    "happens",
     "noise",
     "param",
     "polygons_of",

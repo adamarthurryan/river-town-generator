@@ -1,6 +1,8 @@
 """The world: the time, the ground, the things and the people."""
 
-from collections.abc import Sequence
+import math
+from collections.abc import Mapping, Sequence
+from types import MappingProxyType
 
 import numpy as np
 
@@ -44,6 +46,19 @@ class World:
     def in_act(self) -> bool:
         """Whether an act is open, so that what stands now may still be undone."""
         return self._store.in_act
+
+    def set_conditions(self, conditions: Mapping[str, float]) -> None:
+        """How the times are from now on. `ask.condition(name)` gives one of them.
+
+        This is no act, as the year is none: nobody in the world does it. Whoever tells of them later must
+        keep them, for the history does not.
+        """
+        if self.in_act:
+            raise RuntimeError("the times cannot change while an act is open")
+        for name, value in conditions.items():
+            if not math.isfinite(value):
+                raise ValueError(f"the condition '{name}' cannot be {value}")
+        self._store.conditions = MappingProxyType(dict(conditions))
 
     def rng(self, owner: Entry | str, purpose: str) -> np.random.Generator:
         """The random draws of one owner for one purpose. They go on where they were left: see `chance.py`."""

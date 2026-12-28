@@ -1,4 +1,4 @@
-"""Stand-ins: a project that does nothing, the times (3.5), and people who come (3.11)."""
+"""Stand-ins: a project that does nothing, people who come, and a turn in which nobody waits."""
 
 from collections.abc import Mapping
 from typing import Any
@@ -34,7 +34,8 @@ class StandIn(Project[None]):
 
 def look(world: World, conditions: Mapping[str, float] | None = None) -> Eyes:
     """What people are handed this turn, with no fields to weigh."""
-    return Eyes(world.ask, Outlook(world, Fields([])), conditions or {})
+    world.set_conditions(conditions or {})
+    return Eyes(world.ask, Outlook(world, Fields([])))
 
 
 def founded(world: World, sort: ActorSort, name: str = "") -> Actor:
@@ -51,14 +52,16 @@ def arrive(world: World, cohort: Actor, count: int, craft: str | None = None) ->
 
 def eyes_of(world: World, sorts: ActorSorts, conditions: Mapping[str, float] | None = None) -> Eyes:
     """What people are handed this turn, with all that their projects read."""
+    world.set_conditions(conditions or {})
     fields = Fields(fields_of_every_town()).used_by(*sorts.weights())
-    return Eyes(world.ask, Outlook(world, fields, also=sorts.reads()), conditions or {})
+    return Eyes(world.ask, Outlook(world, fields, also=sorts.reads()))
 
 
 def respond(
     world: World, sorts: ActorSorts, conditions: Mapping[str, float] | None = None
 ) -> list[Chosen[Any]]:
-    """The part of a turn in which people act: all wants, the most pressing first. The rest is for 3.5."""
+    """People act, and nobody waits: each want is tried, the most pressing first. In a real turn each draws
+    how long it takes (`townkit.model.turn`). This is for tests of what they do, and not of when."""
     eyes = eyes_of(world, sorts, conditions)
     done: list[Chosen[Any]] = []
     for want in gather(eyes):

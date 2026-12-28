@@ -1,12 +1,12 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.4 are done, and review R3.a is held. Task 3.5 is under way, and work stops after it at R3.b.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.5 are done, and review R3.a is held. Work stops at review R3.b, whose material is in `planning/reviews/r3b-turn/`.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
 1. Read, in this order: `CLAUDE.md`; this plan; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md` and `7-authoring-format.md`; then `docs/how-it-works.md`, "Start here" and section 13, for the generator that exists.
 2. The tasks of a phase are done one by one, each by a subagent with the task, its "done when" and the standards below as its brief. A task is not begun before those it needs are done and checked.
-3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R3.b, after task 3.5.
+3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R3.b: its material is ready, in `planning/reviews/r3b-turn/`.
 4. The design in `docs/redesign/` is a sketch. Where building shows it to be wrong, change it there, say so, and add a row to `DECISIONS.md`. Do not bend the code to fit the sketch.
 5. The old generator in `rivertown/` is not changed. It is the measure until phase 9.
 6. Nothing in this plan is to be tuned towards a story or a picture. See the principles in `CLAUDE.md`.
@@ -82,7 +82,7 @@ Three rules, each held by a test that reads the syntax tree:
 
 - `townkit/kernel` and `townkit/ground` import nothing from `model`, `common` or `packs`, and hold no word for anything in a town but ground, thing, actor, process, condition and centre.
 - A pack imports `townkit.author` and other packs. Nothing else, but for a site, which imports numpy and shapely too (2.4).
-- A process's `step` is handed the ground, the clock and a random stream. A context is handed the measures of the town. Neither is handed the world.
+- A process's `step` is handed the ground (fire and wear: the fabric), its own state, the clock and a random stream. A shock is handed the measures of the town. None of them is handed the world, nor an object that holds it.
 
 ## Standards, for every task
 
@@ -754,6 +754,28 @@ The first phase in which something grows. It is also the trial of the design: if
 > **Measured** on a stand-in with 500 free places and eight fields: 1.6 ms a claim up to 510 homes, 4.5 ms on average up to 3,000. Reading `neighbours` and `density` again is most of it; without them 0.3 and 0.5 ms. If 3.7 finds it too slow, read them again only near the plot that was taken.
 >
 > **Not caught:** a project that builds on kept ground, outside a debug run; code that asks for what stands where it means what is finished; a crew that finishes one works loses the rest of its years in that turn; years in hand that stay when nothing can be built; a sentence that is false though its number is good.
+
+> **Handover, 3.5.** Made: `townkit/ground/process.py`, `townkit/model/fabric.py`, `times.py` and `turn.py`, `townkit/common/consequences.py`; the toys in `tests/model/toy_times.py`. The contracts and the reasons are in `planning/reviews/r3b-turn/README.md`. Four questions there are open until the review is held.
+>
+> **For whoever writes a process, a shock or a site:**
+>
+> - `Site.processes` is an attribute, with descriptions. What a process remembers is made by `begin`, for each run. So 2.4's method that makes them anew is not needed.
+> - `happens(rng, clock, each_year)` is how something comes by chance, whatever the length of the turn.
+> - All that a process gives in a turn is asked for before any of it is carried out. A second move of the ground starts from `first.after`.
+> - Water that weakens is a `GroundChange` with other features and an empty area.
+> - A shock is handed only the conditions that it names in `conditions`, and may shift only those.
+>
+> **For whoever grows a town** (3.9, 3.11): make the world, bring in who is there, and give all to `Run`. It refuses conditions, fields and names that do not fit before the first turn. `run.times.conditions(year)` gives any year again, for the saved file. A route is written down and checked, and nothing uses it yet: **3.6** multiplies its weight by its condition. **3.11:** `arrivals` can be a `Course` with a curve, and a `Newcomers` in each turn, as in the toys.
+>
+> **What becomes of a town** (`InATown`) is one general rule by shape, tested by itself. A plot or a yard keeps its largest piece, if that is two thirds of its first ground. A line goes on in pieces. A house or a bridge falls whole, and a point is gone. Addresses follow. **Left open:** the conquest, which has no task yet; 5.4, how each material stands against each harm, and `Damage` and ruins; 5.6 to 5.8, streets joined again, a new heart, bridge or landing, and ground that people ask for; 3.8, that a household whose house fell wants another. A plot that lost its front keeps its frame.
+>
+> **Pursuing.** `go_on_with_works` is new, and works in every turn. `pursue` comes when the want has drawn its years. `respond` in the stand-ins is now for tests in which nobody waits.
+>
+> **The kernel was opened** in two places. Conditions are in the store: `world.set_conditions`, `ask.condition(name)`, and `conditions=` for a view, for R1.c had found that they had no place and that no view could know that they changed. And `tx.replace` takes its first two arguments by place only, since a street has an attribute called `old`. `Eyes` no longer holds the conditions.
+>
+> **Rule 3** of `test_structure.py` now follows sub-classes of sub-classes over all modules, holds `Shock` and `Course` too, and refuses an object that holds the world, such as `Eyes`.
+>
+> **Not caught:** a process that asks the clock when the run ends; a world that is reached through a global name; a process that is typed `Process[Ground]` and gives `Falls` by guessing ids. Two harms of one process in one turn draw from the same stream of each house, one after the other.
 
 **3.3 Households as a cohort.** One actor stands for all households of a people. Its members are the households, each with its means and its craft. Its want "a home" has as many places to fill as there are members without one. So options are scored once for all, as today.
 

@@ -1,7 +1,7 @@
 """Works: what takes longer than a turn goes up step by step, waits, changes hands, or stays unfinished."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Any
 
 import pytest
@@ -300,7 +300,7 @@ def test_another_takes_it_over_when_it_has_stood_still_too_long() -> None:
     grow(world, sorts_of(weary, canons), 1070, pious_until=1015)
     works = only_works(world)
     second = founded(world, canons)
-    alone = replace(eyes_of(world, sorts_of(weary, canons)), conditions={"piety": 1})
+    alone = eyes_of(world, sorts_of(weary, canons), {"piety": 1})
     [want] = [one for one in gather(alone) if one.actor is second]
     pursue(world, alone, want)
     assert (works.holder, works.worked_on, works.in_hand) == (second.id, 1070, 12)
