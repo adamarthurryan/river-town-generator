@@ -81,6 +81,7 @@ function prepare(rows){
   const root=r=>{if(r.root)return r.root;let y=r.start;for(const i of r.replaces||[]){const q=d.id.get(i);if(q)y=Math.min(y,root(q))}return r.root=y};
   for(const p of d.by.plot)root(p);if(m.peoples){for(const k of['road','trace','wall'])for(const r of d.by[k]||[])root(r)}
   for(const b of d.by.building){const p=d.id.get(b.plot);b.root=p&&p.root||b.start}
+  if(m.peoples&&!rows.some(r=>r.people))for(const r of[...d.by.plot,...d.by.building])r.people=m.peoples.findLastIndex(p=>p.start<=r.start);          // an older file does not say who built what
   const T=d.by.trees[0].g;d.trees=[];for(let i=0;i<T.length;i+=3)d.trees.push([T[i],T[i+1],T[i+2],0]);const G=d.by.regrowth?.[0].g||[];for(let i=0;i<G.length;i+=4)d.trees.push([G[i],G[i+1],G[i+3],G[i+2]]);
   return d}
 
@@ -94,9 +95,9 @@ function backdrops(){const g=D.grid,P=PAL[dark()?'dark':'light'],h=(r,k)=>g.heig
   const lo=rgb(P.river),hi=rgb(P.deep),q=m=>D.meta.mapgrid.nx;D.seabed=(D.by.depth?.[0].at||[]).map(([y,s])=>{const c=document.createElement('canvas'),n=q();c.width=n;c.height=s.length/n;const x=c.getContext('2d'),im=x.createImageData(n,c.height);for(let i=0;i<s.length;i++){const t=Math.sqrt(parseInt(s[i],36)/35);for(let j=0;j<3;j++)im.data[4*i+j]=lo[j]+(hi[j]-lo[j])*t;im.data[4*i+3]=255}x.putImageData(im,0,0);return[y,c]});D.theme=dark()}
 
 const live=r=>r.start<=year&&r.end>year;
-// the people who hold the town this year, where one followed another; and the one that first made a thing, or whose line it keeps
+// the people who hold the town this year, where one followed another; and their colours. Plots and houses have that of who built them, streets and walls that of whose line they keep
 const people=y=>{const P=D.meta.peoples;if(!P)return 0;let i=0;while(i+1<P.length&&P[i+1].start<=y)i++;return i};
-const folk=()=>D.meta.peoples?.[people(year)]||D.meta,FOLK=[['#c4472b','#2d6c9e','#7a8a2a'],['#ff8c69','#68b0e0','#c3cf6a']],hue=y=>FOLK[+dark()][people(y)%3];
+const folk=()=>D.meta.peoples?.[people(year)]||D.meta,FOLK=[['#c4472b','#2d6c9e','#7a8a2a'],['#ff8c69','#68b0e0','#c3cf6a']],tone=i=>FOLK[+dark()][i%3],hue=y=>tone(people(y));
 const bare=r=>(r.empty||[]).some(q=>q[0]<=year&&(q[1]==null||q[1]>year));     // nobody lives there
 const once=r=>Math.min(Infinity,...(r.empty||[]).map(q=>q[1]??Infinity),...(r.replaces||[]).map(i=>D.id.get(i)).filter(q=>q?.empty?.at(-1)[1]===null).map(()=>r.start));     // when a plot, or one joined into it, stopped standing empty
 const shape=r=>{if(r.was)for(const w of r.was)if(year<w.until)return w;return r};
@@ -139,7 +140,7 @@ function draw(){raf=0;if(!D||!cv.clientWidth)return;key();if(!view)fit();if(D.th
     cx.strokeStyle=P.sand;cx.lineWidth=15;for(const v of seas)cx.stroke(v.p);let bed=null;for(const q of D.seabed)if(q[0]<=year)bed=q[1];
     for(const v of seas){cx.fillStyle=P.river;cx.fill(v.p);if(bed){cx.save();cx.clip(v.p);cx.drawImage(bed,0,0,bed.width*m.mapgrid.cell,bed.height*m.mapgrid.cell);cx.restore()}cx.strokeStyle=P.bank;cx.lineWidth=1.4;cx.stroke(v.p)}}
   cx.strokeStyle=P.bank;cx.lineWidth=2;for(const[x,y,a]of m.flow||[]){const u=Math.cos(a),v=Math.sin(a),q=(f,s)=>[x+f*u-s*v,y+f*v+s*u];cx.beginPath();cx.moveTo(...q(-9,0));cx.lineTo(...q(9,0));cx.moveTo(...q(3,-5));cx.lineTo(...q(9,0));cx.lineTo(...q(3,5));cx.stroke()}      // which way the river runs
-  const shown=(D.by.map||[]).find(m=>on[m.field]),tint=r=>{const p=D.id.get(r.plot)||r;return shown?p.kind==='plot'?ramp(level(shown,...mid(p))):null:on.age?ageCol(r.root):on.people?hue(r.root??r.start):null};
+  const shown=(D.by.map||[]).find(m=>on[m.field]),tint=r=>{const p=D.id.get(r.plot)||r;return shown?p.kind==='plot'?ramp(level(shown,...mid(p))):null:on.age?ageCol(r.root):on.people?tone(r.people||0):null};
   const void_=[];if(on.plots)for(const p of D.by.plot)if(live(p)){const s=shape(p);if(bare(p)){void_.push(s.p);continue}const u=tint(p);cx.fillStyle=u||P.plot;cx.globalAlpha=u?.55:1;cx.fill(s.p);cx.globalAlpha=1;cx.strokeStyle=P.plotl;cx.lineWidth=.45;cx.stroke(s.p)}
   for(const q of void_){cx.fillStyle=P.waste;cx.fill(q);cx.strokeStyle=P.wastel;cx.lineWidth=.9;cx.setLineDash([2.5,2]);cx.stroke(q);cx.setLineDash([])}
   const own=new Set();for(const q of D.by.compound||[])if(live(q)){own.add(q.id);const pave=q.ground==='paved';cx.fillStyle=pave?P.mkt:P.yard;cx.fill(q.p);cx.strokeStyle=pave?P.rede:P.yardl;cx.lineWidth=1.1;cx.stroke(q.p)}
