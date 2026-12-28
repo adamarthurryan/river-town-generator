@@ -913,3 +913,5 @@ In order of gain for cost, as this review sees it:
 6. Put a `version` in the meta record (flaw 15), and refuse a `step` the code cannot keep (flaw 9).
 
 Flaws 7 and 8 are about the model, not the code, and belong to the sprints that are planned.
+
+What the generator could look like if it were designed again, with these flaws in mind, is sketched in [redesign/](redesign/README.md).
