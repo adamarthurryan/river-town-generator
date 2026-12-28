@@ -234,6 +234,55 @@ A `People` class in a new `rivertown/people.py`, holding what `Town.adopt` sets 
 - `succeed` runs inside `events`, so after `happen` the town may have another people. `events` keeps the old one in `p` for that reason.
 - In `test_resettled.py` the rule `ways_out` is left out: this town shows the known fault `emptied`.
 
+**Handover, task 3, step 2.**
+
+*Built.* All 17 viewer towns are the same after every commit.
+
+- `shore`, `plan`, `past` and `town` ask the people, the land or the thing itself. The old names on the town (`sc`, `form`, `texts`, `names`, `trades`, `closed`, `base`) are gone.
+- `Town.__init__` hands the scenario out and keeps none of it but `time`, `least` (from `[checks] houses`) and `coming`.
+- A people draws the name of its town when it arrives (`People.town`). `People.naming` is the stream, and names the places outside after that, for the first people and for later ones.
+- The land keeps `water`, `drains`, `places` and `weight` as values. `Land.site` is gone.
+- `tests/test_structure.py`: no scenario data is read outside `scenario.py` and `people.py`. The functions that may are listed there with reasons. Planted reads show that it works.
+
+*Differs from the plan.*
+
+- `succeed` no longer reads the names of the people to come. They arrive first, and then name things.
+- `charts` gets its fields as each people arrives, not from all of them at the start.
+- `run` reads `growth` and `base` once a turn, after the events and new compounds.
+- The test also forbids `T.coming[...]`, `people._texts` and calling the loader. A second test checks that the land holds none of the scenario's tables. No test follows a table that some other code keeps under a new name.
+
+*Left as it was, but it looks wrong.* The people of the day are asked about an older people's things. Nothing fails in the scenarios of today: the later people know the Roman materials, and Romans have no dead ends.
+
+| Where | What it asks | What could go wrong |
+| --- | --- | --- |
+| `events.damage` | `people.materials` for the material of every house hit | Fails if a house is of a material these people do not know |
+| `past.ruin` | The same, for a building that falls in | An older stone building leaves no ruin if they do not know its stone |
+| `past.salvage`, `past.rob` | Ruins of a material by its name in their own table | Stone that only the older people had can never be used again |
+| `Town.cut` | `people.form.yards`, for what it costs a lane to cross any plot | A lane passes a Roman courtyard house as easily as a strip with a yard behind it |
+| `Town.blocked`, `span`, `beside`, `fit`, `events.market_street` | `people.form.union`, for joining outlines of plots of any form | Slits or overlaps between plots of two forms |
+| `Town.age`, `beside` | `split_over` and `join_up_to`, for plots of any form | May be right: these people decide what is too wide. The widths were chosen for their own form |
+| `Town.adopt` | `dead_ends` is replaced as soon as the new people have rules of their own | Older dead ends then get the new setback and `keep` |
+| `join_roads`, `survey`, `cut` | `closed['branches']`, for dead ends of any people | The same |
+| `fields.privacy` | `people.closed` | Where the new people lay out no dead ends, living in an old one counts for nothing |
+| `Town.emitters`, `short` | `trades`, for plots kept from before by a trade both have | The old tannery smells as the new people's do. May be right |
+| `Town.act` | Compounds of any people under the same agent name | An older church serves the newcomers. May be right |
+
+*The next tasks need to know.*
+
+- **`sc` means the scenario, always.** Do not use the name for anything else. New code that needs a table asks `T.people`; a loader's check is called `check(sc)` and goes in the test's list with a reason.
+- **Task 4.** Every word goes through `People.word` or `has_word`, and every setting through `People.setting`, which only `Town.now` calls. A test can wrap those to see what is read. Some names are put together or chosen while running: `material.<name>.pull` in `Town.material`, the six `plot_...` words in `Town.claim`, and `lane_old` or `lane` in `past.reopen`. `has_word` is used twice: for `gate_later` in `add_road` and `lane_old` in `reopen`. `setting` fails on a name that has no base value, so neutral defaults go where `People` makes its `Layers`. The materials in code are still in `Town.yard` (timber) and `past.finish` (stone).
+- **Task 5.** `T.market` and `T.hall` are read in `events`, `past`, `shore` and `town`. A role on a feature belongs to the thing that stands, so keep it on the record, not on the people.
+- **Task 6.** What must outlive a change of people:
+  - Make the context in `Town.__init__`, before the first `adopt`, and keep it on the town. `adopt` starts afresh all that is on `People`, and `size`, `booms`, `slumps` and `waning` on the town.
+  - Layers: `Town.now` is the one place that asks for a setting at the present, and has to combine both. Conditions with `layer` are asked in `Fate.ready` (`events.py`), through `T.people.layers`.
+  - Fates and what has happened: `Town.events` goes through `people.events`, `fates` and `done`, and `Fate.ready` reads `T.people.done` for `after`. `Town.events` holds the people of before in `p`, because the event may bring another. An event of the context has to be written down in the context's own `done`.
+  - `Town.closing` and `export` (`known`, the eras in the file) go through the peoples as well.
+  - The loader lays all parts into one table. It has to keep the context's events and layers apart, or a `People` draws them again. `People` reads `time.step` from its scenario; take it from the town once `[time]` is the context's.
+  - Fates draw by `[seed, 8, id, *more]`, and layers the same with 7. A context's should have no `more`, which also keeps today's dates for the first people.
+  - Add the context's module to `READERS` in `tests/test_structure.py`.
+- **Task 9.** The places outside are named in `roads.destinations` and again in `succeed`, both with `people.naming`. `destinations` also draws where they lie from that stream.
+- **Task 11.** `Town.least` is where `[checks] houses` ends up. `Town.check` alone reads it.
+
 ### 4. Words and settings declared by mechanism
 
 - Each mechanism lists the words and settings it reads, as verbs list their parameters. Rooms over lanes: `cover`, `cover_use`, `lane.cover_rate`. Gates opened later: `gate_later`.

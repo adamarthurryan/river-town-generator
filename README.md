@@ -42,7 +42,7 @@ To show a new town in the viewers, add its file name to `TOWNS` near the top of 
 | `scenarios/*.toml` | The five scenarios. Each names a site and a culture, and holds what belongs to that pair alone: map size, sea trade, a bridge, a sea gate |
 | `scenarios/sites/` | `river` and `harbour`: the land, its rock, and what the water does to a town |
 | `scenarios/cultures/` | `northwest-europe`, `maghreb` and `roman`: dates, growth, plots, what each agent looks for, eras, materials, names and events. Change them without touching code |
-| `tests/` | Rules every town must obey, small towns that take seconds, and tests of the loader. `pip install -r requirements-dev.txt`, then `pytest`, or `pytest --full` |
+| `tests/` | Rules every town must obey, small towns that take seconds, tests of the loader, and a check on which code may read the scenario. `pip install -r requirements-dev.txt`, then `pytest`, or `pytest --full` |
 | `rivertown/scenario.py` | Puts a scenario together from its parts, and stops on names it does not know |
 
 A scenario's own lines go on top of its two parts; the parts may not both set the same thing. The rules are at the top of `scenarios/rivertown.toml`. A culture can be tried on any site,

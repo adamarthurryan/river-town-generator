@@ -65,7 +65,7 @@ flowchart LR
 | `rivertown/town.py` | `Town`: the record, roads and slots, walking surface, traffic, households, trades, compounds, shops, lanes, ageing, the loop and the final check |
 | `rivertown/plots.py` | `Frame` (the four corners of a plot) and the two plot forms, `Strips` and `Courtyards` |
 | `rivertown/fields.py` | Every field, the weighted score, emitted fields, land value |
-| `rivertown/people.py` | `People`: one people's tables, what is drawn for them in this town (eras, fates of events, size), and when they held the place. `Town.peoples` lists them, `Town.people` builds now, `Town.coming` are still to come |
+| `rivertown/people.py` | `People`: one people's tables, what is drawn for them in this town (its name, eras, fates of events, size), and when they held the place. `Town.peoples` lists them, `Town.people` builds now, `Town.coming` are still to come |
 | `rivertown/layers.py` | `Layers`: the value of a setting at a date |
 | `rivertown/events.py` | `Fate` (whether and when an event can happen), `happen`, and the general verbs |
 | `rivertown/shore.py` | The moving coast and its verbs: `quay`, `silt`, `drown` |
@@ -75,6 +75,19 @@ flowchart LR
 | `rivertown/export.py` | Woods and fields round the town, then the JSON file |
 
 `events.py` holds a registry, `VERBS`. The modules `shore`, `plan` and `past` add their verbs to it when imported, so a scenario can name any verb from any of them.
+
+### Who reads the data
+
+Only the loader (`scenario.py`, with each module's `check`) and `people.py` read the scenario's tables. `Town.__init__` hands them out and keeps none:
+
+| Asked of | What | How |
+| --- | --- | --- |
+| The people who build now | Plots, streets, lanes, agents, materials, growth, words | `T.people.streets['cut']`, `T.people.word('lane')` |
+| A thing that stands | The form of its plot, the people who made it | `p['form']`, `T.peoples[e['people']]` |
+| The town | A setting at the present, the rules of the dead ends that stand, first and last year, the fewest households it may end with | `T.now('trade.volume')`, `T.dead_ends`, `T.time`, `T.least` |
+| The land | Size, water, rock, ford, how long new ground takes to dry. It reads its own tables once, while it is made | `T.land.water`, `T.land.drains` |
+
+`tests/test_structure.py` fails if anything else reads them.
 
 ### Seeds and random streams
 
@@ -100,7 +113,7 @@ Each part of the run draws from its own stream, `numpy.random.default_rng([seed,
 
 ### Rejection
 
-Not every history makes a readable town. `Town.check()` runs at the end and raises `Reject` if the town has fewer households than the scenario's `[checks] houses`, or if a lane crosses open water. With `--reroll`, `generate.py` tries the next seed and says why the last one failed.
+Not every history makes a readable town. `Town.check()` runs at the end and raises `Reject` if the town has fewer households than the scenario's `[checks] houses` (`Town.least`), or if a lane crosses open water. With `--reroll`, `generate.py` tries the next seed and says why the last one failed.
 
 ---
 
@@ -280,7 +293,7 @@ The era of artillery arrives about 1550 and makes the wall useless; in 1635 the 
 
 ## 5. The first roads and the heart
 
-`Town.__init__` sets the town up before the first turn.
+`Town.__init__` sets the town up before the first turn. The first people arrive (`adopt`) and name the town, and then the places outside it.
 
 **Outside places** (`roads.destinations`). Candidate points every 20 m along the map edge, at least 47 m from water. For each entry in the site's `sides` (river: 1, -1, 1, -1, 1, -1, alternating banks), the lowest candidate on that side (plus a random amount) that is at least 420 m from every place chosen so far. Each gets a name from `[names] place` and a trade weight from 0.5 to 1.6. A harbour adds places out at sea, with heavier weights from `[site] weight`.
 
@@ -312,7 +325,7 @@ The era of artillery arrives about 1550 and makes the wall useless; in 1635 the 
 
    `goal = 5 + size / (1 + exp(-(t - mid) / width))`, plus what `attract` events add (`houses`, arriving at `per_year`), minus what `depopulate` events took (eased back over `recover` years, all but the share `lasting`).
 
-   `size` is drawn once per town from `[growth] max_houses`.
+   `size` is drawn once for each people from `[growth] max_houses` (`People.base`), and `mid` and `width` are theirs too.
 9. Every 15 years, `abandon()`: lanes nobody built on for 55 years go back to field.
 10. If any road changed, `survey()`.
 11. `want = round(goal - households ± 1)`. If more people are wanted:
@@ -505,7 +518,7 @@ Planned streets are graded and named in advance; households settle them through 
 
 ### One people after another
 
-`succeed` hands the town to the next people listed under `[[then]]`. `Town.adopt()` makes them a `People`, with their plots, agents, words, layers and events, and `Town.people` is theirs from then on. Every record keeps the number of the people who held the place when it was made (`people`); the town gets a new name, and the outside places new names. Trades the newcomers do not have are dropped. If fewer than `settled` households are left, the newcomers choose their own heart by the usual rules plus weights of their own (`centre`, such as `old_wall` and `ruins`). Slots are marked out afresh along every road.
+`succeed` hands the town to the next people listed under `[[then]]`. `Town.adopt()` makes them a `People`, with their plots, agents, words, layers and events, and `Town.people` is them from then on. Peoples still to come wait in `Town.coming` as the loader gives them. Every record keeps the number of the people who held the place when it was made (`people`); the town gets a new name, and the outside places new names. Trades the newcomers do not have are dropped. If fewer than `settled` households are left, the newcomers choose their own heart by the usual rules plus weights of their own (`centre`, such as `old_wall` and `ruins`). Slots are marked out afresh along every road.
 
 What the remains do afterwards follows from costs and weights, not from any rule about Romans:
 
