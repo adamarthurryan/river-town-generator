@@ -60,6 +60,12 @@ def below(T, settings):
     return all(T.now(k) < v for k, v in flat(settings).items())
 
 
+@condition()
+def access_below(T, ways):
+    """By every way in that is named, people reach the town worse than this now."""
+    return all(T.access[way] < x for way, x in ways.items())
+
+
 # ---- when an event happens, and what it leaves in the log
 class Fate:
     """What is settled for one town about one event before it starts: whether it can happen here at all, and how early
@@ -237,9 +243,7 @@ def enclose(T, e, v, rng):
         if mended: area, line = was[:2]
     raise_wall(T, e, v, area, line)
     if mended: T.wall['replaces'] = T.mend()
-    if 'sea_gate' in v:
-        T.sea_gate = v['sea_gate']; g = min(T.gates, key=lambda g: g['geom'].distance(Point(T.landing)))
-        if g['geom'].distance(L.water_poly) < 60: g.update(kind='gate', title=v['sea_gate']); T.sea_gate = None
+    if 'sea_gate' in v: T.name_gate(v['sea_gate'])
     return dict(gates=sum(g['kind'] == 'gate' for g in T.gates), inside=round(100 * (1 - T.outside())), mended=v.get('mended', '') if mended else '')
 
 
@@ -435,6 +439,10 @@ def check(sc, settings):
             elif k == 'below':
                 if not isinstance(x, dict) or not x or not all(type(v) in (int, float) for v in flat(x).values()): raise ValueError(f'{name} needs settings with a number each for "below", such as {{ wall.worth = 0.5 }}, not {x!r}')
                 if odd := set(flat(x)) - set(settings): raise ValueError(f'{name} asks about an unknown setting "{sorted(odd)[0]}"; the settings are: {listed(settings)}')
+            elif k == 'access_below':
+                if not isinstance(x, dict) or not x or not all(type(v) in (int, float) for v in x.values()): raise ValueError(f'{name} needs ways in with a number each for "access_below", such as {{ road = 0.5 }}, not {x!r}')
+                site = sc['site']['kind']; ways = land.KINDS[site].ways
+                if odd := set(x) - set(ways): raise ValueError(f'{name} asks about the access by "{sorted(odd)[0]}"; the ways in to the site "{site}" are: {listed(ways)}')
             elif type(x) not in (int, float): raise ValueError(f'{name} needs a number for "{k}", not {x!r}')
         if not 0 < w.get('odds', 1) <= 1 or not 0 < w.get('chance', 1) <= 1: raise ValueError(f'{name} needs "odds" and "chance" above 0 and up to 1')
         if w.get('earliest', -np.inf) > w.get('latest', np.inf): raise ValueError(f'{name} is over before it may happen')

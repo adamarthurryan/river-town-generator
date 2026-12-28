@@ -380,7 +380,8 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 #   below         settings that must be below a value now, such as { wall.worth = 0.5 }
 #   quay_dry_for  on a coast: the last quay was left dry when the sea drew back, so many years ago or more
 #   quay_lost_for on a coast: the sea took the ground of the last quay, so many years ago or more
-#   port_below    on a coast: ships must reach the town worse than this (1 at a quay with deep water beside it, 0 when the sea is far off)
+#   access_below  people must reach the town worse than this by each way in that is named, such as { sea = 0.6 }. Every site has `road`, which is always 1
+#                 today, and a coast has `sea`: 1 at a quay with deep water beside it, 0 when the sea is far off
 # [[events.do]]: what it does, in order. If the town has no place for the first verb, the event does not happen.
 # The verbs are defined in rivertown/events.py, and those of the coast in rivertown/shore.py. A verb, a parameter or a field that
 # needs a river or a sea stops the run, by name, on a site that has none. `title` names what is made, `why` is written on what goes to make room, and

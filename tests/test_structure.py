@@ -1,4 +1,4 @@
-"""Who may read what, and that code asks for the role of a thing that stands (at the end). Scenario data is read by the loader (`scenario.py`, and `mechanisms.py`, which says what is on) by a people (`people.py`), and by what comes from outside (`outside.py`); all other code asks the people, the land or the town.
+"""Who may read what, that code asks for the role of a thing that stands, and that the town does not ask what water there is (both at the end). Scenario data is read by the loader (`scenario.py`, and `mechanisms.py`, which says what is on) by a people (`people.py`), and by what comes from outside (`outside.py`); all other code asks the people, the land or the town.
 
 The test looks at the syntax tree of each module. By custom the scenario is called `sc` everywhere, and `sc` is never the name of anything else, so any use of
 that name outside the functions listed here is a fault, whether it reads a table or hands it on. So is any use of the tables of peoples still to come, but to
@@ -95,6 +95,31 @@ def test_a_planted_name_is_caught(code): assert by_name(code)
 
 
 def test_a_verb_may_name_what_it_makes(): assert not by_name("@verb(makes='market', title='text')\ndef open_square(T): return T.with_role('trade')")
+
+
+# ---- the town and the general verbs do not ask what kind of water there is; shore.py and the land answer for that
+WATER = {'sea', 'river', 'sea_gate', 'landing', 'landings', 'quays', 'port', 'tides', 'shoreline'}
+
+
+def by_water(code):
+    """Every place where a module asks about a sea or a river: an attribute of such a name, or the name as a text. What a verb or a condition says it needs (its decorator) does not count,
+    nor does a verb that reads its own parameter: `'sea_gate' in v`, `v['sea_gate']`."""
+    tree = ast.parse(code); mine = lambda n: isinstance(n, ast.Name) and n.id == 'v'
+    said = {id(k) for d in ast.walk(tree) if isinstance(d, ast.FunctionDef) for c in d.decorator_list for k in ast.walk(c)}
+    said |= {id(n.slice) for n in ast.walk(tree) if isinstance(n, ast.Subscript) and mine(n.value)} | {id(n.left) for n in ast.walk(tree) if isinstance(n, ast.Compare) and mine(n.comparators[0])}
+    return [f'line {n.lineno}: {ast.unparse(n)}' for n in ast.walk(tree) if isinstance(n, ast.Attribute) and n.attr in WATER or isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value in WATER and id(n) not in said]
+
+
+@pytest.mark.parametrize('module', ['town', 'events'])
+def test_the_town_does_not_ask_what_water_there_is(module): assert not by_water((CODE / f'{module}.py').read_text())
+
+
+@pytest.mark.parametrize('code', ["class Town:\n    def run(self):\n        if 'sea' in self.land.offers: pass", "def enclose(T): return T.landing", "class Town:\n    def open_gates(self): return self.sea_gate",
+                                  "class Town:\n    def passing(self, r): return r.get('sea', 0)", "class Town:\n    def traffic(self): return self.access['sea']"], ids=['offers', 'landing', 'gate', 'traffic by sea', 'access by sea'])
+def test_a_planted_question_about_water_is_caught(code): assert by_water(code)
+
+
+def test_a_verb_may_say_what_it_needs(): assert not by_water("@verb(only_with={'sea_gate': 'sea'}, sea_gate='text')\ndef enclose(T, v):\n    if 'sea_gate' in v: T.name_gate(v['sea_gate'])")
 
 
 @pytest.mark.parametrize('name', ['rivertown', 'harbour'])

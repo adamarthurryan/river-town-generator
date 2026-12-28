@@ -19,7 +19,7 @@ def smooth(p, s=2.2):
 
 
 def destinations(land, rng, names):
-    """Outside places sit on the map edge where the going is easiest, and out at sea."""
+    """Outside places sit on the map edge where the going is easiest, and out at sea. Each is reached by one `way` in (`Land.ways`)."""
     out = []; W, H = land.W, land.H
     edge = [(x, y) for x in (8, W - 8) for y in range(60, H - 40, 20)] + [(x, y) for y in (8, H - 8) for x in range(60, W - 40, 20)]
     edge = [e for e in edge if land.away[land.cell(*e)] > 47]
@@ -29,10 +29,10 @@ def destinations(land, rng, names):
         if not c: continue
         s = [land.height(*e) * .05 + rng.random() * 2 for e in c]
         e = c[int(np.argmin(s))]
-        out.append(dict(at=e, name=far.pop(), weight=float(rng.uniform(.5, 1.6)), side=want))
+        out.append(dict(at=e, name=far.pop(), weight=float(rng.uniform(.5, 1.6)), side=want, way='road'))
     if 'sea' in land.offers:
         ports = list(rng.permutation(names['sea']))
-        for p in land.offing(rng): out.append(dict(at=p, name=ports.pop(), weight=float(rng.uniform(*land.weight)), side=1, sea=True))
+        for p in land.offing(rng): out.append(dict(at=p, name=ports.pop(), weight=float(rng.uniform(*land.weight)), side=1, way='sea'))
     return out
 
 
@@ -68,7 +68,7 @@ def lead(land, dests, routes):
     Of places as far, it is the one nearest the middle of that side. Routes for which no place is left are not there. A place takes a name of its route that no other has."""
     out = [{k: v for k, v in d.items() if k != 'route'} for d in dests]; taken = []; mid = np.array([land.W, land.H]) / 2
     for r in sorted(routes, key=lambda r: r['any']):
-        free = [d for d in out if 'sea' not in d and 'route' not in d]
+        free = [d for d in out if d['way'] == 'road' and 'route' not in d]
         if not free: break
         def far(d): x, y = np.array(d['at']) - mid; a, b = r['way']; return a * x + b * y, -abs(a * y - b * x)
         d = max(free, key=far); d['route'] = r; taken.append(d)
@@ -79,29 +79,30 @@ def lead(land, dests, routes):
 
 def tracks(land, dests, over=None):
     """Send traffic between every pair of places; worn ground attracts later travellers.
-    Trade by sea comes ashore where the town starts, and goes on by land. Gives each track, its traffic, how much of that came by sea,
+    Trade by sea comes ashore where the town starts, and goes on by land. Gives each track, its traffic, how much of that came by a way in other than road, {way: traffic},
     and the traffic of each pair of places by itself, {(i, j): traffic}, of which only the proportions count.
     With `over`, a map of how hard each cell is to cross, it gives the cells of each track and not a smooth line."""
     cost = (land.base_cost if over is None else over) + .5 * (land.wood > .6)
     G = nx.Graph(); used = np.zeros((land.NY, land.NX), bool)
-    pairs = [(a['weight'] * b['weight'] * (1.6 if a['side'] != b['side'] or 'sea' in b else .5), i, j)
-             for i, a in enumerate(dests) for j, b in enumerate(dests) if i < j and 'sea' not in a]
+    pairs = [(a['weight'] * b['weight'] * (1.6 if a['side'] != b['side'] or b['way'] != 'road' else .5), i, j)
+             for i, a in enumerate(dests) for j, b in enumerate(dests) if i < j and a['way'] == 'road']
     def add(to, more):
         for k, w in more.items(): to[k] = to.get(k, 0) + w
     for w, i, j in sorted(pairs, reverse=True):
-        sea = w if 'sea' in dests[j] else 0; path, _ = land.route(dests[i]['at'], land.start if sea else dests[j]['at'], np.where(used, cost * .3, cost))
+        by = {} if dests[j]['way'] == 'road' else {dests[j]['way']: w}; path, _ = land.route(dests[i]['at'], land.start if by else dests[j]['at'], np.where(used, cost * .3, cost))
         for a, b in zip(path, path[1:]):
-            if G.has_edge(a, b): G[a][b]['w'] += w; G[a][b]['sea'] += sea
-            else: G.add_edge(a, b, w=w, sea=sea, pairs={})
-            add(G[a][b]['pairs'], {(i, j): w})
+            if G.has_edge(a, b): G[a][b]['w'] += w
+            else: G.add_edge(a, b, w=w, by={}, pairs={})
+            add(G[a][b]['by'], by); add(G[a][b]['pairs'], {(i, j): w})
         for c in path: used[c] = True
     for a in list(G):                                 # drop the long side of tiny triangles
         for b in list(G[a]) if a in G else []:
             if G.has_edge(a, b) and abs(a[0] - b[0]) + abs(a[1] - b[1]) == 2:
                 for m in ((a[0], b[1]), (b[0], a[1])):
                     if G.has_edge(a, m) and G.has_edge(m, b):
-                        for k in ('w', 'sea'): w = G[a][b][k]; G[a][m][k] += w; G[m][b][k] += w
-                        for e in (G[a][m], G[m][b]): add(e['pairs'], G[a][b]['pairs'])
+                        for e in (G[a][m], G[m][b]):
+                            e['w'] += G[a][b]['w']
+                            for k in ('by', 'pairs'): add(e[k], G[a][b][k])
                         G.remove_edge(a, b); break
     chains, seen = [], set()
     for n in [n for n in G if G.degree(n) != 2]:
@@ -112,7 +113,8 @@ def tracks(land, dests, over=None):
             while G.degree(b) == 2:
                 c = [k for k in G[b] if k != a][0]
                 seen.add(frozenset((b, c))); ws.append(G[b][c]); ch.append(c); a, b = b, c
-            by = {}
-            for e in ws: add(by, e['pairs'])
-            chains.append((ch, *(float(np.median([e[k] for e in ws])) for k in ('w', 'sea')), by))
+            pairs = {}; mid = lambda xs: float(np.median(xs))
+            for e in ws: add(pairs, e['pairs'])
+            by = {k: x for k in dict.fromkeys(k for e in ws for k in e['by']) if (x := mid([e['by'].get(k, 0) for e in ws]))}
+            chains.append((ch, mid([e['w'] for e in ws]), by, pairs))
     return [(ch if over is not None else smooth(land.xy(ch), 5), *more) for ch, *more in chains if len(ch) > 1]

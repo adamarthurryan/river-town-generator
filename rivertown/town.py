@@ -41,10 +41,10 @@ class Town:
         self.ruins, self.goal = {}, 0            # plots to rebuild after damage
         self.site = Outside('site', sc, seed, self.t, self.time['step']); self.contexts = []          # what comes from outside: from the land, and from each context there has been
         self.adopt(); self.dests = R.lead(self.land, R.destinations(self.land, self.people.naming, self.people.names), self.context.routes)
-        if 'sea' in self.land.offers: shore.begin(self)
+        self.marsh = []; shore.begin(self)       # the years in which new ground will be dry; and the water, and how well each way in serves the town (`access`)
         self.weigh()
-        for line, w, sea, pairs in R.tracks(self.land, self.dests):
-            self.add_road(LineString(line), 'travellers', self.people.word('track'), w, pairs=pairs, **({'sea': sea} if sea else {}))
+        for line, w, by, pairs in R.tracks(self.land, self.dests):
+            self.add_road(LineString(line), 'travellers', self.people.word('track'), w, by=by, pairs=pairs)
         self.pick_heart()
 
     def adopt(self):
@@ -59,9 +59,6 @@ class Town:
         self.dead_ends = p.closed or self.dead_ends; self.size = p.base          # households the town heads for, with what events add
         self.booms, self.slumps = [], []         # what events add to the town's growth, and take from it
         self.waning = False                      # whether people have begun to leave for good
-
-    sea_gate = None                       # the name for a gate to the landing, while a standing wall has none
-    port = 1.                             # how well ships reach the town, 0 to 1; without a sea, trade never hangs on it
 
     since = property(lambda self: self.t - self.time['start'])          # years since the town began
     context = property(lambda self: self.contexts[-1])
@@ -112,13 +109,12 @@ class Town:
         return made
 
     def open_gates(self, line):
-        """A new street that crosses the standing wall gets a small gate there. The first one near the landing is the sea gate, if the wall had none."""
+        """A new street that crosses the standing wall gets a small gate there, or the one the wall still lacked, with its name."""
         x = line.intersection(self.wall['geom']); word = self.people.word
         for q in getattr(x, 'geoms', [x]):
             if q.is_empty or any(g['geom'].distance(q) < 8 for g in self.gates): continue
-            q = q.centroid; sea = self.sea_gate and q.distance(Point(self.landing)) < 120
-            self.gates.append(self.add('gate' if sea else 'postern', q, self.wall['maker'], word('gate_later'), title=self.sea_gate if sea else word('postern')))
-            if sea: self.sea_gate = None
+            q = q.centroid; name = shore.gate_at(self, q)
+            self.gates.append(self.add('gate' if name else 'postern', q, self.wall['maker'], word('gate_later'), title=name or word('postern')))
 
     def join_roads(self):
         self.road_union = unary_union([r['geom'] for r in self.roads]); shut = [r for r in self.roads if r.get('closed')]
@@ -215,13 +211,18 @@ class Town:
         return [self.pull(d) / d['weight'] for d in self.dests]
 
     def passing(self, r, k):
-        """Outside traffic on a road today, and how much of it came by sea, with `k` from `against`. A road keeps the traffic of each pair of places apart (`pairs`),
+        """Outside traffic on a road today, and how much of it came by each way in other than road, with `k` from `against`. A road keeps the traffic of each pair of places apart (`pairs`),
         and each goes by both its ends. What has no pairs is as it was."""
-        w, sea = r['through'], r.get('sea', 0)
-        if all(x == 1 for x in k): return w, sea
-        def now(by_sea):
-            ps = [(x, k[i] * k[j]) for (i, j), x in r.get('pairs', {}).items() if ('sea' in self.dests[j]) == by_sea]; return sum(x * f for x, f in ps) / sum(x for x, _ in ps) if ps else 1.
-        land, sea = max(0, w - sea) * now(False), sea * now(True); return land + sea, sea
+        w, by = r['through'], r.get('by', {})
+        if all(x == 1 for x in k): return w, by
+        def now(way):
+            ps = [(x, k[i] * k[j]) for (i, j), x in r.get('pairs', {}).items() if self.dests[j]['way'] == way]; return sum(x * f for x, f in ps) / sum(x for x, _ in ps) if ps else 1.
+        land = max(0, w - sum(by.values())) * now('road'); by = {way: x * now(way) for way, x in by.items()}; return land + sum(by.values()), by
+
+    def arrives(self, r, k):
+        """Outside traffic on a road today, as far as people can get here. It goes from one place outside to another, and counts by the access of the way in at both ends: one end is always by road."""
+        through, by = self.passing(r, k); a = self.access; ways = {'road': through - sum(by.values()), **by}
+        return (through - sum(x * (1 - a[way]) for way, x in ways.items())) * a['road']
 
     def traffic(self):
         """Every household walks to the heart; busy ways are widened and paved."""
@@ -231,7 +232,7 @@ class Town:
             for r, c in self.mcp.traceback(self.land.cell(*p['front'])): n[r, c] += 1
         for r in self.roads:
             if r['end'] is not None: continue
-            k = r['cells']; through, sea = self.passing(r, against); v = float(np.median(n[k[:, 0], k[:, 1]])) * .22 + (through - sea * (1 - self.port)) * u * self.people.through_weight
+            k = r['cells']; v = float(np.median(n[k[:, 0], k[:, 1]])) * .22 + self.arrives(r, against) * u * self.people.through_weight
             r['flow'] = v; r['walkers'] = float(np.max(n[k[:, 0], k[:, 1]]))
             if self.since % 50 == 0: r.setdefault('hist', []).append([self.t, round(v, 1)])
             g = int(v > 5) + int(v > 14) + int(v > 30)
@@ -753,6 +754,7 @@ class Town:
             except events.Impossible: continue
             owner.done[e['id']] = self.t; self.log.append(dict(year=self.t, title=e['title'], note=note, id=e['id'], short=e.get('short', ''), part=e['part'])); return
 
+    name_gate = lambda self, name: shore.name_gate(self, name)
     old_circuit = lambda self: past.old_circuit(self) if self.remains else None
     def mend(self):
         """What stood of the old wall is part of the new one."""
@@ -767,13 +769,37 @@ class Town:
             if p is None or p['house']: del self.ruins[k]; continue
             if self.rng.random() < r['chance']: del self.ruins[k]; self.build(p, r['cause'], p.get('last'), r['shun'])
 
+    # ---- what the land does by itself, and new ground
+    def nature(self):
+        """The land has its turn. Each kind of report from it goes to one method, which does not know what kind of land it is."""
+        reports = self.land.turn(self.t)
+        if any(y <= self.t for y in self.marsh): self.marsh = [y for y in self.marsh if y > self.t]; self.soak()
+        for r in reports: {land.Gained: self.gained, land.Access: self.reached}[type(r)](r)
+
+    def gained(self, r):
+        """There is new ground, from nature or because people asked for it. It is recorded, and can be built on once it is dry."""
+        shore.chart(self, r.maker, r.cause)
+        for g in getattr(r.area, 'geoms', [r.area]) if r.title else ():
+            if g.area > 120: self.add('ground', g, r.maker, r.cause, title=r.title, dry=r.dry)
+        if r.dry is not None: self.marsh.append(r.dry)
+        self.soak()
+
+    def reached(self, r):
+        """People come in better or worse than before by one way."""
+        shore.strand(self, r); self.access = shore.access(self)
+
+    def soak(self):
+        """The ground has changed: which places for plots flood now, and the ways people walk."""
+        L = self.land; self.stale = True
+        for s in self.slots: s.update(wet=L.wet(*s['c']) + L.wet(*s['fr'].at(.5, .1)))
+
     # ---- the loop
     def run(self):
         T_, rng, word = self.time, self.rng, self.people.word; self.lane_tabu = np.ones((self.land.NY, self.land.NX)); self.survey(); self.traffic()
         self.log.append(dict(year=self.t, title=word('founded'), note=word('founded_note'), id='found'))
         for t in range(T_['start'], T_['end'] + 1, T_['step']):
             self.t = t
-            if 'sea' in self.land.offers: shore.tide(self)
+            self.nature()
             if self.leaving or self.remains: past.turn(self)
             quiet = not self.plots and t > T_['start'] and not self.stale
             if quiet:                                      # nobody lives here now, so only an event can change anything

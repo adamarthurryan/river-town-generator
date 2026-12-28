@@ -6,18 +6,32 @@ river     a valley with one river. The town starts at the best place to cross it
 harbour   a coast with bays and headlands. The town starts at the best place to land. The shore can move: the sea may silt up,
           and people may fill it in
 
+The land moves its own ground, once a turn (`turn`), and never touches the town or its records. It gives a list of reports, each with the words it was given for the
+record, and the town deals with the result without knowing why. Most kinds do nothing.
+
 `offers` says what a kind has that others lack; a field or a verb that needs it is refused on any other site. With the climate, which [site] gives, it also
 decides which forms of a culture apply (`offered`)."""
+from collections import namedtuple
 import numpy as np, shapely
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_coordinates
 from skimage.graph import route_through_array, MCP_Geometric
 from skimage.measure import find_contours
+from .shapes import areas
+
+# ---- what the land may report. `Town.nature` hands each to the one method that deals with its kind; ground lost will be a third
+Gained = namedtuple('Gained', 'area dry maker cause title')          # ground there was not before. It is marsh till the year `dry` (None: dry already). `title` names it in the record (None: it gets no record of its own)
+Access = namedtuple('Access', 'way stranded note part', defaults=(None,) * 3)          # people come by a `way` in better or worse than before. If that strands what was built for it: the words for that, a note for the log, and whose doing it is
+
+
+class Refused(Exception):
+    """The land will not have what people want to do to it. The text says why."""
 
 
 class Land:
     offers = set()
+    ways = 'road',                   # the ways in: how people come here from outside
     keys = {'kind', 'water', 'climate'}
     sides = 1,                       # which side of the water each place on the map edge is wanted on, in turn
     wait = 0                         # extra cost of each cell of a road through water
@@ -87,6 +101,12 @@ class Land:
         return 0
     def current(self):
         """Points along the water and the way it runs there, as an angle in radians; none where it does not run."""
+        return []
+    def reach(self, way, at):
+        """How well people can come here by one of the `ways` in, 0 to 1, as far as the land goes. `at` is where ships land, on a coast."""
+        return 1.
+    def turn(self, t):
+        """What nature does in the turn that ends in the year t, as a list of reports."""
         return []
     def route(self, a, b, cost):
         return route_through_array(cost, self.cell(*a), self.cell(*b), fully_connected=True, geometric=True)
@@ -169,10 +189,12 @@ class River(Land):
 
 class Harbour(Land):
     offers = {'sea'}
+    ways = 'road', 'sea'
     keys = Land.keys | {'places', 'weight', 'drains'}
     sides = 1, 1, 1, 1
     clear = 42
     DEEP = 2.5                       # metres of water a laden ship needs
+    STEP = 20                        # years between one shoreline and the next while the harbour silts up
 
     def shape(self, rng, seed, shift, sc):
         """A shoreline across the map with a bay, a headland that shelters it, and a smaller one on the other side. The headlands are
@@ -199,7 +221,7 @@ class Harbour(Land):
         away = 1 - np.exp(-(self.d / 270) ** 1.6); hills = self.noise(rng, [(190, 1), (85, .45), (35, .1)]); firm = np.clip(1 + .35 * self.noise(rng, [(110, 1)]), .35, 1.8)
         h = 1 + 2.4 * firm * (1 - np.exp(-self.d / 20)) + 24 * away + np.clip(hills, -1.2, 3) * 13 * away + 15 * capes * (1 - np.exp(-self.d / 40))
         self.h = np.where(land, h, 0); self.bare = np.where(land, h, 1); self.flood = land & (h < 2.9) & (self.d < 200)
-        self.made = Polygon(); self.fill = np.zeros_like(h); self.born = np.full(h.shape, -np.inf); self._waters()
+        self.made = Polygon(); self.fill = np.zeros_like(h); self.born = np.full(h.shape, -np.inf); self.tides = []; self._waters()          # `tides`: the silting under way
 
     def _waters(self):
         """The outline of the sea, where the bed lies below it now and nobody has filled it in, and the maps that follow from it."""
@@ -252,14 +274,34 @@ class Harbour(Land):
 
     def ways_in(self): return [(self.start, self.landing_in)]
 
-    # ---- the shore moves
-    def silt(self, metres, t):
-        """The bed rises, most in sheltered water."""
-        self.fill += metres * (.2 + .8 * self.shelter); self._rise(t, 1.3)
+    def reach(self, way, at):
+        """Ships come worse the further off deep water lies."""
+        return float(np.exp(-max(0, self.to_deep[self.cell(*at)] - 25) / 100)) if way == 'sea' else 1.
 
-    def make_ground(self, g, t):
-        """People fill in the water inside g, and the ground there is firm and dry."""
-        self.made = unary_union([self.made, g]); self._rise(t, 3.1, g)
+    # ---- the shore moves
+    def silt(self, t, metres, years, **words):
+        """From the year t the harbour silts up: over so many years the bed rises by up to so many metres. `words` are for the reports: maker, cause, title, stranded, note, part."""
+        self.tides.append(dict(since=t, metres=metres, years=years, **words))
+
+    def turn(self, t):
+        """Marsh dries out. While the harbour silts up, the bed rises every STEP years, most in sheltered water, and the shore moves out."""
+        self.drain(t); out = []
+        for w in list(self.tides):
+            if (t - w['since']) % self.STEP or t == w['since']: continue
+            was = self.water_poly; self.fill += w['metres'] * self.STEP / w['years'] * (.2 + .8 * self.shelter); new = self._rise(t, 1.3)
+            out += [Gained(self._left(was), t + self.drains if new else None, w['maker'], w['cause'], w['title']), Access('sea', w['stranded'], w['note'], w['part'])]
+            if t >= w['since'] + w['years']: self.tides.remove(w)
+        return out
+
+    def make_ground(self, g, t, maker, cause, title=None):
+        """People ask to fill in the water inside g. The ground there is firm and dry, and comes as a report. Refused, before anything changes, where there is no water to fill in."""
+        was = self.water_poly
+        if not g.intersection(was).area > 1: raise Refused('there is no water there to fill in')
+        self.made = unary_union([self.made, g]); self._rise(t, 3.1, g); return Gained(self._left(was), None, maker, cause, title)
+
+    def _left(self, was):
+        """The ground where water `was` and is no more."""
+        return areas(shapely.union_all(list(was.geoms)).difference(self.water_poly).buffer(-.6).buffer(.6))
 
     def sink(self, g, metres, t):
         """The sea takes the ground inside g, and stands so many metres deep there. Returns what was land before."""
@@ -270,15 +312,16 @@ class Harbour(Land):
         self.gone = gone if self.gone is None else unary_union([self.gone, gone]); return gone
 
     def _rise(self, t, height, made=None):
+        """The maps, after the bed rose or people filled some of it in. Returns whether any cell of the map is ground now that was water."""
         was = self.water_mask; self._waters(); new = was & ~self.water_mask; firm = shapely.contains_xy(made, self.XX, self.YY) if made is not None else None
         k = new if firm is None else new | firm & ~self.water_mask; self.h[k] = np.maximum(self.h[k], height); self.sl[k] = 0
-        self.born[k] = t if firm is None else -np.inf; self.flood[k] = firm is None; self.base_cost[k] = (1 if made is not None else 2.6) * self.rough[k]
+        self.born[k] = t if firm is None else -np.inf; self.flood[k] = firm is None; self.base_cost[k] = (1 if made is not None else 2.6) * self.rough[k]; return bool(new.any())
 
     def drain(self, t):
         """Ground the sea left goes dry in time, and can be built on like any other."""
         k = np.isfinite(self.born) & (self.born + self.drains <= t)
-        if not k.any(): return False
-        self.flood[k] = False; self.base_cost[k] = self.rough[k]; self.h[k] = np.maximum(self.h[k], 2); self.born[k] = -np.inf; return True
+        if not k.any(): return
+        self.flood[k] = False; self.base_cost[k] = self.rough[k]; self.h[k] = np.maximum(self.h[k], 2); self.born[k] = -np.inf
 
     def depth(self):
         """How deep the sea is on a coarse grid, as text: one character for each point, row by row from the north, from 0 on the shore to z at 9 m and more."""

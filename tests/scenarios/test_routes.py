@@ -56,7 +56,7 @@ def test_each_pair_goes_by_both_its_ends():
     T = grown(False); none = [1.] * len(T.dests)
     for i, d in enumerate(T.dests):
         r = min(tracks(T), key=lambda r: r['geom'].distance(Point(d['at']))); half = [.5 if j == i else 1. for j in range(len(T.dests))]
-        assert T.passing(r, none) == (r['through'], 0) and T.passing(r, half)[0] == pytest.approx(r['through'] / 2)
+        assert T.passing(r, none) == (r['through'], {}) and T.passing(r, half)[0] == pytest.approx(r['through'] / 2)
     assert all(T.passing(r, [2.] * len(T.dests))[0] == pytest.approx(4 * r['through']) for r in tracks(T))
 
 
@@ -68,7 +68,7 @@ def test_a_route_takes_the_place_on_its_side():
 
 
 LAND = type('Land', (), dict(W=1000, H=1000))
-PLACES = [dict(at=p, name=n, weight=1., side=1) for n, *p in (('A', 8, 300), ('B', 100, 8), ('C', 600, 8), ('D', 992, 500), ('E', 500, 992))] + [dict(at=(500, 1500), name='S', weight=1., side=1, sea=True)]
+PLACES = [dict(at=p, name=n, weight=1., side=1, way='road') for n, *p in (('A', 8, 300), ('B', 100, 8), ('C', 600, 8), ('D', 992, 500), ('E', 500, 992))] + [dict(at=(500, 1500), name='S', weight=1., side=1, way='sea')]
 
 
 def led(*routes, seed=1): return {d['route']['id']: d for d in roads.lead(LAND, PLACES, [roads.route(r, np.random.default_rng([seed, len(r['id'])])) for r in routes]) if 'route' in d}
