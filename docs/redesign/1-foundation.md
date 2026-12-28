@@ -111,6 +111,8 @@ The code is `townkit/kernel/views.py`.
 - **An answer is shared**, so it must be something that cannot be changed. Its arrays are locked.
 - **The ground** is read by a view that says so: `@view(depends=(Road,), ground=True)`. It is old when the ground moves.
 
+**Overlays are held for a turn** (row 377). When nature and the times have done their part, and before anybody chooses, the turn takes an *outlook*: whatever the fields of places read is worked out then and held. So all who choose in a turn see the same, whoever asks first. A field that is `live`, such as who lives next door or how crowded it is, sees what stands now. This is not in the kernel: the answer of a view cannot be changed, so it is enough to keep it. The code is `townkit/model/outlook.py`.
+
 There is no `stale` flag, no `find_centres()` to remember, no `survey(); traffic()` in five places. A spatial index is a view too: `ask.near(Plot, shape, 75)` in place of a loop over every plot. That loop is a quarter of the running time today.
 
 ## 1.4 Chance
@@ -185,6 +187,7 @@ land.ground, land.start, land.ways_in                              # a Land: wha
 - **A site says where people can come in, and by what: land or water.** Who comes, from which place and how many, is for the context, and what the places are called for the culture.
 - **It gives one place to start**, which is what draws people: a crossing, a landing, an outlet. Where near it the first centre comes is for the model.
 - **A site draws before there is a world**, from the seed and a purpose: `self.rng(seed, 'hills')`.
+- **It lists the fields that only its kind of land has** (`own_fields`), such as how near a landing is.
 - **A site is put together from parts**, such as the river, the hills, the rock and the ford. Each is a class of parameters with the one thing it makes. The pattern is `packs/sites/river.py`.
 
 ## 1.7 Words and numbers

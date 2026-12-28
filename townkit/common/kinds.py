@@ -82,6 +82,11 @@ class Plot(Record[Polygon]):
     cells: Working[Cells | None] = None
     """The cells of the maps under it."""
 
+    @property
+    def is_lived_on(self) -> bool:
+        """Whether somebody lives there now, or works there."""
+        return not self.empty or self.empty[-1].until is not None
+
 
 @record("building", detail=OUTLINE)
 class Building(Record[Polygon]):

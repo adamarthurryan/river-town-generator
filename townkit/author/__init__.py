@@ -4,6 +4,7 @@ So far it has what a site needs. Task 3.9 adds the words for cultures, contexts 
 """
 
 from townkit.ground.features import CROSSING, FLOW, SHORE, Bluff, Crossing, Feature, Flow, Shore
+from townkit.ground.field import Field, Places, Sight, fading
 from townkit.ground.ground import Going, Ground, Layer, slope_of
 from townkit.ground.maps import Counts, Marks, Numbers, Place, cell_centres, cells_at
 from townkit.ground.raster import noise, smoothed
@@ -23,6 +24,7 @@ __all__ = [
     "Counts",
     "Crossing",
     "Feature",
+    "Field",
     "Flow",
     "Going",
     "Ground",
@@ -32,12 +34,15 @@ __all__ = [
     "Numbers",
     "Parameters",
     "Place",
+    "Places",
     "Shore",
+    "Sight",
     "Site",
     "WayIn",
     "WaysByLand",
     "cell_centres",
     "cells_at",
+    "fading",
     "guess",
     "noise",
     "param",

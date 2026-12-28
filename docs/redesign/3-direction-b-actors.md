@@ -66,8 +66,9 @@ def turn(world):
         for change in process.step(world.ask.ground(Ground), world.clock, rng):
             move_the_ground(world, process, change)                  #   an act: what stood there is ended, by code in common/
     world.apply(context.shocks(world.measures(), world.year, rng))   # and what comes from outside
+    outlook = Outlook(world, fields)                                 # people look round, once for all of them
     for want in sorted(world.wants(), key=urgency, reverse=True):    # then people respond, the most pressing first
-        want.actor.pursue(world, want)
+        want.actor.pursue(world, outlook, want)
     world.apply(wear.step(world.fabric, world.clock, rng))           # houses wear out: a process on what is built
 ```
 
@@ -80,7 +81,7 @@ There is no "one event in a turn". Nature does not queue behind a market charter
 class CutLane(Parameters):
     gap: float = param(44, 'm', 'ground further than this from any street is unreached')
 
-    def options(self, world, actor, want):
+    def options(self, world, outlook, actor, want):
         """Places a lane could lead to, each with a score. A table, so a thousand cost no more than one."""
         ...
     def carry_out(self, tx, actor, option):
@@ -129,7 +130,7 @@ In B the land takes the ground and that is all it does. The wants arise from the
 
 **Works that take time.** A wall can stand half built for thirty years, and stop when the money does. See the next section.
 
-**The reason is the decision.** A score is a sum of weighted fields. The field that did most for the winning option *is* the reason: `because.traffic = "Frontage on a busy street"`, `because.near.market = "Close to the market"`. Today that sentence is chosen by an `if` chain in `Town.claim()` that guesses at what the score saw.
+**The reason is the decision.** A score is a sum of weighted fields. The field that set the winning option apart from the average one *is* the reason, and not the one with the largest share, which may be as large everywhere: `because.traffic = "Frontage on a busy street"`, `because.near.market = "Close to the market"`. Today that sentence is chosen by an `if` chain in `Town.claim()` that guesses at what the score saw.
 
 ## Long works
 

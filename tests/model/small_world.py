@@ -1,0 +1,84 @@
+"""A small valley on which tests put square plots, and a few fields of their own."""
+
+from collections.abc import Sequence
+from functools import cache
+from typing import Any
+
+import numpy as np
+from shapely import box
+
+from tests.ground.hand_made_sites import SMALL, valley
+from townkit.common.frame import Frame
+from townkit.common.kinds import Plot, Vacancy
+from townkit.ground.field import Field, Places, Sight
+from townkit.ground.maps import Numbers, Place
+from townkit.ground.site import Land
+from townkit.kernel.change import Transaction
+from townkit.kernel.clock import Clock
+from townkit.kernel.reasons import Reason
+from townkit.kernel.records import Mover, Source
+from townkit.kernel.views import View
+from townkit.kernel.world import World
+
+HOUSEHOLD = Source(Mover.ACTOR, "household")
+
+
+@cache
+def land() -> Land:
+    return valley().make(seed=1, size=SMALL)
+
+
+def new_world() -> World:
+    return World(land().ground, Clock(first=1000, last=1100, step=10), seed=1)
+
+
+def act(world: World) -> Transaction:
+    return world.act(by=HOUSEHOLD, why=Reason("plot.wanted"))
+
+
+def add_plot(
+    tx: Transaction, middle: Place, *, trade: str | None = None, empty: Sequence[Vacancy] = ()
+) -> Plot:
+    """A plot of 10 by 10 metres. It has no street, which nobody here asks about."""
+    x, y = middle
+    frame = Frame((x - 5, y - 5), (x + 5, y - 5), (x - 5, y + 5), (x + 5, y + 5))
+    outline = box(x - 5, y - 5, x + 5, y + 5)
+    return tx.add(Plot, geom=outline, frame=frame, road=0, trade=trade, empty=list(empty))
+
+
+def settle(world: World, *middles: Place, trade: str | None = None) -> None:
+    with act(world) as tx:
+        for middle in middles:
+            add_plot(tx, middle, trade=trade)
+
+
+class Column(Field):
+    """Gives the numbers it was made with, whatever the places are."""
+
+    meaning: str = "planted"
+    low: str = "Little"
+    high: str = "Much"
+
+    numbers: tuple[Any, ...]
+
+    def at(self, sight: Sight, places: Places) -> Numbers:
+        return np.array(self.numbers)
+
+
+class Asking(Field):
+    """Gives the one number that a view answers with. It says what it reads, or not."""
+
+    name: str = "asking"
+    meaning: str = "planted"
+    low: str = "Little"
+    high: str = "Much"
+
+    asks: View[Any]
+    says: tuple[View[Any], ...]
+
+    @property
+    def reads(self) -> tuple[View[Any], ...]:
+        return self.says
+
+    def at(self, sight: Sight, places: Places) -> Numbers:
+        return np.full(len(places), float(sight.view(self.asks)))

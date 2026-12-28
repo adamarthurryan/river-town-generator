@@ -15,7 +15,8 @@ A `Site` holds what is the same for every seed. A `Land` is what it makes for on
 
 **A new site must give** a name, a climate, `make_ground` and `start`. If its ground has features, it lists
 their capabilities in `provides`. If it has open water, it names it. **It may give** `ways_in`, if some come
-by water. Its own numbers are parameters. All that is special at one place is a feature of the ground.
+by water, and `own_fields`, if places can be weighed by something that only this kind of land has. Its own
+numbers are parameters. All that is special at one place is a feature of the ground.
 
 A site says where people can come in and what is there. It never says who comes, how many, or what they build.
 """
@@ -34,6 +35,7 @@ from townkit.kernel.names import not_known
 from townkit.kernel.params import Parameters, guess, param
 
 from .features import Crossing
+from .field import Field
 from .ground import Ground
 from .maps import Numbers, Place
 
@@ -135,8 +137,7 @@ class WaysByLand(Parameters):
 class Site(Parameters, ABC):
     """The base of all sites. Whatever is used of a site is here, or in the `Land` that it makes.
 
-    Two things are still to come, with their types: the processes of nature (task 3.5 of the plan), and the
-    fields that only this kind of land has (3.1).
+    One thing is still to come, with its type: the processes of nature (task 3.5 of the plan).
     """
 
     name: str
@@ -177,6 +178,13 @@ class Site(Parameters, ABC):
     def ways_in(self, ground: Ground, start: Place, seed: int) -> Sequence[WayIn]:
         """Where people can come in. By land only, unless a site adds others to these."""
         return self.by_land.find(ground, start, self.rng(seed, "ways in"))
+
+    def own_fields(self) -> Sequence[Field]:
+        """What can be weighed only on this kind of land, such as how near a landing is. None, for most.
+
+        What any land with a certain feature has, such as `flow.below`, is not listed here.
+        """
+        return ()
 
     # ---- What it can ask, and what others ask of it
 

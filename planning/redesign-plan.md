@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 is next, and stops at review R3.a.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: task 3.1 is done. It stops at review R3.a, after 3.4.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -539,6 +539,75 @@ The first phase in which something grows. It is also the trial of the design: if
 | 3.9 | The vocabulary, first cut (`townkit.author`), and `check` with errors that name the line of the pack | M | 3.3, 1.8 |
 | 3.10 | `try`, `look` and `explain` | M | 3.9 |
 | 3.11 | A first culture, context and scenario: north-west Europe with households only, on the river. The land rows of the saved file, with the port of `export.countryside` (2.4) | M | 3.7, 3.9 |
+
+> **Handover, 3.1.** Made: `townkit/ground/field.py` (`Field`, `Places`, `Sight`, `fading`), `townkit/model/fields.py` (`Fields`, `Weights`, `Emits`, `Emitter`, `Emitted`), `townkit/model/outlook.py` (`Outlook`, `Scores`), `townkit/common/fields.py` (six fields), `Site.own_fields`, `Plot.is_lived_on`. Tests are in `tests/model/`, `tests/common/test_fields.py` and `tests/ground/test_field.py`. The kernel was not opened.
+>
+> - **A field is a class of `Parameters`** with a name, a meaning, two short texts for its least and its most, `runs` (from where to where, as a rule), and `at(sight, places)`, which gives a number for each place. The `Sight` has the ground and the views that the field names in `reads`, and refuses others. A map is read with `some_map[ground.cells_at(places.middles)]`; a function of points uses the points. So one contract serves both.
+> - **The contract is in `ground/`, not in `model/`**, because `Site.own_fields()` gives fields, and the ground may not import the model. 3.5 meets the same with processes.
+> - **`Places` has `middles` and `fronts`.** 3.2 adds the street in front, for fields that read a street.
+>
+> **Once in a turn (row 377).** The turn takes an `Outlook(world, fields)` after nature and the times, and before anybody chooses. It asks every view that its fields read, there and then, and holds the answers. An answer of a view cannot be changed, so holding it is all that is needed.
+>
+> | Considered | Why not |
+> | --- | --- |
+> | Frozen when first asked | What people see depends on who asked first. One more actor would change the choices of all. If the first question comes inside an act that is then given up, half an act is held for the turn |
+> | Frozen by `world.advance()` | Too early: nature and shocks come after it in the same turn, and people respond to those |
+> | Frozen at the start, worked out when first asked | It needs a second store in the kernel that remembers how everything was. It saves only views that no one asks for, and `fields.used_by(needs, ...)` leaves those out |
+>
+> - **Inside an act** a field that is held gives the same as before it, also when it is asked for the first time there. A field with `live = True` sees what the act has done so far. If the act is undone, both are as they were. `neighbours` and `density` are live: else all who come in one turn would crowd into one good spot, and not see it fill. Whoever scores options once for many must read these two again after each claim.
+> - **Refused:** an outlook taken while an act is open; one used in a later turn; a held view that answers with records or people, since these change during the turn.
+> - **For 3.5:** one line in the turn, `outlook = Outlook(world, fields)`, just before the wants. A table of fields for each people makes an outlook for each; views they share are worked out once. If a shock reads a field (exposure, 5.5), it needs an outlook of its own.
+> - **For 3.2 and 4.1:** a project that reads the walking map itself, and not through a field, must read the held one. `ask.view` gives the present one. Let `Outlook` take a list of further views and give their answers.
+>
+> **Scores.** `outlook.score(weights, places)` gives `Scores`: `values`, `shares` (weight times value), `total` (their sum) and `leads`.
+>
+> - **A lead is the share of an option less the mean share of all options that were weighed.** The reason is taken from the strongest lead (`scores.leading(option)`), not from the largest share. A field that is good everywhere has a large share in every score, and is not why this place won. With a weight below 0 no share is ever above 0, so "away from the smell" could never be a reason; its lead is above 0 where there is less smell than elsewhere. A field that is equally bad everywhere leads nowhere. The leads of an option add up to its score less the mean score.
+> - **For R3.a:** a lead says "better than most here", and not "good". Where all places are far from the market, the nearest leads by it, and "Close to the market" would be false. Either sentences are worded as comparisons, or 3.4 also looks at the value. Where two leads are close, `leading` gives both with their size, and does not decide. With one option there is no lead, and so no reason from a field.
+> - **For 3.3 and 4.5:** the values do not depend on the weights. A cohort can read the fields once, and weigh them with `values @ weights` for each member.
+>
+> **Names and capabilities.** `Weights("the craft 'tanner'", {...})` takes off the marks of `guess` and `source`, which a plain table did not (1.7), and keeps them in `marks` for `describe`. `fields.contracts(weights)` looks each name up and gives what `check_contracts` wants:
+>
+> ```
+> the craft 'tanner': the field 'flow.bellow' is not known. Did you mean 'flow.below'? Known: density, flood, flow.below, ...
+> the field 'flow.below', for the craft 'tanner' needs 'feature.flow' (water that runs one way), which no part here provides.
+> ```
+>
+> A pack sets the numbers of a field with `fields.changed(Steepness(free=0.1))`. A second field of one name is refused.
+>
+> **Emitted fields** are as before: `strength * exp(-distance / reach)`, added up. An `Emitter` names a kind of record and which of them count. Nothing runs along the flow: no task needs it, for tanners go below the town by `flow.below`. 4.2 and 4.3 make the emitters of crafts and compounds.
+>
+> **For 3.2, `near.<centre>`:** a class with the centre as an attribute, whose `name`, `requires` and `reads` follow from it. `flow.below` is made this way: `FlowBelow(centre=...)` takes the view that says where the centre is, or None. 3.2 gives that view to `fields_of_every_town(centre)`.
+>
+> **Held against `rivertown/fields.py`** on the towns `rivertown` 3 and `medina` 2 at their end, at 500 free places and at every point of the old 20 m grid:
+>
+> | Field | Largest difference | Why |
+> | --- | --- | --- |
+> | `steepness`, `flow.below` (old: `downstream`) | 0, and 5e-15 | |
+> | `flood` | 0 on the grid; 1 at 12 of 1,000 places | The old one looked a tenth of the way into the plot, and not at the front, as its own text said |
+> | `water` | 0.02 to 0.09; 0.002 on average | Distance to the cells of water, not to a middle line (2.1) |
+> | `neighbours`, `density` | 1 neighbour and 0.02, at 1 and 5 of 500 places in `rivertown`; none in `medina` | The middle of a plot is that of its shape, also after it was cut or split |
+> | Emitted | 0.026, `medina` 1e-15 | The same |
+>
+> **Fields still to come, with the old formula.** `walk` is the walking distance in metres from the heart to the front.
+>
+> | Field | Old formula | Task |
+> | --- | --- | --- |
+> | `nearness`, `centrality`, `distance` | `exp(-walk / (80 + 6 * sqrt(households)))`, `exp(-walk / 260)`, `walk / 4800` | 3.2 |
+> | `traffic` | `log(1 + flow)` of the street in front, whose flow is 1 if it is not known; 0 for a place with no street yet | 3.2 |
+> | `taste` | A random share, fixed for each place. Whoever marks out the place draws it, so it is one more column of `Places` | 3.7 |
+> | `privacy` | `(1 - exp(-metres to an open street / 15)) * exp(-flow / 8)`; 0 where nobody makes dead ends | 4.8 |
+> | `land_value` | Weighed fields on the 20 m grid, fading beyond 40 m from a street (`/ 60`), smoothed, less the mean at homes, over their spread, cut at 2 | 4.5 |
+> | `ring_street`, `inside_wall`, `outside_wall` | 1 or 0 | 5.2 |
+> | `landing`, `exposed` | `exp(-metres / 90)`; `exp(-to water / 60) * clip((4.5 - height) / 3, 0, 1)`. The coast's `own_fields` | 5.6 |
+> | `ruins`, `old_street`, `old_wall` | `min(1, stock / 250) * exp(-metres / 60)`, added up to 1; 1 or 0; the share that stands | 6.4 |
+>
+> For land value a view can call `field.at(Sight(field, ground, ask), places)` with its own `ask`, if it depends on the views of those fields.
+>
+> **Maps (row 99).** `outlook.map_of(name, every=4)` gives the field as an array, for `look` (3.10) too. For the viewer, 3.11 writes a row `kind: "map"` with `field`, `title`, `low`, `high` and `at`, a list of year and text. The text has one sign for each point, 0 to z over `runs`. `mapgrid` in `meta` says where the points are: `rivertown/fields.py` (`chart`) and `export.py` have both. A field that reads the front finds the middle of the cell there; 3.2 must give the nearest street.
+>
+> **Measured**, in ms, old in brackets: 500 places by 8 fields 2.8 (6.8) in `rivertown`, and by 7 fields 4.3 (8.8) in `medina`. An outlook of all six and the smells 1.5 after a change to plots, 0.03 without. A claim and `neighbours` asked again at 500 places 1.1 to 1.6. `map_of` density 5 to 7 at every fourth cell, 80 to 120 at every cell.
+>
+> **Not caught:** nature that moves after the outlook was taken; a record inside a frozenset or a mapping in a held answer; a `live` field that did not need to be; numbers outside `runs`. A culture's own field cannot import numpy, though it can use the arrays it is handed; see at 4.8 whether that is enough.
 
 **3.3 Households as a cohort.** One actor stands for all households of a people. Its members are the households, each with its means and its craft. Its want "a home" has as many places to fill as there are members without one. So options are scored once for all, as today.
 
