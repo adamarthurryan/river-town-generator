@@ -21,7 +21,8 @@ class Reject(Exception): pass
 class Town:
     def __init__(self, seed, river_shift=0, sc=None, tilt=None):
         sc = sc or scenario.load()
-        self.seed, self.time = seed, sc['time']; self.coming = [sc, *sc.get('then', [])]; self.peoples = []; self.people = None          # who is still to come, as the scenario gives them; who has held the place; and who holds it now
+        self.seed, self.time, self.least = seed, sc['time'], sc.get('checks', {}).get('houses', 0)          # `least` is the fewest households that make a town worth keeping
+        self.coming = [sc, *sc.get('then', [])]; self.peoples = []; self.people = None          # who is still to come, as the scenario gives them; who has held the place; and who holds it now
         self.rng = np.random.default_rng([seed, 5])
         self.agent_rng = np.random.default_rng([seed, 6])           # compounds draw apart from households, so adding an agent shifts less
         self.land = land.make(sc, seed, river_shift, tilt)
@@ -31,14 +32,14 @@ class Town:
         self.market = self.hall = self.bridge = self.wall = self.enclosure = self.gates = None
         self.means_rng = np.random.default_rng([seed, 12]); self.lane_rng = np.random.default_rng([seed, 13]); self.shops = []
         self.dead_ends = None; self.leaving = None; self.remains = []; self.luck = 1.          # the rules of the dead ends that stand; a town that is emptying; and what is left of older ones
-        self.charts = {m['field']: [] for c in self.coming for m in c.get('maps', [])}
+        self.charts = {}                         # the maps drawn of each field, for the viewer
         self.compounds = []; self.yards = np.zeros((self.land.NY, self.land.NX), bool)
         self.nobuild = None; self.widened = {}
         self.ruins, self.goal = {}, 0            # plots to rebuild after damage
         self.adopt(); self.dests = R.destinations(self.land, self.people.naming, self.people.names)
         if 'sea' in self.land.offers: shore.begin(self)
         for line, w, sea in R.tracks(self.land, self.dests):
-            self.add_road(LineString(line), 'travellers', self.texts['track'], w, **({'sea': sea} if sea else {}))
+            self.add_road(LineString(line), 'travellers', self.people.word('track'), w, **({'sea': sea} if sea else {}))
         self.pick_heart()
 
     def adopt(self):
@@ -46,6 +47,7 @@ class Town:
         if self.people: self.people.end = self.t
         sc = self.coming.pop(0); p = self.people = People(sc, len(self.peoples), self.seed, self.t); self.peoples.append(p); self.name = p.town
         self.sc = sc; self.form, self.texts, self.names, self.trades, self.closed, self.base = p.form, sc['texts'], p.names, p.trades, p.closed, p.base          # the old ways to ask, until every module asks the people
+        for m in p.maps: self.charts.setdefault(m['field'], [])
         self.dead_ends = p.closed or self.dead_ends; self.size = p.base          # households the town heads for, with what events add
         self.booms, self.slumps = [], []         # what events add to the town's growth, and take from it
         self.waning = False                      # whether people have begun to leave for good
@@ -76,32 +78,32 @@ class Town:
             self.roads.append(e); made.append(e); self.make_slots(e, sides=sides)
         if self.remains: past.follow(self, made)
         self.join_roads(); self.stale = True
-        if self.walled and 'gate_later' in self.texts: self.open_gates(line)
+        if self.walled and self.people.has_word('gate_later'): self.open_gates(line)
         return made
 
     def open_gates(self, line):
         """A new street that crosses the standing wall gets a small gate there. The first one near the landing is the sea gate, if the wall had none."""
-        x = line.intersection(self.wall['geom'])
+        x = line.intersection(self.wall['geom']); word = self.people.word
         for q in getattr(x, 'geoms', [x]):
             if q.is_empty or any(g['geom'].distance(q) < 8 for g in self.gates): continue
             q = q.centroid; sea = self.sea_gate and q.distance(Point(self.landing)) < 120
-            self.gates.append(self.add('gate' if sea else 'postern', q, self.wall['maker'], self.texts['gate_later'], title=self.sea_gate if sea else self.texts['postern']))
+            self.gates.append(self.add('gate' if sea else 'postern', q, self.wall['maker'], word('gate_later'), title=self.sea_gate if sea else word('postern')))
             if sea: self.sea_gate = None
 
     def join_roads(self):
         self.road_union = unary_union([r['geom'] for r in self.roads]); shut = [r for r in self.roads if r.get('closed')]
         self.closed_union = unary_union([r['geom'] for r in shut])
         self.open_union = unary_union([r['geom'] for r in self.roads if not r.get('closed')]) if shut else self.road_union
-        if self.closed: self.branch_union = unary_union([r['geom'] for r in self.roads if r.get('closed', 0) < self.closed['branches']])      # what a new dead end may start from
+        if closed := self.people.closed: self.branch_union = unary_union([r['geom'] for r in self.roads if r.get('closed', 0) < closed['branches']])      # what a new dead end may start from
 
     def make_slots(self, road, g=None, back=None, sides=(1, -1)):
         """Marks out places for plots along both sides of a road, or along another line."""
-        g = g or road['geom']; L = g.length; F = self.form
-        if back is None: back = (self.dead_ends if road.get('closed') else self.sc['streets'])['setback']
+        g = g or road['geom']; L = g.length; people = self.people; F = people.form
+        if back is None: back = (self.dead_ends if road.get('closed') else people.streets)['setback']
         P = lambda s: np.array(g.interpolate(np.clip(s, 0, L)).coords[0])
         def nrm(s):
             t = P(s + 5) - P(s - 5); t /= max(np.hypot(*t), 1e-6); return np.array([-t[1], t[0]])
-        W, H = self.land.W, self.land.H; lo, hi = self.sc['plots']['width']
+        W, H = self.land.W, self.land.H; lo, hi = people.plots['width']
         def slot(fr, sd):
             q = fr.box(0, 1, 0, 1)
             if q.geom_type == 'Polygon' and len(q.exterior.coords) == 5 and q.area > F.least:
@@ -111,10 +113,10 @@ class Town:
                                            taste=self.rng.random(), slope=self.land.slope(*c), wet=self.land.wet(*c) + self.land.wet(*fr.at(.5, .1)),
                                            h=self.land.height(*c), used=False, bad=-99))
         if F.ends and road.get('closed'):                                          # a house closes the end, which is where the line starts
-            t = P(0) - P(4); t /= np.hypot(*t); n = np.array([-t[1], t[0]]); w, d = self.rng.uniform(lo, hi), self.rng.uniform(*self.sc['plots']['depth']); a = P(0) + t * .4
+            t = P(0) - P(4); t /= np.hypot(*t); n = np.array([-t[1], t[0]]); w, d = self.rng.uniform(lo, hi), self.rng.uniform(*people.plots['depth']); a = P(0) + t * .4
             slot(Frame(a - n * w / 2, a + n * w / 2, a + n * w / 2 + t * d, a - n * w / 2 + t * d), 1)
         for sd in sides:
-            s = self.rng.uniform(0, 3); k = 0; depth = self.rng.uniform(*self.sc['plots']['depth'])
+            s = self.rng.uniform(0, 3); k = 0; depth = self.rng.uniform(*people.plots['depth'])
             while True:
                 w = self.rng.uniform(lo, hi)
                 if s + w > L: break
@@ -123,7 +125,7 @@ class Town:
                 fr = Frame(a, b, b + sd * nrm(s + w) * d, a + sd * nrm(s) * d)
                 slot(fr, sd)
                 s += w; k += 1
-                if self.rng.random() < F.breaks: s += self.rng.uniform(*F.gap); depth = self.rng.uniform(*self.sc['plots']['depth'])
+                if self.rng.random() < F.breaks: s += self.rng.uniform(*F.gap); depth = self.rng.uniform(*people.plots['depth'])
 
     def pick_heart(self, draw=None):
         """The busiest dry ground close to where the town starts; `draw` is weights on fields that count as well."""
@@ -161,10 +163,10 @@ class Town:
         self.far = self.far * L.C
         d, (ri, ci) = distance_transform_edt(~self.roadmask, return_indices=True)
         self.road_d = d * L.C; self.road_far = self.far[ri, ci]; self.nearest = ri, ci
-        if self.closed:
+        if closed := self.people.closed:
             shut = np.zeros_like(self.roadmask); self.branch = self.roadmask.copy()
             for r in sorted(self.roads, key=lambda r: -r.get('closed', 0)):                 # streets last, so a junction counts as street
-                k = tuple(r['cells'].T); shut[k] = bool(r.get('closed')); self.branch[k] = r.get('closed', 0) < self.closed['branches']
+                k = tuple(r['cells'].T); shut[k] = bool(r.get('closed')); self.branch[k] = r.get('closed', 0) < closed['branches']
             self.open_d = distance_transform_edt(~(self.roadmask & ~shut)) * L.C
         self.stale = False
 
@@ -176,7 +178,7 @@ class Town:
             for r, c in self.mcp.traceback(self.land.cell(*p['front'])): n[r, c] += 1
         for r in self.roads:
             if r['end'] is not None: continue
-            k = r['cells']; v = float(np.median(n[k[:, 0], k[:, 1]])) * .22 + (r['through'] - r.get('sea', 0) * (1 - self.port)) * u * self.sc['traffic']['through_weight']
+            k = r['cells']; v = float(np.median(n[k[:, 0], k[:, 1]])) * .22 + (r['through'] - r.get('sea', 0) * (1 - self.port)) * u * self.people.through_weight
             r['flow'] = v; r['walkers'] = float(np.max(n[k[:, 0], k[:, 1]]))
             if self.since % 50 == 0: r.setdefault('hist', []).append([self.t, round(v, 1)])
             g = int(v > 5) + int(v > 14) + int(v > 30)
@@ -739,8 +741,7 @@ class Town:
 
     def check(self):
         """Any history will do, as long as it leaves a town that can be read. Say why if not, and let the caller reroll."""
-        least = self.sc.get('checks', {}).get('houses', 0)
-        if self.households < least: raise Reject(f'only {self.households} houses')
+        if self.households < self.least: raise Reject(f'only {self.households} houses')
         L = self.land; water = L.water_poly if L.gone is None else L.water_poly.difference(L.gone.buffer(1))          # old lanes may lie under water that came later
         for q in self.f:
             if q['kind'] == 'road' and not q['through'] and q['geom'].intersects(water if q['end'] else L.water_poly): raise Reject('a lane crosses open water')
