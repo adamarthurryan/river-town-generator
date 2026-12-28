@@ -20,6 +20,7 @@ From the trial in `planning/what-makes-a-good-town.md`: most events are separate
 
 ## More flexible towns
 
+- **What is under a town.** Quarries, wells, cellars, crypts and sinking ground, and whether the redesigned architecture could carry the dungeon: [underground-and-the-redesign.md](underground-and-the-redesign.md).
 - **Two centres.** A Greek town has an agora and an acropolis; Alexandria had its harbour and its palaces. Today a town has one `heart`, and every household walks to it. Roles (sprint 1a, done) allow several features of one kind, but not two places that people walk to.
 - **Plot forms that vary across the map.** Needed for a Greek grid beside an Egyptian town, or walls between quarters. Today the plot form belongs to the whole town at one time.
 - **Grids fitted to a slope.** At Priene the grid was not turned: cross streets became stairs and the ground was terraced. That needs steps as a kind of street, and terraces.
