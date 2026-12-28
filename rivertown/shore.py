@@ -18,7 +18,7 @@ def begin(T):
 def chart(T, maker, cause, ground=None, dry=None):
     """Writes down the sea as it is now in place of what it was. Ground it has lost gets a record of its own, called `ground`,
     with the year it will be `dry` if it is marsh at first."""
-    L = T.land; was = shapely.union_all([e['geom'] for e in T.sea]); name = T.sc['site']['water']; name = name[0].upper() + name[1:]
+    L = T.land; was = shapely.union_all([e['geom'] for e in T.sea]); name = L.water; name = name[0].upper() + name[1:]
     for e in T.sea: T.close(e, cause)
     T.sea = [T.add('sea', g, maker, cause, title=name) for g in L.water_poly.geoms]
     if ground:
@@ -43,7 +43,7 @@ def tide(T):
     if L.drain(T.t): T.stale = True; [s.update(wet=L.wet(*s['c']) + L.wet(*s['fr'].at(.5, .1))) for s in T.slots]
     for w in list(T.tides):
         if (T.t - w['since']) % TURN or T.t == w['since']: continue
-        L.silt(w['metres'] * TURN / w['years'], T.t); chart(T, 'the sea', w['cause'], w['title'], T.t + T.sc['site']['drains'])
+        L.silt(w['metres'] * TURN / w['years'], T.t); chart(T, 'the sea', w['cause'], w['title'], T.t + L.drains)
         for q in standing(T):
             m = q['geom'].interpolate(.5, True); off = L.to_water[L.cell(m.x, m.y)]
             if off > 12:
@@ -83,7 +83,7 @@ def quay(T, e, v, rng):
     L.make_ground(made, T.t); chart(T, e['maker'], e['cause'], v.get('ground'))
     T.quays.append(T.add('quay', edge, e['maker'], e['cause'], title=v['title'])); T.landing = np.array(edge.interpolate(.5, True).coords[0]); T.port = reach(T)
     dry = street.difference(L.water_poly.buffer(1)); street = max(getattr(dry, 'geoms', [dry]), key=lambda g: g.length)          # where the filled ground tapers off, so does the street
-    cut = T.sc['streets']['cut']; T.clear(street.buffer(cut), v['why']); links = [(x, y) for x, y in ((.5, True), (.04, False), (.96, False)) if y or street.length > 90]
+    cut = T.people.streets['cut']; T.clear(street.buffer(cut), v['why']); links = [(x, y) for x, y in ((.5, True), (.04, False), (.96, False)) if y or street.length > 90]
     join = [link(T, np.array(street.interpolate(x, True).coords[0]), y) for x, y in links]
     d = np.array(street.coords[1]) - np.array(street.coords[0]); side = 1 if np.array([-d[1], d[0]]) @ -f[0] > 0 else -1
     flow = dict(through=.4 * sea, sea=.4 * sea) if sea else {}
@@ -125,7 +125,7 @@ def link(T, p, must, to=None):
         cells, _ = L.route(p, q, cost); pts = L.xy(cells); pts[0], pts[-1] = p, q; g = LineString(R.smooth(pts, 3))
     else: g = LineString([p, q])
     if g.intersects(L.water_poly) or any(c['geom'].distance(g) < 3 for c in T.compounds) and not must: return None
-    T.clear(g.buffer(T.sc['streets']['cut']), T.texts['lane_cut']); return g
+    T.clear(g.buffer(T.people.streets['cut']), T.people.word('lane_cut')); return g
 
 
 # ---- land that goes under the sea

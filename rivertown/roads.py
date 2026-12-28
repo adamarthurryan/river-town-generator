@@ -32,7 +32,7 @@ def destinations(land, rng, names):
         out.append(dict(at=e, name=far.pop(), weight=float(rng.uniform(.5, 1.6)), side=want))
     if 'sea' in land.offers:
         ports = list(rng.permutation(names['sea']))
-        for p in land.offing(rng): out.append(dict(at=p, name=ports.pop(), weight=float(rng.uniform(*land.site['weight'])), side=1, sea=True))
+        for p in land.offing(rng): out.append(dict(at=p, name=ports.pop(), weight=float(rng.uniform(*land.weight)), side=1, sea=True))
     return out
 
 

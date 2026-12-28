@@ -23,7 +23,7 @@ class Land:
 
     def __init__(self, seed, sc, shift=0, tilt=None):
         # map size in metres and cell size in metres, from the scenario's [map]
-        m = sc['map']; self.W, self.H, self.C = W, H, C = m['width'], m['height'], m['cell']; self.site = sc['site']; self.water = self.site['water']          # its name
+        m = sc['map']; self.W, self.H, self.C = W, H, C = m['width'], m['height'], m['cell']; self.water = sc['site']['water']          # its name
         self.NX, self.NY = NX, NY = W // C, H // C
         self.XX, self.YY = XX, YY = np.meshgrid((np.arange(NX) + .5) * C, (np.arange(NY) + .5) * C)
         rng = self.rng = np.random.default_rng([seed, 1])
@@ -176,6 +176,7 @@ class Harbour(Land):
     def shape(self, rng, seed, shift, sc):
         """A shoreline across the map with a bay, a headland that shelters it, and a smaller one on the other side. The headlands are
         high, as rock that stands out against the sea is. Nobody has decided yet where the town goes."""
+        s = sc['site']; self.places, self.weight, self.drains = s['places'], s['weight'], s['drains']          # how many places lie overseas, how much they trade, and the years new ground takes to dry
         W, H, C = self.W, self.H, self.C; r = np.random.default_rng([seed, 2]); way = int(r.integers(4)); x, y = self.XX, self.YY
         self.seaward = [(0, 1), (0, -1), (1, 0), (-1, 0)][way]                     # where the open sea is: south, north, east or west
         u, v, L, B = [(x, H - y, W, H), (x, y, W, H), (y, W - x, H, W), (y, x, H, W)][way]
@@ -274,7 +275,7 @@ class Harbour(Land):
 
     def drain(self, t):
         """Ground the sea left goes dry in time, and can be built on like any other."""
-        k = np.isfinite(self.born) & (self.born + self.site['drains'] <= t)
+        k = np.isfinite(self.born) & (self.born + self.drains <= t)
         if not k.any(): return False
         self.flood[k] = False; self.base_cost[k] = self.rough[k]; self.h[k] = np.maximum(self.h[k], 2); self.born[k] = -np.inf; return True
 
@@ -285,7 +286,7 @@ class Harbour(Land):
 
     def offing(self, rng):
         """Points on the edge of the map out at sea, for the places ships come from."""
-        dx, dy = self.seaward; L, B = (self.W, self.H) if dy else (self.H, self.W); n = self.site['places']
+        dx, dy = self.seaward; L, B = (self.W, self.H) if dy else (self.H, self.W); n = self.places
         for i in range(n):
             a = L * (i + rng.uniform(.35, .65)) / n; b = B - 8 if dx + dy > 0 else 8; yield (a, b) if dy else (b, a)
 
