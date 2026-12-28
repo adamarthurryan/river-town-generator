@@ -15,6 +15,7 @@ No new culture or site. The five scenarios that exist are the test.
 - `depopulate` and `dwindle` add slumps with a recovery set beforehand.
 - A market is made by an event, which happens once. Compounds such as churches are founded again when enough households are without one.
 - Compounds never wear out, and every lived-in house that is destroyed is rebuilt.
+- Since 1a, task 11: nature does not wait for houses, a town that ends small is kept, and a market or a hall can be lost. A lost market comes back whether trade passes or not, and what it drew stays.
 
 ## What it needs from sprint 1a
 

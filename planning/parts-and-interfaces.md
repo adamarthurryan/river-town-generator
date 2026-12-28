@@ -1,6 +1,6 @@
 # How the parts talk to each other
 
-Dec 27, 2026. A design note for sprint 1a. Built so far: contexts, events that ask about the town, and cultures with forms and traditions (tasks 6 to 8); all three reports, ground gained, ground lost and access changed (task 11, steps 1 and 2). Nature still chooses, in `bites`.
+Dec 27, 2026. A design note for sprint 1a. Built so far: contexts, events that ask about the town, and cultures with forms and traditions (tasks 6 to 8); all three reports, ground gained, ground lost and access changed, and nature that does not choose (task 11).
 
 ## The idea
 
@@ -53,7 +53,7 @@ The payoff is reuse. A river that shifts its course, a landslide or sand over an
 | People, on purpose | Culture asks, site answers | A quay with ground filled in behind it; a new channel. The site says whether it can be done, and changes itself |
 | People, without meaning to | Site answers the state of the town | Woods are cut, so the bay silts faster. Not modelled |
 
-**Nature does not choose its victims.** Today it does: `bites` looks for the stretch of shore with the *most houses*, and spares the heart, the market and the hall. After the split the sea takes the most exposed stretch and reports it lost. What the town then does about a lost market is in `cause-and-effect.md`.
+**Nature does not choose its victims.** Before task 11 it did: the sea looked for the stretch of shore with the *most houses*, and spared the heart, the market and the hall. Now the land draws a stretch by its own state, how open and how low it is, and reports it lost. What the town then does about a lost market is in `cause-and-effect.md`.
 
 ## A culture has a core and forms
 

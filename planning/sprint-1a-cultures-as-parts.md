@@ -753,6 +753,51 @@ Harbour towns will change in this task, on purpose. The sea is the test case; `p
 - **A fault found, left alone.** `export.countryside` looks for the year a field was laid out with `searchsorted`, which wants a reach that only grows. That of a people who were followed by another may shrink, so some fields and trees get a wrong year. The line that is right stands above it in `when`. Using it for all changes the fields and trees of Stancester, Aldcaster and Millcaster, and nothing else.
 - **Guesses**: `STUB`, `HOLDS`, `GRAZED` and `REACH` in `losses.py`, `AGAIN` in `events.py`, the weight of the homes in `move_heart`.
 
+**Handover, task 11, step 3.**
+
+*Built.* Decisions 324 to 336. The task is done.
+
+- `land.py`: `Harbour.weak_shore(length, width, rng)`. The coast is cut into candidates 20 m apart. One is drawn, with a chance that goes by how open the water is, divided by the height of the ground. The town is not asked. `bites`, `what_stands` and `least` are gone.
+- Shelter is worked out again each time the shore moves (`_waters`). 0.1 to 0.2 s each time.
+- Storm, drowning and earthquake have no `houses`. The verbs say what is true: the facts `lost`, `none` and `cut`, the texts `title_none`, `note_none`, `cut` and `gone`. An event that cost the town nothing does not get its closing question.
+- `Reject` is for failures of the generator. `[checks]` is gone. `generate.py --at-least N` asks for a size, and prints how many households there are.
+- Fields and trees of the three Roman viewer towns have the right years (`export.when`).
+- `tests/scenarios/test_nature.py`, `tests/test_generate.py`, and hamlets of eight houses in `tests/test_towns.py`.
+- `planning/reports/after-1a/`: seeds 1 to 8 of all five scenarios, to lay beside `before-task-3/`.
+
+*What the sea takes now*, seeds 1 to 16. Nothing was tuned.
+
+| | Harbour, before | after | North African harbour, before | after |
+| --- | --- | --- | --- | --- |
+| Towns with a drowning | 1 | 1 | 1 | 1 |
+| that lost houses | 1 | 1 | 1 | 1 |
+| a quay | 1 | 0 | 0 | 0 |
+| a market or a hall | 0 | 0 | 0 | 0 |
+| part of a wall | 0 | 1 | 0 | 0 |
+
+One town in 16 is too few to judge by. So 100 bites were drawn on each finished map as well, without taking them. In the harbour 60 in 100 hit a house, 18 a quay, 1 the market, none the hall. In the North African harbour 55 hit a house, 28 a quay, 18 the suq, 8 the wall, and fewer than 1 the kasbah. Of seeds 1 to 60, 10 have a drowning in either scenario. Harbour 40 loses the market and the quay in 1315.
+
+*Before and after the sprint.* The towns are neither duller nor livelier. The number of events is the same in 39 of the 40 towns of the two reports, and one fewer in harbour 4, whose quay is not lost any more. The river towns, the medinas and the Roman towns look as they did. In the harbours other houses stand by the shore, and the size differs by some percent. The columns "that followed" and "that asked" cannot be compared, for some events that followed another now ask about the town.
+
+*Differs from the design.*
+
+- The land draws by weight, and does not always take the most open and lowest stretch. Else the draw would have nothing to do.
+- Capes are open but high, bays are sheltered but low. So the sea takes both, and often the bay where the town is.
+- `also` went into `lost`: one list reads right without houses too.
+- A drowning still comes once in a town, as events do.
+
+*Task 12 needs to know.*
+
+- New keys to explain: `title_none` and `note_none` on an event, `gone` on `depopulate`, `cut` on `drown`, and the facts `lost`, `metres`, `none` and `cut`. Gone: `least` on `drown`, the fact `also`, the section `[checks]`.
+- `houses` is for what people do or suffer because they are many. An event of nature should not have it.
+
+*Sprint 1b needs to know.*
+
+- **Small towns are kept, but have no word of their own.** The closing question of the scenario may speak of what a hamlet never had: the harbour's says "Click the quay".
+- **`houses` is left** on `decline`, `fire` and `plague`.
+- **A lost market comes back** whether trade passes or not. It may take long: 45 years in harbour 40, 215 in the North African harbour 40. What it drew stays. A lost hall stays lost.
+- **Guess**: the weight in `weak_shore`. That a high shore goes more slowly is known; that it goes by the height, and not some other way, is a guess.
+
 ### 12. A guide to the format
 
 `docs/scenario-format.md`: the five parts, what each may hold, how they combine, and every key. Today this is in comments in `northwest-europe.toml` and `rivertown.toml`. Keep comments in files for what is particular to them. Update `docs/how-it-works.md`, `README.md` and `CLAUDE.md`.
