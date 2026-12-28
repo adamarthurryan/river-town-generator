@@ -1,6 +1,6 @@
 # Sprint 1a: tests, and cultures as parts
 
-Dec 27, 2026. Status: tasks 1 and 2 are done, and the first step of task 3. Followed by `sprint-1b-livelihoods.md` and `sprint-1c-caravan-city.md`.
+Dec 27, 2026. Status: tasks 1 to 4 are done. Followed by `sprint-1b-livelihoods.md` and `sprint-1c-caravan-city.md`.
 
 ## Goal
 
@@ -291,6 +291,42 @@ A `People` class in a new `rivertown/people.py`, holding what `Town.adopt` sets 
 - Move the two materials out of code: rear buildings take the culture's `yard_material`; an old wall takes the material of the wall it came from, so `enclose` gets a `material`.
 
 *Done when* a culture without rooms over lanes needs neither their words nor their setting, and a test shows that every word and setting read while a town grows was declared.
+
+**Handover, task 4.**
+
+*Built.* The towns differ from before in one key: walls now say their `material`. Old walls and sheds have a material from the data, but it is the same as before in all towns. No draw, shape, date or number of records changed.
+
+- `rivertown/mechanisms.py`: which words and settings each part of the generator reads, the neutral value of each setting, when each part is on, and the check on `[texts]`. The table of all mechanisms is in `docs/how-it-works.md`, "Mechanisms".
+- A verb declares its words with `words=`, `stands=` and `settings=` in `@verb(...)`. `words` are read when something is made, `stands` as long as it stands.
+- Neutral settings are filled in where `People` makes its `Layers`.
+- `[plots] yard_material`, and `material` for `enclose` and `wall_grid`. The kind of parameter `material` is checked against the materials of the culture.
+- `Town.made_of(building)`: the properties of the material of a building that stands. `damage` uses it, and no longer stops the town on a material the people of the day do not know.
+- `tests/towns.py` listens to every question a people is asked in any town grown for a test. `towns.undeclared(T)` lists those nobody declared. `tests/scenarios/test_mechanisms.py` asks it of four small towns that use every verb and every mechanism, and `test_towns.py` of the whole towns.
+- The viewers name the material of a wall. In `index.html` an old wall has the colour of its material; in `3d.html` a wall of earth is brown. `3d.html` called everything but stone timber, and now gives the right name.
+
+*What the cultures dropped.*
+
+| Culture | Words | Settings and other keys |
+| --- | --- | --- |
+| North-west Europe | `plot_closed`, `cover`, `cover_use` | `trade.volume`, `lane.cover_rate`, `plot.merge_rate`, the pulls of stone and brick |
+| Maghreb | `plot_ring` | `trade.volume`, `building.max_floors` |
+| Rome | `plot_ring`, `plot_closed`, `plot_market`, `split`, `lane_trade`, `cover`, `cover_use` | `trade.volume`, `lane.cover_rate`, `plot.merge_rate`, `[plots] split_over` |
+
+*Differs from the plan.*
+
+- Rear buildings did not change anywhere. Only strips have back yards, and the one culture with strips uses timber. The Maghreb never had a shed. So `yard_material` is asked only of a culture with strips and of people who come after one.
+- `split_over` became optional, so that splitting plots is a mechanism like the others.
+- `wall.worth` and the like do not exist yet, so no verb declares a setting today. `settings=` is there for task 6.
+
+*The next tasks need to know.*
+
+- **A new word or setting** has to be declared, or the loader refuses it. If it is declared and nothing reads it, or it is read while its mechanism is off, `test_mechanisms.py` fails. A new verb has to be added to one of its small towns.
+- **Task 5.** `plot_market` is read in `Town.claim` if `T.market` is there, and is declared as `stands` by `open_square` and `market_street`. When a compound can be `enclosed` or hold `shops`, a mechanism has to declare the word for it, with `stands`, because a feature with a role outlives its people.
+- **Task 6, settings.** `mechanism(...)` without `on` looks at `[settings]` and `[[layers]]` of the people's own scenario (`moved`). A layer of a context that raises `lane.cover_rate` has to count too, or the words `cover` and `cover_use` are not asked for and the town stops. As long as the loader checks the combined tables this works by itself; once a context's layers are kept apart, hand them to `at_work`. `neutral(sc)` gives the names of all settings, for checking a context's layers. A context cannot know the materials of a culture, so `material.<name>.pull` is refused if that culture has no such material.
+- **Task 6, events.** A verb needs its words whoever uses it. A context's `unenclose` or `depopulate` needs none, but `enclose` in a context needs the gate words of the culture, and a `material` the culture knows. The message names the verb.
+- **Task 8.** A tradition or a form is laid under the culture before the check, so it may bring words, and mechanisms with them. Checks run on the sum. A later people is checked with the scenarios of those before (`checked(sc, before)`), so a form for a land has to be laid before that.
+- Not changed: the other rows of the table in the handover of task 3. `past.ruin`, `salvage` and `rob` still ask the people of the day.
+- Rammed earth is known for the walls of Fez. For the other towns of the Maghreb it is a guess.
 
 ### 5. Roles instead of special features
 

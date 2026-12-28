@@ -40,7 +40,7 @@ Working: three cultures (north-west Europe, the Maghreb, Rome), two sites (river
 
 Under way: sprint 1a. Handover notes stand under each finished task. The later sprints are planned; ask before starting them:
 
-1. `planning/sprint-1a-cultures-as-parts.md`: tests, compare and report (tasks 1 and 2, done), a people as one object that code asks, so that only the loader and `people.py` read scenario data (task 3, done; `tests/test_structure.py` checks it), then split what happens from outside (**context**) from who builds (**culture**). Sites also start to move their own ground, and cultures get forms for different lands.
+1. `planning/sprint-1a-cultures-as-parts.md`: tests, compare and report (tasks 1 and 2, done), a people as one object that code asks, so that only the loader and `people.py` read scenario data (task 3, done; `tests/test_structure.py` checks it), words and settings declared by the mechanism that reads them (task 4, done; `rivertown/mechanisms.py`), then split what happens from outside (**context**) from who builds (**culture**). Sites also start to move their own ground, and cultures get forms for different lands.
 2. `planning/sprint-1b-livelihoods.md`: a town's size follows from what it lives on, losses are rebuilt only for a reason, and towns may fail.
 3. `planning/sprint-1c-caravan-city.md`: an oasis, the Silk Road, a Central Asian culture, a caravan city. The research for it is done.
 

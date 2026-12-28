@@ -38,6 +38,7 @@ To show a new town in the viewers, add its file name to `TOWNS` near the top of 
 | `rivertown/fields.py` | The named quantities agents read about a place (`nearness`, `traffic`, `flood`...), the weighted score, and land value |
 | `rivertown/people.py` | A people: all their tables, what is drawn for them in this town, and when they held the place |
 | `rivertown/layers.py` | Eras: what each layer sets, when it reaches this town, and the value of a setting at a date |
+| `rivertown/mechanisms.py` | Which words and settings each part of the generator needs, and when it is on |
 | `rivertown/export.py` | Woods and fields, and the plain data file: one JSON record per line |
 | `scenarios/*.toml` | The five scenarios. Each names a site and a culture, and holds what belongs to that pair alone: map size, sea trade, a bridge, a sea gate |
 | `scenarios/sites/` | `river` and `harbour`: the land, its rock, and what the water does to a town |

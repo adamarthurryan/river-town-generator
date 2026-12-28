@@ -48,6 +48,7 @@ flowchart LR
     T --> O[people.py<br/>who builds, and how]
     O --> P[plots.py<br/>Strips, Courtyards]
     O --> Y[layers.py<br/>eras and settings]
+    S --> M[mechanisms.py<br/>words and settings needed]
     T --> E[events.py<br/>when, and the verbs]
     E -.verbs.- SH[shore.py]
     E -.verbs.- PL[plan.py]
@@ -67,6 +68,7 @@ flowchart LR
 | `rivertown/fields.py` | Every field, the weighted score, emitted fields, land value |
 | `rivertown/people.py` | `People`: one people's tables, what is drawn for them in this town (its name, eras, fates of events, size), and when they held the place. `Town.peoples` lists them, `Town.people` builds now, `Town.coming` are still to come |
 | `rivertown/layers.py` | `Layers`: the value of a setting at a date |
+| `rivertown/mechanisms.py` | Which words and settings each part of the generator reads, the neutral value of each setting, when each part is on, and the check on `[texts]` |
 | `rivertown/events.py` | `Fate` (whether and when an event can happen), `happen`, and the general verbs |
 | `rivertown/shore.py` | The moving coast and its verbs: `quay`, `silt`, `drown` |
 | `rivertown/plan.py` | Towns laid out in one act: `lay_grid`, `wall_grid` |
@@ -78,7 +80,7 @@ flowchart LR
 
 ### Who reads the data
 
-Only the loader (`scenario.py`, with each module's `check`) and `people.py` read the scenario's tables. `Town.__init__` hands them out and keeps none:
+Only the loader (`scenario.py`, `mechanisms.py` and each module's `check`) and `people.py` read the scenario's tables. `Town.__init__` hands them out and keeps none:
 
 | Asked of | What | How |
 | --- | --- | --- |
@@ -88,6 +90,32 @@ Only the loader (`scenario.py`, with each module's `check`) and `people.py` read
 | The land | Size, water, rock, ford, how long new ground takes to dry. It reads its own tables once, while it is made | `T.land.water`, `T.land.drains` |
 
 `tests/test_structure.py` fails if anything else reads them.
+
+### Mechanisms
+
+A **mechanism** is a part of the generator that reads words (`[texts]`) or settings. It says which, gives each setting a neutral value, and says when it is on. Every verb is one, and declares its words where it is registered. The others are in the table `OTHERS` in `mechanisms.py`:
+
+| Mechanism | On when | Words | Settings, with the neutral value |
+| --- | --- | --- | --- |
+| every town | always | `plot_first`, `plot_busy`, `lane`, `lane_cut` | `trade.volume` 1, `building.max_floors` 1 |
+| building houses | always | | `material.<name>.pull` 0 |
+| the founding of a town | these are the first people | `founded`, `founded_note`, `track` | |
+| splitting plots | `[plots] split_over` is given | `split` | |
+| joining plots | the setting, or a layer that sets it, is not neutral | | `plot.merge_rate` 0 |
+| rooms over lanes | the same | `cover`, `cover_use` | `lane.cover_rate` 0 |
+| dead ends | there is a `[lanes.closed]` | `plot_closed` * | |
+| trades that open a lane | an agent has `lane` | `lane_trade` | |
+| gates opened later | the word `gate_later` is given | `gate_later`, `postern` | |
+| old streets used again | the word `lane_old` is given | `lane_old` | |
+| the verbs `enclose` and `wall_grid` | an event uses them | `gate`, `gate_cause`, `postern`, `postern_cause`, `plot_outside` * | |
+| the verb `wall_street` | an event uses it | `plot_ring` * | |
+| the verbs `open_square` and `market_street` | an event uses them | `plot_market` * | |
+
+The loader refuses a scenario without a word that something needs, and names what needs it. A word nobody reads is refused as unknown. A word for something that is off may stay. A setting that is left out has its neutral value.
+
+Words with a * are read for as long as the thing stands, by whoever holds the place then. So a later people needs them if any people before them had the mechanism.
+
+`tests/scenarios/test_mechanisms.py` listens to every question while small towns grow, and fails if a word or a setting is read that nothing declares.
 
 ### Seeds and random streams
 
@@ -142,7 +170,7 @@ and adds what belongs to that pair alone (map size, the town's names, a bridge, 
 - `[[events]]` and `[[layers]]` merge entry by entry, matched on `id`. A new `id` is added at the end, or in front of the entry named in `before`. A new agent can use `before` too
 - the site and the culture may not both set the same key. The scenario file may change anything
 
-`scenario.load()` then runs each module's `check()`. Every unknown table, key, field name, verb, parameter or setting stops the run with a message naming it and listing the valid ones. A field or verb that needs something the site lacks (`downstream` needs a river; `quay` needs a sea) is refused by name, using the `offers` set on each kind of `Land`.
+`scenario.load()` then runs each module's `check()`. Every unknown table, key, field name, verb, parameter, word or setting stops the run with a message naming it and listing the valid ones. A field or verb that needs something the site lacks (`downstream` needs a river; `quay` needs a sea) is refused by name, using the `offers` set on each kind of `Land`.
 
 ### What a culture holds
 
@@ -150,7 +178,7 @@ and adds what belongs to that pair alone (map size, the town's names, a bridge, 
 | --- | --- |
 | `[time]` | First and last year, years per turn |
 | `[growth]` | `max_houses` (a range; each town draws its size), `mid` and `width` of the growth curve |
-| `[plots]` | The plot form (`strips` or `courtyards`), widths and depths, when plots split and join |
+| `[plots]` | The plot form (`strips` or `courtyards`), widths and depths, when plots split and join, what sheds in back yards are made of |
 | `[streets]`, `[lanes]` | Setbacks, street widths by grade, when and how lanes are cut; `[lanes.closed]` for dead ends |
 | `[agents.*]` | Who chooses places, and the field weights each uses (`needs`) |
 | `[land_value]` | The fields that make land dear |
@@ -438,7 +466,7 @@ Because every material keeps some pull and some supply, no town is ever all one 
 - otherwise the plot changes hands (`handover`): the heirs bid against `bidders` newcomers, each offering more the better the place suits their means. A trade stays unless another place now suits it better by `stays`
 - a courtyard house takes in scraps left beside it, and the house is rebuilt
 
-A house that is not worn out may get a room built over the lane (`span`, at `lane.cover_rate`, only over lanes of grade 0 or 1) or, after 50 years, a workshop in its back yard.
+A house that is not worn out may get a room built over the lane (`span`, at `lane.cover_rate`, only over lanes of grade 0 or 1) or, after 50 years, a workshop in its back yard, of the culture's `yard_material`.
 
 ### 7.8 Compounds
 
@@ -458,7 +486,7 @@ A house that is not worn out may get a room built over the lane (`span`, at `lan
 
 ### 7.11 Eras
 
-`Layers` holds the scenario's `[settings]` and `[[layers]]`. Each layer has a `start`, perhaps `full` and `end`, and the settings it `sets`. Each town gets each layer up to `spread` years early or late, drawn from the seed and the layer's own id. The value of a setting at a date is its default, changed by each layer that holds then, in order of start; a number moves evenly from `start` to `full`. The code never asks for a year, only for `trade.volume`, `building.max_floors`, `plot.merge_rate`, `lane.cover_rate` or `material.<name>.pull` at the current turn. Events may wait for a layer (`when.layer`), as `unwall` waits for artillery.
+`Layers` holds the scenario's `[settings]` and `[[layers]]`. Each layer has a `start`, perhaps `full` and `end`, and the settings it `sets`. Each town gets each layer up to `spread` years early or late, drawn from the seed and the layer's own id. The value of a setting at a date is the one in `[settings]`, or the neutral one if it is not there, changed by each layer that holds then, in order of start; a number moves evenly from `start` to `full`. The code never asks for a year, only for `trade.volume`, `building.max_floors`, `plot.merge_rate`, `lane.cover_rate` or `material.<name>.pull` at the current turn. Events may wait for a layer (`when.layer`), as `unwall` waits for artillery.
 
 ---
 
@@ -488,7 +516,7 @@ An event is a table in `[[events]]`: an `id`, a `maker`, a `title`, a `cause`, a
 | `lay_grid`, `wall_grid` | A planned town and its wall |
 | `dwindle`, `succeed` | A town that empties; the next people take over |
 
-**The wall** (`enclose`). Plots on the heart's side of the water are sorted by walking distance, and the nearest `takes_in` share is taken, with the market, a 70 m circle round the heart, and the hall if it is close. `wall_round()` closes that shape (buffer out 125 m, in 103 m), takes its outline resampled every 46 m, keeps it 9 m back from the water, and removes the stretch along the water, so a river wall is open on the river side. It must be at least 350 m long, on the map, and in one piece. If it would cut through a churchyard it is widened round it, up to five times; if no line fits, it takes in 10% fewer houses, down to `at_least`. Gates go where roads cross the line, at least 45 m apart; those on busy or through roads are named after the outside place in their direction (`{place} Gate`), the rest are posterns. A 7 m band is cleared and a band along both sides is kept free of building while the wall stands. On a coast, `sea_gate` makes it run along the shore instead, with a gate by the landing. With `repair`, an older wall that still partly stands is mended instead, if that is less work per house inside. A lane cut later through a standing wall gets a postern (`gate_later`).
+**The wall** (`enclose`). Plots on the heart's side of the water are sorted by walking distance, and the nearest `takes_in` share is taken, with the market, a 70 m circle round the heart, and the hall if it is close. `wall_round()` closes that shape (buffer out 125 m, in 103 m), takes its outline resampled every 46 m, keeps it 9 m back from the water, and removes the stretch along the water, so a river wall is open on the river side. It must be at least 350 m long, on the map, and in one piece. If it would cut through a churchyard it is widened round it, up to five times; if no line fits, it takes in 10% fewer houses, down to `at_least`. Gates go where roads cross the line, at least 45 m apart; those on busy or through roads are named after the outside place in their direction (`{place} Gate`), the rest are posterns. A 7 m band is cleared and a band along both sides is kept free of building while the wall stands. On a coast, `sea_gate` makes it run along the shore instead, with a gate by the landing. With `repair`, an older wall that still partly stands is mended instead, if that is less work per house inside. A lane cut later through a standing wall gets a postern (`gate_later`). The wall is of the `material` the event says; that is for the records and the viewer.
 
 **Damage.** With `where`, the hit houses are the `share` highest on those fields (a storm takes the most `exposed`). Without it the damage spreads like a fire: it starts at one of the 25 most crowded houses (or the 25 highest on `starts`; the river-town fire starts sooner near a forge's `fire_risk`), a wind direction is drawn, and houses are taken in order of a distance stretched 2.4 times downwind and shrunk 1.5 times upwind, on the same bank and the same side of a standing wall, until `share` are reached. Houses of a material with the property `always` (`burns`, `weak`) all go; the rest with chance `others`. A scar shows for `scar` years, and when owners rebuild, the material that failed has its pull multiplied by `after_loss`.
 
@@ -512,7 +540,7 @@ Planned streets are graded and named in advance; households settle them through 
 
 ### A town that empties (`past.py`)
 
-`dwindle` sets the town emptying over `years`: each turn, households highest on `where` move out until about `keep` are left. Empty houses stand for `decay` years and their plots lapse later. Compounds are given up partway through. Planned streets nobody lives on become **traces**. A building of a material with `rock` leaves a **ruin** with a stock of stone equal to its area. When fewer than 12 households are left, the wall becomes stretches of **old wall** about 24 m long, and the market and bridge are given up. Each remnant lasts a drawn number of years (times one draw of `luck` for the town), then is lost under the soil.
+`dwindle` sets the town emptying over `years`: each turn, households highest on `where` move out until about `keep` are left. Empty houses stand for `decay` years and their plots lapse later. Compounds are given up partway through. Planned streets nobody lives on become **traces**. A building of a material with `rock` leaves a **ruin** with a stock of stone equal to its area. When fewer than 12 households are left, the wall becomes stretches of **old wall** about 24 m long, of the wall's own material, and the market and bridge are given up. Each remnant lasts a drawn number of years (times one draw of `luck` for the town), then is lost under the soil.
 
 `wear()` lets travellers find their way again over what stands: paved planned streets and traces are cheap to walk (traces by their drawn `ease`), ruins cost a little more, old walls much more. Through roads nobody needs any more are given up, and planned streets that travellers use get through traffic.
 
