@@ -110,6 +110,23 @@ def test_a_value_out_of_range_is_refused(given: dict[str, object], refusal: str)
         made(**given)
 
 
+class Tide(Parameters):
+    height: float | None = param(None, "m", "how high it comes. None: as the moon has it", least=0)
+
+
+def test_a_number_may_be_left_open_if_its_type_says_so() -> None:
+    assert Tide().height is None
+    assert Tide(height=guess(3)).height == 3
+    [height] = parameters_of(Tide(height=guess(3)))
+    assert (height.value, height.default, height.guess) == (3, None, True)
+    assert Tide(height=None).height is None
+    with pytest.raises(ValueError, match=r"Tide\.height must be 0 or more \(m\), not -1"):
+        Tide(height=-1)
+    given: dict[str, Any] = {"height": "high"}
+    with pytest.raises(TypeError, match=r"Tide\.height must be of type float \| None, not 'high'"):
+        Tide(**given)
+
+
 def test_an_empty_source_is_refused() -> None:
     with pytest.raises(ValueError, match="the source of 4 is empty"):
         source(4, " ")
@@ -131,10 +148,11 @@ def test_an_empty_source_is_refused() -> None:
         (float, param(4, "m", "a depth", most=3), r"Pond\.depth must be 3 or less \(m\), not 4"),
         (str, param("deep", "m", "a depth"), r"Pond\.depth: a parameter is an int, a float, or a tuple"),
         (float, 4.0, r"Pond\.depth is a number, so it must be declared with param"),
+        (float | None, None, r"Pond\.depth is a number, so it must be declared with param"),
         (None, param(4, "m", "a depth"), r"Pond\.depth needs a type, as in `depth: float = param"),
     ],
 )
-def test_a_poor_declaration_is_refused(hint: type | None, value: object, refusal: str) -> None:
+def test_a_poor_declaration_is_refused(hint: object, value: object, refusal: str) -> None:
     body = {"__annotations__": {"depth": hint} if hint else {}, "depth": value}
     with pytest.raises((TypeError, ValueError), match=refusal):
         type("Pond", (Parameters,), body)

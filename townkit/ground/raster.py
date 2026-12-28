@@ -22,6 +22,7 @@ Two cells that touch only at a corner do not close the gap between them: a way s
 of a barrier must meet side by side.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import NamedTuple, cast
 
@@ -162,13 +163,43 @@ def nearest_marked(marks: Marks, cell: float) -> Nearest:
     return Nearest(locked(distance * cell), (locked(rows.astype(np.intp)), locked(columns.astype(np.intp))))
 
 
-# ---- Smoothing, and pieces
+# ---- Smoothing, noise and pieces
 
 
 def smoothed(values: Numbers, width: float) -> Numbers:
     """The map with each cell made the mean of those round it, the near ones counting most (a Gaussian). The
     width is in cells."""
     return cast(Numbers, gaussian_filter(values, width))
+
+
+def noise(
+    rng: np.random.Generator,
+    shape: tuple[int, int],
+    cell: float,
+    *,
+    widths: Sequence[float],
+    strengths: Sequence[float],
+) -> Numbers:
+    """A map of humps and hollows at random, such as hills: broad ones, with smaller ones on top of them.
+
+    `widths` says how broad each sort is, in metres (a Gaussian): the tops of two humps are some four times as
+    far apart. `strengths` says how high each sort is, as a standard deviation. Each has exactly that on every
+    map, so a small map of broad humps has as much height in it as a large one. The mean is only near 0.
+    """
+    if len(widths) != len(strengths):
+        raise ValueError(f"{len(widths)} widths of noise need as many strengths, not {len(strengths)}")
+    rows, columns = shape
+    margin = NOISE_MARGIN
+    total = np.zeros(shape)
+    for width, strength in zip(widths, strengths, strict=True):
+        draws = rng.standard_normal((rows + 2 * margin, columns + 2 * margin))
+        humps = smoothed(draws, width / cell)[margin:-margin, margin:-margin]
+        total += strength * humps / humps.std()
+    return locked(total)
+
+
+NOISE_MARGIN = 100
+"""Cells drawn round the map and cut off again, for humps are drawn out along the edge of what is smoothed."""
 
 
 def grown(marks: Marks) -> Marks:

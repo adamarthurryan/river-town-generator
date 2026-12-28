@@ -30,7 +30,7 @@ from townkit.kernel.capabilities import Capability
 from townkit.kernel.params import Parameters, guess, param
 
 from .features import Crossing, Feature, Flow, Shore, shoreline_of
-from .maps import Cell, Cells, Counts, Marks, Numbers, Place, cell_centres, locked
+from .maps import Cell, Cells, Counts, Marks, Numbers, Place, cell_centres, cells_at, locked
 from .raster import distance_to, grown, pieces_of, smoothed, ways_from
 from .shapes import GRID, checked_area, polygons_of
 
@@ -60,6 +60,15 @@ class Going(Parameters):
     )
     rim_width: int = param(guess(6), "cells", "how wide the rim along the edge of the map is", least=0)
     rim: float = param(guess(5.0), "share", "what the rim adds, so that ways keep off the edge", least=0)
+
+
+def slope_of(elevation: Numbers, water_level: float, cell: float, going: Going) -> Numbers:
+    """The map `Ground.slope`, for a site that needs it before there is a ground: to say where woods stand, or
+    where a ford is easy to come to. Give it the same `Going` as the ground.
+    """
+    surface = np.maximum(elevation, water_level)
+    southward, eastward = np.gradient(smoothed(surface, going.smoothing), cell)
+    return locked(np.hypot(eastward, southward))
 
 
 @dataclass(frozen=True)
@@ -208,9 +217,7 @@ class Ground:
     @cached_property
     def slope(self) -> Numbers:
         """Metres up for each metre along. Open water counts as level, and not as a hole."""
-        surface = np.maximum(self.elevation, self.water_level)
-        southward, eastward = np.gradient(smoothed(surface, self.going.smoothing), self.cell)
-        return locked(np.hypot(eastward, southward))
+        return slope_of(self.elevation, self.water_level, self.cell, self.going)
 
     @cached_property
     def distance_to_water(self) -> Numbers:
@@ -277,10 +284,7 @@ class Ground:
 
     def cells_at(self, places: ArrayLike) -> Cells:
         """The same for many places at once: a list of them, or an array with a line for each."""
-        easts, souths = np.asarray(places, float).reshape(-1, 2).T
-        rows = np.clip((souths // self.cell).astype(np.intp), 0, self.rows - 1)
-        columns = np.clip((easts // self.cell).astype(np.intp), 0, self.columns - 1)
-        return rows, columns
+        return cells_at(places, self.elevation.shape, self.cell)
 
     def cells_along(self, line: LineString) -> Cells:
         """The cells under a line, in its order. It is looked at so often that a cell may come twice."""

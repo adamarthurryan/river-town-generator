@@ -12,6 +12,7 @@ from townkit.ground.raster import (
     Ways,
     distance_to,
     nearest_marked,
+    noise,
     pieces_of,
     route,
     ways_from,
@@ -221,6 +222,38 @@ def test_with_no_cell_marked_all_are_infinitely_far_and_none_is_the_nearest() ->
     assert np.isinf(distance_to(none, cell=5)).all()
     with pytest.raises(ValueError, match="no cell is marked"):
         nearest_marked(none, cell=5)
+
+
+# ---- Noise
+
+
+def make_noise(seed: int, *widths: float, strengths: tuple[float, ...] = (1.0,)) -> Numbers:
+    rng = np.random.default_rng(seed)
+    return noise(rng, (60, 80), 5, widths=widths, strengths=strengths)
+
+
+def test_noise_is_as_strong_as_it_is_said_to_be() -> None:
+    assert make_noise(1, 40).std() == pytest.approx(1)
+    assert make_noise(1, 40, strengths=(3,)).std() == pytest.approx(3)
+    assert (make_noise(1, 40) == make_noise(1, 40)).all()
+    assert (make_noise(1, 40) != make_noise(2, 40)).any()
+
+
+def test_broad_noise_changes_less_from_cell_to_cell() -> None:
+    def step(width: float) -> float:
+        return float(np.abs(np.diff(make_noise(1, width))).mean())
+
+    assert step(20) > 1.5 * step(40) > 2 * step(80)
+
+
+def test_small_humps_lie_on_top_of_broad_ones() -> None:
+    both = make_noise(1, 80, 10, strengths=(1, 0.2))
+    assert (both - make_noise(1, 80)).std() == pytest.approx(0.2)
+
+
+def test_each_width_of_noise_needs_a_strength() -> None:
+    with pytest.raises(ValueError, match="2 widths of noise need as many strengths, not 1"):
+        make_noise(1, 80, 10)
 
 
 # ---- Pieces

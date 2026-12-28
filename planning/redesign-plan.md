@@ -1,12 +1,12 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is under way: tasks 2.1 to 2.4 are done.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 is next, and stops at review R3.a.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
 1. Read, in this order: `CLAUDE.md`; this plan; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md` and `7-authoring-format.md`; then `docs/how-it-works.md`, "Start here" and section 13, for the generator that exists.
 2. The tasks of a phase are done one by one, each by a subagent with the task, its "done when" and the standards below as its brief. A task is not begun before those it needs are done and checked.
-3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R3.a, in phase 3. Phase 2 has none.
+3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R3.a, in phase 3, after tasks 3.3 and 3.4.
 4. The design in `docs/redesign/` is a sketch. Where building shows it to be wrong, change it there, say so, and add a row to `DECISIONS.md`. Do not bend the code to fit the sketch.
 5. The old generator in `rivertown/` is not changed. It is the measure until phase 9.
 6. Nothing in this plan is to be tuned towards a story or a picture. See the principles in `CLAUDE.md`.
@@ -477,11 +477,48 @@ Tasks 1.3 and 1.5 to 1.8 need no stop of their own; they are seen at R1.c.
 >
 > **Not caught:** a way in by land from which one cannot get to the start; two ways in at one place; a draw that does not come from the seed; a start with no dry ground near it.
 
+> **Handover, 2.5.** Made: `packs/sites/river.py`, the first real pack, with tests in `tests/packs/`. For it, `noise`, `slope_of` and `cells_at` in `townkit/ground/` and in `townkit.author`, and `float | None` as the type of a parameter.
+>
+> - **One class, two valleys.** `RiverValley` is put together from parts: `Meanders` (the river), `Hills` (with the bluff), `Rock`, `Cover` (wood and roughness), `Ford`. Each part is a class of `Parameters` with its numbers and the one thing it makes. `green_valley()` and `dry_valley()` differ in name, climate and rock. The parts live in the pack: a second site shows what is common.
+> - **The old options** are `river_shift` and `rock_rises_towards`, on the site: `green_valley(river_shift=170, rock_rises_towards=90)`.
+> - **All numbers are marked as guesses.** `ideas/` has no source for any.
+> - **A parameter may now be left open**: `float | None = param(None, ...)`. Before this, such a number slipped past the rule that every number is declared.
+> - **The slope is needed before there is a ground**, for the wood and the ford, and the ford is one of the features the ground is made with. So `slope_of(elevation, water_level, cell, going)` and `cells_at(places, shape, cell)` work on bare maps, and `Ground` uses the same two.
+> - **`noise(rng, shape, cell, widths=, strengths=)`** is for the coast and the oasis too.
+>
+> **Held against `rivertown.land`**, by `tests/packs/test_river_as_before.py`: 3 lands in the quick set, 96 with `--full` (`rivertown` and `medina`, seeds 1 to 8, plain and with five settings of the two options). Equal to the last bit: height, water, flood land, rock, wood, roughness, slope, cost with the ford, hauls, the outline of the water, the place, way over, width and wait of the ford, the line of the river and its direction, the start, the bluff. The outline of `crossing` is held to 1e-9 m. **Not equal: the ways in**, by the new rule of 2.4. **The file goes in phase 9.**
+>
+> **What the old land does wrong, and is kept to be equal:**
+>
+> - The width at a cell is taken from the wrong point of the river, for the points are not evenly spaced. In 48 lands it is off by 2 to 8.4 m, so a bank of the cells lies up to 4.2 m from that of the outline. Up to 16 cells inside the outline are not marked as water. To mend it, find the point by its distance along the line, in `distance_and_width`.
+> - A rule that kept the land from being too low (1.6 m, and 1 m more for each 120 m from the river) changed no cell in any of the lands. It could only matter some 1,190 m from the river. It is left out.
+> - The hills are drawn cell by cell, so another size of map or cell gives other hills for the same seed. The river stays the same in shape.
+>
+> **Measured**, median of 8 seeds, in seconds: `make` 1.05 for the green valley and 0.91 for the dry one. The old land took 1.87 and 1.56, with hauls and the way along the river in it. The new one works these out when first asked, 0.26 and 0.57 more, which comes to the same. Most of `make` is the distance to the river, 0.86.
+>
+> **What the model may use of a land**, looked through once more: 70 names of the land are used in `rivertown/` outside `land.py`. The tables of 2.1, 2.2 and 2.4 have a home or a task for all but these: `Gained` and `Lost` are `GroundChange`; `KINDS`, `LANDS` and `offered` are the import of a site and its `provides`; `silt`, `STEP` and `weak_shore` are the sea's process (5.6); `Access` is for 5.9. Nothing is missing. To come are the processes (3.5) and the fields of a site (3.1).
+>
+> **For later:** 4.9 finds the land of the dry valley made; its earthquake is for 5.4. Drop the three old streams for `self.rng(seed, ...)` in phase 9.
+>
+> **Not caught:** a river that is moved so far that it leaves the map is refused only by what fails first, such as the ford. A pair of numbers, least and most, given the wrong way round.
+
 **2.1.** Two sides of a river become **regions**: connected pieces of dry ground, numbered. "The same side" is "the same region", which a coast, an island and an oasis all have an answer to.
 
 **2.5.** The land draws from streams 1, 2 and 11 only, and they are kept for this port. So the new land can be held against the old one exactly.
 
 *Done when* for seeds 1 to 8, with and without `--river` and `--tilt`, the height, water, flood and rock of the new river site equal those of `rivertown.land.River`, cell for cell; and the base class of a site lists every attribute and question the model may use.
+
+> **Handover, phase 2.** All of the above holds: see `tests/packs/`. Pictures of four lands, and the script that draws them, are in `planning/reviews/phase-2/`. No town grows yet, so there is no batch report.
+>
+> What phase 3 should know:
+>
+> - **To set up a world:** `land = green_valley().make(seed, MapSize(width=1500, height=1100, cell=5))`, then `World(land.ground, clock, seed)`. Keep `land`: the first tracks need its `start` and `ways_in` (3.6), and the saved file shows its first ground (3.11).
+> - **Ask the ground with its class**, `ask.ground(Ground)`. A view that reads it says `ground=True`. The features are found by class: `ground.features_of(Crossing)`.
+> - **A town will not start where the old one did.** The land is the same, but the ways in differ on most seeds, and so will the tracks and the first centre. Compare villages in kind, not place by place.
+> - **How far the first centre keeps from water** is a parameter of 3.6, some 33 m from the bank on a river. What a bluff adds, 1.2 within 260 m, is there too.
+> - **The wait at a ford is not in `ground.cost`.** The walking view adds it (3.2).
+> - **Two things a site still lacks**, each a method on `Site`: its processes (3.5) and its own fields (3.1).
+> - **Tests are quick on a coarse map**: cells of 20 m make a valley in a tenth of the time.
 
 ---
 

@@ -185,6 +185,7 @@ land.ground, land.start, land.ways_in                              # a Land: wha
 - **A site says where people can come in, and by what: land or water.** Who comes, from which place and how many, is for the context, and what the places are called for the culture.
 - **It gives one place to start**, which is what draws people: a crossing, a landing, an outlet. Where near it the first centre comes is for the model.
 - **A site draws before there is a world**, from the seed and a purpose: `self.rng(seed, 'hills')`.
+- **A site is put together from parts**, such as the river, the hills, the rock and the ford. Each is a class of parameters with the one thing it makes. The pattern is `packs/sites/river.py`.
 
 ## 1.7 Words and numbers
 
@@ -201,7 +202,7 @@ class Slots(Parameters):
 Slots(rest=source(25, 'ideas/a-note.md, leases'))        # a pack sets it, and says where it is from
 ```
 
-In code `slots.rest` is a plain number. A parameter always belongs to a class, such as a project, and never stands alone in a module: a pack could not set that for one people and not for another. The code is `townkit/kernel/params.py`. `parameters_of` lists all that a class has, with unit, meaning, and whether each number is a guess or has a source. The guide to the format is generated from these, so it cannot fall behind. This is what `mechanisms.py` does today for settings, widened to every number.
+In code `slots.rest` is a plain number. One that may be left open has the type `float | None`, and its line says what happens then. A parameter always belongs to a class, such as a project, and never stands alone in a module: a pack could not set that for one people and not for another. The code is `townkit/kernel/params.py`. `parameters_of` lists all that a class has, with unit, meaning, and whether each number is a guess or has a source. The guide to the format is generated from these, so it cannot fall behind. This is what `mechanisms.py` does today for settings, widened to every number.
 
 ## 1.8 What the foundation mends
 

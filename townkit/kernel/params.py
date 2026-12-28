@@ -10,6 +10,9 @@
     Rain(gap=20)                            # set by a pack
     Rain(gap=source(20, "ideas/rain.md"))   # and it says where the number is from
 
+A number that may be left open has the type `float | None`, and None as its default. Its meaning says what
+happens then, such as that it is drawn from the seed.
+
 There is no form for a constant of a module, since a pack could not set it for one people and not for another.
 Numbers that no class reads yet get a class of their own.
 """
@@ -17,6 +20,7 @@ Numbers that no class reads yet get a class of their own.
 import inspect
 import math
 from dataclasses import dataclass, field, fields, is_dataclass, replace
+from types import NoneType, UnionType
 from typing import Any, Self, dataclass_transform, get_args, get_origin
 
 from .names import not_known
@@ -51,7 +55,7 @@ class Parameter:
 
     name: str = ""
     hint: Any = None
-    """Its type: int, float, or a tuple of these."""
+    """Its type: int, float, or a tuple of these. Any of them may be `| None`."""
     value: Any
     default: Any
     unit: str
@@ -72,6 +76,8 @@ class Parameter:
         if not fits(self.value, self.hint):
             wanted = self.hint.__name__ if isinstance(self.hint, type) else self.hint
             raise TypeError(f"{name} must be of type {wanted}, not {self.value!r}")
+        if self.value is None:
+            return
         numbers = self.value if isinstance(self.value, tuple) else (self.value,)
         # Written this way round, it refuses "not a number" too.
         if not all(self.least <= number <= self.most for number in numbers):
@@ -182,7 +188,14 @@ def named(declared: Parameter, owner: str, name: str, hint: object) -> Parameter
     return parameter
 
 
+def without_none(hint: object) -> object:
+    """The type of the number itself, where it may also be left open."""
+    parts = [part for part in get_args(hint) if part is not NoneType]
+    return parts[0] if get_origin(hint) is UnionType and len(parts) == 1 else hint
+
+
 def is_numeric(hint: object) -> bool:
+    hint = without_none(hint)
     if get_origin(hint) is tuple:
         return all(part is int or part is float or part is ... for part in get_args(hint))
     return hint is int or hint is float
@@ -190,6 +203,9 @@ def is_numeric(hint: object) -> bool:
 
 def fits(value: object, hint: object) -> bool:
     """Whether a value is of a type. A whole number will do for a float, as it does for the type checker."""
+    if value is None:
+        return without_none(hint) is not hint
+    hint = without_none(hint)
     if get_origin(hint) is not tuple:
         wanted = int if hint is int else int | float
         return isinstance(value, wanted) and not isinstance(value, bool)

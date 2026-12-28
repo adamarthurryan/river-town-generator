@@ -20,8 +20,8 @@ from tests.ground.hand_made_ground import (
     given,
     make_ground,
 )
-from townkit.ground.ground import Going, Ground, Layer
-from townkit.ground.maps import cell_centres
+from townkit.ground.ground import Going, Ground, Layer, slope_of
+from townkit.ground.maps import cell_centres, cells_at
 
 SHAPE = (ROWS, COLUMNS)
 NO_WATER: dict[str, Any] = {"water": np.zeros(SHAPE, bool), "water_outline": MultiPolygon()}
@@ -69,6 +69,14 @@ def test_slope_is_metres_up_for_each_metre_along() -> None:
 def test_open_water_counts_as_level_and_not_as_a_hole() -> None:
     level = np.where(given()["water"], -30.0, 2.0)
     assert make_ground(elevation=level).slope.max() == pytest.approx(0)
+
+
+def test_a_site_can_have_the_slope_before_there_is_a_ground() -> None:
+    going = Going(smoothing=3)
+    ground = make_ground(going=going)
+    assert (slope_of(ground.elevation, ground.water_level, CELL, going) == ground.slope).all()
+    cells = cells_at([WEST, EAST], ground.slope.shape, CELL)
+    assert ground.slope[cells].tolist() == [ground.slope_at(WEST), ground.slope_at(EAST)]
 
 
 def test_distance_to_water() -> None:

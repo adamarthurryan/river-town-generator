@@ -123,7 +123,7 @@ from packs.sites import river
 scenario = Scenario(
     name='River town',
     size=MapSize(width=1500, height=1100, cell=5),
-    site=river.site(climate='green'),
+    site=river.green_valley(),
     context=medieval_europe.context,
     peoples=[northwest_europe.culture],
 )
