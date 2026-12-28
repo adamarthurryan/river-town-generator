@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is under way: task 2.1 is done.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is under way: tasks 2.1 and 2.2 are done.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -370,6 +370,42 @@ Tasks 1.3 and 1.5 to 1.8 need no stop of their own; they are seen at R1.c.
 > **Measured** on 220 by 300 cells, in ms, old in brackets: making a ground 3 to 5 (the old one is 800 to 1,900, but draws its land too); slope 2, distance 2 to 3, regions 1, cost under 1, once each; `hauls` 200 to 270, once, when first asked for after a move. Sinking a round of 60 m 1.2, its report 0.7, and all its maps but haul 5 (river 4, coast 237). An act that takes a move and undoes it 0.003. `slope_at`, `is_wet` and the like 0.0007 (0.0066); `is_same_region` 0.0013 (`side` 0.021); 500 places at once 0.027 (0.026); 100 m of a line 0.027 (0.4); the cells in a round of 60 m 0.06 (1.5). A ground with all its maps takes 3 MB.
 >
 > **Not caught:** an area narrower than a cell may change the outline and no cell, so a narrow channel does not part a region. A misspelt name in `supplies("stnoe", ...)` gives an empty list. Whoever unlocks an array on purpose can write in it.
+
+> **Handover, 2.2.** Made in `townkit/ground/features.py`: `Feature`, `Crossing`, `Flow`, `Shore`, and the capabilities `CROSSING`, `FLOW`, `SHORE`; in `ground.py`: `features`, `features_of`, `provides`, `metres_below`, `shoreline`, `cost_without_crossings`, and `Going.crossing`. Tests are in `tests/ground/test_features.py`.
+>
+> - **There is one list**, `Ground(..., features=(ford, river))`, and `ground.features_of(Crossing)` finds them by class. So a site's pack can have a class of its own: a `Channel` that builds on `Flow` is found as both, and `provides = (*Flow.provides, CHANNEL)` gives both capabilities. The ground is not opened for it (5b.2).
+> - **`Crossing`**, each number given by the site:
+>
+> | Attribute | Who needs it |
+> | --- | --- |
+> | `place`, `across`, `width` | The bridge (5.1): `line_beyond(5)` is its old line, and roads within 60 m of `place` meet there. The ways in and the start (2.4, 2.5) |
+> | `wait` | The walking view (3.2): `wait / width` more on each metre of road in `water & cells_in(crossing.area)`. It is not in `cost`, nor was it in the old `base_cost` |
+> | `approach` (old: 9) | `line`, whose cells are easy going, and whose ends are the ways in |
+> | `breadth` (old: 20) | `area`, the water a street may run over (4.1, 5.8). Equal to the old `crossing` |
+>
+> - **`cost` puts 4 on every cell under the line of a crossing**, bank and water, whatever was there (`Going.crossing`). On an easy bank that is more than before, as in the old land. `hauls` follow.
+> - **`Flow`** has a line, which runs the way the water does. In 2.5, turn the old line round where `flow` is -1. The field `flow.below` (3.1) is `ground.metres_below(centre, places) / 200`, cut off at -1 and 1. With several flows, each place goes by the flow nearest to it, and the centre is measured on that same flow. So the tail of every channel is below a centre at the outlet. The arrows of the saved file (`meta.flow`) can be read from the line; whoever saves does it.
+> - **`Shore`** names a place out at sea, and nothing else. The line follows from the water of today: `ground.shoreline(shore, margin=25)`. So it cannot be old.
+> - **What a move does** is said by each feature, in `after_move`. One that did not change is the same object.
+>
+> | | Ground sinks | Ground is raised |
+> | --- | --- | --- |
+> | Crossing | If the area touches it, it reaches to the first dry ground on both sides, and its middle moves. The wait stays the same in all. It is gone if a side has no ground left before the edge of the map | It is gone if no water is left under it. If some is, it stays as it was |
+> | Flow | Stays | Stays, also where it is filled in. Whatever turns the water aside must make a new one |
+> | Shore | The line follows | The line follows. It may be empty |
+>
+> - **For 5.1 and 5.8, a bridge and its crossing.** The bridge is a record, and does not change the crossing. A crossing is bridged if `ask.near(Bridge, crossing.area, 0)` finds one; then nobody waits. After the river took a bank, `width` may be more than the bridge is long: compare the two.
+> - **For 2.4:** a site's contract can take `ground.provides`. Before there is a ground, each class has `Crossing.provides`.
+> - **Left to 5.6:** `inland`, `shelter`, deep water, landings and the weak places of a shore. They need the sea bed and have no caller before that. How deep the water at a crossing is, is not asked: a ford over ground that sank deep is still a ford, as before.
+> - **For 5b.4, a channel that dries up** changes a feature and no map. There is no method for it. `GroundChange(ground, replace(ground, features=...), MultiPolygon())` is taken by an act as it is.
+>
+> **Refused:** a flow of one point or off the map; a crossing that reaches off the map, ends in open water, or lies where going is easy without it (a pass needs no water); a shore whose sea is dry or meets no ground.
+>
+> **Held against `rivertown.land`**, seeds 1 to 8. `rivertown` and `medina`: `cost` with the ford and `hauls` equal to the last bit, and `metres_below` within 1e-11 m of the old `downstream` at 500 places each. `harbour`: the shoreline the same at the five margins in use. With a bank sunk beside the ford, the new width is 1 to 3 m less, for the old land looked for the bank in steps of 2 m; 0 to 3 of some 20 cells differ. To be equal, a crossing is looked at in 60 places, as before; `cells_along` misses corners.
+>
+> **Measured**, in ms, old in brackets: `metres_below` for 500 places 0.04 (0.04), the first time 460 to 560 (the old one paid the same when made), and not again after a move; `features_of` 0.0005; `cost` 0.3 to 0.4, with a ford or without; making a ground 6 to 7, 2 to 3 of it to check the features; sinking beside a ford 2.3, elsewhere 1.7 as before; `shoreline` 0.09 (0.04), asked once for a quay or a storm.
+>
+> **Not caught:** a ford with east and south swapped that lands on a steep hill or on the rim of the map, where going is dear too; a flow that runs the wrong way or lies beside its river; a river in one piece with the sea, whose banks are then part of the shore.
 
 **2.1.** Two sides of a river become **regions**: connected pieces of dry ground, numbered. "The same side" is "the same region", which a coast, an island and an oasis all have an answer to.
 

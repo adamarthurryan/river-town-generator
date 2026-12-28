@@ -36,7 +36,7 @@ The one rule: **a pack reads the world only through `ask`, and changes it only t
 
 Three things, kept apart.
 
-**Ground.** The slow maps, as today: elevation, slope, water, wetness, rock, the cost of crossing. Made by the site. It also holds *features* (1.6). The code is `townkit/ground/ground.py`.
+**Ground.** The slow maps, as today: elevation, slope, water, wetness, rock, the cost of crossing. Made by the site. It also holds *features* (1.6). The code is `townkit/ground/ground.py` and `features.py`.
 
 - **The site gives some maps, and the rest follow from them**: slope, distance to water, regions, cost and haul.
 - **Regions** are the connected pieces of ground. "The same side of the river" is "the same region", on any site.
@@ -150,7 +150,7 @@ The code is `townkit/kernel/capabilities.py`. The capabilities of a town are dec
 | Capability | Provided by | Required by |
 | --- | --- | --- |
 | `feature.crossing` | A river site (its ford); any site with a stream | The project `bridge` |
-| `feature.flow` (water that runs one way) | A river, a channel | The fields `downstream`, `upstream` |
+| `feature.flow` (water that runs one way) | A river, a channel | The field `flow.below` |
 | `feature.shore`, `way.sea` | A coast | Quays, the field `landing`, sea trade |
 | `feature.channel` | An oasis | Gardens, pools, the field `drawn_water` |
 | `centre.trade` | Whatever can make a market | Shops, the reason "near the market" |
@@ -162,6 +162,16 @@ The code is `townkit/kernel/capabilities.py`. The capabilities of a town are dec
 - **Several parts may provide the same**, and a site may have two rivers. A capability says that there is one, not which or how many.
 
 **Features** are the important new part. Today the bridge reads `L.ford`, `L.ford_n` and `L.ford_w`, so it works on a river and nowhere else. If the ground instead holds a list of crossings, each with a place, a width and a wait, then a bridge can be built at any of them, on any site that has one, and a second bridge is no special case. The oasis brings channels and outlets in the same way, and tanners ask for "the tail of running water", which a river and a channel both have.
+
+```python
+for crossing in ground.features_of(Crossing): ...                  # none, one or several
+ground.metres_below(centre, places)                                # along the nearest flow of each place
+ground.shoreline(shore)
+```
+
+- **A feature is a small typed class, and says which capabilities it provides.** A site may have a class of its own, such as a `Channel` that builds on `Flow`. The ground holds it without knowing it.
+- **Each says what becomes of it when the ground moves.** A ford grows as wide as the water, or is gone. A shore names only its sea, and its line is found from the water there is.
+- **What people build at a feature is a record, and does not change the feature.** A crossing has a bridge if a bridge stands in its area.
 
 A site is then: the ground, its features, its ways in, and what nature does there. The base class lists all of it. That is the contract which the review found missing.
 

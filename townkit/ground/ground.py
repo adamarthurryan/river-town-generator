@@ -3,6 +3,7 @@
     ground = ask.ground(Ground)
     ground.slope[ground.cell_at(place)]
     ground.is_same_region(place, other)
+    ground.features_of(Crossing)
 
     change = tx.move_ground(ground.sink(area, depth=1.6))
     for thing in tx.ask.near(Record, change.lost, 0):
@@ -15,7 +16,7 @@ works out its own.
 
 from collections.abc import Mapping
 from dataclasses import InitVar, dataclass, field, replace
-from functools import cached_property
+from functools import cached_property, lru_cache
 from types import MappingProxyType
 from typing import NamedTuple, cast
 
@@ -23,12 +24,14 @@ import numpy as np
 import shapely
 from numpy.typing import ArrayLike, NDArray
 from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter, label
-from shapely import LineString, MultiPolygon, Polygon
+from shapely import LineString, MultiPolygon, Point, Polygon
 from shapely.geometry.base import BaseGeometry
 from skimage.graph import MCP_Geometric
 
+from townkit.kernel.capabilities import Capability
 from townkit.kernel.params import Parameters, guess, param
 
+from .features import Crossing, Feature, Flow, Shore, shoreline_of
 from .maps import Cell, Cells, Counts, Marks, Numbers, Place, cell_centres, locked
 from .shapes import GRID, checked_area, polygons_of
 
@@ -49,6 +52,12 @@ class Going(Parameters):
     wet: float = param(guess(1.6), "share", "what wet ground adds", least=0)
     water: float = param(
         guess(500.0), "share", "what a metre of open water costs, in place of the rest", least=1
+    )
+    crossing: float = param(
+        guess(4.0),
+        "share",
+        "what a metre of a crossing and its approach costs, in place of the rest",
+        least=0,
     )
     rim_width: int = param(guess(6), "cells", "how wide the rim along the edge of the map is", least=0)
     rim: float = param(guess(5.0), "share", "what the rim adds, so that ways keep off the edge", least=0)
@@ -101,8 +110,11 @@ class Ground:
     water_level: float
     """How high open water stands, in metres, on the same scale as the elevation."""
     going: Going = Going()
+    features: tuple[Feature, ...] = ()
+    """What is special about this ground: crossings, flows, shores, and whatever else the site has."""
     from_site: InitVar[bool] = True
-    """Whether the outline of the water is held against its cells. Not needed after a move."""
+    """Whether the outline of the water is held against its cells, and the features against the ground. Not
+    needed after a move."""
 
     def __post_init__(self, from_site: bool) -> None:
         # In this order, since each check stands on those before it.
@@ -123,8 +135,14 @@ class Ground:
             self, "water_outline", checked_area(self.water_outline, "the outline of the water")
         )
         shapely.prepare(self.water_outline)
+        object.__setattr__(self, "features", tuple(self.features))
+        for feature in self.features:
+            if not isinstance(feature, Feature):  # pyright: ignore[reportUnnecessaryIsInstance]
+                raise TypeError(f"{feature!r} is not a feature of the ground, such as a Crossing or a Flow")
         if from_site:
             self._check_water()
+            for feature in self.features:
+                feature.check(self)
 
     def _checked_map(self, name: str, kind: type[np.generic]) -> NDArray[np.generic]:
         given: NDArray[np.generic] = np.asarray(getattr(self, name))
@@ -215,7 +233,14 @@ class Ground:
 
     @cached_property
     def cost(self) -> Numbers:
-        """What it costs to go a metre here, in metres of level going."""
+        """What it costs to go a metre here, in metres of level going. A crossing's `wait` is not in it."""
+        cost = self.cost_without_crossings()
+        for crossing in self.features_of(Crossing):
+            cost[self._cells_over(crossing)] = self.going.crossing
+        return locked(cost)
+
+    def cost_without_crossings(self) -> Numbers:
+        """The same map, as it would be if there were no crossing. It is worked out each time."""
         going = self.going
         cost = 1 + np.minimum((self.slope * going.steepness) ** 2, going.steepest) + going.wet * self.wet
         cost[self.water] = going.water
@@ -224,7 +249,15 @@ class Ground:
         if width:
             for rim in (cost[:width], cost[-width:], cost[:, :width], cost[:, -width:]):
                 rim += going.rim
-        return locked(cost)
+        return cost
+
+    def _cells_over(self, crossing: Crossing) -> Cells:
+        """The cells under its line. It is looked at in 60 places or more, as the old generator did: finer
+        than `cells_along`, so that the corners it clips are found too.
+        """
+        count = max(60, round(crossing.line.length / (self.cell * 0.2)))
+        points = shapely.line_interpolate_point(crossing.line, np.linspace(0, 1, count), normalized=True)
+        return self.cells_at(shapely.get_coordinates(points))
 
     @cached_property
     def hauls(self) -> tuple[Numbers, ...]:
@@ -308,6 +341,48 @@ class Ground:
             if layer.gives.get(of)
         ]
 
+    # ---- Features
+
+    def features_of[Kind: Feature](self, kind: type[Kind]) -> tuple[Kind, ...]:
+        """All features of a class, and of the classes that build on it. There may be none."""
+        return tuple(feature for feature in self.features if isinstance(feature, kind))
+
+    @property
+    def provides(self) -> tuple[Capability, ...]:
+        """The capabilities that come with the features, each once."""
+        return tuple(dict.fromkeys(one for feature in self.features for one in feature.provides))
+
+    def metres_below(self, place: Place, others: ArrayLike) -> Numbers:
+        """How far down the flow each of many places is from one place. Above it, the number is negative.
+
+        Each of the others is measured along the flow that is nearest to it, from the point of that flow which
+        is nearest to the one place. All are taken to be in the middle of their cell.
+        """
+        nearest, along = self._along_flows
+        if not len(along):
+            raise LookupError("nothing is above or below here: this ground has no flow")
+        row, column = self.cell_at(place)
+        rows, columns = self.cells_at(others)
+        flow = nearest[rows, columns]
+        return along[flow, rows, columns] - along[flow, row, column]
+
+    @cached_property
+    def _along_flows(self) -> tuple[Counts, Numbers]:
+        lines = tuple(flow.line for flow in self.features_of(Flow))
+        return along_lines(lines, self.rows, self.columns, self.cell)
+
+    def shoreline(self, shore: Shore, margin: float = 0) -> LineString:
+        """The line between the sea and the ground, this many metres or more from the edge of the map.
+
+        If it is in pieces, as with an island, this is the longest. It is empty if there is none.
+        """
+        seas = list(self.water_outline.geoms)
+        if not seas:
+            return LineString()
+        sea = min(seas, key=Point(shore.sea).distance)
+        # A metre further in, or the edge of the map would be taken for a shore.
+        return shoreline_of(sea, self.outline.buffer(-1 - margin, join_style="mitre"))
+
     @cached_property
     def _centres(self) -> tuple[Numbers, Numbers]:
         return cell_centres(self.rows, self.columns, self.cell)
@@ -330,7 +405,7 @@ class Ground:
             wet=self.wet & ~(inside & ~self.water),
             from_site=False,
         )
-        return GroundChange(self, after, area)
+        return self._change_to(after, area)
 
     def raise_(self, area: BaseGeometry, to: float, *, wet: bool) -> "GroundChange":
         """The ground in an area lies at an elevation or higher, and what water was there is gone.
@@ -357,7 +432,16 @@ class Ground:
             rock=np.where(changed & (self.elevation < to), NO_ROCK, self.rock),
             from_site=False,
         )
-        return GroundChange(self, after, area)
+        return self._change_to(after, area)
+
+    def _change_to(self, after: "Ground", area: MultiPolygon) -> "GroundChange":
+        """The change, once each feature has said what becomes of it."""
+        change = GroundChange(self, after, area)
+        moved = [feature.after_move(change) for feature in self.features]
+        if all(now is feature for now, feature in zip(moved, self.features, strict=True)):
+            return change
+        kept = tuple(feature for feature in moved if feature is not None)
+        return replace(change, after=replace(after, features=kept, from_site=False))
 
     def _checked_on_map(self, area: BaseGeometry) -> MultiPolygon:
         checked = checked_area(area, "the area that moves")
@@ -383,6 +467,25 @@ def grown(marks: Marks) -> Marks:
     return cast(Marks, binary_dilation(marks, np.ones((3, 3), bool)))
 
 
+@lru_cache(maxsize=4)
+def along_lines(
+    lines: tuple[LineString, ...], rows: int, columns: int, cell: float
+) -> tuple[Counts, Numbers]:
+    """A map of the number of the line that is nearest, and for each line a map of how far along it one is.
+
+    It takes up to half a second. The answer is kept outside the ground, for a move does not change it.
+    """
+    easts, souths = cell_centres(rows, columns, cell)
+    places = np.asarray(shapely.points(easts, souths))
+    along = np.zeros((len(lines), rows, columns))
+    for number, line in enumerate(lines):
+        along[number] = shapely.line_locate_point(line, places)
+    if len(lines) < 2:
+        return locked(np.zeros((rows, columns), np.int64)), locked(along)
+    nearest = np.argmin([shapely.distance(line, places) for line in lines], axis=0)
+    return locked(nearest), locked(along)
+
+
 @dataclass(frozen=True, eq=False)
 class GroundChange:
     """What `sink` and `raise_` report. Nothing has moved until an act takes it, with `tx.move_ground`.
@@ -392,6 +495,7 @@ class GroundChange:
 
     before: Ground
     after: Ground
+    """With its features as the move left them. A crossing may have grown wider, or be gone."""
     area: MultiPolygon
     """All that was asked for, whatever was there."""
 
