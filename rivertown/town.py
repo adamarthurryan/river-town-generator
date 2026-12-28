@@ -45,8 +45,7 @@ class Town:
     def adopt(self):
         """The next people to come take the town over: from now on they build, by their own rules, words, layers and events. Whatever stands stays."""
         if self.people: self.people.end = self.t
-        sc = self.coming.pop(0); p = self.people = People(sc, len(self.peoples), self.seed, self.t); self.peoples.append(p); self.name = p.town
-        self.sc = sc; self.form, self.texts, self.names, self.trades, self.closed, self.base = p.form, sc['texts'], p.names, p.trades, p.closed, p.base          # the old ways to ask, until every module asks the people
+        p = self.people = People(self.coming.pop(0), len(self.peoples), self.seed, self.t); self.peoples.append(p); self.name = p.town
         for m in p.maps: self.charts.setdefault(m['field'], [])
         self.dead_ends = p.closed or self.dead_ends; self.size = p.base          # households the town heads for, with what events add
         self.booms, self.slumps = [], []         # what events add to the town's growth, and take from it
