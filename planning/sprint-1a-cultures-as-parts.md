@@ -170,12 +170,12 @@ Put this in a file the script reads, and have `generate.py` write the scenario a
 - **When towns change on purpose:** explain the change, then refresh `web/` (`compare.py --write`) and `tests/known.py` in the same commit. The next task then starts from a clean comparison.
 - Work in steps with `--against DIR --write`: it saves today's towns in a folder of your own, to compare the next step with.
 - Records are matched by kind, first year and first shape, never by id. If only ids moved, the tool says so, and still counts it as a difference, because `known.py` lists ids.
-- Read the first year that differs, and what differs in it. What comes later is mostly knock-on: a tanner's weight for water, changed from 2.4 to 1.8, moved one tannery in Millford in 1035, and in the end no building from after it was the same.
+- Read the first year that differs, and what differs in it. What comes later is mostly knock-on: a tanner's weight for water, changed from 2.4 to 1.8, moved one tannery in Millford in 1035, and of more than 2,700 buildings 49 stayed the same, none of them from after 1205.
 - The tools read saved rows and the loaded scenario, never the `Town` object. They call `Town(seed, river, sc, tilt).run()`, `export` and `scenario.load` in `tools/grow.py` only. From the scenario the report reads `events`, `layers`, `agents`, `people` and `then`. If task 3 or 6 changes what `load` returns, look there and in `report.py`.
 - A new condition on an event shows up in the report by itself, as a question about the town. If it names an event or an era, add it to `LINKS` in `report.py`; if it is only a date, a chance or a size, add it to `PLAIN`.
 - `port_below` is shown as a question. The data does not say which event made the port worse. `stranded` is in the log but is no event of the scenario, so its cause (silting) is not shown.
 - In Roman towns the longest quiet stretch is often the time when nobody lived there.
-- What the reports show, for later sprints: medinas are quietest, with 320 to 740 years without an event in all eight, nearly always up to 1900. In five of eight river towns, six of eight medinas and one of eight harbours nothing follows from anything else. In the medina harbour the walls are never built again and the lost quay is never rebuilt (0 of 8).
+- What the reports show, for later sprints: medinas are quietest, with 320 to 740 years without an event in all eight, nearly always up to 1900. In five of eight river towns, six of eight medinas and one of eight harbours nothing follows from anything else. In the medina harbour two events never happen: the walls built again (they were torn down in 2 of 8) and the quay rebuilt (the sea took land in 1 of 8). Eight seeds are too few to say more.
 
 ### 3. The people as one object
 
