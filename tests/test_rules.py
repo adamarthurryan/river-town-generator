@@ -17,7 +17,7 @@ def whole(request, tmp_path_factory):
 
 
 @pytest.fixture
-def R(whole): return rules.Records([{**e, 'was': list(e['was'])} for e in whole.all], whole.width, whole.height, whole.river)
+def R(whole): return rules.Records([{**e, 'was': list(e['was'])} for e in whole.all], whole.width, whole.height, whole.river, whole.hearts)
 
 
 def found(R, rule): return {p.id for p in rules.RULES[rule](R)}
@@ -91,6 +91,19 @@ def test_the_sea_comes_and_goes(R):
     p = next(p for p in standing(R, 'plot') if p['start'] > 1100); sea = dict(id=10 ** 6, kind='sea', start=1000, maker='the sea', cause='test', geom=p['geom'].buffer(1), was=[], empty=[])
     R.all.append({**sea, 'end': p['start']}); assert p['id'] not in found(R, 'dry_ground')
     R.all[-1]['end'] = p['start'] + 5; assert p['id'] in found(R, 'dry_ground')
+
+
+# ---- ground_gone and heart_stands
+def lost(R, at, year): R.all.append(dict(id=10 ** 6, kind='lost', start=1000, end=year, maker='accident', cause='test', geom=at.buffer(3), was=[], empty=[]))
+
+
+@pytest.mark.parametrize('kind', ['plot', 'building', 'road', 'wall'])
+def test_stands_where_the_ground_went(R, kind): e = standing(R, kind)[0]; lost(R, e['geom'].representative_point(), 1290); assert e['id'] in found(R, 'ground_gone')
+
+
+def test_the_middle_must_move(R):
+    (a, b, p), = R.hearts; assert not found(R, 'heart_stands'); lost(R, p, 1290); assert found(R, 'heart_stands') == {None}
+    R.hearts = [(a, 1290, p), (1290, b, Point(p.x + 90, p.y))]; assert not found(R, 'heart_stands')
 
 
 # ---- dates_and_makers

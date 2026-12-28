@@ -20,22 +20,23 @@ def coords(g, detail=.08):
 def countryside(T):
     """Woods are cleared and fields laid out as the town needs more bread."""
     rng = np.random.default_rng([T.seed, 9]); L = T.land; W, H = L.W, L.H; spells = tilled(T); many = len(spells) > 1; again = []; slow = np.random.default_rng([T.seed, 14])
-    def when(d, spell=spells[-1]):
-        i = np.searchsorted(spell['reach'], d); return int(spell['years'][i]) if i < len(spell['years']) else None
-    def until(d, spell):                                                     # the year the fields that far out were given up
-        k = np.flatnonzero(spell['reach'] > d); return None if spell is spells[-1] else int(spell['years'][k[-1]]) + 10 if len(k) else None
-    off = lambda x, y, spell: np.hypot(x - spell['heart'][0], y - spell['heart'][1])
+    def near(x, y, spell, longer):                                           # whether the fields reach so far, year by year, from where the heart was then; `longer` is what the land adds to the way
+        return spell['reach'] - longer * np.hypot(x - spell['heart'][:, 0], y - spell['heart'][:, 1])
+    def when(x, y, longer, spell):
+        k = np.flatnonzero(near(x, y, spell, longer) >= 0); return int(spell['years'][k[0]]) if len(k) else None
+    def until(x, y, longer, spell):                                          # the year the fields there were given up
+        k = np.flatnonzero(near(x, y, spell, longer) > 0); return None if spell is spells[-1] else int(spell['years'][k[-1]]) + 10 if len(k) else None
     solid = [e for e in T.f if e['kind'] in ('plot', 'road', 'hall', 'market', 'wall', 'compound')]; tree = STRtree([e['geom'] for e in solid])
     trees = []; lost = np.zeros(L.h.shape, int) if L.lost is None else L.lost
     for x in np.arange(6, W, 13):
         for y in np.arange(6, H, 13):
             a, b = x + rng.uniform(-6, 6), y + rng.uniform(-6, 6); c = L.cell(a, b)
             if not lost[c] and (L.to_water[c] < 6 or L.water_mask[c]) or L.wood[c] + rng.uniform(-.3, .3) < .15: continue
-            steep = rng.uniform(.93, 1.07) * (1.7 if L.sl[c] > .19 else 1); cut = [when(off(a, b, s) * steep, s) for s in spells]
+            steep = rng.uniform(.93, 1.07) * (1.7 if L.sl[c] > .19 else 1); cut = [when(a, b, steep, s) for s in spells]
             t = next((y for y in cut if y), None) or T.time['end'] + 1                                # still standing at the end
-            near = [solid[i] for i in tree.query(Point(a, b).buffer(9), 'intersects')]
-            for e in near: t = min(t, e['start'])
-            if many: again += regrown(T, round(a), round(b), t, [until(off(a, b, s) * steep, s) for s in spells], cut, near, slow)
+            here = [solid[i] for i in tree.query(Point(a, b).buffer(9), 'intersects')]
+            for e in here: t = min(t, e['start'])
+            if many: again += regrown(T, round(a), round(b), t, [until(a, b, steep, s) for s in spells], cut, here, slow)
             t = min(t, lost[c] or t)
             if t > T.time['start']: trees.append((round(a), round(b), int(t)))
     pts = [(x + rng.uniform(-38, 38), y + rng.uniform(-38, 38)) for x in range(-60, W + 130, 118) for y in range(-60, H + 130, 118)]
@@ -54,9 +55,9 @@ def countryside(T):
             hits = sorted((solid[i] for i in tree.query(q, 'intersects') if solid[i]['kind'] != 'road'), key=lambda e: e['start'])
             gx, gy = np.gradient(L.h); an = np.arctan2(gx[k], gy[k])   # strips run down the slope
             for spell in spells:
-                d = off(c.x, c.y, spell) * .95; t = when(d, spell)
+                t = when(c.x, c.y, .95, spell)
                 if t is None: continue
-                end, cov = until(d, spell), 0; there = lambda e: not many or (e['end'] is None or e['end'] > t) and (end is None or e['start'] < end)
+                end, cov = until(c.x, c.y, .95, spell), 0; there = lambda e: not many or (e['end'] is None or e['end'] > t) and (end is None or e['start'] < end)
                 for e in filter(there, hits):
                     cov += e['geom'].buffer(0).intersection(q).area
                     if cov > .22 * q.area: end = e['start']; break
@@ -69,13 +70,14 @@ def countryside(T):
 
 def tilled(T):
     """How far from the heart the fields reach, year by year, for each people that held the place. The last never give any up; before
-    that, fields are left within 40 years of the households that ate from them."""
+    that, fields are left within 40 years of the households that ate from them. With where the heart was in each of those years."""
     P = [e for e in T.f if e['kind'] == 'plot']; out = []; ends = [p.end or T.time['end'] + 1 for p in T.peoples]
     for i, (w, end) in enumerate(zip(T.peoples, ends)):
         years = np.arange(w.start, end, 10); last = i == len(ends) - 1
         n = np.array([sum(p['start'] <= y and (p['end'] is None or p['end'] > y) and (last or not any(a <= y and (b is None or b > y) for a, b in p.get('gaps', []))) for p in P) for y in years])
         n = np.maximum.accumulate(n) if last else np.array([n[max(0, k - 4):k + 1].max() for k in range(len(n))])
-        out.append(dict(years=years, reach=np.where(n > 0, 150 + 21 * np.sqrt(n), 150 if last else 0), heart=T.heart if last else w.heart))
+        here = T.heart if last else w.heart; heart = np.array([next((h for t, h in T.moved if w.start < t < end and y < t), here) for y in years])
+        out.append(dict(years=years, reach=np.where(n > 0, 150 + 21 * np.sqrt(n), 150 if last else 0), heart=heart))
     return out
 
 
@@ -122,6 +124,7 @@ def export(T, path, title=None, made=None):
                     heart=r1(T.heart), closing=T.closing, widths=T.people.streets['widths'], country=country(T.people), water=L.water, trades=[dict(id=k, title=a['title']) for k, a in trades.items()], flow=[[round(x), round(y), round(a, 2)] for x, y, a in L.current()], log=T.log, layers=[{k: l[k] for k in ('id', 'kind', 'title', 'marks', 'start', 'full', 'end', 'part') if k in l} for l in T.eras], rock=[l['id'] for l in L.layers], places=places))
     if many: out[0]['peoples'] = [dict(title=p.title, town=p.town, start=p.start, widths=p.streets['widths'], country=country(p)) for p in T.peoples]
     if made: out[0].update(made)
+    if T.moved: out[0]['heart_was'] = [[y, r1(p)] for y, p in T.moved]          # as `was` of a plot: [until, place]
     k = max(1, round(F.GRID / C)); out[0]['mapgrid'] = dict(cell=k * C, nx=len(range(k // 2, NX, k)), first=(k // 2 + .5) * C)
     s = slice(1, None, 2)
     out.append(dict(kind='grid', cell=2 * C, nx=NX // 2, ny=NY // 2, height=np.round(L.h[s, s] * 10).astype(int).ravel().tolist(),
@@ -131,7 +134,8 @@ def export(T, path, title=None, made=None):
         for c in find_contours(np.where(L.water_mask if L.lost is None else L.water_mask & (L.lost == 0), 2, L.h), z):
             if len(c) > 12: out.append(dict(kind='contour', z=z, g=r1(LineString((c[:, ::-1] + .5) * C).simplify(.9).coords)))
     if 'river' in L.offers:
-        for g in getattr(L.water_poly, 'geoms', [L.water_poly]): out.append(dict(kind='river', g=coords(g)))
+        river = L.water_poly if L.gone is None else L.before          # as it was at first; what it took since has records of its own, of the kind `lost`
+        for g in getattr(river, 'geoms', [river]): out.append(dict(kind='river', g=coords(g)))
     if 'sea' in L.offers: out.append(dict(kind='depth', at=T.depths))          # on the grid of the maps
     trees, fields, again = countryside(T)
     out.append(dict(kind='trees', g=[v for t in trees for v in t])); out += fields

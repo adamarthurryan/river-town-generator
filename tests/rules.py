@@ -26,17 +26,23 @@ Problem = namedtuple('Problem', 'rule id year text')                           #
 
 class Records:
     """A town as dated records. Each is a dict with the keys of the saved file, and `geom` (its last shape), `was` ([until, shape] for each older one),
-    `empty` ([from, until] for years nobody lived there) and `end` (None if it still stands)."""
-    def __init__(self, records, width, height, river=None):
-        self.all, self.width, self.height, self.river = records, width, height, river; self.by_id = {e['id']: e for e in records}
+    `empty` ([from, until] for years nobody lived there) and `end` (None if it still stands). `hearts` is where the middle of the town was, each as (from, until, point)."""
+    def __init__(self, records, width, height, river=None, hearts=()):
+        self.hearts = list(hearts); self.all, self.width, self.height, self.river = records, width, height, river; self.by_id = {e['id']: e for e in records}
 
     def of(self, *kinds): return [e for e in self.all if e['kind'] in kinds]
+
+
+def places(start, moved, last):
+    """Where the heart was, from [until, place] for each earlier one and the last place."""
+    years = [start, *(y for y, _ in moved), EVER]; return [(a, b, Point(p)) for a, b, p in zip(years, years[1:], [*(p for _, p in moved), last])]
 
 
 def from_town(T):
     """The records of a town that was just grown, with exact shapes."""
     return Records([{**e, 'was': [[until, g] for _, g, until in e.get('was', [])], 'empty': e.get('gaps', [])} for e in T.f],
-                   T.land.W, T.land.H, T.land.water_poly if 'river' in T.land.offers else None)
+                   T.land.W, T.land.H, (T.land.water_poly if T.land.gone is None else T.land.before) if 'river' in T.land.offers else None,
+                   places(T.time['start'], T.moved, T.heart) if len(T.peoples) == 1 or T.moved else ())
 
 
 def from_file(path):
@@ -48,7 +54,7 @@ def from_file(path):
         p = xy(e['g']); g = Point(p[0]) if len(p) == 1 else LineString(p) if e['kind'] in LINES else area(p, e.get('holes', ()))
         out.append({**e, 'end': e.get('end'), 'geom': g, 'was': [[until, area(s)] for until, s in e.get('was', [])], 'empty': e.get('empty', [])})
     rivers = [area(e['g']) for e in rows if e['kind'] == 'river']
-    return Records(out, rows[0]['w'], rows[0]['h'], shapely.union_all(rivers) if rivers else None)
+    m = rows[0]; return Records(out, m['w'], m['h'], shapely.union_all(rivers) if rivers else None, places(m['start'], m.get('heart_was', []), m['heart']) if 'peoples' not in m or 'heart_was' in m else ())
 
 
 # ---- dates and shapes
@@ -85,11 +91,27 @@ def plots_apart(R):
 
 
 def dry_ground(R):
-    """No house or plot stands in open water. The sea moves, so its shape at the date counts."""
-    water = ([(-EVER, EVER, R.river)] if R.river is not None else []) + [s for e in R.of('sea') for s in shapes(e)]
+    """No house or plot stands in open water. The sea moves, so its shape at the date counts; where there is no sea, ground that was lost is water from then on."""
+    water = ([(-EVER, EVER, R.river)] if R.river is not None else []) + ([s for e in R.of('sea') for s in shapes(e)] or [(e['end'], EVER, e['geom']) for e in R.of('lost')])
     for e in R.of('building', *GROUND):
         wet = [max(a, c) for a, b, g in shapes(e) for c, d, w in water if max(a, c) < min(b, d) and g.intersects(w) and reach_into(g, w)]
         if wet: yield Problem('dry_ground', e['id'], min(wet), f'{name(e)} stands in open water')
+
+
+def ground_gone(R):
+    """Whatever stood on ground that was lost ended with it, or gave that part of itself up. A street laid in that year may lead through a ford there."""
+    for l in R.of('lost'):
+        t = l['end']; g = l['geom'].buffer(-1)
+        for e in R.of('building', 'road', 'wall', 'gate', 'postern', 'quay', 'bridge', 'market', 'ruin', 'oldwall', 'trace', *GROUND):
+            if (e['start'] < t if e['kind'] == 'road' else e['start'] <= t) and any(a <= t < b and s.intersects(g) for a, b, s in shapes(e)): yield Problem('ground_gone', e['id'], t, f'{name(e)} stands on ground that is gone')
+
+
+def heart_stands(R):
+    """The middle of the town is on dry ground, and moves when that ground goes."""
+    water = [s for e in R.of('sea') for s in shapes(e)] or [(e['end'], EVER, e['geom']) for e in R.of('lost')]
+    for a, b, p in R.hearts:
+        wet = [max(a, c) for c, d, w in water if max(a, c) < min(b, d) and w.buffer(-.5).contains(p)]
+        if wet: yield Problem('heart_stands', None, min(wet), 'the middle of the town lies on ground that is gone')
 
 
 def gates_in_walls(R):
@@ -156,7 +178,7 @@ def links(R):
             elif max(r['start'], e['start']) > min(end(r), end(e)): yield bad(f'faces {name(r)}, which stood at another time')
 
 
-RULES = {f.__name__: f for f in (plots_apart, ways_out, gates_in_walls, dry_ground, dates_and_makers, links)}
+RULES = {f.__name__: f for f in (plots_apart, ways_out, gates_in_walls, dry_ground, ground_gone, heart_stands, dates_and_makers, links)}
 
 
 def problems(R, rules=RULES): return [p for k in rules for p in RULES[k](R)]

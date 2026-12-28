@@ -87,7 +87,7 @@ def middle(g): return (min(g[::2]) + max(g[::2])) / 2, (min(g[1::2]) + max(g[1::
 def drawn(t, size):
     """The town at the end. What is gone shows only as the line of a wall."""
     now = [e for e in t.records if e.get('end') is None]; of = lambda *k: [e for e in now if e['kind'] in k]; m = t.meta; tall = size * .75; grade = lambda e: e.get('grade', [[0, 0]])[-1][1]
-    x, y = (max(0, min(a - s, c - s / 2)) if a > s else (a - s) / 2 for a, c, s in zip((m['w'], m['h']), m['heart'], (size, tall))); water = [e for e in t.rows if e['kind'] == 'river'] + of('sea')
+    x, y = (max(0, min(a - s, c - s / 2)) if a > s else (a - s) / 2 for a, c, s in zip((m['w'], m['h']), m['heart'], (size, tall))); water = [e for e in t.rows if e['kind'] == 'river'] + (of('sea') or [e for e in t.records if e['kind'] == 'lost'])
     big = {e['id'] for e in of('compound', 'hall')}; B = of('building'); trades = {d['id']: d['title'] for d in m['trades']}; plain = [b for b in B if b.get('plot') not in big and not b.get('trade')]; label = lambda e: f'{e["title"]}, {e["start"]}'
     out = [f'<rect class="land" width="{m["w"]}" height="{m["h"]}"/>', path(water, 'water')]
     out += [path([e for e in of('road') if grade(e) == g], 'road', False).replace('/>', f' stroke-width="{w}"/>') for g, w in enumerate(m['widths'])] + [path(of('trace'), 'trace', False), path(plain, 'house')]

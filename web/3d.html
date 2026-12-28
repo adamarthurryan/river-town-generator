@@ -209,7 +209,7 @@ function paintGround(){
   if(on.land)for(const f of D.by.field||[])if(live(f)){cx.fillStyle=f.wet?P.wet:P.field;cx.fill(f.p);
     if(!f.wet){cx.save();cx.clip(f.p);cx.strokeStyle=P.strip;cx.lineWidth=1.1;cx.beginPath();const[a,b,c,e]=f.box,X=(a+c)/2,Y=(b+e)/2,R=Math.hypot(c-a,e-b)/2,u=Math.cos(f.a),v=Math.sin(f.a);for(let s=-R;s<R;s+=9){cx.moveTo(X-v*s-u*R,Y+u*s-v*R);cx.lineTo(X-v*s+u*R,Y+u*s+v*R)}cx.stroke();cx.restore()}}
   cx.strokeStyle=P.contour;cx.globalAlpha=.55;for(const c of D.by.contour||[]){cx.lineWidth=c.z%20?.5:1;cx.stroke(c.p)}cx.globalAlpha=1;
-  for(const v of D.by.river){cx.fillStyle=P.river;cx.fill(v.p);cx.strokeStyle=P.bank;cx.lineWidth=1.2;cx.stroke(v.p)}
+  for(const v of[...D.by.river,...(D.by.lost||[]).filter(q=>q.end<=year)]){cx.fillStyle=P.river;cx.fill(v.p);cx.strokeStyle=P.bank;cx.lineWidth=1.2;cx.stroke(v.p)}
   for(const q of D.by.hall||[])if(live(q)){cx.fillStyle=P.court;cx.fill(q.p)}
   if(on.plots)for(const p of D.by.plot)if(live(p)){const s=shape(p);if(style==='age'){const a=ageRGB(p.root);cx.fillStyle=`rgba(${a.map(Math.round)},.45)`}else cx.fillStyle=P.plot;cx.fill(s.p);cx.strokeStyle=P.plotl;cx.lineWidth=.45;cx.stroke(s.p)}
   const roads=D.by.road.filter(live);
