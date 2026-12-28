@@ -97,6 +97,6 @@ From the answer to question 2. It goes by who acts:
 | --- | --- | --- |
 | **Nature** | By chance, at a rate that follows from the land's own state. No year is written | A storm, an earthquake, the sea taking a shore |
 | **People** | When the town's state calls for it. Pressures from outside count, as conditions that the wants read | A market, when enough trade passes and enough people live there. A wall, when raids are common and the town can pay |
-| **Outside** | As the context says. Its conditions have dates, for they are history: how much trade there is, how safe the times are. *This row is the coordinator's reading; the user spoke of the first two* | Cannon come about 1590. The plague |
+| **Outside** | As the context says. Its conditions have dates, for they are history: how much trade there is, how safe the times are. *The user agreed to this row afterwards* | Cannon come about 1590. The plague |
 
 A *given* date for something people do is then the exception. It is how today's events are carried over at first ([6-getting-there.md](6-getting-there.md), step 10), and each one left is a cause still to be found.

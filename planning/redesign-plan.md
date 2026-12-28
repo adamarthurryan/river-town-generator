@@ -1,6 +1,15 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: planned, nothing built. Ask before starting. The design is in `docs/redesign/`; read its `README.md`, `1-foundation.md`, `3-direction-b-actors.md` and `7-authoring-format.md` first. This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; nothing built yet. Begin with task 1.1.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+
+## For whoever starts
+
+1. Read, in this order: `CLAUDE.md`; this plan; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md` and `7-authoring-format.md`; then `docs/how-it-works.md`, "Start here" and section 13, for the generator that exists.
+2. The tasks of a phase are done one by one, each by a subagent with the task, its "done when" and the standards below as its brief. A task is not begun before those it needs are done and checked.
+3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The first is R1.a, after task 1.2.
+4. The design in `docs/redesign/` is a sketch. Where building shows it to be wrong, change it there, say so, and add a row to `DECISIONS.md`. Do not bend the code to fit the sketch.
+5. The old generator in `rivertown/` is not changed. It is the measure until phase 9.
+6. Nothing in this plan is to be tuned towards a story or a picture. See the principles in `CLAUDE.md`.
 
 ## Goal
 
@@ -19,10 +28,14 @@ A new generator, beside the old one, that grows the five scenarios of today at l
 | Cultures and scenarios are written by an LLM, not by non-programmers. The format is what serves that | user | 354 |
 | What people do comes out of the town, with pressures from outside. What nature does is chance | user | 352 |
 | Nature and the context are not actors | user | 353 |
+| What comes from outside keeps the dates of history: the plague, the coming of cannon | user | 359 |
+| The new generator is built beside the old one. `townkit` and `packs` will do as names for now | user | 359 |
+| The review of the towns of sprint 1a is skipped | user | 359 |
+| The oasis site comes straight after phase 5 | user | 359 |
 
 ## Three choices this plan makes
 
-They follow from the above, but they are the coordinator's, and the user may turn any of them.
+The user has agreed to the first (row 359). The other two follow from rows 350 and 354.
 
 **1. Build beside, do not refactor in place.** `6-getting-there.md` planned six steps that kept today's towns, proved by `compare.py`. That guard is worth little now that the towns may be lost, and its price is high: the `Town` class would be rebuilt as an interface in step 3 and then taken apart again when the model changes. So the new code goes in new packages (`townkit/`, `packs/`), and `rivertown/` stays, runs, and is the measure until the last phase. Algorithms are **ported**, not thought up again: the land, the tracks, the plot forms, the lane cut, the line of a wall. They are the tested part of what exists.
 
@@ -88,9 +101,10 @@ Three rules, each held by a test that reads the syntax tree:
 | 3 | The model, and a hamlet | A river village of 150 households, grown by actors, with tools that say what happened | L |
 | 4 | The fabric of a town | The river town and the medina, without their great events | L |
 | 5 | Great works, nature and the times | Four scenarios whole; the known faults gone as a class | L |
+| 5b | The oasis site | A third kind of land, with its water, and no change to the kernel | M |
 | 6 | One people after another | The Roman town that empties and is settled again | M |
 | 7 | Cause in place of dates | Towns whose size and great works follow from what they live on (sprint 1b) | L |
-| 8 | New ground | The caravan city, with no change to the kernel (sprint 1c) | L |
+| 8 | New ground | The caravan city, on the oasis of 5b, with no change to the kernel (sprint 1c) | L |
 | 9 | The old generator goes | One generator, new viewer towns, the documents written again | M |
 
 Phases 1 to 3 must go in order. After phase 3, the packs of phases 4 to 6 can be worked on side by side, a pack to a session.
@@ -245,6 +259,24 @@ Everything that fills a town in, short of its great events. Ported from `Town` p
 
 ---
 
+### Phase 5b: the oasis site
+
+Moved up from phase 8 by the user, as an early test of the site contract and as new work. The culture and the context of the caravan city stay in phase 8. Read `planning/sprint-1c-caravan-city.md`, task 1 and 2, with this; its research is done.
+
+| # | Task | Size | Needs |
+| --- | --- | --- | --- |
+| 5b.1 | The land: a plain with a gentle tilt, higher ground on one side, outlets at its foot, perhaps a dry wadi | M | 5 |
+| 5b.2 | Channels as features: each a `Flow`, and a new `Channel` with its outlet and its tail; the fields `upstream` and "water that can be drawn" | M | 5b.1 |
+| 5b.3 | Gardens, over the area the flow can keep | M | 5b.2 |
+| 5b.4 | Its processes: water that weakens, sand that comes | M | 5b.2 |
+| 5b.5 | A town on it: the Maghreb pack as it stands, on the oasis, with what an `if site.has('channel')` adds | S | 5b.1 to 5b.4 |
+
+**5b.5.** No new culture is written here. The point is to find out what a pack that was written for a river and a coast does on a land it has never seen, and what the site contract failed to say.
+
+*Done when* a medina grows on the oasis for seeds 1 to 8 and the rules find nothing; tanners stand at the tail of the channels by the same field that puts them below a town on a river; and **the diff of `townkit/kernel`, `townkit/ground` and `townkit/model` for this phase is empty**, or every line of it is written down as a place where the site contract was wrong. What it teaches is written into `docs/redesign/1-foundation.md` before phase 6.
+
+---
+
 ### Phase 6: one people after another
 
 | # | Task | Size | Needs |
@@ -289,11 +321,11 @@ This is `planning/sprint-1c-caravan-city.md`, on the new model. Its research is 
 
 | # | Task | Size | Needs |
 | --- | --- | --- | --- |
-| 8.1 | The oasis site: the plain, outlets, channels as `Flow` features and a new `Channel`, gardens; water that weakens, sand | L | 5 |
+| 8.1 | What the oasis still lacks for a caravan city, found in 5b | S | 5b, 7 |
 | 8.2 | The Silk Road context: routes whose weight changes | M | 7 |
 | 8.3 | The Central Asian culture, from the Islamic tradition and its own projects | L | 7 |
 | 8.4 | Quarters: mosques and pools as centres of their own kind | M | 8.3 |
-| 8.5 | The scenarios: the caravan city, and the Saharan ksar | M | 8.1 to 8.4 |
+| 8.5 | The scenarios: the caravan city, and the Saharan ksar | M | 5b, 8.2 to 8.4 |
 | 8.6 | Two peoples in one town (1c's stretch) | M | 6.1 |
 
 *Done when* the caravan city grows, and **the diff of `townkit/kernel`, `townkit/ground` and `townkit/model` for this phase is empty**, or every line of it is written down as a place where the design was wrong. This is the test of the whole redesign.
@@ -339,8 +371,6 @@ From phase 3 on, this is how every pack in this plan is written, and how later o
 
 ## Open decisions
 
-1. **Build beside, or refactor in place?** This plan builds beside (choice 1 above).
-2. **Names.** `townkit` and `packs` are working names.
-3. **Plain dataclasses with checks of our own, or a library** (such as pydantic) for records and the vocabulary? The plan assumes dataclasses, so that errors can be worded as wanted. To be settled in task 1.2 by trying both on three records.
-4. **Sprint 1a waits for the user to look at its towns.** With this plan those towns will be replaced. Is that review still wanted?
-5. **When the oasis comes.** Its site (8.1) needs only phase 5. It could be brought forward as an early test of the site contract, with the culture after phase 7.
+One is left. The others were settled by the user on Dec 28, 2026 (row 359), and are in "What is settled" above.
+
+1. **Plain dataclasses with checks of our own, or a library** (such as pydantic) for records and the vocabulary? To be settled at review R1.a, by trying both on three records. One way through is a library at the edge, where packs are written, and plain dataclasses inside the kernel, where speed counts.
