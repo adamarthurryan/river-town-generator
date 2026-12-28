@@ -117,7 +117,7 @@ def export(T, path, title=None, made=None):
     trades = {k: a for p in T.peoples for k, a in p.trades.items()}
     known = [l for p in T.peoples for l in p.layers.order if not many or (p.n == 0 or l['start'] > p.start) and l['start'] < until(p)]
     places = [dict(name=d['name'], at=r1(d['at']), **({'sea': True} if 'sea' in d else {}), **(dict(start=p.start, end=until(p)) if many else {})) for p in T.peoples for d in p.dests or T.dests]
-    form = lambda e: next(p for p in T.peoples if e['start'] < until(p)).form           # whose shapes these are
+    form = lambda e: T.peoples[e['people']].form           # whose shapes these are
     out.append(dict(kind='meta', name=T.name, note=title or '', seed=T.seed, w=W, h=H, start=T.time['start'], end=T.time['end'], step=T.time['step'],
                     heart=r1(T.heart), closing=T.closing, widths=T.people.streets['widths'], country=T.people.country, water=L.water, trades=[dict(id=k, title=a['title']) for k, a in trades.items()], flow=[[round(x), round(y), round(a, 2)] for x, y, a in L.current()], log=T.log, layers=[{k: l[k] for k in ('id', 'kind', 'title', 'marks', 'start', 'full', 'end') if k in l} for l in known], rock=[l['id'] for l in L.layers], places=places))
     if many: out[0]['peoples'] = [dict(title=p.title, town=p.town, start=p.start, widths=p.streets['widths'], country=p.country) for p in T.peoples]
@@ -144,6 +144,7 @@ def export(T, path, title=None, made=None):
         if e['id'] in gone: continue
         if e.get('replaces'): e = {**e, 'replaces': before(e)}
         o = {k: e[k] for k in keep if e.get(k) is not None and e[k] is not False and e[k] != []}     # not `in`: 0 == False, and 0 is a good id
+        if e['people'] and e['kind'] in ('plot', 'building', 'compound'): o['people'] = e['people']          # who built it, if not the first people
         if e['kind'] == 'road' and e['through']: o['through'] = round(e['through'], 1)
         if e.get('gaps'): o['empty'] = e['gaps']
         if e.get('was'): o['was'] = [[u, coords(g, form(e).detail)] for _, g, u in e['was']]

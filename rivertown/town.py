@@ -63,7 +63,7 @@ class Town:
 
     # ---- the record
     def add(self, kind, geom, maker, cause, **kw):
-        e = dict(id=len(self.f), kind=kind, start=self.t, end=None, maker=maker, cause=cause, geom=geom, **kw)
+        e = dict(id=len(self.f), kind=kind, start=self.t, end=None, maker=maker, cause=cause, geom=geom, people=self.people.n, **kw)          # `people` is who held the place then: for what people build, who built it
         self.f.append(e); return e
     def close(self, e, why):
         if e['end'] is None: e['end'], e['why'] = self.t, why

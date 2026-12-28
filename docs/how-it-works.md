@@ -45,8 +45,9 @@ flowchart LR
     T --> L[land.py<br/>River, Harbour]
     T --> R[roads.py<br/>places and tracks]
     T --> F[fields.py<br/>fields and scores]
-    T --> P[plots.py<br/>Strips, Courtyards]
-    T --> Y[layers.py<br/>eras and settings]
+    T --> O[people.py<br/>who builds, and how]
+    O --> P[plots.py<br/>Strips, Courtyards]
+    O --> Y[layers.py<br/>eras and settings]
     T --> E[events.py<br/>when, and the verbs]
     E -.verbs.- SH[shore.py]
     E -.verbs.- PL[plan.py]
@@ -64,6 +65,7 @@ flowchart LR
 | `rivertown/town.py` | `Town`: the record, roads and slots, walking surface, traffic, households, trades, compounds, shops, lanes, ageing, the loop and the final check |
 | `rivertown/plots.py` | `Frame` (the four corners of a plot) and the two plot forms, `Strips` and `Courtyards` |
 | `rivertown/fields.py` | Every field, the weighted score, emitted fields, land value |
+| `rivertown/people.py` | `People`: one people's tables, what is drawn for them in this town (eras, fates of events, size), and when they held the place. `Town.peoples` lists them, `Town.people` builds now, `Town.coming` are still to come |
 | `rivertown/layers.py` | `Layers`: the value of a setting at a date |
 | `rivertown/events.py` | `Fate` (whether and when an event can happen), `happen`, and the general verbs |
 | `rivertown/shore.py` | The moving coast and its verbs: `quay`, `silt`, `drown` |
@@ -503,7 +505,7 @@ Planned streets are graded and named in advance; households settle them through 
 
 ### One people after another
 
-`succeed` hands the town to the next people listed under `[[then]]`. `Town.adopt()` takes over their plots, agents, words, layers and events; the town gets a new name, and the outside places new names. Trades the newcomers do not have are dropped. If fewer than `settled` households are left, the newcomers choose their own heart by the usual rules plus weights of their own (`centre`, such as `old_wall` and `ruins`). Slots are marked out afresh along every road.
+`succeed` hands the town to the next people listed under `[[then]]`. `Town.adopt()` makes them a `People`, with their plots, agents, words, layers and events, and `Town.people` is theirs from then on. Every record keeps the number of the people who held the place when it was made (`people`); the town gets a new name, and the outside places new names. Trades the newcomers do not have are dropped. If fewer than `settled` households are left, the newcomers choose their own heart by the usual rules plus weights of their own (`centre`, such as `old_wall` and `ruins`). Slots are marked out afresh along every road.
 
 What the remains do afterwards follows from costs and weights, not from any rule about Romans:
 
@@ -523,7 +525,7 @@ What the remains do afterwards follows from costs and weights, not from any rule
 3. `map` records: charted fields (land value, nuisance, privacy) every 50 years.
 4. `contour` lines every 4 m, the `river` outline, and on a coast the sea `depth` at each chart.
 5. The countryside (`countryside()`): trees on a jittered 13 m grid, each with the year it was cut; fields as Voronoi cells about 118 m across, minus water and roads. How far out fields reach grows with the town (`150 + 21 sqrt(plots)` metres from the heart, by decade); a field is laid out when that reach covers it, gives way where lanes cross it, and ends when more than 22% of it is built over. Between two peoples, given-up fields may grow back to wood (`regrowth`).
-6. Every record of the town: `id`, `kind`, `start`, `end`, `maker`, `cause`, `why`, `replaces` and the kind's own keys (`road`, `plot`, `material`, `use`, `trade`, `floors`, `grade`, `through`...), with geometry `g` as a flat list of coordinates. Courts are written as `holes`, earlier outlines of a plot as `was`, and years a plot or house stood empty as `empty`.
+6. Every record of the town: `id`, `kind`, `start`, `end`, `maker`, `cause`, `why`, `replaces` and the kind's own keys (`road`, `plot`, `material`, `use`, `trade`, `floors`, `grade`, `through`...), with geometry `g` as a flat list of coordinates. Courts are written as `holes`, earlier outlines of a plot as `was`, and years a plot or house stood empty as `empty`. A plot, building or compound has `people`, the number of the people who built it, unless it was the first (0). A house put up later on a Roman plot is the later people's, and the plot stays Roman.
 
 Records made and unmade in the same turn are left out, and anything that replaced them points through to what they replaced.
 

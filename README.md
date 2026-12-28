@@ -36,6 +36,7 @@ To show a new town in the viewers, add its file name to `TOWNS` near the top of 
 | `rivertown/past.py` | What one people leaves to the next: a town that empties (`dwindle`), ruins, old streets and walls, and the change of hands (`succeed`) |
 | `rivertown/shapes.py` | Small helpers for shapes, shared by the town and its events |
 | `rivertown/fields.py` | The named quantities agents read about a place (`nearness`, `traffic`, `flood`...), the weighted score, and land value |
+| `rivertown/people.py` | A people: all their tables, what is drawn for them in this town, and when they held the place |
 | `rivertown/layers.py` | Eras: what each layer sets, when it reaches this town, and the value of a setting at a date |
 | `rivertown/export.py` | Woods and fields, and the plain data file: one JSON record per line |
 | `scenarios/*.toml` | The five scenarios. Each names a site and a culture, and holds what belongs to that pair alone: map size, sea trade, a bridge, a sea gate |
