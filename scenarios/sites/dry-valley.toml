@@ -35,9 +35,8 @@ title = "An earthquake"
 short = "Earthquake"
 cause = "The ground shakes at night, and old walls fall"
 note = "It brings down {lost}, the weakest walls first."
-note_none = "Walls crack, but nothing falls."
+note_none = "The ground shakes, but no house comes down."
 [events.when]
-houses = 80
 odds = 0.6
 chance = 0.05
 [[events.do]]

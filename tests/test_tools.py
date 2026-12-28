@@ -79,4 +79,4 @@ def test_chains_come_from_the_data():
     sc = copy.deepcopy(grow.scenario.load(grow.path('harbour'))); when = {e['id']: e['when'] for e in sc['events']}; when['unwall'] |= dict(layer='artillery'); when['wall']['near_enough'] = 7
     with open(towns.saved('marlhaven')) as f: t = report.Town(json.load(f), 1, sc)
     got = {l['id']: l['waited'] for l in t.events}; assert got['unwall'] == [('state', 'wall.worth below 0.5', None), ('era', 'Cannon make the wall useless', 1580)] and got['wall'] == [('state', 'near enough 7', None)]
-    assert got['rebuilt_quay'] == [('state', 'quay lost for 15', None)] and got['reclaim'] == [('event', 'A quay is built', 1185)] and got['fire'] == []
+    assert got['reclaim'] == [('event', 'A quay is built', 1185)] and got['fire'] == []

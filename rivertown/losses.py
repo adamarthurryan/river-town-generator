@@ -20,18 +20,20 @@ def pieces(g): return [q for q in getattr(g, 'geoms', [g]) if not q.is_empty]
 
 def take(T, r, leave=0.):
     """The town after the loss that `r` reports. Of the households that lose their home the share `leave` never comes back; the others look for a place in the town.
-    Gives what the note of an event may quote: lost ("12 houses") and also (", and St Mary's Church")."""
-    n = T.households; cut = r.area.buffer(5); was = shore.trade(T); told = len(T.log); old = T.heart; also = []
+    Gives what the note of an event may quote: lost ("12 houses, the quay and St Mary's Church"), and whether that is `none`; and whether a street was cut."""
+    cut = r.area.buffer(5); n = T.households; homes = {k for k, p in T.plots.items() if p['house'] or not p['empty']}; road = any(q['geom'].intersects(cut) for q in T.roads)
+    was = shore.trade(T); told = len(T.log); old = T.heart; also = []
     shore.chart(T, r.maker, r.cause); T.soak()
     for g in pieces(r.area):
         if g.area > 40: T.add('lost', g, 'accident', 'Dry land when the first people came', title=r.title).update(start=T.time['start'], end=T.t, why=r.why)
     for f in T.compounds + T.landmarks:
         if hit(T, f, cut, r.why): also.append(called(f))
-    remnants(T, cut, r.why); T.clear(cut, r.why); walled = T.walled; breach(T, cut, r); streets(T, cut, r, also)
+    remnants(T, cut, r.why); T.clear(cut, r.why); walled = T.walled; hurt = walled and T.wall['geom'].intersects(cut); breach(T, cut, r); streets(T, cut, r, also)
     if walled and not holds(T): T.unwall('Too little of the wall was left to be of use', r.why); T.lane_tabu[:] = 1; also.append(called(T.wall))
-    T.survey(); shore.landfall(T, was, cut, r); T.access = shore.access(T)
-    lost = n - T.households; facts = dict(lost=f'{lost or "no"} house' + 's' * (lost != 1), also=''.join(f', and {x}' for x in also))
-    if leave: T.slumps.append((T.t, round(lost * leave), 1, 1.))
+    elif walled and hurt: also.append('part of ' + called(T.wall))
+    T.survey(); also += map(called, shore.landfall(T, was, cut, r)); T.access = shore.access(T)
+    k = sum(i not in T.plots for i in homes); also = [f'{k} house' + 's' * (k != 1)] * (k > 0) + also; facts = dict(lost=listed(also) or 'no houses', none=not also, cut=road)
+    if leave and (gone := round((n - T.households) * leave)): T.slumps.append((T.t, gone, 1, 1.))
     if r.note: T.log.insert(told, dict(year=T.t, title=r.title, note=r.note.format(**facts), id='lost', short='', part=r.part))
     if T.heart is not old: T.log.append(dict(year=T.t, title='The middle of the town moves', note=f'It lies {round(np.hypot(*(T.heart - old)), -1):.0f} m from where it was, for that ground is gone.', id='heart', short='', part=r.part))
     return facts
@@ -41,6 +43,9 @@ def take(T, r, leave=0.):
 def called(f):
     """A thing that is lost, in the middle of a sentence. Compounds have names; a landmark or a wall is called what it is."""
     t = f['title']; return t if f.get('kind') == 'compound' else 'the ' + (t[4:] if t.lower().startswith('the ') else t[0].lower() + t[1:])
+
+
+def listed(xs): return ' and '.join([', '.join(xs[:-1]), xs[-1]] if len(xs) > 1 else xs)
 
 
 def hit(T, f, cut, why):

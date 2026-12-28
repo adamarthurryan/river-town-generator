@@ -11,7 +11,7 @@ from . import fields, land, roads as R, roles
 from .layers import flat
 from .shapes import big, footprints
 
-KEYS = {'id', 'maker', 'title', 'short', 'cause', 'note', 'note_none', 'closing', 'when', 'do'}
+KEYS = {'id', 'maker', 'title', 'title_none', 'short', 'cause', 'note', 'note_none', 'closing', 'when', 'do'}
 WHEN = {'earliest', 'latest', 'spread', 'houses', 'layer', 'after', 'gap', 'odds', 'chance'}          # and those that ask about the town, in CONDITIONS
 VERBS = {}
 CONDITIONS = {}
@@ -92,14 +92,15 @@ def again(T, e, owner):
 
 
 def happen(T, e, rng, do=None):
-    """Carry out the event's verbs in order, or only those in `do`. If the first cannot be done the event does not happen; a later one is left out."""
+    """Carry out the event's verbs in order, or only those in `do`. If the first cannot be done the event does not happen; a later one is left out. Gives the title and the note for the log,
+    and whether it spared the town: a verb gave the fact `none`. Then the event may have other words, `title_none` and `note_none`."""
     facts = {}
     for i, v in enumerate(do or e['do']):
         try: facts.update(VERBS[v['verb']]['run'](T, e, v, rng) or {})
         except Impossible:
             if i == 0: raise
-    note = e['note_none'] if facts.get('none') and 'note_none' in e else e.get('note', '')
-    return note.format(**{f: '' for v in e['do'] for f in VERBS[v['verb']]['facts']} | facts)
+    spared = bool(facts.get('none')); say = lambda k: e.get(k + '_none', e.get(k, '')) if spared else e.get(k, '')
+    return say('title'), say('note').format(**{f: '' for v in e['do'] for f in VERBS[v['verb']]['facts']} | facts), spared
 
 
 # ---- landmarks: what events put up on ground of its own
@@ -397,17 +398,17 @@ def damage(T, e, v, rng):
     return dict(lost=f'{len(hit)} house' + 's' * (len(hit) != 1))
 
 
-@verb(facts=('emptied', 'percent'), optional=('least', 'lapse', 'lasting'), share='range', where='weights', least='number', named='text', decay='range', joined='number', lapse='number', recover='range', lasting='range')
+@verb(facts=('emptied', 'percent', 'gone'), optional=('least', 'lapse', 'lasting', 'gone'), share='range', where='weights', least='number', named='text', decay='range', joined='number', lapse='number', recover='range', lasting='range', gone='text')
 def depopulate(T, e, v, rng):
     """Households are lost: `share` of them, those highest on the fields in `where`. Their houses stand empty until they are
     pulled down, after `decay` years. New households may move in, a neighbour may buy the plot (`joined`, the chance each turn),
     and after `lapse` years it goes back to open ground. The town wants that many fewer households, and makes up the
-    difference over `recover` years, all but the share `lasting`, which it never does."""
+    difference over `recover` years, all but the share `lasting`, which it never does. The note may quote the text `gone`, which is empty if nobody left."""
     n = T.households; hit = struck(T, v['where'], rng.uniform(*v['share']), v.get('least', -np.inf), rng)
     if not hit: raise Impossible('nobody to lose')
     for p in hit: T.vacate(p, dict(named=v['named'], falls=T.t + rng.uniform(*v['decay']), joined=v['joined'], lapses=T.t + v.get('lapse', np.inf)))
     T.slumps.append((T.t, len(hit) + max(0, T.goal - n), rng.uniform(*v['recover']), rng.uniform(*v.get('lasting', [0, 0]))))          # those still waiting for a place no longer come either
-    return dict(emptied=f'{len(hit)} of {n} houses', percent=round(100 * len(hit) / n))
+    return dict(emptied=f'{len(hit)} of {n} houses', percent=round(100 * len(hit) / n), gone=v.get('gone', ''))
 
 
 # ---- reading the scenario

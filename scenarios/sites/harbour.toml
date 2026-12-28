@@ -1,5 +1,5 @@
 # Site: a coast with a bay and headlands, and hills inland. The town starts at the best place to land: sheltered, close to deep
-# water, with dry ground behind and an easy way inland. The coast is not fixed: a harbour may silt up, and storms take the lowest houses.
+# water, with dry ground behind and an easy way inland. The coast is not fixed: a harbour may silt up, and storms take the lowest houses, or the shore itself.
 # Sources and what they do not settle: ideas/harbour-research.md
 
 [site]
@@ -34,10 +34,9 @@ maker = "accident"
 title = "A storm surge"
 short = "Storm"
 cause = "A gale on top of a spring tide drives the sea into the streets"
-note = "It wrecks {lost} on the low ground by the shore. Some people never come back to it."
-note_none = "The sea comes over the quay, but the houses hold."
+note = "It wrecks {lost} on the low ground by the shore.{gone}"
+note_none = "The sea runs over the low ground by the shore, but wrecks no house.{gone}"
 [events.when]
-houses = 60
 odds = 0.75
 chance = 0.02
 [[events.do]]
@@ -60,6 +59,7 @@ decay = [5, 20]
 joined = 0.05
 lapse = 70
 recover = [40, 90]
+gone = " Some people never come back to it."
 
 [[events]]
 id = "silting"
@@ -105,17 +105,18 @@ lapse = 80
 recover = [100, 200]
 lasting = [0.4, 1.0]
 
-# now and then a storm takes the ground itself, as at Dunwich
+# now and then a storm takes the ground itself, as at Dunwich. Where, is up to the land: the open, low shore goes first, whoever lives there
 [[events]]
 id = "drowning"
 maker = "accident"
 title = "The sea takes part of the town"
 short = "Land lost"
 cause = "Storm after storm cuts into the shore, until a strip of it goes in one night"
-note = "It takes {lost}{also}, and the ground they stood on. The shore now lies up to {metres} m further in."
+note = "It takes {lost}, ground and all.{cut} The shore there now lies up to {metres} m further in."
+title_none = "The sea takes a strip of shore"
+note_none = "No house stood there.{cut} The shore there now lies up to {metres} m further in."
 closing = "Part of this town lies under the sea. Can you tell where the shore was cut? Switch on “What is gone” to see what stood there."
 [events.when]
-houses = 90
 odds = 0.2
 chance = 0.03
 [[events.do]]
@@ -123,8 +124,8 @@ verb = "drown"
 title = "Land the sea took"
 length = [150, 280]
 width = [35, 65]
-least = 5
 leave = [0.3, 0.8]
 why = "Taken by the sea"
 left = "What the sea left of it"
 way = "The way round the ground that was lost"
+cut = " A road is cut."

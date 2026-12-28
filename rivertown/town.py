@@ -799,9 +799,10 @@ class Town:
             owner = self.owner(e); fate = owner.fates[e['id']]          # asked before it happens, since it may bring another people or context
             do = events.again(self, e, owner) if e['id'] in owner.done else e['do']; told = len(self.log)
             if not do or not fate.ready(self, e, owner): continue
-            try: note = events.happen(self, e, fate.rng, do)
+            try: title, note, spared = events.happen(self, e, fate.rng, do)
             except events.Impossible: continue
-            owner.done.setdefault(e['id'], self.t); self.log.insert(told, dict(year=self.t, title=e['title'], note=note, id=e['id'], short=e.get('short', ''), part=e['part'])); return
+            if spared: owner.spared.add(e['id'])
+            owner.done.setdefault(e['id'], self.t); self.log.insert(told, dict(year=self.t, title=title, note=note, id=e['id'], short=e.get('short', ''), part=e['part'])); return
 
     name_gate = lambda self, name: shore.name_gate(self, name)
     old_circuit = lambda self: past.old_circuit(self) if self.remains else None
@@ -898,11 +899,11 @@ class Town:
 
     @property
     def closing(self):
-        """What the reader is asked at the end: from the last event to happen that has something to ask, or the people's own."""
+        """What the reader is asked at the end: from the last event to happen that has something to ask, or the people's own. One that hit nothing has nothing to ask."""
         for p in self.peoples:                     # one people after another is the first thing to ask about
             if p.asked: return p.asked
         told = {(l['id'], l['year']): i for i, l in enumerate(self.log)}          # the order in which things happened
-        asks = {told[e['id'], y]: e['closing'] for e in p.events if 'closing' in e and (y := self.owner(e).done.get(e['id'])) is not None}
+        asks = {told[e['id'], y]: e['closing'] for e in p.events if 'closing' in e and e['id'] not in (o := self.owner(e)).spared and (y := o.done.get(e['id'])) is not None}
         return asks[max(asks)] if asks else p.closing
 
     def check(self):

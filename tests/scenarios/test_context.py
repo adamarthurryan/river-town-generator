@@ -187,8 +187,8 @@ def test_what_became_of_the_last_quay():
 
 # ---- what the reader is asked at the end
 def test_the_last_event_to_happen_asks():
-    """Not the last in the list; of two in one year, the later in the log. One people after another is asked about first."""
-    here, there = SimpleNamespace(done=dict(a=1300, b=1200, c=1400)), SimpleNamespace(done=dict(d=1300)); events_ = [dict(id=i, part='context' if i == 'd' else 'culture', **({} if i == 'c' else dict(closing=i.upper()))) for i in 'adbce']
+    """Not the last in the list; of two in one year, the later in the log; and not one that hit nothing. One people after another is asked about first."""
+    here, there = SimpleNamespace(done=dict(a=1300, b=1200, c=1400), spared=set()), SimpleNamespace(done=dict(d=1300), spared=set()); events_ = [dict(id=i, part='context' if i == 'd' else 'culture', **({} if i == 'c' else dict(closing=i.upper()))) for i in 'adbce']
     log = lambda ids: [dict(id=i, year=(here.done | there.done)[i]) for i in ids]
     ask = lambda ids, asked=None, **more: Town.closing.fget(SimpleNamespace(**dict(peoples=[SimpleNamespace(events=events_, closing='own', asked=asked)], log=log(ids), owner=lambda e: there if e['part'] == 'context' else here) | more))
-    assert (ask('badc'), ask('bdac'), ask('bdac', 'WHO')) == ('D', 'A', 'WHO') and ask('', owner=lambda e: SimpleNamespace(done={})) == 'own'
+    assert (ask('badc'), ask('bdac'), ask('bdac', 'WHO')) == ('D', 'A', 'WHO') and ask('', owner=lambda e: SimpleNamespace(done={}, spared=set())) == 'own'; there.spared.add('d'); assert ask('badc') == 'A'

@@ -32,7 +32,7 @@ class People:
         self.naming = np.random.default_rng([seed, 3, *more])         # names their town here, and the places outside after that
         self.town = str(self.naming.choice(self.names['town_a'])) + str(self.naming.choice(self.names['town_b']))
         self.layers = Layers(neutral(sc) | flat(sc.get('settings', {})), [l for l in sc['layers'] if l['part'] not in PARTS], seed, step, more)
-        self.fates = {e['id']: Fate(e, seed, step, more) for e in self.events if e['part'] not in PARTS}; self.done = {}                      # and the year of each event that has happened
+        self.fates = {e['id']: Fate(e, seed, step, more) for e in self.events if e['part'] not in PARTS}; self.done, self.spared = {}, set()          # as in outside.py
         self.base = np.random.default_rng([seed, 10, *more]).uniform(*self.growth['max_houses'])                    # households the town heads for by its own luck
         self.brings = Outside('context', sc, seed, start, step, more) if sc['new_context'] else None                   # the context that begins with them, or None if the one there is carries on
 

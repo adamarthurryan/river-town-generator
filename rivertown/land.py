@@ -14,11 +14,12 @@ decides which forms of a culture apply (`offered`)."""
 from collections import namedtuple
 import numpy as np, shapely
 from shapely.geometry import LineString, Point, Polygon, box
-from shapely.ops import unary_union
+from shapely.ops import substring, unary_union
 from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_coordinates
 from skimage.graph import route_through_array, MCP_Geometric
 from skimage.measure import find_contours
-from .shapes import areas
+from .roads import smooth
+from .shapes import across, areas, big
 
 # ---- what the land may report. `Town.nature` hands each to the one method that deals with its kind
 Gained = namedtuple('Gained', 'area dry maker cause title')          # ground there was not before. It is marsh till the year `dry` (None: dry already). `title` names it in the record (None: it gets no record of its own)
@@ -258,6 +259,7 @@ class Harbour(Land):
         self.water_mask = shapely.contains_xy(self.water_poly, self.XX, self.YY)
         self.to_water = distance_transform_edt(~self.water_mask) * self.C; self.away = self.to_water
         self.deep = self.water_mask & (self.level + self.fill < -self.DEEP); self.to_deep = distance_transform_edt(~self.deep) * self.C if self.deep.any() else np.full_like(self.h, 1e4)
+        self.shelter = self._shelter(); self.rises = np.gradient(gaussian_filter(np.where(self.water_mask, -1., 1.), 4))          # the second is for `inland`
 
     def _shelter(self):
         """How sheltered each part of the sea is: 0 beside a straight coast or out at sea, 1 where land shuts it in on all sides."""
@@ -278,7 +280,7 @@ class Harbour(Land):
 
     def inland(self, x, y, by=8):
         """The direction away from the water at a place on the shore."""
-        gy, gx = np.gradient(gaussian_filter(np.where(self.water_mask, -1., 1.), 4)); c = self.cell(x, y); v = np.array([gx[c], gy[c]]); return v / max(np.hypot(*v), 1e-9)
+        gy, gx = self.rises; c = self.cell(x, y); v = np.array([gx[c], gy[c]]); return v / max(np.hypot(*v), 1e-9)
 
     def landings(self, near=None, within=None):
         """Places on the shore where a ship could come in, best first, as (score, place, inland): sheltered water, depth close to the
@@ -296,7 +298,7 @@ class Harbour(Land):
         return sorted(out, key=lambda o: -o[0])
 
     def begin(self):
-        self.behind = None; self.shelter = self._shelter(); self.landing_score, p, self.landing_in = self.landings()[0]
+        self.behind = None; self.landing_score, p, self.landing_in = self.landings()[0]
         self.landing = p; self.start = p + self.landing_in * 9
 
     def ways_in(self): return [(self.start, self.landing_in)]
@@ -325,6 +327,20 @@ class Harbour(Land):
         was = self.water_poly
         if not g.intersection(was).area > 1: raise Refused('there is no water there to fill in')
         self.made = unary_union([self.made, g]); self._rise(t, 3.1, g); return Gained(self._left(was), None, maker, cause, title)
+
+    def weak_shore(self, length, width, rng):
+        """The piece of coast that the sea takes next, a lens up to so many metres long and wide, or None if the map has no coast that long. Any place along the shore may be it. The chance goes by how fast the
+        sea wears it away: faster where the water is open (1 - shelter), and slower where the ground is high, for there is more of it to carry off. What stands there is nothing to the sea."""
+        line = self.shoreline(60); half = length / 2; wave = rng.uniform(.75, 1.1, 5); draw = rng.random(); rim = box(12, 12, self.W - 12, self.H - 12); out = []
+        for m in np.arange(half, line.length - half, 20):
+            S = smooth(substring(line, m - half, m + half).coords, 6); u = np.linspace(0, 1, len(S)); mid = len(S) // 2; n = across(S, self.inland(*S[mid]))
+            inner = smooth(S + n * (width * np.sin(np.pi * u) ** .6 * np.interp(u, np.linspace(0, 1, 5), wave))[:, None], 4)
+            g = big(Polygon(np.vstack([S - n * 12, inner[::-1]])).buffer(0))
+            if g is None or not rim.contains(g): continue
+            k = shapely.contains_xy(g, self.XX, self.YY) & ~self.water_mask
+            if k.any(): out.append(((1 - self.shelter[self.cell(*(S[mid] - n[mid] * 12))]) / self.h[k].mean(), g))
+        if not out: return None
+        wear = np.cumsum([w for w, _ in out]); return out[min(int(np.searchsorted(wear, draw * wear[-1], 'right')), len(out) - 1)][1]
 
     def _left(self, was):
         """The ground where water `was` and is no more."""

@@ -133,7 +133,7 @@ What stands on ground of its own is of two sorts. **Compounds** (`Town.compounds
 | Role | Meaning | Who asks |
 | --- | --- | --- |
 | `apart` | Lanes keep 52 m from the point it was laid out round | `lane_ground`, for `lane`, `way`, `nook` and `cut` |
-| `enclosed` | A new wall takes it in, if it is within 130 m of the houses to be walled. The sea spares it | `events.round_houses`, `shore.bites` |
+| `enclosed` | A new wall takes it in, if it is within 130 m of the houses to be walled | `events.round_houses` |
 | `shops` | It holds cells that shop trades rent. Each cell knows whose it is (`of`) | `Town.hold`, `Town.let` |
 | `trade` | It is closed when the town is empty and nobody comes to trade. While one stands, new plots may give it as their reason, and a heart that loses its ground moves near it. If it is lost, its event may found it again | `past.finish`, `Town.claim`, `Town.move_heart`, `events.again` |
 
@@ -397,9 +397,9 @@ It gives back what the note of an event may quote, `lost` and `also`.
 
 - **Coast**: a shoreline across the map facing one of four directions, with a bay and two headlands that lean towards it, then noise. The largest sea and the largest piece of land are kept (no lakes, no islands).
 - **Sea bed**: a shelf that deepens with distance from the shore, faster off the headlands.
-- **Shelter**: for each point of water, rays in 32 directions out to 800 m; shelter is high where most rays hit land.
+- **Shelter**: for each point of water, rays in 32 directions out to 800 m; shelter is high where most rays hit land. It is worked out again whenever the shore has moved, by silting, a quay or the sea (0.1 to 0.2 s each time, at most some 15 times in a town). So a bay that fills up grows more sheltered, and silts faster.
 - **Landing** (`landings`, `begin`): every point along the shore is scored on shelter, nearness to water 2.5 m deep, room for a town behind it, gentle dry slopes inland, and an easy route inland. The best is where the town starts.
-- The shore can move later: `silt()` begins the silting, `turn()` raises the bed every 20 years and dries out new ground after `drains` years, `make_ground()` fills the water in, `sink()` gives land to the sea ([section 9](#9-coasts-planned-towns-and-one-people-after-another)).
+- The shore can move later: `silt()` begins the silting, `turn()` raises the bed every 20 years and dries out new ground after `drains` years, `make_ground()` fills the water in, `weak_shore()` says which piece the sea takes next, and `sink()` gives land to the sea ([section 9](#9-coasts-planned-towns-and-one-people-after-another)).
 
 ---
 
@@ -614,11 +614,13 @@ An event is a table in `[[events]]`: an `id`, a `maker`, a `title`, a `cause`, a
 
 Each is a function registered with `@condition` in `events.py` or `shore.py`. A wall that is left in pieces stands, and counts from when it was first built. One of which too little is left is gone from that year. A wall that fell before these people came is no loss of theirs. A quay that was buried behind a new one is neither dry nor lost.
 
-**The last question.** The viewer ends with a question to the reader, `closing`. It is that of the last event to happen that has one (`Town.closing`), or else the people's own. Where one people follows another, the event that brought them is asked about first.
+**The last question.** The viewer ends with a question to the reader, `closing`. It is that of the last event to happen that has one and hit something (`Town.closing`), or else the people's own. Where one people follows another, the event that brought them is asked about first.
 
 **Whose it is.** `Town.events` goes through one list and asks the owner of each event (`T.owner(e)`: the people, the site or the context) for its fate and whether it has happened.
 
 **Happening.** `happen()` runs the verbs in order. A verb raises `Impossible` before changing anything if the town has no place for it. If the first verb cannot be done, the event does not happen this turn; a later verb that cannot be done is left out. The verbs return facts (`{gates}`, `{lost}`...) that the note quotes.
+
+**When nothing was hit.** Nature does not wait for a town: storms, earthquakes and lost ground have no `houses` in their conditions. `damage` and `drown` give the fact `none` when the town lost nothing. Then the log takes `title_none` and `note_none`, if the event has them, and its `closing` is not asked (`spared` on the owner of the event). Some texts of verbs are facts as well, and empty unless they are true: `cut` of `drown`, `gone` of `depopulate`, `mended` of `enclose`.
 
 | Verb | What it does |
 | --- | --- |
@@ -652,7 +654,7 @@ Where there is a sea, `shore.begin()` records it as the first people found it. `
 
 - `silt` only tells the land that silting begins. In the land's own `turn`, every 20 years over `years`, the bed rises by up to `metres` in proportion, most in sheltered water. The new shore is charted; ground the sea left floods until it has drained (`[site] drains` years). A quay more than 12 m from the water is stranded and the landing moves to the nearest shore. The `decline` event waits on `access_below`, and `new_landing` on `quay_dry_for`. A quay that ends in either way says how on its record (`lost`: `dry` or `taken`), which is not saved.
 - `quay`: a quay `length` long, `out` metres beyond the shore, at the landing in use (or the best landing `within` so many metres). The land is asked to fill the water behind it (`make_ground`), and may refuse; a street runs along it with a frontage on the landward side, and links join it to the town. Sea traffic is moved from the streets it used to take to the streets from the new landing. The north-west `reclaim` event puts a second quay 32 to 46 m in front of the first, and the old quay street becomes an inland street.
-- `drown`: candidate lens-shaped bites along the shore within 700 m of the heart are scored by the houses they would take and how open the coast is; the heart and everything `enclosed` are spared and a standing wall must stay in one piece. The best bite is sunk (`Land.sink`), and the report goes to `Town.lost_ground` with the share `leave` of those who lose their home and never come back ([section 4](#4-the-land)).
+- `drown`: the land picks the piece (`Harbour.weak_shore`) and knows nothing of the town. Lens-shaped pieces every 20 m along the whole shore of the map each get a weight: how open the water is (1 less its shelter), divided by the mean height of the ground, because high ground gives the sea more to carry off. One is drawn by weight from the event's own stream. So it may be empty coast, or the market. The piece is sunk (`Land.sink`), and the report goes to `Town.lost_ground` with the share `leave` of those who lose their home and never come back ([section 4](#4-the-land)).
 
 ### Planned towns (`plan.py`)
 

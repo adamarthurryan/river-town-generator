@@ -363,13 +363,13 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 #   maker      who does it
 #   cause      why, for the records
 #   note       what the log says about it; {names} are facts given by its verbs
-#   note_none  the note when nothing was hit
+#   note_none  the note when the town lost nothing by it, and title_none the title then. Without them the note and the title are the usual ones
 #   short      label on the time slider; without it there is none
-#   closing    asked at the end year if this happened. If several did, the last one to happen asks
+#   closing    asked at the end year if this happened, and hit something. If several did, the last one to happen asks
 # [events.when]: all of these must hold
 #   earliest, latest  first and last year it may happen
 #   spread     each town has both up to this many years earlier or later, by its seed
-#   houses     the town must have at least this many households
+#   houses     the town must have at least this many households. For what people do: nature does not wait for a town to be there
 #   layer      a layer of this part that must hold at the time
 #   after, gap another event of this part that must have happened, at least `gap` years before
 #   odds       share of towns in which it can happen at all (1 if left out)
@@ -409,20 +409,21 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 #                that score at least `least`; or, without `where`, from a crowded spot outwards and furthest downwind, as far
 #                as the river or a wall. `starts` picks that spot instead by weights on the fields: one of the 25 highest houses. A material with the property `always` always goes (no material need have it, if the event is of a site or a context), and `others` is the share of the
 #                rest that do. Its mark shows for `scar` years. Each turn, `rebuild` is the chance that an owner builds again.
-#                Fact: lost ("12 houses")
+#                Fact: lost ("12 houses"). If no house was hit, the event has the words for that
 #   depopulate   `share` of the households go, the highest on `where` (and `least`) first. Their houses stand empty and fall
 #                after `decay` years; each turn, `joined` is the chance that a neighbour buys the plot; after `lapse` years it
 #                goes back to open ground. The town makes up the loss over `recover` years, but for the share
 #                `lasting`, which stays lost.
-#                Facts: emptied ("90 of 300 houses"), percent
+#                Facts: emptied ("90 of 300 houses"), percent, and the text `gone`, if anybody left
 #   quay         only on a coast: a quay `length` long, `out` metres beyond the shore, filled in behind, with a street along it. It goes in
 #                front of the quay there is, or else at the best landing `within` so many metres. `plots` = 0 keeps the street clear.
 #                Facts: metres, moved
 #   silt         only on a coast: the bed rises by up to `metres` over `years`, most in still water, and the shore moves out
-#   drown        only on a coast: the sea takes a strip of shore for good, `length` along the water and `width` deep, where at least `least`
-#                houses stand and the coast is open; never the heart or what has the role `enclosed`. The share `leave` of those who lost their home
-#                never comes back. `title` names the lost ground, `why` is written on all that went with it, `left` on what remains of a street or
-#                wall, and `way` on streets laid to join what was cut off. Facts: lost ("12 houses"), metres, also (", and a church")
+#   drown        only on a coast: the sea takes a strip of shore for good, `length` along the water and `width` deep. The land says where: anywhere along the
+#                coast, and likelier where it is low and open to the sea. It knows nothing of the town, so there may be nobody there. The share `leave` of those
+#                who lost their home never comes back. `title` names the lost ground, `why` is written on all that went with it, `left` on what remains of a
+#                street or wall, and `way` on streets laid to join what was cut off. Facts: lost ("12 houses, the quay and part of the town wall"), metres, and the
+#                text `cut`, if a road was cut. If the town lost nothing by it, the event has the words for that
 
 [[events]]
 id = "hall"

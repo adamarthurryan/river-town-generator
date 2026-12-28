@@ -12,7 +12,7 @@ from rivertown.town import Town
 
 FALLS = 1200
 WORDS = dict(maker='the river', cause='The bank gives way after a wet winter', title='Land the river took', why='Taken by the river', left='What the river left of it', way='The way round the ground that was lost',
-             note='It takes {lost}{also}.', part='site')
+             note='It takes {lost}.', part='site')
 
 
 class Slip(land.River):
@@ -59,7 +59,7 @@ CASES = dict(strip=lambda: slip(strip, events=dict(wall=1150), houses=110),
 
 
 def coast():
-    """A harbour whose quay and landing go. `drown` spares nothing that matters here, so the piece is asked for straight."""
+    """A harbour whose quay and landing go. The land would choose for itself, so the piece is asked for straight."""
     first = Town.nature
     def nature(T):
         first(T)
@@ -149,7 +149,7 @@ def test_a_wall_in_pieces_comes_down_whole(T):
 
 @of('little')
 def test_a_wall_of_which_too_little_is_left(T):
-    assert not T.walled and T.wall['end'] == FALLS and not standing(T, 'wall', 'gate', 'postern') and T.nobuild is None and ', and the town wall' in told(T, 'lost')[0]['note']
+    assert not T.walled and T.wall['end'] == FALLS and not standing(T, 'wall', 'gate', 'postern') and T.nobuild is None and ' the town wall' in told(T, 'lost')[0]['note']
     ask = events.CONDITIONS['unwalled_for']['run']; assert ask(T, T.t - FALLS) and not ask(T, T.t - FALLS + 1)
 
 
@@ -158,7 +158,7 @@ def test_a_wall_of_which_too_little_is_left(T):
 def test_a_market_is_founded_again(T):
     """After some years, by the same event, which draws nobody a second time. The new one stands at the new middle and says what it replaced."""
     a, b = records(T, 'market'); assert a['end'] == FALLS and a['why'] == WORDS['why'] and b['start'] >= FALLS + events.AGAIN and b['replaces'] == [a['id']] and b['end'] is None and T.with_role('trade') == [b]
-    assert [l['year'] for l in told(T, 'market')] == [a['start'], b['start']] and len(T.booms) == 1 and b['geom'].distance(Point(T.heart)) < 5 and ', and the market place' in told(T, 'lost')[0]['note']
+    assert [l['year'] for l in told(T, 'market')] == [a['start'], b['start']] and len(T.booms) == 1 and b['geom'].distance(Point(T.heart)) < 5 and ' the market place' in told(T, 'lost')[0]['note']
 
 
 @of('middle', 'all', 'coast')
@@ -177,7 +177,7 @@ def test_a_town_that_loses_every_house(T):
 # ---- the hall
 @of('hall')
 def test_a_hall_is_not_built_again(T):
-    h, = records(T, 'hall'); assert h['end'] == FALLS and not T.with_role('apart') and not [b for b in standing(T, 'building') if b['plot'] == h['id']] and ', and the hall' in told(T, 'lost')[0]['note']
+    h, = records(T, 'hall'); assert h['end'] == FALLS and not T.with_role('apart') and not [b for b in standing(T, 'building') if b['plot'] == h['id']] and ' the hall' in told(T, 'lost')[0]['note']
     assert len(told(T, 'hall')) == 1 and not told(T, 'heart') and T.lane_ground() is None
 
 
