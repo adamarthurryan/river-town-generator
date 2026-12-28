@@ -126,9 +126,38 @@ In B the land takes the ground and that is all it does. The wants arise from the
 
 **Several peoples at once.** An actor belongs to a people, and brings its own projects and plot forms. Two peoples in one town are two sets of actors. One people after another is the first leaving while the second arrives. There is no `Town.people` to swap, and no question of who answers for an old plot: its holder does.
 
-**Works that take time.** A project may run over several turns. A wall can stand half built for thirty years, and stop when the money does.
+**Works that take time.** A wall can stand half built for thirty years, and stop when the money does. See the next section.
 
 **The reason is the decision.** A score is a sum of weighted fields. The field that did most for the winning option *is* the reason: `because.traffic = "Frontage on a busy street"`, `because.near.market = "Close to the market"`. Today that sentence is chosen by an `if` chain in `Town.claim()` that guesses at what the score saw.
+
+## Long works
+
+From the user, Dec 28, 2026: a cathedral may take a century. Each step is an act, and at each step the reasons are weighed again. So a town can hold a half-built cathedral, or half a wall.
+
+**Every project has a realistic duration, in years.** A house takes less than one, a cathedral a hundred. The duration is set against the turn:
+
+| Duration | What happens |
+| --- | --- |
+| No longer than a turn | One act, done whole. This is most things: houses, plots, lanes |
+| Longer than a turn | A **works**: a founding act, and then an act for each step |
+
+So there is one rule, and not a list of great works. A house and a cathedral are the same sort of project, with other numbers. A shorter turn cuts more projects into steps, with no change to them.
+
+**The founding act** commits the land and the plan. It makes a record, the works: the ground that is taken, the parts that are planned, and the bodies of people who carry it. Others see that the ground is taken.
+
+**Each step is an act of its own**, and builds one or more parts: a choir, a nave, a stretch of wall with its gates. It also brings the works up to date, so the history of the works is the list of its steps.
+
+**Each step leaves a town that holds together.** "Whole or not at all" is the rule for the step, not for the works. A street still passes where the wall has not closed. What can be known before the start, such as whether a line has two gates, is checked before any ground is taken.
+
+**Going on is a want like any other.** Every turn it is weighed against what else its holders want, at the cost of what is left. They can go on, wait, make the plan smaller, or give it up. Another body can take it over.
+
+**What drives them to finish is mostly real.** The ground is cleared already, less is left to pay with every step, and a wall protects little until it closes. A vow, or a founder's pride, can be a named number that fades. There is no general bonus for going on.
+
+**What is left of a works that stops is in the town**, and wants and wear act on it as on all else. The choir serves as a church, the stone is carried off, houses creep over the ground that was kept. How often works stay unfinished is a result to look at, and never a rate to aim for.
+
+**Nothing in the kernel is for this.** An act stays one instant step. The works is a record of its own kind.
+
+**A door kept open: other scales of time.** The same engine could later follow the building of one house, week by week. The turn is then a week, a house is a works, and its project says what its parts are. Two things keep this possible, and nothing more is built for it now: durations are in real units and never in turns, and the kernel takes a date to be a whole number without asking what it counts.
 
 ## The five cases
 

@@ -30,6 +30,7 @@ A new generator, beside the old one, that grows the five scenarios of today at l
 | Nature and the context are not actors | user | 353 |
 | Records are plain dataclasses, whole when made; the kernel has the base class, `townkit/common/` the kinds; wear is a process | user | 367 to 370 |
 | An act changes the world at once and is undone if it gives up; one act is one decision; the history keeps no old values | user | 371 to 373 |
+| Projects have realistic durations; one that takes longer than a turn is built in steps, each weighed anew, and may be left unfinished | user | 374 |
 | What comes from outside keeps the dates of history: the plague, the coming of cannon | user | 359 |
 | The new generator is built beside the old one. `townkit` and `packs` will do as names for now | user | 359 |
 | The review of the towns of sprint 1a is skipped | user | 359 |
@@ -182,6 +183,8 @@ Nothing here knows what a town is.
 
 **1.2 Records.** The kinds of today, from `export.py` and `how-it-works.md`, section 10: road, plot, building, compound, landmark (hall, market), wall, gate, bridge, quay, ground, lost, sea, damage, trace, ruin, old wall. Each with `id`, `start`, `end`, `by` (a source: actor, process or the times), `cause` and `why` (reasons), `replaces`, `geom`, `was`. Working data (map cells, frames) is on the class too, marked not saved.
 
+**1.6 Time.** The kernel takes a date to be a whole number, and does not ask what it counts. For a town it is years, and the turn is some of them. The clock turns a duration in years into dates, so that another run could count weeks (row 374). Nothing more is built for that now.
+
 **1.4 Change.** `with world.act(by=..., why=...) as tx:` gives `tx.add`, `tx.end`, `tx.reshape`, `tx.replace`, `tx.give_up(text)`. Giving up leaves the world as it was: changes are made at once, and undone if the act is given up (row 371; first planned was to hold them back until the commit). An act may be marked as *told*, with a title and a note; those are the town's log.
 
 **1.5 Views.** Dependence is by kind of record ("roads", "plots"), which is coarse and enough. A view may depend on other views.
@@ -229,7 +232,7 @@ The first phase in which something grows. It is also the trial of the design: if
 | 3.1 | Fields: a function of places, registered with what it requires; `score`; emitted fields | S | 2 |
 | 3.2 | Centres and the walking view: cost of walking, distance to each kind of centre, distance to the nearest street | M | 1.5, 2.3 |
 | 3.3 | Actors and wants: households as a cohort, bodies, travellers; a want with its urgency, its source (the town, the times, given) and its project | M | 1 |
-| 3.4 | Projects: the contract (`options` as a table, `carry_out` in a transaction); the reason taken from the field that did most for the winner | M | 3.1, 3.3 |
+| 3.4 | Projects: the contract (`options` as a table, `carry_out` in a transaction); the reason taken from the field that did most for the winner; a duration, and the works of a project that takes longer than a turn | L | 3.1, 3.3 |
 | 3.5 | Processes and the times: the contracts, and the turn that runs conditions, processes, shocks, wants, wear | M | 3.3 |
 | 3.6 | `wear_road`: travellers wear tracks between the places outside (port of `roads.py`); the first centre (port of `find_heart`) | M | 3.2, 3.4 |
 | 3.7 | `take_plot` and `build_house`, with the plot form `strips` (port of `make_slots`, `claim`, `Strips`) | L | 3.4 |
@@ -239,6 +242,8 @@ The first phase in which something grows. It is also the trial of the design: if
 | 3.11 | A first culture, context and scenario: north-west Europe with households only, on the river | S | 3.7, 3.9 |
 
 **3.3 Households as a cohort.** One actor stands for all households of a people. Its members are the households, each with its means and its craft. Its want "a home" has as many places to fill as there are members without one. So options are scored once for all, as today.
+
+**3.4 Long works.** Every project says how long it takes, in years. One that takes no longer than a turn is one act. A longer one is a works: a founding act that takes the ground and sets the plan, then an act for each step, weighed anew each time. The design is in `docs/redesign/3-direction-b-actors.md`, "Long works" (row 374). Here only the contract is made, and one toy project of three steps, which is stopped after two. Real works come in 5.1 and 5.2. No duration is ever counted in turns.
 
 **3.11 Where newcomers come from, for now.** Until phase 7 there are no livelihoods. The context gives a condition, `arrivals`, which follows today's growth curve, and newcomers are that many households without a home. This is steering, kept on purpose and in one place, so that phases 3 to 6 change the model before they change the behaviour. It is in the context, where what comes from outside belongs, and phase 7 takes it out.
 
@@ -250,7 +255,7 @@ This phase is the trial of the model, so it has four stops. The first two come *
 
 | Stop | After | Why here | To look at | Questions to settle |
 | --- | --- | --- | --- | --- |
-| **R3.a Actors, wants and projects** | 3.3 and 3.4, before 3.6 and 3.7 | This is the redesign's one new idea. Everything people do will be written in this shape | The contracts, on one page. One small project written against them from start to end (a household takes the nearest free place: no geometry, forty lines). The table of options it makes, printed for one turn, with scores and the winner. The reason that goes on the record | Does a project read as "who wants what, among which options, and why this one"? Does the cohort of households hide anything a single household would need (its means, its craft, where it lives now)? Are urgencies of different wants truly on one scale, or is the order between them a hidden list? Is the reason taken from the strongest field a true sentence, in cases where two fields are close? Can a project be tested with no town? |
+| **R3.a Actors, wants and projects** | 3.3 and 3.4, before 3.6 and 3.7 | This is the redesign's one new idea. Everything people do will be written in this shape | The contracts, on one page. One small project written against them from start to end (a household takes the nearest free place: no geometry, forty lines). The table of options it makes, printed for one turn, with scores and the winner. The reason that goes on the record | Does a project read as "who wants what, among which options, and why this one"? Does the cohort of households hide anything a single household would need (its means, its craft, where it lives now)? Are urgencies of different wants truly on one scale, or is the order between them a hidden list? Is the reason taken from the strongest field a true sentence, in cases where two fields are close? Can a project be tested with no town? **Long works:** the toy project of three steps, finished once and stopped once, with the history of its works. Does one rule by duration serve both a house and a wall? Is going on weighed fairly against other wants? What may others do with ground that a works has taken? |
 | **R3.b Processes, the times and the turn** | 3.5 | It fixes what nature and the context may see, which is a promise the whole design rests on | The three contracts side by side, with what each is handed. The turn, as code, on one screen. One toy process (ground that floods now and then) and one toy shock, with what the town did afterwards | Is "the ground only" enough for every process that is planned: silting, the sea, an earthquake, water that weakens? What exactly is fire handed? Which measures of the town may the context see, and is the list short? Is the order of the turn right: do people respond in the same turn, or the next? |
 | **R3.c The pack, as a model writes it** | 3.9 and 3.11 | The format is for a language model, and this is the first real pack | The first culture and scenario, whole. Six mistakes planted in it one at a time (a misspelt field, a need the site cannot answer, a name used twice, a number of the wrong kind, a missing word, an import from outside the vocabulary), each with the message it gives. The output of `describe` | Could the pack be written from `describe` and the example alone, without reading `townkit/`? Does each message say what to do next? Is anything said twice in the pack? Is anything about one thing in two places? What did the model that wrote it get wrong on the way, and would a better vocabulary have stopped it? |
 | **R3.d The trial as a whole** | 3.11, the end of the phase | Phase 4 ports most of the old generator onto this. It is the last cheap moment to change the design | Three villages, in pictures and in the viewer, beside the old generator's villages of the same seeds. `explain` on five houses. A short note: what did not fit, what was bent to make it fit, and what was added to the kernel that the design did not foresee | Do the villages make sense? Is the code of a project clearer than the method of `Town` it came from? What does the note say must change in `docs/redesign/` before phase 4? Go on, change the design, or stop |
@@ -302,7 +307,9 @@ Everything that fills a town in, short of its great events. Ported from `Town` p
 | 5.9 | The quay; trade by sea; access by each way in | M | 5.6 |
 | 5.10 | The packs whole: the four scenarios `rivertown`, `harbour`, `medina`, `medina_harbour` | M | 5.1 to 5.9 |
 
-**5.1.** Each event of today becomes a want of the body that made it, with its date given, and its verb a project. No date is moved to a cause yet; that is phase 7. So the towns of this phase can be laid beside the old ones event for event.
+**5.1.** Each event of today becomes a want of the body that made it, with its date given, and its verb a project. No date is moved to a cause yet; that is phase 7. So the towns of this phase can be laid beside the old ones event for event. The given date is that of the founding act; a long work ends later than in the old towns.
+
+**5.1 and 5.2. Great works go up in steps.** Each has a duration, researched or marked as a guess. The wall is raised a stretch at a time, each with its gates, and protects as a wall only when it closes. There is no money in the model until phase 7. Until then a works stops for plainer reasons: its cause is gone (the threat has fallen), its holders are gone, or a plague, a fire or the sea has struck. What stays of a works that stopped must keep the rules too.
 
 **5.4 and 5.6.** A process is handed the ground only. Fire is the one that sits on the line: it spreads through what is built. It is handed the *fabric* (what stands, and of what), as `wear` is, and still no people and no values. The decision is written down when it is made.
 
@@ -362,6 +369,8 @@ This is `planning/sprint-1b-livelihoods.md`, on the new model. Its research task
 | 7.8 | How a town ended, in the record and the viewer | M | 7.3 |
 | 7.9 | Balance, on batches. No number is changed to get a story | M | 7.2 to 7.8 |
 
+**7.4 and 7.5.** Going on with a long work is weighed the same way: what is left to pay, against what else its holders want. The plainer reasons of 5.1 give way to this.
+
 **7.6.** A date that stays is listed in the pack as `given`, and `townkit describe --given` prints them all: the causes still to be found.
 
 *Done when* no scenario has the condition `arrivals`; a town with no trade stays a village; a harbour that silts up shrinks or dies, and which of the two depends on what else it lives on; and the report of a batch shows towns of one scenario that differ in whether and when they were walled.
@@ -417,6 +426,7 @@ From phase 3 on, this is how every pack in this plan is written, and how later o
 | The design is wrong somewhere | Phase 3 is its trial, and small. What it teaches is written into `docs/redesign/` before phase 4 |
 | The kernel grows opinions | The three structure tests, from the first task |
 | Towns get worse and nobody sees | Batch reports beside the old generator's at the end of every phase; `sense` from phase 4 |
+| Long works are never finished, or always | The drive to finish comes from causes: what is left to pay, what the whole is worth. Batches are looked at; no share of unfinished works is aimed for |
 | Balance cannot be found in phase 7 | Phases 3 to 6 keep every date. Phase 7 moves them one at a time, each with research, and a date may stay `given` |
 | Ordering of wants turns out arbitrary | Start with the order of today's turn (trades before households, the richest first), written as urgencies. Change it only for a reason that is written down |
 | It is slower | A budget of 60 s for a town, measured at the end of each phase; the spatial index is in phase 1 |
