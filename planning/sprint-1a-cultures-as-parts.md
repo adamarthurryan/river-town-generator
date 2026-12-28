@@ -1,6 +1,6 @@
 # Sprint 1a: tests, and cultures as parts
 
-Dec 27, 2026. Status: tasks 1 and 2 are done. Followed by `sprint-1b-livelihoods.md` and `sprint-1c-caravan-city.md`.
+Dec 27, 2026. Status: tasks 1 and 2 are done, and the first step of task 3. Followed by `sprint-1b-livelihoods.md` and `sprint-1c-caravan-city.md`.
 
 ## Goal
 
@@ -193,6 +193,46 @@ A `People` class in a new `rivertown/people.py`, holding what `Town.adopt` sets 
 - Names of random streams stay as they are (`more = [n]` for the n-th people), so towns should come out identical from this task.
 
 *Done when* a structure test finds no scenario data read outside `scenario.py` and `people.py`, and the viewer towns are identical or the difference is explained.
+
+**Handover, task 3, step 1.**
+
+*Built.* 14 viewer towns are byte for byte the same. The three Roman ones differ in nothing but the new key `people`, and are saved again.
+
+- The crash from task 1 is fixed. A lane cut back a plot whose house stood empty, and `cut_back` built a new house there for nobody. That house had no `gaps`, which `resettle` looks for. Now the house goes, and the next household builds.
+- `rivertown/people.py`: `People`, one people's tables, what is drawn for them, and when they held the place. `Town.peoples` holds who has been here, `Town.people` who builds now, `Town.coming` who is still to come (scenario tables, as loaded).
+- `events.py`, `fields.py`, `export.py` and `docs/figures.py` read no scenario data any more, apart from the loader's checks (`check(sc)`).
+- Every record has `people`, the number of who held the place when it was made. It is saved for plots, buildings and compounds, if not 0. `export.form` and the People colouring use it.
+- `tests/scenarios/test_resettled.py`: a small town that empties and is settled again. It covers the crash, the change of hands and `people`.
+
+*Differs from the plan.*
+
+- `periods` and `cultures` are gone already, not just less used. Keeping them beside `peoples` meant writing everything twice. For that, `succeed` in `past.py` and `adopt`, `events`, `now` and `closing` in `town.py` were changed. `T.layers`, `T.fates` and `T.done` are gone too: they are on the people.
+- `people` is on all records, not only on what is built. It is one line in `Town.add`, and gives ruins and other shapes their form without comparing dates.
+- A people has two closing questions: `closing` is their own, and `asked` comes from the event that brought them.
+- `Strips`, `Courtyards` and `Layers` take their own tables, not the whole scenario.
+- The loader refuses a text with a quote in it that nothing fills in.
+- `web/3d.html` has no People colouring, so nothing changed there.
+
+*The next step needs to know.*
+
+- **What is left for step 2.** `adopt` still sets the old names `self.sc`, `form`, `texts`, `names`, `trades`, `closed` and `base` on the town, in one line marked as such. Take that line out last. The reads:
+
+| Module | Reads |
+| --- | --- |
+| `shore.py` | `chart`: the name of the water (use `T.land.water`). `tide`: `drains` of the site (give `Land` an attribute, as for `water`). `quay`, `link`: `streets['cut']`. `link`: the text `lane_cut` |
+| `plan.py` | `streets['setback']`, four times: `lay_grid` three, `wall_grid` one |
+| `past.py` | `materials` in `ruin`, `salvage`, `rob`. `lanes`, `streets['cut']` and the texts `lane_cut`, `lane_old`, `lane` in `reopen`. `T.trades` in `succeed`, and `T.coming[0]['names']`, which reads the tables of a people not here yet |
+| `town.py` | 32 reads of `self.sc` besides the line in `adopt`, and all of `self.texts`, `names`, `form`, `trades`, `closed`, `base`. `run` holds `growth` in `G_`, and reads it again after an event. `check` reads `checks`, which belongs to the place |
+| `Town.__init__` | `time`, `names` (for the first name and the places outside), and `maps` of all peoples, for `charts` |
+| `land.py` | `map`, `site`, `rock` and `ford_wait`, all in `Land` and `River`. It is site data. Decide whether the structure test lets `land.py` read it |
+
+- `lane_old` is where `has_word` is needed: `word('lane_old' if has_word('lane_old') else 'lane')`. `add_road` tests `gate_later` in the same way. Nothing calls `has_word` yet.
+- `salvage` finds a material's name with `is`. `people.materials` holds the same tables, so that keeps working.
+- `T.dead_ends` is not `people.closed`. It is the rules of the dead ends that stand, which may be an earlier people's.
+- `p['form']` on a plot is the form it was marked out in, and `people` says who marked it out. A plot joined from two Roman ones is the later people's, with a Roman form.
+- `size`, `booms`, `slumps` and `waning` stay on the town: they are what events did to it. `adopt` starts them afresh.
+- `succeed` runs inside `events`, so after `happen` the town may have another people. `events` keeps the old one in `p` for that reason.
+- In `test_resettled.py` the rule `ways_out` is left out: this town shows the known fault `emptied`.
 
 ### 4. Words and settings declared by mechanism
 
