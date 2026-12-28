@@ -17,13 +17,14 @@ PARTS = 'house', 'rear', 'over'          # what may stand on a plot, or reach ou
 APART = 52                               # how far lanes keep from the middle of what stands apart, metres
 
 
-class Reject(Exception): pass
+class Reject(Exception):
+    """The generator failed, and there is no town to look at. A town that fails is a history like any other, and is kept."""
 
 
 class Town:
     def __init__(self, seed, river_shift=0, sc=None, tilt=None):
         sc = sc or scenario.load()
-        self.seed, self.time, self.least = seed, sc['time'], sc.get('checks', {}).get('houses', 0)          # `least` is the fewest households that make a town worth keeping
+        self.seed, self.time = seed, sc['time']
         self.coming = [sc, *sc.get('then', [])]; self.peoples = []; self.people = None          # who is still to come, as the scenario gives them; who has held the place; and who holds it now
         self.rng = np.random.default_rng([seed, 5])
         self.agent_rng = np.random.default_rng([seed, 6])           # compounds draw apart from households, so adding an agent shifts less
@@ -907,8 +908,7 @@ class Town:
         return asks[max(asks)] if asks else p.closing
 
     def check(self):
-        """Any history will do, as long as it leaves a town that can be read. Say why if not, and let the caller reroll."""
-        if self.households < self.least: raise Reject(f'only {self.households} houses')
+        """Any history will do, however few people are left at the end. Only a map that cannot be right is refused."""
         L = self.land; water = L.water_poly if L.gone is None else L.water_poly.difference(L.gone.buffer(1))          # old lanes may lie under water that came later
         for q in self.f:
             if q['kind'] == 'road' and not q['through'] and q['geom'].intersects((water if q['end'] else L.water_poly).difference(L.crossing)): raise Reject('a lane crosses open water')

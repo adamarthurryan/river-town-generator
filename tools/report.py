@@ -209,7 +209,7 @@ def page(towns, lost, sc, name):
     dates = [swatch('<circle class="event" cx="11" cy="7" r="5"/>', 'event'), swatch('<circle class="found" cx="11" cy="7" r="3.5"/>', 'founding'), swatch('<rect class="era" x="7" y="3" width="8" height="8" transform="rotate(45 11 7)"/>', 'era that began (at the left edge: before the town)'),
              swatch('<path class="link" d="M2 3C2 13 20 13 20 3"/>', 'followed from'), swatch(box('quiet'), 'longest stretch without an event')]
     if m.get('peoples'): dates.append(swatch('<path class="axis" d="M11 0V14"/>', 'another people takes over'))
-    thrown = ''.join(f'<p>Seed {s} is thrown away: {escape(why)}.</p>' for s, why in lost)
+    thrown = ''.join(f'<p>Seed {s} gave no town. The generator failed: {escape(why)}.</p>' for s, why in lost)
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}: {count(len(towns), "town")}</title><style>{CSS}</style></head><body>
 <h1>{title}</h1><p>{count(len(towns), "town")} from <code>scenarios/{escape(name)}.toml</code>, {m["start"]} to {m["end"]}, seeds {", ".join(str(t.seed) for t in towns)}. Made by <code>tools/report.py</code>.</p>{thrown}
@@ -237,7 +237,7 @@ if __name__ == '__main__':
     sc = grow.scenario.load(grow.path(p.scenario)); towns, lost = [], []
     with ProcessPoolExecutor(p.jobs) as pool:
         for seed, text, why in pool.map(grown, [(p.scenario, s) for s in todo]):
-            if text is None: lost.append((seed, why)); print(f'seed {seed} is thrown away: {why}', flush=True)
+            if text is None: lost.append((seed, why)); print(f'seed {seed} gave no town, the generator failed: {why}', flush=True)
             else: towns.append(Town(json.loads(text), seed, sc)); print(f'{towns[-1].meta["name"]} (seed {seed}): {count(towns[-1].houses, "household")}', flush=True)
     if not towns: sys.exit('no town to report on')
     os.makedirs(p.to, exist_ok=True); out = os.path.join(p.to, p.scenario + '.html')

@@ -431,9 +431,6 @@ material = "earth"
 takes_in = 0.94
 why = "Cleared for the new wall"
 
-[checks]
-houses = 150
-
 # ---- forms, for the lands these people know. How they work is explained in northwest-europe.toml
 
 # a river

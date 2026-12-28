@@ -63,7 +63,7 @@ flowchart LR
 
 | Module | What it holds |
 | --- | --- |
-| `generate.py` | Reads the seed and options, loads the scenario, runs `Town`, rerolls on rejection, calls `export`, prints the log |
+| `generate.py` | Reads the seed and options, loads the scenario, runs `Town`, rerolls if asked, calls `export`, prints the log |
 | `rivertown/scenario.py` | Puts a culture together for its land, lays a scenario over its site, culture and context, adds the peoples who come later, and runs every module's `check` |
 | `rivertown/land.py` | `Land` and its two kinds, `River` and `Harbour`: the slow maps, where the town starts, the questions agents ask, and what nature does each turn (`turn`), with its reports |
 | `rivertown/roads.py` | `destinations` (named places on the map edge), `lead` (trade routes that take those places), `tracks` (roads worn between them), `smooth` |
@@ -94,7 +94,7 @@ Only the loader (`scenario.py`, `mechanisms.py` and each module's `check`), `peo
 | The people who build now | Plots, streets, lanes, agents, materials, growth, words | `T.people.streets['cut']`, `T.people.word('lane')` |
 | A thing that stands | The form of its plot, the people who made it | `p['form']`, `T.peoples[e['people']]` |
 | The site and the context | When their layers reach this town, and which of their events have happened | `T.site`, `T.context` |
-| The town | A setting at the present, with the layers of people, site and context, the rules of the dead ends that stand, first and last year, the fewest households it may end with | `T.now('trade.volume')`, `T.dead_ends`, `T.time`, `T.least` |
+| The town | A setting at the present, with the layers of people, site and context, the rules of the dead ends that stand, first and last year | `T.now('trade.volume')`, `T.dead_ends`, `T.time` |
 | The land | Size, climate, water, rock, ford, how long new ground takes to dry. It reads its own tables once, while it is made | `T.land.water`, `T.land.drains` |
 
 `tests/test_structure.py` fails if anything else reads them.
@@ -164,7 +164,9 @@ Each part of the run draws from its own stream, `numpy.random.default_rng([seed,
 
 ### Rejection
 
-Not every history makes a readable town. `Town.check()` runs at the end and raises `Reject` if the town has fewer households than the scenario's `[checks] houses` (`Town.least`), or if a lane crosses open water. With `--reroll`, `generate.py` tries the next seed and says why the last one failed.
+Two things may fail, and they are kept apart. If the **generator** fails, there is no town to look at: `Reject` is raised when there is no dry ground to start on, or when a lane crosses open water (`Town.check()`, at the end). If the **town** fails, that is a history like any other: it is kept, written and shown, however few people are left.
+
+`generate.py` prints the number of households at the end. With `--at-least N` it stops, and writes nothing, if there are fewer. With `--reroll` it tries the next seed instead, and says what was wrong with the last one.
 
 ---
 
@@ -233,7 +235,6 @@ The scenario may change `[site] climate`, and that counts before the forms are c
 | `[materials.*]` | Building materials: what rock they need, how far it can be carted, how long houses last |
 | `[[events]]` | What may happen to the town, when, and the verbs that carry it out |
 | `[texts]`, `[names]`, `[country]` | Every word the records use, names, and how the fields round the town look |
-| `[checks]` | When to throw a history away |
 | `uses`, `[on.*]`, `[culture]` | Its traditions, its forms, and the lands it knows |
 
 **Agents** come in four kinds, by `project`:

@@ -187,12 +187,12 @@ def verdicts(rows):
 
 # ---- a batch
 def one(name, seed, plain):
-    """The reading of one town, or why its history is thrown away. A dull town is asked about the needs its trades would have had."""
+    """The reading of one town, or why there is none. A dull town is asked about the needs its trades would have had."""
     T, why = grow.town(name, seed, change=dull if plain else None); return (None, why) if T is None else (read(views(T, grow.scenario.load(grow.path(name))['agents'] if plain else None), seed), None)
 
 
 def batch(name, seeds, plain=False):
-    """Grows the towns side by side. Their readings, and (seed, why) for those that are thrown away."""
+    """Grows the towns side by side. Their readings, and (seed, why) for those where the generator failed."""
     with ProcessPoolExecutor() as pool: got = list(zip(seeds, pool.map(one, [name] * len(seeds), seeds, [plain] * len(seeds))))
     return [r for _, (r, _) in got if r is not None], [(s, why) for s, (r, why) in got if r is None]
 
@@ -211,4 +211,4 @@ def table(rows):
 if __name__ == '__main__':
     from report import seeds
     ask = argparse.ArgumentParser(description=__doc__.split('\n')[0]); ask.add_argument('scenario'); ask.add_argument('seeds', nargs='+'); ask.add_argument('--dull', action='store_true', help='no events, and trades that do not care where they are')
-    a = ask.parse_args(); readings, lost = batch(a.scenario, seeds(a.seeds), a.dull); print('\n'.join([*(f'Seed {s} is thrown away: {why}' for s, why in lost), f'{len(readings)} towns', *table(judge(readings))]))
+    a = ask.parse_args(); readings, lost = batch(a.scenario, seeds(a.seeds), a.dull); print('\n'.join([*(f'Seed {s} gave no town: {why}' for s, why in lost), f'{len(readings)} towns', *table(judge(readings))]))

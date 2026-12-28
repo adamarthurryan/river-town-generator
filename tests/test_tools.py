@@ -71,7 +71,16 @@ def test_households(saved): assert grow.houses(saved) == 373
 def test_a_page_for_a_saved_town(name, scenario):
     sc = grow.scenario.load(grow.path(scenario))
     with open(towns.saved(name)) as f: t = report.Town(json.load(f), 1, sc)
-    page = report.page([t], [(2, 'only 3 houses')], sc, scenario); assert t.meta['name'] in page and 'Seed 2 is thrown away' in page and len(page) < 2e5
+    page = report.page([t], [(2, 'a lane crosses open water')], sc, scenario); assert t.meta['name'] in page and 'Seed 2 gave no town. The generator failed: a lane crosses open water.' in page and len(page) < 2e5
+
+
+def test_a_page_for_a_town_that_failed(new):
+    """One with three houses left, and one with none."""
+    sc = grow.scenario.load(grow.path('rivertown')); ps = [e for e in new if e['kind'] == 'plot' and e.get('end') is None]; pages = []
+    for left in (3, 0):
+        for e in ps[left:]: e['end'] = 1700
+        t = report.Town(new, 1, sc); assert t.houses == left; pages.append(report.page([t], [], sc, 'rivertown'))
+    assert '3 households in 1750' in pages[0] and '0 households in 1750' in pages[1]
 
 
 def test_chains_come_from_the_data():

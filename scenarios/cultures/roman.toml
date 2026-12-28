@@ -233,9 +233,6 @@ material = "stone"
 out = 12
 why = "Cleared for the wall and its ditch"
 
-[checks]
-houses = 0
-
 # ---- a form, for towns at a river (explained in northwest-europe.toml)
 [on.river.texts]
 founded = "A river crossing in open country"

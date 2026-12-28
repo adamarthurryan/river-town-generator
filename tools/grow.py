@@ -12,7 +12,7 @@ def path(name): return os.path.join(ROOT, 'scenarios', f'{name}.toml')
 
 
 def town(name, seed, options=None, change=None):
-    """A grown town and no reason; or no town, and why this history is thrown away. `change` may alter the loaded scenario first."""
+    """A grown town and no reason; or no town, and why the generator failed. `change` may alter the loaded scenario first."""
     options = options or {}; sc = scenario.load(path(name))
     if change: change(sc)
     try: return Town(seed, options.get('river', 0), sc, options.get('tilt')).run(), None
@@ -20,7 +20,7 @@ def town(name, seed, options=None, change=None):
 
 
 def grow(name, seed, options=None, note=''):
-    """The text of the file `generate.py` would write, and no reason; or no text, and why this history is thrown away."""
+    """The text of the file `generate.py` would write, and no reason; or no text, and why the generator failed."""
     options = {k: float(v) for k, v in (options or {}).items()}; T, why = town(name, seed, options)
     if T is None: return None, why
     with tempfile.TemporaryDirectory() as d:

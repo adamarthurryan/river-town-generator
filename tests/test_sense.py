@@ -4,7 +4,6 @@ import os, pickle
 import numpy as np
 import pytest
 import known, sense, towns
-from rivertown.town import Reject
 from test_towns import SEEDS, one
 
 
@@ -69,8 +68,7 @@ def together(tmp_path_factory, batch, seed, reading):
 @pytest.mark.parametrize('name, seed', [one(n, s) for n in towns.SCENARIOS for s in SEEDS])
 def test_agents_beat_chance(name, seed, tmp_path_factory):
     """Judged once for each scenario, in the test of the town that is ready last. It uses the towns that the rules are tried on."""
-    try: reading = sense.read(sense.views(towns.whole(name, seed)), seed)
-    except Reject: reading = None
+    reading = sense.read(sense.views(towns.whole(name, seed)), seed)
     if (all_ := together(tmp_path_factory, name, seed, reading)) is None: return
     rows = sense.judge(all_); assert not known.senseless(name, rows), '\n'.join(sense.table(rows))
 

@@ -129,7 +129,7 @@ def differences(old, new):
 def look(job):
     """Grow one town and compare it: (name, whether it differs, lines, the text to save if any)."""
     t, folder = job; file = os.path.join(folder, t['name'] + '.json'); new, why = grow.grow(t['scenario'], t['seed'], t.get('options'), t.get('note', ''))
-    if new is None: return t['name'], True, [f'this history is now thrown away: {why}'], None
+    if new is None: return t['name'], True, [f'there is no town any more, the generator fails: {why}'], None
     if not os.path.exists(file): return t['name'], True, ['there is no saved file'], new
     old = grow.read(file)
     if old == new: return t['name'], False, [], None

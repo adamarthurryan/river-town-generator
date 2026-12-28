@@ -51,7 +51,7 @@ def test_every_exception_is_needed():
 @pytest.mark.parametrize('module, code', [
     ('shore', "def quay(T, e, v, rng): return T.sc['streets']['cut']"),
     ('town', "class Town:\n    def lane(self): N = self.sc.get('lanes')"),
-    ('town', "class Town:\n    def check(self, sc): return sc['checks']"),
+    ('town', "class Town:\n    def check(self, sc): return sc['growth']"),
     ('fields', "def score(sc): return sc['x']"),
     ('fields', "def score(sc): return helper(sc)"),
     ('past', "def succeed(T): return T.coming[0]['names']"),

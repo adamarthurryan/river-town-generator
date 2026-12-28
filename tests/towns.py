@@ -43,13 +43,13 @@ def saved(name): return os.path.join(ROOT, 'web', f'{name}.json')
 
 @functools.cache
 def whole(name, seed):
-    """A town as `generate.py` grows it. Raises Reject where that would reroll."""
+    """A town as `generate.py` grows it. Raises Reject if the generator fails, and then so does the test."""
     return Town(seed, 0, scenario.load(path(name))).run()
 
 
 def small(name, seed=1, events=(), houses=60, years=300, metres=900, changes=None):
-    """A town of about so many `houses`, grown over so many `years` on a map so many `metres` across, by the rules of a scenario but without its checks and
-    its events. It keeps its layers, its trades and its compounds. A test adds back what it is about:
+    """A town of about so many `houses`, grown over so many `years` on a map so many `metres` across, by the rules of a scenario but without its
+    events. It keeps its layers, its trades and its compounds. A test adds back what it is about:
 
     events    the ids of the events to keep, as the scenario has them. Or a table of id = the year it happens, or id = a whole new `when`
     changes   tables laid over the scenario, by the same rules as a scenario over its parts
@@ -63,7 +63,7 @@ def small(name, seed=1, events=(), houses=60, years=300, metres=900, changes=Non
     for i, p in enumerate(then): then[i] = now = {**p, **{k: v for k, v in scenario.carry_on(p, now, ('site',) if p['new_context'] else ('site', 'context')).items() if k in scenario.BY_ID}}          # what carries on is changed with the rest
     peoples = [sc, *then]; start = sc['time']['start']; share = years / len(peoples)
     for i, p in enumerate(peoples):
-        p.pop('checks', None); p['time'] = {**p['time'], 'start': start, 'end': start + years}; p['map'] = {**sc['map'], 'width': metres, 'height': metres}
+        p['time'] = {**p['time'], 'start': start, 'end': start + years}; p['map'] = {**sc['map'], 'width': metres, 'height': metres}
         p['growth'] = dict(max_houses=[houses - 5, houses - 5], mid=start + share * (i + .5), width=share / 10)
         for e in p['events']:
             w = when.get(e['id'])

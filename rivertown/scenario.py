@@ -68,7 +68,7 @@ def check(sc):
 PARTS = ('culture', 'site', 'context')                    # in the order they are laid. The scenario goes on top
 BY_ID = 'events', 'layers', 'routes'                      # lists whose entries a later part can change one by one
 # What each kind of file may hold. A form is a table of a culture, [on.<land>]
-PEOPLE = {'closing', 'growth', 'plots', 'streets', 'lanes', 'agents', 'land_value', 'maps', 'settings', 'layers', 'traffic', 'materials', 'country', 'texts', 'names', 'events', 'checks'}
+PEOPLE = {'closing', 'growth', 'plots', 'streets', 'lanes', 'agents', 'land_value', 'maps', 'settings', 'layers', 'traffic', 'materials', 'country', 'texts', 'names', 'events'}
 HOLDS = {'culture': PEOPLE | {'culture', 'uses', 'on'}, 'tradition': PEOPLE | {'tradition'}, 'form': PEOPLE | {'uses'},
          'site': {'site', 'rock', 'traffic', 'layers', 'events'}, 'context': {'context', 'time', 'layers', 'events', 'routes'}}
 NOT_ON_TOP = {'culture', 'tradition', 'uses', 'on'}       # what a scenario may not hold. It may hold any other table

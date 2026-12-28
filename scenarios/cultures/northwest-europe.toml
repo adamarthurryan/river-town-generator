@@ -551,10 +551,6 @@ verb = "attract"
 houses = 95
 per_year = 1.1
 
-# ---- histories that are thrown away
-[checks]
-houses = 150        # fewest households at the end
-
 # ---- forms: what these people do where the land offers something. A table [on.<land>], where the land is something a site offers (river, sea) or its climate
 # (green, dry), holds whatever a culture may hold, and may have `uses` of its own, the traditions that belong to it. It is laid over all that is above, by the same rules as a
 # scenario over its parts (scenarios/rivertown.toml). Two forms that both apply may not set the same thing. What is about one town, one map or one coast belongs in the scenario.

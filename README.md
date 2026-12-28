@@ -12,7 +12,7 @@ Grows a town over centuries, as a stack of dated maps. The scenario decides whic
     python generate.py 3                 # one town, written to web/town-3.json
     python generate.py 3 --river 150     # the same seed with the river moved 150 m
     python generate.py 3 --tilt 90       # the same land, with its rock layers rising towards the east (compass bearing)
-    python generate.py 7 --reroll        # skip histories that fail the checks, and say why
+    python generate.py 7 --at-least 200 --reroll   # the first town from seed 7 on with 200 households or more at the end
     python generate.py 3 --scenario scenarios/rivertown.toml   # read the town's settings from a scenario file
     python generate.py 9 --scenario scenarios/medina.toml      # another culture: a North African medina, 800 to 1900
     python generate.py 3 --scenario scenarios/harbour.toml     # another site: the river-town people on a coast
@@ -26,13 +26,13 @@ To show a new town in the viewers, add its file name to `TOWNS` near the top of 
 | File | What it does |
 | --- | --- |
 | `generate.py` | The command line: grows one town from a seed and a scenario, and writes it to `web/` |
-| `rivertown/land.py` | The recipe for each kind of site: height, water, rock, flood land, and where a town would start. Agents ask every kind the same questions (`slope`, `wet`, `side`, `route`) |
+| `rivertown/land.py` | The recipe for each kind of site: height, water, rock, flood land, where a town would start, and what nature does to the ground, such as the shore the sea takes. Agents ask every kind the same questions (`slope`, `wet`, `side`, `route`) |
 | `rivertown/roads.py` | Places on the map edge, and the tracks worn between them |
-| `rivertown/town.py` | Households, trades, compounds, lanes, traffic, the turn by turn loop, and the checks on a finished history |
+| `rivertown/town.py` | Households, trades, compounds, lanes, traffic, the turn by turn loop, and the check on a finished map |
 | `rivertown/plots.py` | The plot forms, long strips or courtyard plots, and how a house stands on each; the checks on plots, streets and lanes |
 | `rivertown/events.py` | The verbs events are made of (`stronghold`, `enclose`, `market_street`...), when an event may happen, and the checks on the scenario's events |
 | `rivertown/roles.py` | What a feature can be to the rest of the town (`apart`, `enclosed`, `shops`, `trade`) |
-| `rivertown/shore.py` | The town on a changing coast: quays, the landing, where the sea takes ground, and how well each way in serves the town |
+| `rivertown/shore.py` | The town on a changing coast: quays, the landing in use, and how well each way in serves the town |
 | `rivertown/losses.py` | What becomes of a town when ground goes from under it: streets, houses, the wall, the market, the heart |
 | `rivertown/plan.py` | Towns laid out in one act: a grid of streets (`lay_grid`) and a wall round it (`wall_grid`) |
 | `rivertown/past.py` | What one people leaves to the next: a town that empties (`dwindle`), ruins, old streets and walls, and the change of hands (`succeed`) |
