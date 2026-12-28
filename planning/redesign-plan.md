@@ -289,7 +289,7 @@ Moved up from phase 8 by the user, as an early test of the site contract and as 
 
 **6.3.** For now the leaving is a shock of the context, dated, as `dwindle` is today. Phase 7 gives it its cause.
 
-*Done when* `roman_grid` grows for seeds 1 to 8, the rules find nothing, and the plan of the Roman town can be seen in the later one in some of them, without any code that names Romans.
+*Done when* `roman_grid` grows for seeds 1 to 8, the rules find nothing, and how much of the Roman town is used again is a result of weights and traffic, as today (row 164), and is reported, not aimed at; and no code names Romans.
 
 ---
 
@@ -368,6 +368,55 @@ From phase 3 on, this is how every pack in this plan is written, and how later o
 | Ordering of wants turns out arbitrary | Start with the order of today's turn (trades before households, the richest first), written as urgencies. Change it only for a reason that is written down |
 | It is slower | A budget of 60 s for a town, measured at the end of each phase; the spatial index is in phase 1 |
 | A pack reaches round the vocabulary | The test on imports; `check` runs it |
+
+## Earlier decisions, read against this plan
+
+All 360 rows of `DECISIONS.md` were read on Dec 28, 2026. Most are about one culture's numbers, the viewer, or how the old code is cut up, and are untouched or simply end with `rivertown/` in phase 9. The rows below are the ones that matter. Old rows are not rewritten; this table is where they are answered.
+
+**Overturned.** These do not hold for the new generator. They hold for `rivertown/` until phase 9.
+
+| Rows | Said | Now |
+| --- | --- | --- |
+| 3 | Scenario files are TOML, for comments and editing by hand (user) | A pack is Python (rows 354, 355) |
+| 26, 61 | No expression language; an event is a flat table of `when` and `do` | Conditions are objects that print; logic is a class in the pack |
+| 38, 60, 265 | One told thing in a turn; compounds wait for a turn with no event | No such limit. A body of people does one large work at a time |
+| 143, 247, 262, 278 | What comes first follows the order of the list, and the order of the parts | Order follows urgency. Nature and the times come before people in every turn |
+| 62 to 64 | Verbs in `events.py`; a verb raises before it changes anything | Projects; a transaction that gives up |
+| 106 | How closed the lanes are is a table, `[lanes.closed]` | A project in the Maghreb pack (task 4.8) |
+| 130, 131, 246, 266 to 270 | How files are laid over each other; which file may hold which table | `import`, `if`, and the order of lines. The rule inside them stays: nothing is replaced silently |
+| 228 to 237 | Words and settings declared by mechanism, in `mechanisms.py` | Declared in the constructor of the thing that reads them |
+| 216 to 227 | `People`, the name `sc`, who may read the scenario | The rule on what a pack may import |
+| 293 | Sense learns what was free by wrapping methods of `Town` | The table of options of a project says it |
+| 337 to 343 | A guide to the format "for someone who does not read Python", held to the loader by a test | The vocabulary is the guide (`townkit describe`) |
+| 7, 207, 345 | The viewer towns, and what made them | Chosen anew in phase 9 |
+
+**Called into question.** Each needs an answer, at the place named.
+
+| Rows | The question | Where it is settled |
+| --- | --- | --- |
+| 76, 77, 81, 145 | The user set rates: hall, market and bridge in about 9 towns of 10, a wall in 3 of 4, a fire in 2 of 3, a plague in half; 200 to 600 houses. With causes in place of dates these are results, and row 335 already says how often a thing happens is not a target. Phases 3 to 6 keep the rates. Phase 7 cannot both keep them and stop steering | **The user**, before phase 7 |
+| 71, 82, 311, 318 | After a loss the town's goal drops and comes back over 80 to 160 years; a share never returns; a market is founded again after 10 years | They are steering, kept until phase 7, and go with `arrivals` (tasks 7.2 to 7.4) |
+| 238 to 245 | Roles (`apart`, `enclosed`, `shops`, `trade`), so that no code asks for a market by name. The plan drops `roles.py` and does not say what takes their place. Centres cover `trade`. What tells a lane to keep away, and a wall to take a thing in, is not said | Review R3.a, and task 5.1. The need stands; only the module goes |
+| 316, 317 | One heart, which moves only when its own ground goes | Centres (task 3.2). Whether a town has a first centre that is special is for R3.a |
+| 300 to 309 | The site reports ground gained, ground lost and access changed; people may ask the site for ground and be refused (row 304) | Kept in substance, as what a process gives back and what the ground answers. The asking and refusing must not be lost: task 5.7 |
+| 259 to 261 | An earthquake is nature, and harms houses by their material without taking ground. A process sees the ground only | Review R3.b, which asks it |
+| 190, 276 | A culture lists the lands it was written for, and on another the loader warns and goes on | Not in the plan. Phase 5b is the first people on a land they do not know: settle it there |
+| 178 | The caravan city gets a culture of its own, not the Maghreb with changes | Phase 5b puts the Maghreb pack on an oasis. That is a test of the site, and must not be shown or kept as the caravan city |
+| 204, 296 | Known faults and senseless agents are listed by name in `tests/known.py`, checked both ways | Phase 5 aims at no list. If one is needed, it is kept the same way |
+| 99 | The viewer colours the town by fields the scenario lists in `[[maps]]` | Not in the plan. Belongs to task 1.9 (the saved file) and 3.1 (fields) |
+| 210, and the habit in `CLAUDE.md` | After a change, run `compare.py` against `web/`, and refresh it | The new generator has no saved towns to compare with until phase 9. Until then: batch reports beside the old generator's, and from phase 3 a few small towns saved under `tests/` as its own measure |
+| 212 | The report reads links between events from the scenario | It reads the pack instead (noted under "kept, with a small change") |
+| 4 | Run steps back to back, and stop only for a decision that is the user's | Still so, and the design reviews of row 357 are such stops |
+
+**Hold, and are easy to lose in a port.**
+
+- **122, 200:** shapes are joined and cut on a 1 cm grid, or the geometry library loses plots. Any ported geometry needs it.
+- **164, 184, 185, 335:** what a town shows of its past is a result. No measure of story becomes a target, and no number is changed to get one.
+- **191, 252:** parts never name each other's contents; they ask about the town.
+- **194, 324, 327:** nature does not choose, and has no condition on the size of the town.
+- **199, 213:** rules and tools read saved records only.
+- **65, 55, 281:** a random draw belongs to a named thing and the seed.
+- **1:** no maps of a region.
 
 ## Open decisions
 
