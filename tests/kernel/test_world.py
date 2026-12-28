@@ -1,4 +1,4 @@
-"""What a world holds, what can be asked of it, and how changes reach it. The kinds here are planted ones."""
+"""What a world holds, what can be asked of it, and what it refuses. The kinds here are planted ones."""
 
 from dataclasses import dataclass, field
 from typing import Any, assert_type
@@ -9,14 +9,13 @@ from shapely import Point, Polygon, box
 from townkit.kernel.ask import Ask
 from townkit.kernel.people import Group
 from townkit.kernel.reasons import Reason
-from townkit.kernel.records import Earlier, Mover, Record, Saved, Source, record
-from townkit.kernel.store import Entry, Store, draft_of
+from townkit.kernel.records import Mover, Record, Saved, Source, record
+from townkit.kernel.store import Entry, Store
 from townkit.kernel.world import World
 
 RAIN = Source(Mover.PROCESS, "the rain")
 WET = Reason("spring.wet")
 SQUARE = box(0, 0, 10, 10)
-SMALLER = box(0, 0, 5, 5)
 
 
 @record("spring")
@@ -63,14 +62,14 @@ def band(entry_id: int, **others: Any) -> Band:  # noqa: ANN401
 
 def store_of(*entries: Entry, year: int = 1200) -> Store:
     store = Store(year)
-    store.apply({entry.id: entry for entry in entries})
+    for entry in entries:
+        store.add(entry)
     return store
 
 
 def end(store: Store, entry: Entry) -> None:
-    draft = draft_of(entry)
-    draft.end = store.year
-    store.apply({entry.id: draft})
+    entry.end = store.year
+    store.sort_out(entry)
 
 
 # ---- The world
@@ -195,92 +194,23 @@ def test_people_are_asked_for_as_things_are_and_kept_apart_from_them() -> None:
     assert ask.standing(Band) == []
 
 
-# ---- Taking in changes
-
-
-def test_a_change_reaches_whoever_holds_the_thing() -> None:
-    source = spring(0)
-    store = store_of(source)
-    draft = draft_of(source)
-    draft.was.append(Earlier(1200, draft.geom))
-    draft.geom = SMALLER
-    draft.depths.append(3.0)
-    assert (source.was, source.geom, source.depths) == ([], SQUARE, [])
-    store.apply({0: draft})
-    assert Ask(store).find(Spring, 0) is source
-    assert (source.was, source.geom, source.depths) == ([Earlier(1200, SQUARE)], SMALLER, [3.0])
-    assert Ask(store).standing(Spring) == [source]
-
-
-def test_a_refused_change_leaves_nothing_behind() -> None:
-    source = spring(0)
-    store = store_of(source)
-    draft = draft_of(source)
-    draft.end = 1200
-    with pytest.raises(ValueError, match="spring 5 is new, and should have the id 2"):
-        store.apply({0: draft, 1: spring(1), 5: spring(5)})
-    assert source.end is None
-    assert store.next_id == 1
-    assert Ask(store).ever(Record) == Ask(store).standing(Record) == [source]
+# ---- What the store refuses, and what it need not look through
 
 
 @pytest.mark.parametrize(
-    ("draft", "message"),
+    ("entry", "message"),
     [
-        (spring(2, start=1220), "spring 2 would start in 1220, and it is 1210"),
-        (spring(2, end=1190), "spring 2 would end in 1190, before its start in 1200"),
-        (spring(0, end=1205), "spring 0 cannot end in 1205, for it is 1210"),
-        (spring(0, start=1100), "spring 0 started in 1200, and that cannot change"),
-        (spring(1), "spring 1 ended in 1200, and can no longer change"),
+        (spring(5), "spring 5 is new, and should have the id 1"),
+        (spring(1, start=1220), "spring 1 would start in 1220, and it is 1200"),
+        (spring(1, end=1190), "spring 1 would end in 1190, before its start in 1200"),
     ],
 )
-def test_a_change_that_history_forbids_is_refused(draft: Spring, message: str) -> None:
-    store = store_of(spring(0), spring(1, end=1200))
-    store.year = 1210
+def test_an_entry_that_history_forbids_is_refused(entry: Spring, message: str) -> None:
+    store = store_of(spring(0))
     with pytest.raises(ValueError, match=message):
-        store.apply({draft.id: draft})
-
-
-def test_a_draft_of_another_class_is_refused() -> None:
-    with pytest.raises(TypeError, match="well 0 cannot take the place of spring 0"):
-        store_of(spring(0)).apply({0: well(0)})
-
-
-# ---- Asking with drafts, as an act will
-
-
-def test_drafts_are_seen_by_whoever_is_given_them_and_by_no_other() -> None:
-    kept, ended, reshaped = spring(0), geyser(1), spring(2)
-    store = store_of(kept, ended, reshaped)
-    drafts: dict[int, Entry] = {}
-    inside, outside = Ask(store, drafts), Ask(store)
-
-    smaller = drafts[2] = draft_of(reshaped)
-    smaller.geom = SMALLER
-    gone = drafts[1] = draft_of(ended)
-    gone.end = 1200
-    new = drafts[3] = geyser(3)
-
-    assert inside.standing(Spring) == [kept, smaller, new]
-    assert inside.stood_in(Spring, 1200) == [kept, smaller, new]
-    assert inside.ever(Spring) == [kept, gone, smaller, new]
-    assert inside.standing(Well) == []
-    assert inside.find(Geyser, 3) is new
-    assert inside.find(Spring, 2).geom is SMALLER
-    assert outside.standing(Spring) == [kept, ended, reshaped]
-
-    store.apply(drafts)
-    drafts.clear()
-    assert inside.standing(Spring) == outside.standing(Spring) == [kept, reshaped, new]
-    assert reshaped.geom is SMALLER
-
-
-def test_what_is_made_and_ended_among_the_drafts_does_not_stand() -> None:
-    store = store_of()
-    drafts: dict[int, Entry] = {0: spring(0, end=1200)}
-    assert Ask(store, drafts).standing(Spring) == []
-    store.apply(drafts)
-    assert Ask(store).standing(Spring) == []
+        store.add(entry)
+    assert store.next_id == 1
+    assert len(Ask(store).ever(Record)) == 1
 
 
 def test_what_stands_is_found_without_looking_through_what_ended() -> None:

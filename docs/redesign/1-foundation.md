@@ -60,16 +60,27 @@ What is saved and what is only worked with are told apart **in the class**, not 
 Nothing writes to the world directly. An act opens a transaction, makes its changes, and commits or gives up.
 
 ```python
-with world.act(by=ruler, why=Reason('wall.raised', gates=2)) as tx:
-    wall = tx.add(Wall, geom=line, material='stone')           # tx supplies id, year, source and cause; the form is for review R1.b
-    for p in in_the_way: tx.end(p, Reason('wall.cleared'))
-    if len(gates) < 2: tx.give_up('fewer than two gates')      # nothing happened
+with world.act(by=ruler, why=Reason('wall.raised')) as tx:
+    wall = tx.add(Wall, title='Town wall', material='stone', geom=line)      # tx supplies id, year, source and cause
+    for plot in in_the_way:
+        tx.end(plot, Reason('plot.in_the_way'))                              # without a reason: that of the act
+    if len(gates) < 2:
+        tx.give_up('fewer than two gates')                                   # nothing happened
+    tx.tell(Reason('wall.title'), Reason('wall.note', {'gates': len(gates)}))
+if not tx.done:
+    ...                                                                      # the next option; tx.given_up says why
 ```
+
+The code is `townkit/kernel/change.py`. Its form is for review R1.b (`planning/reviews/r1b-change/`).
+
+- **Changes are made at once**, so the code inside an act sees its own work. They are undone if the act gives up, or fails with an error.
+- **The other changes** are `tx.replace([lane], Road, ...)`, `tx.reshape(plot, outline)` for outlines only, and `tx.change(plot).road = lane.id` for any other attribute.
+- **One act is one decision of one mover**: what must be done whole or not at all. There is no act inside an act.
 
 What this buys:
 
 - **"Before it changes anything" is no longer a promise.** A project may find out halfway that it cannot be done. Today every verb must check first, by convention.
-- **The history is the list of acts.** Each has a year, an actor, a reason and its changes. The records are what the acts left. The town's log is the acts that are marked as worth telling. "Why is this house here" is one lookup.
+- **The history is the list of acts.** Each has a year, a source, a reason, and the ids of what it added, ended, reshaped and changed. Working data leaves no trace, and neither does an act that gave up. The records are what the acts left. The town's log is the acts that are marked as worth telling. "Why is this house here" is one lookup.
 - **Checks can run after every act**, in a debug run: no plot in water, no house without a way out. Today those rules run only in the tests, on finished towns.
 - **A run can be stopped, saved and looked at** in any year, because the state is in one place.
 

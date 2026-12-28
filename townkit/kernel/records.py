@@ -29,6 +29,13 @@ type Saved[T] = T
 type Working[T] = T
 """An attribute that is only worked with. It never reaches the file."""
 
+SUPPLIED: Any = MISSING
+"""Marks an attribute that has no default, but that an act supplies: see `Transaction.add`.
+
+The type checker lets it be left out, so that `tx.add(Spring, geom=outline)` passes. A record that is made
+without it is still refused.
+"""
+
 type Plain = str | int | float | bool | None | list[Plain]
 """What a value in the saved file can be."""
 
@@ -128,11 +135,11 @@ class Record[Shape: BaseGeometry]:
     columns: ClassVar[tuple[Column, ...]]
     shape: ClassVar[type[BaseGeometry]] = BaseGeometry
 
-    id: Saved[int]
-    start: Saved[int]
+    id: Saved[int] = field(default=SUPPLIED)
+    start: Saved[int] = field(default=SUPPLIED)
     end: Saved[int | None] = None
-    by: Saved[Source] = field(metadata={"key": "maker"})
-    cause: Saved[Reason]
+    by: Saved[Source] = field(default=SUPPLIED, metadata={"key": "maker"})
+    cause: Saved[Reason] = field(default=SUPPLIED)
     why: Saved[Reason | None] = None
     """Why it ended."""
     replaces: Saved[list[int]] = field(default_factory=list[int])
@@ -141,16 +148,16 @@ class Record[Shape: BaseGeometry]:
     geom: Saved[Shape] = field(metadata={"key": "g"})
 
     def __post_init__(self) -> None:
-        self.check_shape()
+        self.check_shape(self.geom)
 
     def __repr__(self) -> str:
         return f"{self.kind} {self.id}"
 
-    def check_shape(self) -> None:
+    def check_shape(self, geom: BaseGeometry) -> None:
         """Refuses several pieces, or nothing, which is what cutting and joining may give."""
-        if not isinstance(self.geom, self.shape):
-            raise TypeError(f"{self!r} needs a {self.shape.__name__}, not a {type(self.geom).__name__}")
-        if self.geom.is_empty:
+        if not isinstance(geom, self.shape):
+            raise TypeError(f"{self!r} needs a {self.shape.__name__}, not a {type(geom).__name__}")
+        if geom.is_empty:
             raise ValueError(f"{self!r} has an empty shape")
 
 

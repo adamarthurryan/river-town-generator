@@ -243,7 +243,8 @@ def test_whoever_asks_for_gates_gets_posterns_too() -> None:
     gate = Gate(id=0, **FIRST, geom=SPOT, title="North gate")
     postern = Postern(id=1, **FIRST, geom=SPOT, title="Water gate")
     hall = Hall(id=2, **FIRST, geom=OUTLINE, title="Hall")
-    store.apply({0: gate, 1: postern, 2: hall})
+    for thing in (gate, postern, hall):
+        store.add(thing)
     ask = Ask(store)
     assert ask.standing(Gate) == [gate, postern]
     assert ask.standing(Postern) == [postern]

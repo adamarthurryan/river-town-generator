@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 
 from .reasons import Reason
-from .records import Source
+from .records import SUPPLIED, Source
 
 
 @dataclass(slots=True, kw_only=True, eq=False, repr=False)
@@ -13,11 +13,11 @@ class Group:
     Its start is the year it came or was formed, and its end the year it left or broke up.
     """
 
-    id: int
-    start: int
+    id: int = field(default=SUPPLIED)
+    start: int = field(default=SUPPLIED)
     end: int | None = None
-    by: Source
-    cause: Reason
+    by: Source = field(default=SUPPLIED)
+    cause: Reason = field(default=SUPPLIED)
     why: Reason | None = None
     """Why it ended."""
     name: str

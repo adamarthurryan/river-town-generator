@@ -1,12 +1,12 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Tasks 1.1 and 1.2 are done, and review R1.a is held.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Tasks 1.1 to 1.4 are done, and review R1.a is held. Work stops at review R1.b.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
 1. Read, in this order: `CLAUDE.md`; this plan; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md` and `7-authoring-format.md`; then `docs/how-it-works.md`, "Start here" and section 13, for the generator that exists.
 2. The tasks of a phase are done one by one, each by a subagent with the task, its "done when" and the standards below as its brief. A task is not begun before those it needs are done and checked.
-3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R1.b, after task 1.4.
+3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R1.b, after task 1.4; its material is in `planning/reviews/r1b-change/`.
 4. The design in `docs/redesign/` is a sketch. Where building shows it to be wrong, change it there, say so, and add a row to `DECISIONS.md`. Do not bend the code to fit the sketch.
 5. The old generator in `rivertown/` is not changed. It is the measure until phase 9.
 6. Nothing in this plan is to be tuned towards a story or a picture. See the principles in `CLAUDE.md`.
@@ -164,9 +164,24 @@ Nothing here knows what a town is.
 > - **For 1.6:** `world.advance(year)` goes to a later year, and does nothing else.
 > - **For 2.1:** the `Ground` of the kernel is a protocol with a width and a height, for the saved file. Any class that has them will do. The type checker lets `world.ground` be used for those two only, so 2.1 must settle how the model gets the full type: the protocol grows, or `World` takes the ground as a type parameter.
 
+> **Handover, 1.4.** Made in `townkit/kernel/change.py`: `Transaction` (what `world.act` gives), `Act`, `Told` and `History` (`world.history`), with tests in `tests/kernel/test_change.py`. The material for R1.b is in `planning/reviews/r1b-change/`. **Work stops there until the user has looked.**
+>
+> - **The world is changed at once, and put back if the act is given up or fails.** This is not what the plan and the note of 1.3 say. With drafts, a project that held a plot from before saw its old shape inside the act. The drafts of 1.3 are gone: `Ask` takes only the store, and `Store.apply` is now `add`, `sort_out` and `forget_from`. If the user prefers drafts at R1.b, they are in the commit of 1.3.
+> - **Making.** `tx.add(Wall, title=..., geom=line)`. Pyright checks the attributes. The act gives `id` and `by`, which cannot be given by hand, and `start` and `cause`, which can. For this the four are marked `field(default=SUPPLIED)`: optional for pyright, still refused when run. A subclass of `Group` works the same way.
+> - **Changing.** `tx.end(thing, why)`, `tx.replace([old], Kind, ...)`, `tx.reshape(thing, outline)` for outlines only, and `tx.change(thing).attribute = value` for the rest. `change` returns the thing itself. What has its own way (`NOT_BY_HAND`) is refused when the act ends.
+> - **What replaces something that ended long ago** (a house on an empty plot) is made with `tx.add(Building, replaces=[old.id], ...)`. `tx.replace` ends the old one, so it refuses one that an earlier act ended.
+> - **Giving up** raises `GivenUp`, which stops at the `with`. The caller reads `tx.done` and `tx.given_up`. Any other error undoes the act and goes on. An act inside an act is refused, and so is `advance` while one is open: parts of an act are functions that take `tx`.
+> - **After the `with`**, pyright calls a name that was set inside it possibly unbound. Return from inside the `with`, or ask the world again.
+> - **History.** An act keeps year, source, reason, the ids added, ended, reshaped and changed, and what is told. `history.of(id)` gives the acts that touched one thing, `history.log` those that are told. Only saved attributes count as changed. A `Group` has no marks, so each of its attributes counts: if a cohort of households changes every turn, 3.3 must say what of it is working data. An array on a `Group` cannot be compared yet.
+> - **For 1.5, how a view learns what changed.** At the end of an act, in `Transaction._commit`, the classes of the values of `_before` are the kinds that were touched, also those of which only working data changed. That is the one place to mark views old. While an act is open the world is already changed, so a view of a kind that the act has touched must be worked out for that question and not kept. Then giving up needs no word to the views.
+> - **For 1.7:** `why`, `cause`, and the title and note that are told are all a `Reason`. The text of `give_up` is for whoever reads a run, and reaches no file.
+> - **For 1.9:** the log line of today also has `id`, `short`, `minor` and `part`. The viewer puts a label on the time line only for a line with `short`. Checks after each act belong near the start of `_commit`, after `_changed` and before the first `sort_out`: an error there undoes the act whole. Later is too late, for `_undo` does not put back what `sort_out` took from those that stand, nor take an act out of the history.
+> - **Not caught:** setting an attribute without `tx`. It works, but is not in the history, and is undone only if the act had touched that thing. A wrong type that pyright was not shown is taken too, but for shapes.
+> - `building.plot` is not an address: `tests/rules.py` wants what a building stands on to be older than the building. A house that stays when plots are joined keeps naming the old plot.
+
 **1.2 Records.** The kinds of today, from `export.py` and `how-it-works.md`, section 10: road, plot, building, compound, landmark (hall, market), wall, gate, bridge, quay, ground, lost, sea, damage, trace, ruin, old wall. Each with `id`, `start`, `end`, `by` (a source: actor, process or the times), `cause` and `why` (reasons), `replaces`, `geom`, `was`. Working data (map cells, frames) is on the class too, marked not saved.
 
-**1.4 Change.** `with world.act(by=..., why=...) as tx:` gives `tx.add`, `tx.end`, `tx.reshape`, `tx.replace`, `tx.give_up(text)`. Giving up leaves the world as it was: changes are held in the transaction and applied on commit. An act may be marked as *told*, with a title and a note; those are the town's log.
+**1.4 Change.** `with world.act(by=..., why=...) as tx:` gives `tx.add`, `tx.end`, `tx.reshape`, `tx.replace`, `tx.give_up(text)`. Giving up leaves the world as it was: changes are made at once, and undone if the act is given up (for the user at R1.b; first planned was to hold them back until the commit). An act may be marked as *told*, with a title and a note; those are the town's log.
 
 **1.5 Views.** Dependence is by kind of record ("roads", "plots"), which is coarse and enough. A view may depend on other views.
 
