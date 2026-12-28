@@ -1,14 +1,15 @@
 # Site: a coast with a bay and headlands, and hills inland. The town starts at the best place to land: sheltered, close to deep
 # water, with dry ground behind and an easy way inland. The coast is not fixed: a harbour may silt up, and storms take the lowest houses, or the shore itself.
 # Sources and what they do not settle: ideas/harbour-research.md
+# The format is explained in docs/scenario-format.md.
 
 [site]
 kind = "harbour"
 water = "the sea"
 climate = "green"       # a scenario may say "dry": the same coast serves both
-places = 2              # how many places ships come from; their names are in [names], under `sea`
-weight = [1.2, 2.4]     # trade with each, where a place inland has 0.5 to 1.6 (uniform range)
-drains = 60             # years until ground the sea has left is dry enough to build on
+places = 2
+weight = [1.2, 2.4]
+drains = 60
 
 [rock]
 tilt = 0.016
@@ -73,7 +74,7 @@ odds = 0.5
 chance = 0.05
 [[events.do]]
 verb = "silt"
-metres = [3.0, 6.5]     # how much the bed rises in still water, over `years`
+metres = [3.0, 6.5]
 years = [120, 220]
 title = "Ground the sea has left"
 stranded = "The quay is left dry"
@@ -91,7 +92,7 @@ closing = "This harbour silted up, and its trade went elsewhere. Can you find th
 after = "silting"
 gap = 40
 houses = 80
-access_below = { sea = 0.6 }          # how well ships reach the town: 1 at a quay with deep water beside it, about 0.5 at one left dry
+access_below = { sea = 0.6 }
 odds = 0.8
 chance = 0.05
 [[events.do]]

@@ -1,13 +1,8 @@
 # A Roman town at a river crossing, laid out in one act, given up, and settled again some five centuries later by the people of the river town, who
-# go on to 1750. The towns are invented (ideas/roman-research.md). How the parts combine is explained in scenarios/rivertown.toml.
-#
-# [[then]] names the peoples who come after the first, in order. Each is a scenario file for the same kind of site, or a `culture` file, which is put on this
-# site; `changes` go on top, and are the place for whatever comes of the meeting of the two. An event with the verb `succeed` hands the town on. From then on the
-# plots, agents, words, eras and events are the next people's, by their own dates; land, streets, ruins and records stay.
-# What comes from outside goes on as it is, and its events do not happen again: that of the site always, and that of the context unless the entry names another
-# `context`, or its scenario file has another. `changes` may not touch what goes on.
+# go on to 1750. The towns are invented (ideas/roman-research.md).
+# The format is explained in docs/scenario-format.md.
 name = "Roman grid"
-people = "Romans"                # what the key calls them
+people = "Romans"
 
 [parts]
 site = "sites/river.toml"
@@ -43,7 +38,7 @@ scenario = "rivertown.toml"
 people = "Later townspeople"
 
 [then.changes.lanes]
-old = 1.4                        # clearing an old street is less work than making a lane, so it wins against ground wanted 1.4 times as much
+old = 1.4                        # clearing an old street is less work than making a lane
 
 [then.changes.texts]
 lane_old = "An old street, cleared and used again"

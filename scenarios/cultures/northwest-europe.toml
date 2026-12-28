@@ -1,93 +1,66 @@
 # Culture: a town of north-west Europe, made for the years 1000 to 1750. Long strip plots, households and a ruler, a parish church, a town wall.
-# A scenario (see scenarios/rivertown.toml) puts this together with a site and a context, and adds what belongs to the two together.
-# It has a core, what these people do anywhere, and at the end its forms: what they do where the land offers something, such as a sea.
-# A culture may also begin with `uses`, a list of traditions: files with what several cultures share, by their paths from this file (see scenarios/cultures/maghreb.toml).
-# To move it to another period, shift every year in it: growth.mid, the layers and the events. The first and last year, and what comes from
-# outside (trade, plague, cannon), are in scenarios/contexts/medieval-europe.toml.
+# The format is explained in docs/scenario-format.md.
+# To move it to another period, shift every year in it: growth.mid, the layers and the events. What comes from outside (trade, plague, cannon) is in
+# scenarios/contexts/medieval-europe.toml.
 
-# asked at the end year, unless an event that happened has its own `closing`
 closing = "This town never had a wall, so nothing marks where the old part ends. Can you tell? Switch on “Colour by age” to check."
 
-# ---- the lands these people know: what a site offers (river, sea) and its climate (green, dry). On any other the loader gives a warning and goes on.
-# Without the list there is no warning
+# ---- the lands these people know
 [culture]
 lands = ["river", "sea", "green"]
 
 # ---- how many households, and when they come
 [growth]
-max_houses = [80, 340]   # the town's size when the growth curve levels off, by its seed (uniform range). Events add to it
-                         # (`attract`) or take from it (`depopulate`), so the town's story decides the rest
-mid = 1300          # year growth is fastest (middle of the logistic curve)
-width = 78          # years; larger spreads the growth over a longer time
+max_houses = [80, 340]
+mid = 1300
+width = 78
 
 # ---- the plots households take
-# form: "strips" hang from a street, with a house on the front and a yard behind; "courtyards" are compact and wall to wall,
-# with a house round an open court, and need four more keys (see scenarios/cultures/maghreb.toml)
 [plots]
 form = "strips"
-width = [7, 12.5]   # street frontage, metres (uniform range)
-depth = [28, 44]    # front to back, metres (uniform range)
-split_over = 10.4   # a plot wider than this may be split in two when its house wears out. Without it no plot is split
-join_up_to = 24     # two plots may be joined if together they are no wider than this
-yard_material = "timber"        # what buildings in the back yards are made of: only for "strips", and for people who come after those who had them
+width = [7, 12.5]
+depth = [28, 44]
+split_over = 10.4
+join_up_to = 24
+yard_material = "timber"
 
 # ---- streets and lanes, in metres
 [streets]
-setback = 4.2       # from the middle of a street to the house fronts
-keep = 3.6          # nothing is built closer to the middle than this
-cut = 3.4           # what a new street clears on each side
-widths = [2.6, 4.4, 6.2, 8]     # as drawn, from the quietest lane to the busiest street
+setback = 4.2
+keep = 3.6
+cut = 3.4
+widths = [2.6, 4.4, 6.2, 8]
 
-# New lanes go to ground no street reaches. A [lanes.closed] table would add dead ends (see scenarios/cultures/maghreb.toml)
 [lanes]
-gap = 44            # only ground at least this far from any street needs a lane
-deepest = 80        # ground further off than this is no more wanted than ground at this distance
-farthest = 130      # how far a trade will open a lane of its own
-shortest = 35       # shortest lane worth making
-bend = 4            # how much the bends are smoothed; less makes a more crooked lane
-bank = 32           # room to leave between a lane and the water
+gap = 44
+deepest = 80
+farthest = 130
+shortest = 35
+bend = 4
+bank = 32
 
 # ---- who builds, and what each looks for in a place
-# needs: how much each field counts. A place scores the sum of weight x field, and the best places
-# go first; a negative weight keeps the agent away. The fields are defined in rivertown/fields.py; `downstream` needs a
-# river, `landing` and `exposed` a sea.
-#
-# The household is everybody without a trade. Each has means, 0 to 1, drawn when it comes, which decide what its house is made of
-# and how high it is. New households all weigh a place by `needs`; the richest choose first.
-#   lean       weights added in full for the richest and turned round for the poorest; a household in the middle adds nothing.
-#              So the rich pay for dear land and clean air, and the poor go where it is cheap
-#   few_rich   the means are a random number to this power: 1 for as many rich as poor, more for fewer rich
-#   bidders    when a house wears out, so many newcomers bid for the plot against the heirs
 [agents.household]
 few_rich = 2.2
 bidders = 3
 
 [agents.household.lean]
-land_value = 1.0       # 0 for the town's average plot, 1 where land is much dearer, -1 where it is much cheaper
+land_value = 1.0
 nuisance = -0.8        # stench and smoke, as the trades below give it off
 
 [agents.household.needs]
-nearness = 3.2         # to the heart, 1 fading to 0; reaches further as the town grows
-distance = -10.0       # walk to the heart, hours
-traffic = 0.4          # on the road in front, log scale
-steepness = -9.0       # slope beyond 0.06
-flood = -1.1           # 0 dry, 1 partly on flood land, 2 wholly
-taste = 0.5            # 0 to 1 at random for each place
-ring_street = 1.6      # 1 on the street that replaces the wall
-neighbours = 0.22      # plots within 26 m, up to 3
-inside_wall = 0.45     # 1 inside, while the wall stands
-outside_wall = -0.25   # 1 outside, while the wall stands
+nearness = 3.2
+distance = -10.0
+traffic = 0.4
+steepness = -9.0
+flood = -1.1
+taste = 0.5
+ring_street = 1.6
+neighbours = 0.22
+inside_wall = 0.45
+outside_wall = -0.25
 
-# project = "plot": a trade. Its people take one plot each, like any household, but look for other things.
-#   share      of the town's households; new ones come as the town grows, and to replace any that gave up
-#   title      what one of them is called
-#   use, yard  what the records call the house, and the building behind it, which goes up at once
-#   cause      why they come to a place, for the records
-#   emits      as for a compound, below
-#   stays      when the house wears out, the household moves if another free place scores this much better
-#   lane       newcomers open a lane to ground no street reaches, if that scores this much better than any free place
-#   buys       it may buy the plot of a household that is poorer than the buyer and has no trade: { price, why, moved }. It does where the plot
-#              scores `price` better than any free place. `why` is written on the house that is pulled down, `moved` on the seller's new home
+# ---- trades
 [agents.tanner]
 project = "plot"
 share = 0.035
@@ -100,7 +73,7 @@ stays = 1.0
 lane = 0.8
 
 [agents.tanner.needs]
-water = 2.4            # 1 by the water, a third at 40 m
+water = 2.4
 nearness = 1.5
 distance = -8.0
 steepness = -9.0
@@ -150,26 +123,7 @@ flood = -1.1
 land_value = -0.3
 taste = 0.3
 
-# project = "compound": the agent takes one large plot, puts its buildings on it and keeps the rest open.
-#   maker             who the records say made it
-#   title, cause      for the log and the records; title_again and cause_again for later ones
-#   short             label on the time slider for the first one
-#   names             the list in [names] each one takes its name from
-#   when              each turn, the chance of founding one is `chance` x the households without one;
-#                     each compound serves `serves` households
-#   yard              width along the street and depth, metres (uniform ranges)
-#   buys              plots it may buy and clear to make room: at most `most`, each taking `price` off the
-#                     site's score. Without this it builds on free ground only.
-#   emits             fields it gives off for any agent to read in its needs: `strength` on the spot, and
-#                     `reach`, the metres over which that falls to about a third
-#   facing, sway      compass bearing its buildings point to, give or take `sway` degrees; without
-#                     `facing` they point away from the street
-#   scale             size of the buildings against the figures below (uniform range)
-#   roles             what it is to the rest of the town, as for the verb `stronghold` below: apart, enclosed, shops, trade. None if left out
-#   shops             with the role "shops": { front, depth }, metres (ranges). Small shops stand in rows round the inside of the yard, clear of
-#                     its buildings and its way in, and agents with project = "shop" rent them. Needs a `yard`
-#   buildings         each is a union of boxes, `parts` = [along, across, length, breadth] in metres:
-#                     the middle of the box from the middle of the yard, then its size
+# ---- the parish church
 [agents.church]
 project = "compound"
 maker = "the parish"
@@ -190,7 +144,7 @@ scale = [0.85, 1.1]
 [agents.church.needs]
 nearness = 3.0
 distance = -8.0
-density = 2.5          # among households, near and far
+density = 2.5
 traffic = 0.1
 steepness = -9.0
 flood = -2.0
@@ -202,19 +156,18 @@ use = "church"
 material = "stone"
 parts = [[0, 0, 18, 9.5], [12.5, 0, 8, 6], [-11, 0, 5.5, 6]]      # nave, chancel at the east end, tower at the west
 
-# ---- what makes land dear. The same fields as above, weighted and added up, then smoothed over `smooth` metres.
-# The result is the field `land_value`: 0 for the town's average plot at the time, 1 and -1 for much dearer and cheaper ones.
+# ---- what makes land dear
 [land_value]
 smooth = 25
 
 [land_value.needs]
-centrality = 1.0       # 1 at the heart, a third at 260 m on foot
+centrality = 1.0
 traffic = 0.1
 density = 0.2
 flood = -0.1
 nuisance = -0.5
 
-# ---- fields the viewer can colour the town by: `range` is where the colours start and end, `low` and `high` say what they mean
+# ---- what the viewer can colour the town by
 [[maps]]
 field = "land_value"
 title = "Land value"
@@ -229,28 +182,12 @@ range = [0, 1.5]
 low = "Clean air"
 high = "Smoke and stench"
 
-# ---- settings that change with the times: their values when no layer below says otherwise. Any may be left out, and then has no effect until a
-# layer changes it. rivertown/mechanisms.py lists them all:
-#   trade.volume          outside traffic, against that of the first year
-#   building.max_floors   1, 2 or 3; richer households use them. Left out, houses have a ground floor only
-#   lane.cover_rate       chance each turn, in a full town, that a household builds a room over the lane. Needs the words `cover` and `cover_use`
-#   plot.merge_rate       chance that a household joins its plot to the next when its house wears out
-#   material.<name>.pull  how much households want each material (see [materials]). At least one needs a pull from the start
-#   wall.worth            what a wall is worth to those who have one, against 1. Nothing but events asks for it (`below`)
-#   route.<id>.weight     trade on one route of the context, against its own weight (see scenarios/rivertown.toml). For layers of the context
+# ---- settings that change with the times
 [settings]
 building.max_floors = 2
 material.timber.pull = 1.0
 
-# ---- layers over the town: techniques and customs that arrive and change the settings. A context has layers too, by the same rules
-#   title, marks  what arrives, and what it leaves to see; shown in the viewer
-#   kind          technology or economy; a label only
-#   start         the usual first year. Each town gets it up to `spread` years earlier or later, by its seed
-#   full          fully established; the settings move evenly to their new values from `start` until then.
-#                 Without it they change at once
-#   end           after this the layer changes nothing. Without it the layer lasts
-#   sets          the settings it changes. Where two layers set the same one, whichever part they are from, the later start goes on top
-# The later years move with `start`. Keep spreads well under the gap to any layer that should come before.
+# ---- layers: techniques and customs that arrive
 [[layers]]
 id = "masonry"
 kind = "technology"
@@ -282,18 +219,9 @@ sets = { material.brick.pull = 0.8 }
 
 # ---- traffic
 [traffic]
-through_weight = 1.0   # how much outside traffic counts against local walkers when roads are graded
+through_weight = 1.0
 
-# ---- building materials. Each new house takes one, with chances in proportion to
-#   its pull at that date x (supply at the plot) x (1 + rich x the household's means, 0 to 1)
-# pull is a setting, `material.<name>.pull` in [settings], so that layers can change it
-# rich        extra pull for those who can pay for it
-# rock        the property of a rock layer it is made from; without one, supply is always 1
-# carry       metres of level carting that cut the supply to about a third
-# imported    least supply, brought in by road or river however far the rock is
-# after_loss  multiplies the pull when rebuilding after damage it cannot stand up to
-# burns       true if a house of it always burns when the fire reaches it; others burn 55% of the time
-# life        years a house stands before it is pulled down
+# ---- building materials
 [materials.stone]
 rich = 4.0
 rock = "stone"
@@ -313,23 +241,18 @@ burns = true
 after_loss = 0.5
 life = [45, 130]
 
-# ---- the country round the town, as drawn: `fields` are strips or trees, and the titles say what is grown on dry land and on wet. Whether the land is green or dry is the site's
+# ---- the country round the town
 [country]
 fields = "strips"
 dry_title = "Ploughed strips"
 wet_title = "Water meadow"
 
-# ---- words the records use for things that are not one agent's or one event's. A culture gives the words for what happens in its towns: `gate` and `postern`
-# with their causes for a wall, `plot_outside` too, `plot_ring` for a street on the line of a wall, `plot_market` for a place with the role `trade`, `lane_trade` for a trade with `lane`,
-# `split` with `split_over`, `cover` and `cover_use` for rooms over lanes, `plot_closed` with [lanes.closed]. The loader says what is missing, and what for.
-# People who come after others also need `plot_outside`, `plot_ring`, `plot_market` and `plot_closed` for what those built, which may still stand.
-# Words for what never happens may stay
+# ---- words for the records
 [texts]
 founded = "A few houses where tracks meet"
 founded_note = "Travellers already rest here."
 plot_first = "A dry spot near the first houses"
 track = "The easiest way between places further off"
-# why a household takes a plot: the first of these that fits
 plot_outside = "Cheap ground along the road outside the gate"
 plot_ring = "Frontage on the ring street, where the wall and ditch had been"
 plot_busy = "Frontage on a busy street"
@@ -342,88 +265,19 @@ gate = "{place} Gate"
 gate_cause = "Every way in is a place to take a toll"
 postern = "Postern"
 postern_cause = "A small door so a lane is not cut off"
-gate_later = "A new lane needed a way through the wall"     # optional: with it, a lane that crosses a standing wall gets a small gate, with this cause
+gate_later = "A new lane needed a way through the wall"
 
 # ---- names
 [names]
-# a town's name is one of each
 town_a = ["Harrow", "Ald", "Wen", "Mill", "Oster", "Bram", "Kels", "Thorn", "Eller", "Stan", "Marl", "Cope"]
 town_b = ["ton", "ham", "stead"]
-# outside places at the map edge, which the first tracks run between
 place = ["Saltmere", "Highfold", "Corran", "Westerby", "Dunmoor", "Ashwick", "Tolland", "Fenmarch",
          "Grayholt", "Pellow", "Ironside", "Larkham", "Oxley", "Skarn", "Netherby"]
 
 church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nicholas's Church", "Holy Cross Church",
           "St John's Church", "Trinity Church", "St Michael's Church", "St Margaret's Church"]
 
-# ---- events: each happens at most once, and none has to happen. (What has the role `trade` may be founded again, 10 years or more after it was lost.) Each turn, the first one whose conditions hold and whose
-# chance comes up. Agents with a project act only in turns without an event. An event draws from the seed and its own id,
-# so adding, removing or moving one leaves what is drawn for the others alone. When they happen may still shift a turn or so: an event
-# that happens takes the turn, and those after it in the list are not tried.
-#   maker      who does it
-#   cause      why, for the records
-#   note       what the log says about it; {names} are facts given by its verbs
-#   note_none  the note when the town lost nothing by it, and title_none the title then. Without them the note and the title are the usual ones
-#   short      label on the time slider; without it there is none
-#   closing    asked at the end year if this happened, and hit something. If several did, the last one to happen asks
-# [events.when]: all of these must hold
-#   earliest, latest  first and last year it may happen
-#   spread     each town has both up to this many years earlier or later, by its seed
-#   houses     the town must have at least this many households. For what people do: nature does not wait for a town to be there
-#   layer      a layer of this part that must hold at the time
-#   after, gap another event of this part that must have happened, at least `gap` years before
-#   odds       share of towns in which it can happen at all (1 if left out)
-#   chance     of happening in a turn when all the rest holds (1 if left out)
-# and these ask about the state of the town, whichever part had a hand in it:
-#   walled_for    a wall has been standing for so many years or more (0: one stands). One left in pieces still stands, and is as old as the whole
-#   unwalled_for  these people had a wall, and have been without one for so many years or more
-#   below         settings that must be below a value now, such as { wall.worth = 0.5 }
-#   quay_dry_for  on a coast: the last quay was left dry when the sea drew back, so many years ago or more
-#   quay_lost_for on a coast: the sea took the ground of the last quay, so many years ago or more
-#   access_below  people must reach the town worse than this by each way in that is named, such as { sea = 0.6 }. Every site has `road`, which is always 1
-#                 today, and a coast has `sea`: 1 at a quay with deep water beside it, 0 when the sea is far off
-# [[events.do]]: what it does, in order. If the town has no place for the first verb, the event does not happen.
-# The verbs are defined in rivertown/events.py, and those of the coast in rivertown/shore.py. A verb, a parameter or a field that
-# needs a river or a sea stops the run, by name, on a site that has none. `title` names what is made, `why` is written on what goes to make room, and
-# `named` is what later records call the event.
-# The first three put up a landmark. They also take `roles`, what it is to the rest of the town (rivertown/roles.py):
-#     apart      lanes keep 52 m away from its middle. Not for the last two, which are made of streets
-#     enclosed   a new wall takes it in, unless it is more than 130 m from the houses to be walled
-#     shops      it holds small shops. Only for market_street, which must have it, and for compounds
-#     trade      people come there to trade, and it is closed when nobody does. If its ground is lost, its event may found it again. Needs the word `plot_market`
-#   and `most`: how many landmarks of its kind may stand at a time, 1 if left out. The two markets are of one kind
-#   stronghold   a ruler's seat on high ground: `away` from the heart and `radius`, metres; `buildings` as for a church,
-#                but measured from the middle of the ring; `way` names the road up to it. `corners` sets its shape (10 if left out)
-#   open_square  the street at the heart is widened: `length` and `width`, metres. A second one goes to another busy street
-#   market_street  the busier streets within `reach` metres' walk of the heart are lined with shops, `front` wide and `depth` deep,
-#                which agents with project = "shop" bid for (see scenarios/cultures/maghreb.toml). Fact: shops
-#   bridge       only where a river runs: takes the place of the ford; `traffic` multiplies outside traffic on the roads there
-#   enclose      a wall of a `material` round `takes_in` of the houses on the heart's side of the water. Where no line fits, it
-#                may take in fewer, down to `at_least`. On a coast it stops at the water, or with a `sea_gate` it runs on along the
-#                shore and the gate nearest the landing has that name. Where an older wall is left, `repair` is what a metre of it counts against
-#                a new one, and the fact mended is then the text `mended`. Facts: gates, inside (%)
-#   unenclose    the wall comes down. Fact: outside (% of houses)
-#   wall_street  a street on the line of a wall that is gone
-#   attract      `houses` more households in the end, `per_year` of them a year
-#   damage       destroys houses, up to `share` of them: the highest on the fields in `where` (weights, as in an agent's needs)
-#                that score at least `least`; or, without `where`, from a crowded spot outwards and furthest downwind, as far
-#                as the river or a wall. `starts` picks that spot instead by weights on the fields: one of the 25 highest houses. A material with the property `always` always goes (no material need have it, if the event is of a site or a context), and `others` is the share of the
-#                rest that do. Its mark shows for `scar` years. Each turn, `rebuild` is the chance that an owner builds again.
-#                Fact: lost ("12 houses"). If no house was hit, the event has the words for that
-#   depopulate   `share` of the households go, the highest on `where` (and `least`) first. Their houses stand empty and fall
-#                after `decay` years; each turn, `joined` is the chance that a neighbour buys the plot; after `lapse` years it
-#                goes back to open ground. The town makes up the loss over `recover` years, but for the share
-#                `lasting`, which stays lost.
-#                Facts: emptied ("90 of 300 houses"), percent, and the text `gone`, if anybody left
-#   quay         only on a coast: a quay `length` long, `out` metres beyond the shore, filled in behind, with a street along it. It goes in
-#                front of the quay there is, or else at the best landing `within` so many metres. `plots` = 0 keeps the street clear.
-#                Facts: metres, moved
-#   silt         only on a coast: the bed rises by up to `metres` over `years`, most in still water, and the shore moves out
-#   drown        only on a coast: the sea takes a strip of shore for good, `length` along the water and `width` deep. The land says where: anywhere along the
-#                coast, and likelier where it is low and open to the sea. It knows nothing of the town, so there may be nobody there. The share `leave` of those
-#                who lost their home never comes back. `title` names the lost ground, `why` is written on all that went with it, `left` on what remains of a
-#                street or wall, and `way` on streets laid to join what was cut off. Facts: lost ("12 houses, the quay and part of the town wall"), metres, and the
-#                text `cut`, if a road was cut. If the town lost nothing by it, the event has the words for that
+# ---- events
 
 [[events]]
 id = "hall"
@@ -551,14 +405,12 @@ verb = "attract"
 houses = 95
 per_year = 1.1
 
-# ---- forms: what these people do where the land offers something. A table [on.<land>], where the land is something a site offers (river, sea) or its climate
-# (green, dry), holds whatever a culture may hold, and may have `uses` of its own, the traditions that belong to it. It is laid over all that is above, by the same rules as a
-# scenario over its parts (scenarios/rivertown.toml). Two forms that both apply may not set the same thing. What is about one town, one map or one coast belongs in the scenario.
+# ---- forms: what they do on some lands only
 
 # a river: which way it runs matters to those who foul it
 [on.river.agents.tanner]
 cause = "Hides need running water, and nobody upstream wants the smell"
-needs = { downstream = 1.2 }      # -1 to 1, from 200 m above the heart to 200 m below it
+needs = { downstream = 1.2 }
 
 [on.river.agents.dyer]
 cause = "Cloth must be rinsed in the river, not far from the people who buy it"
@@ -635,7 +487,7 @@ plot_first = "Dry ground close to where boats land"
 
 [on.sea.names]
 town_b = ["mouth", "haven", "ness", "wick"]
-sea = ["Varrenholm", "Lisk", "Osmark", "Tarrow", "Brennet"]      # places overseas
+sea = ["Varrenholm", "Lisk", "Osmark", "Tarrow", "Brennet"]
 
 [[on.sea.events]]
 id = "hall"

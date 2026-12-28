@@ -1,5 +1,6 @@
 # Site: a valley in dry hills, with one river that people cross, on ground that shakes now and then. The town starts at the best place to cross.
 # It is the kind of land of sites/river.toml, but dry, with other rock and with earthquakes.
+# The format is explained in docs/scenario-format.md.
 
 [site]
 kind = "river"
@@ -7,9 +8,9 @@ water = "the river"
 climate = "dry"
 
 [traffic]
-ford_wait = 150     # metres of walking that crossing the ford costs, until there is a bridge
+ford_wait = 150
 
-# ---- the rock, from the bottom up. The keys are explained in sites/river.toml
+# ---- the rock
 [rock]
 tilt = 0.016
 

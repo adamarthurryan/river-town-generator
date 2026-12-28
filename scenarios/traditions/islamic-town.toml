@@ -3,13 +3,12 @@
 #
 # A culture that uses this says what depends on the region: how many households each of the last three serves (`when.serves`), which way mosques face
 # (`facing`, `sway`), and the names, in lists called as in `names` below. It has to know the material brick. The buildings are drawn after those of the Maghreb, such as
-# the minaret in a corner of the court; a culture that built otherwise gives its own `buildings`, which replace these. The keys are explained in cultures/northwest-europe.toml.
+# the minaret in a corner of the court; a culture that built otherwise gives its own `buildings`, which replace these.
+# The format is explained in docs/scenario-format.md.
 
 [tradition]
 title = "Institutions of an Islamic town"
 
-# Without a `yard`, a compound's ground is cut round its buildings, which may stand askew to the street, with a corner on it.
-# `ground` tells the viewer how to draw it: "paved", or green if left out.
 [agents.great_mosque]
 project = "compound"
 maker = "the ruler and the townspeople"

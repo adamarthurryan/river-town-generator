@@ -17,7 +17,9 @@ AGENTS = {'household': ({'needs', 'lean', 'few_rich', 'bidders'}, set()),
                        {'yard', 'ground', 'title_again', 'cause_again', 'short', 'names', 'buys', 'emits', 'facing', 'sway', 'scale', 'roles', 'shops'})}
 
 
-COUNTRY = {'fields': {'strips', 'trees'}}
+COUNTRY = {'fields': {'strips', 'trees'}}; TITLES = {'dry_title', 'wet_title'}          # what [country] holds: a choice, and two texts
+TIME, NAMES = {'start', 'end', 'step'}, ('town_a', 'town_b', 'place')                    # what [time] holds, and the lists [names] must have
+BUYS, SHOPS, EMITS = {'price', 'why', 'moved'}, {'front', 'depth'}, {'strength', 'reach'}          # tables inside an agent's. `buys` is a trade's
 
 MATERIAL = {'rich', 'rock', 'carry', 'imported', 'after_loss', 'life'}
 
@@ -28,8 +30,8 @@ def check(sc):
     if not (isinstance(size, list) and len(size) == 2 and all(map(num, size)) and size[0] <= size[1]): raise ValueError(f'[growth] needs two numbers, [least, most], for "max_houses", not {size!r}')
     when = sc.get('time')
     if when is None: raise ValueError('there is no [time], the first and last year; name a "context" file in [parts], which has it, or give the scenario one')
-    if not isinstance(when, dict) or set(when) != {'start', 'end', 'step'} or not all(type(v) is int for v in when.values()) or when['step'] < 1 or when['start'] >= when['end']: raise ValueError(f'[time] needs "start", "end" and "step", whole numbers, and must end after it starts; it is {when!r}')
-    if lost := [k for k in ('town_a', 'town_b', 'place') if not sc.get('names', {}).get(k)]: raise ValueError(f'[names] has no {", ".join(lost)}')
+    if not isinstance(when, dict) or set(when) != TIME or not all(type(v) is int for v in when.values()) or when['step'] < 1 or when['start'] >= when['end']: raise ValueError(f'[time] needs "start", "end" and "step", whole numbers, and must end after it starts; it is {when!r}')
+    if lost := [k for k in NAMES if not sc.get('names', {}).get(k)]: raise ValueError(f'[names] has no {", ".join(lost)}')
     if 'household' not in sc['agents']: raise ValueError('there is no agent "household"')
     for name, a in sc['agents'].items():
         project = 'household' if name == 'household' else a.get('project')
@@ -44,22 +46,22 @@ def check(sc):
             if k in a and not isinstance(a[k], str): raise ValueError(f'agent "{name}" needs a text for "{k}", not {a[k]!r}')
         if project == 'plot' and 'buys' in a:
             b = a['buys']
-            if not isinstance(b, dict) or set(b) != {'price', 'why', 'moved'} or not num(b['price']) or not all(isinstance(b[k], str) for k in ('why', 'moved')): raise ValueError(f'agent "{name}" needs {{ price, why, moved }} for "buys": a number and two texts')
+            if not isinstance(b, dict) or set(b) != BUYS or not num(b['price']) or not all(isinstance(b[k], str) for k in ('why', 'moved')): raise ValueError(f'agent "{name}" needs {{ price, why, moved }} for "buys": a number and two texts')
         if a.get('ground', 'green') not in ('green', 'paved'): raise ValueError(f'agent "{name}" has an unknown "ground", {a["ground"]!r}; it can be: green, paved')
         roles.check(f'agent "{name}"', a.get('roles', []))
         if ('shops' in a) != ('shops' in a.get('roles', [])): raise ValueError(f'agent "{name}" needs both the role "shops" and a table "shops", which says how they are laid out, or neither')
         if 'shops' in a:
             s = a['shops']; ok = lambda v: isinstance(v, list) and len(v) == 2 and all(map(num, v)) and 0 < v[0] <= v[1]
-            if not isinstance(s, dict) or set(s) != {'front', 'depth'} or not all(map(ok, s.values())): raise ValueError(f'agent "{name}" needs {{ front, depth }} for "shops", each [least, most] in metres')
+            if not isinstance(s, dict) or set(s) != SHOPS or not all(map(ok, s.values())): raise ValueError(f'agent "{name}" needs {{ front, depth }} for "shops", each [least, most] in metres')
             if 'yard' not in a: raise ValueError(f'agent "{name}" has no "yard", so there is no room for "shops"')
         for k, e in a.get('emits', {}).items():
-            if not isinstance(e, dict) or set(e) != {'strength', 'reach'} or not all(map(num, e.values())) or e['reach'] <= 0: raise ValueError(f'agent "{name}" needs {{ strength, reach }} for what it emits, "{k}", with a reach above 0')
+            if not isinstance(e, dict) or set(e) != EMITS or not all(map(num, e.values())) or e['reach'] <= 0: raise ValueError(f'agent "{name}" needs {{ strength, reach }} for what it emits, "{k}", with a reach above 0')
     for name, m in sc['materials'].items():               # true or false may stand for anything, for `damage` to go by
         for k, v in m.items():
             if k not in MATERIAL and type(v) is not bool: raise ValueError(f'material "{name}" has an unknown key "{k}"; the keys are: {", ".join(sorted(MATERIAL))}, and properties that are true or false')
     for p in ('plot', 'shop'):
         if sum(a.get('share', 0) for a in sc['agents'].values() if a.get('project') == p) > 1.001: raise ValueError(f'the shares of the agents with the project "{p}" add up to more than 1')
-    c = sc.get('country', {}); keys = set(COUNTRY) | {'dry_title', 'wet_title'}
+    c = sc.get('country', {}); keys = set(COUNTRY) | TITLES
     if set(c) != keys: raise ValueError(f'[country] must have {", ".join(sorted(keys))}, and nothing else; it has: {", ".join(sorted(c)) or "nothing"}')
     for k, ok in COUNTRY.items():
         if c[k] not in ok: raise ValueError(f'[country] has an unknown "{k}", "{c[k]}"; it can be: {", ".join(sorted(ok))}')
@@ -71,6 +73,7 @@ BY_ID = 'events', 'layers', 'routes'                      # lists whose entries 
 PEOPLE = {'closing', 'growth', 'plots', 'streets', 'lanes', 'agents', 'land_value', 'maps', 'settings', 'layers', 'traffic', 'materials', 'country', 'texts', 'names', 'events'}
 HOLDS = {'culture': PEOPLE | {'culture', 'uses', 'on'}, 'tradition': PEOPLE | {'tradition'}, 'form': PEOPLE | {'uses'},
          'site': {'site', 'rock', 'traffic', 'layers', 'events'}, 'context': {'context', 'time', 'layers', 'events', 'routes'}}
+CULTURE, TITLED, THEN = {'lands'}, {'title'}, {'scenario', 'culture', 'context', 'people', 'changes'}          # what [culture], [context] and [tradition], and a [[then]] may hold
 NOT_ON_TOP = {'culture', 'tradition', 'uses', 'on'}       # what a scenario may not hold. It may hold any other table
 
 
@@ -105,7 +108,7 @@ def read_part(folder, name, part):
     if 'parts' in d: raise ValueError(f'{name} is put together from parts itself; only a scenario can be')
     if part != 'culture' and part not in d: raise ValueError(f'{name} has no [{part}], so it is not a {part}')
     holds(name, d, part)
-    if part in ('context', 'tradition') and set(d[part]) != {'title'}: raise ValueError(f'{name} needs a "title" in [{part}], and nothing else')
+    if part in ('context', 'tradition') and set(d[part]) != TITLED: raise ValueError(f'{name} needs a "title" in [{part}], and nothing else')
     if part == 'context': d['context']['file'] = os.path.realpath(os.path.join(folder, name))          # to tell whether two peoples share it
     if part == 'tradition': del d['tradition']            # it is for whoever reads the file
     return marked(d, 'culture' if part == 'tradition' else part)
@@ -120,7 +123,7 @@ def read_people(folder, name, site):
     for k, f in forms.items():
         if k not in land.LANDS: raise ValueError(f'{name} has a form for an unknown land, [on.{k}]; the lands are: {listed(land.LANDS)}')
         holds(f'{name} [on.{k}]', f, 'form')
-    if not isinstance(about, dict) or set(about) - {'lands'}: raise ValueError(f'{name} may have "lands" in [culture], and nothing else')
+    if not isinstance(about, dict) or set(about) - CULTURE: raise ValueError(f'{name} may have "lands" in [culture], and nothing else')
     if 'lands' in about:
         known = about['lands']
         if not isinstance(known, list) or not all(isinstance(k, str) and k in land.LANDS for k in known): raise ValueError(f'{name} needs a list of lands for "lands", not {known!r}; the lands are: {listed(land.LANDS)}')
@@ -234,7 +237,7 @@ def followers(sc, then, path):
     out = []; at = os.path.dirname(os.path.abspath(path)); now = sc          # `now` holds the context of the day
     for i, e in enumerate(then):
         name = f'[[then]] number {i + 1}'
-        if not isinstance(e, dict) or set(e) - {'scenario', 'culture', 'context', 'people', 'changes'} or ('scenario' in e) == ('culture' in e): raise ValueError(f'{name} must name either a "scenario" or a "culture" file, and may have "context", "people" and "changes", and nothing else')
+        if not isinstance(e, dict) or set(e) - THEN or ('scenario' in e) == ('culture' in e): raise ValueError(f'{name} must name either a "scenario" or a "culture" file, and may have "context", "people" and "changes", and nothing else')
         try:
             file = os.path.join(at, e['scenario']) if 'scenario' in e else None; own = read(file).get('parts', {}).get('context') if file else None
             here = now.get('context', {}).get('file'); new = os.path.realpath(os.path.join(at, e['context'])) if 'context' in e else os.path.realpath(os.path.join(os.path.dirname(file), own)) if own else here

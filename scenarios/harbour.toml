@@ -1,6 +1,7 @@
-# A harbour town of north-west Europe, 1000 to 1750: the people of the river town, on a coast. How the parts combine is explained
-# in scenarios/rivertown.toml. What these people do on any coast is in the culture, under [on.sea].
+# A harbour town of north-west Europe, 1000 to 1750: the people of the river town, on a coast.
+# What these people do on any coast is in the culture, under [on.sea].
 # This file holds the map, and the years of what the sea does.
+# The format is explained in docs/scenario-format.md.
 name = "Harbour town"
 closing = "Why does the town stand here and not further along the coast? Click the quay, or a house behind it, for its history."
 

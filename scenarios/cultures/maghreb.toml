@@ -1,6 +1,7 @@
 # Culture: a North African medina, made for the years 800 to 1900. Courtyard houses, dead-end lanes and a market street of small shops.
 # Its rules are modelled on Fez and Tunis; ideas/medina-research.md gives the sources, says which points are only weakly
-# supported, and lists what is left out. The keys are explained in northwest-europe.toml; here only what differs is.
+# supported, and lists what is left out.
+# The format is explained in docs/scenario-format.md.
 
 uses = ["../traditions/islamic-town.toml"]       # the great mosque, neighbourhood mosques, bathhouses and funduqs
 closing = "Follow a lane until it ends. Whose doors open on it? Click the lane, then a house, for their history."
@@ -19,9 +20,9 @@ form = "courtyards"
 width = [8.5, 13.5]  # one study models a medina house on a plot 11 m wide, 88 square metres
 depth = [9, 14]
 court = [0.17, 0.34] # the court's share of the plot; about 0.23 fits the figures for Tripoli, the only ones found
-wing = 2.5           # metres from the outer wall to the court, at least; a plot too small for that has no court
-fill = 6.0           # gaps up to this wide between a new plot and what stands beside it are taken into the plot
-doors = 3.0          # how far, in metres, people like their door to be from facing another
+wing = 2.5
+fill = 6.0
+doors = 3.0
 split_over = 17
 join_up_to = 25
 
@@ -39,14 +40,7 @@ shortest = 14
 bend = 1.3
 bank = 15
 
-# Dead ends. Several households lay one out together behind the streets when a home there suits them better, on the
-# household's own `needs`, than the free places left. It belongs to the people whose doors open on it.
-#   share      of the lanes laid out this way that are closed; the rest run on to another street if there is one
-#   setback, keep  as for streets
-#   longest    metres
-#   room       free ground needed round the far end, metres
-#   bid        how much better the new place must score
-#   branches   how many dead ends deep: 2 lets a dead end branch off another
+# ---- dead ends
 [lanes.closed]
 share = 0.82
 setback = 1.2        # dead ends were about 2 m wide
@@ -73,7 +67,7 @@ privacy = 0.5
 [agents.household.needs]
 nearness = 3.6
 distance = -26.0       # water, bread, the bath and the mosque are all fetched or reached on foot
-privacy = 1.3          # 1 far down a dead end where few pass, 0 on a street
+privacy = 1.3
 traffic = -0.15        # passers-by are no advantage to a home
 steepness = -7.0
 flood = -1.1
@@ -138,8 +132,7 @@ distance = -8.0
 steepness = -7.0
 taste = 0.3
 
-# project = "shop": trades that rent the small shops of whatever has the role `shops` (the event "suq" below). Each shop goes to the
-# trade whose needs it suits best, while that trade wants another. `share` is of the shops.
+# ---- trades that rent the small shops of the suq
 [agents.bookseller]
 project = "shop"
 share = 0.1
@@ -239,7 +232,7 @@ high = "Smoke and stench"
 # ---- settings, and the layers that change them
 [settings]
 plot.merge_rate = 0.03
-lane.cover_rate = 0.001       # chance each turn, in a full town, that a household builds a room over the lane
+lane.cover_rate = 0.001
 material.earth.pull = 1.0
 material.stone.pull = 0.35
 material.brick.pull = 0.1
@@ -431,7 +424,7 @@ material = "earth"
 takes_in = 0.94
 why = "Cleared for the new wall"
 
-# ---- forms, for the lands these people know. How they work is explained in northwest-europe.toml
+# ---- what they do on some lands only
 
 # a river
 [on.river.agents.tanner]

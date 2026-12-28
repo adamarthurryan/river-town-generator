@@ -1,7 +1,7 @@
 # Context: the Maghreb from 800 to 1900, before the colonial new towns: caravan and sea trade, one conquest, and the plague.
 # Left out: people who came from al-Andalus and Kairouan, later wars and changes of rule, and which roads the trade takes.
 # Sources, and what is weakly supported: ideas/medina-research.md
-# What a context may hold is at the top of scenarios/rivertown.toml, and the keys are explained in scenarios/cultures/northwest-europe.toml.
+# The format is explained in docs/scenario-format.md.
 
 [context]
 title = "The Maghreb before the colonial towns"

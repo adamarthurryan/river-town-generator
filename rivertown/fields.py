@@ -212,6 +212,9 @@ def known(agents):
     return set(FIELDS) | {k for a in agents.values() for k in a.get('emits', {})}
 
 
+VALUE, MAP = {'needs', 'smooth'}, {'field', 'title', 'range', 'low', 'high'}          # what [land_value] and each of [[maps]] hold
+
+
 def check(sc):
     """Every need must name a field, built in or emitted by some agent."""
     agents = sc['agents']
@@ -225,9 +228,9 @@ def check(sc):
     for name, a in agents.items():
         names(f'agent "{name}"', a['needs'], known(agents)); names(f'agent "{name}"', a.get('lean', {}), known(agents))
     v = sc.get('land_value', {})
-    if set(v) != {'needs', 'smooth'}: raise ValueError(f'[land_value] must have "needs" and "smooth", and nothing else; it has: {", ".join(sorted(v)) or "nothing"}')
+    if set(v) != VALUE: raise ValueError(f'[land_value] must have "needs" and "smooth", and nothing else; it has: {", ".join(sorted(v)) or "nothing"}')
     for m in sc.get('maps', []):
-        if set(m) != {'field', 'title', 'range', 'low', 'high'}: raise ValueError(f'[[maps]] entries hold field, title, range, low and high; one has: {", ".join(sorted(m))}')
+        if set(m) != MAP: raise ValueError(f'[[maps]] entries hold field, title, range, low and high; one has: {", ".join(sorted(m))}')
         land.needs(f'[[maps]] shows the field "{m["field"]}"', ONLY.get(m['field']), sc)
         if m['field'] not in known(agents) - {'taste'}: raise ValueError(f'[[maps]] cannot show the field "{m["field"]}"')
         r = m['range']

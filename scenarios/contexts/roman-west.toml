@@ -1,7 +1,7 @@
 # Context: a northern province of the western Roman empire from 50 to 700: its trade fails, its army leaves, and its towns empty.
 # It is modelled on Britain, the hard case: many towns in Italy and Gaul never emptied. Left out: raids and wars, the new rulers, the church, plague, and which roads the trade takes.
 # What is known, and what is guessed, is in ideas/roman-research.md
-# What a context may hold is at the top of scenarios/rivertown.toml, and the keys are explained in scenarios/cultures/northwest-europe.toml.
+# The format is explained in docs/scenario-format.md.
 
 [context]
 title = "The end of the Roman west"
@@ -22,7 +22,7 @@ full = 440
 spread = 20
 sets = { trade.volume = 0.3 }
 
-# ---- events. The verb `dwindle` is explained in scenarios/cultures/roman.toml
+# ---- events
 [[events]]
 id = "decline"
 maker = "the people"

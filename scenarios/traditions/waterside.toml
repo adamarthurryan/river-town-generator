@@ -1,6 +1,7 @@
 # Tradition: people who live by the sea, in any culture: what they do, and what they look for in a place. A culture that uses this, in its form [on.sea],
 # says what each of them is called and builds, why they come (`title`, `use`, `cause`, and `yard` where there is one), and what `share` of the households they are.
-# The keys are explained in cultures/northwest-europe.toml, and the sources are in ideas/harbour-research.md.
+# The sources are in ideas/harbour-research.md.
+# The format is explained in docs/scenario-format.md.
 
 [tradition]
 title = "People of the waterside"
@@ -10,7 +11,7 @@ project = "plot"
 stays = 1.5
 buys = { price = 0.8, why = "Sold to a merchant, who wanted to be near the landing", moved = "The people here sold their old plot to a merchant and moved" }
 [agents.merchant.needs]
-landing = 3.6           # 1 where ships come in, a third at 90 m
+landing = 3.6
 water = 0.2
 nearness = 1.5
 distance = -14.0

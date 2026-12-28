@@ -1,6 +1,7 @@
-# A harbour town of the Maghreb, 800 to 1900: the people of the medina, on a coast. How the parts combine is explained in
-# scenarios/rivertown.toml. The town is invented. What these people do on any coast is in the culture, under [on.sea]. This file
+# A harbour town of the Maghreb, 800 to 1900: the people of the medina, on a coast.
+# The town is invented. What these people do on any coast is in the culture, under [on.sea]. This file
 # holds the map, a dry climate, and the years of what the sea and the ground do.
+# The format is explained in docs/scenario-format.md.
 name = "North African harbour"
 closing = "Start at the landing. Which way would goods go from a ship to the suq, and who takes a share on the way?"
 

@@ -1,5 +1,6 @@
 # A North African medina at a river crossing, from 800 to 1900. The town is invented; its rules are modelled on Fez and Tunis
-# (ideas/medina-research.md). How the parts combine is explained in scenarios/rivertown.toml.
+# (ideas/medina-research.md).
+# The format is explained in docs/scenario-format.md.
 name = "North African medina"
 
 [parts]

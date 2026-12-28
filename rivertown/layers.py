@@ -4,7 +4,7 @@ and never for the date itself."""
 import zlib
 import numpy as np
 
-KEYS = {'id', 'kind', 'title', 'marks', 'start', 'full', 'end', 'spread', 'sets'}
+NEEDED = {'id', 'title', 'start'}; KEYS = NEEDED | {'kind', 'marks', 'full', 'end', 'spread', 'sets'}
 
 
 def flat(d, at=''):
@@ -50,7 +50,7 @@ def check(sc, known):
     unknown('[settings] has', base)
     numbers('[settings]', base)
     for l in sc.get('layers', []):
-        if missing := {'id', 'title', 'start'} - set(l): raise ValueError(f'layer "{l.get("id", "?")}" has no {", ".join(sorted(missing))}')
+        if missing := NEEDED - set(l): raise ValueError(f'layer "{l.get("id", "?")}" has no {", ".join(sorted(missing))}')
         name = f'layer "{l["id"]}"'
         if odd := set(l) - KEYS - {'part'}: raise ValueError(f'{name} has an unknown key "{sorted(odd)[0]}"; the keys are: {", ".join(sorted(KEYS))}')
         if l['id'] in ids: raise ValueError(f'{name} is there twice')

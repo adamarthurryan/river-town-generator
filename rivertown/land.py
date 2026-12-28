@@ -377,6 +377,7 @@ class Harbour(Land):
 
 KINDS = {'river': River, 'harbour': Harbour}
 CLIMATES = 'dry', 'green'
+TRAFFIC = {None: {'through_weight'}, 'river': {'ford_wait'}}          # what [traffic] holds anywhere, and where the land offers something
 LANDS = set(CLIMATES).union(*(K.offers for K in KINDS.values()))          # all that a culture may have a form for
 
 
@@ -405,7 +406,7 @@ def check(sc):
         w = s['weight']
         if not (isinstance(w, list) and len(w) == 2 and all(map(num, w)) and 0 <= w[0] <= w[1]): raise ValueError(f'[site] needs two numbers, [least, most], for "weight", not {w!r}')
         if not num(s['drains']) or s['drains'] < 0: raise ValueError(f'[site] needs a number of years for "drains", not {s["drains"]!r}')
-    want = {'through_weight'} | ({'ford_wait'} if 'river' in K.offers else set()); t = sc.get('traffic', {})
+    want = set().union(*(keys for k, keys in TRAFFIC.items() if k is None or k in K.offers)); t = sc.get('traffic', {})
     if odd := set(t) - want: raise ValueError(f'[traffic] has an unknown key "{sorted(odd)[0]}"; on a site of the kind "{s["kind"]}" it has: {", ".join(sorted(want))}')
     if missing := want - set(t): raise ValueError(f'[traffic] has no {", ".join(sorted(missing))}')
 

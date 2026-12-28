@@ -11,7 +11,7 @@ from . import fields, land, roads as R, roles
 from .layers import flat
 from .shapes import big, footprints
 
-KEYS = {'id', 'maker', 'title', 'title_none', 'short', 'cause', 'note', 'note_none', 'closing', 'when', 'do'}
+NEEDED = {'id', 'maker', 'title', 'cause', 'when', 'do'}; KEYS = NEEDED | {'title_none', 'short', 'note', 'note_none', 'closing'}
 WHEN = {'earliest', 'latest', 'spread', 'houses', 'layer', 'after', 'gap', 'odds', 'chance'}          # and those that ask about the town, in CONDITIONS
 VERBS = {}
 CONDITIONS = {}
@@ -440,7 +440,7 @@ def check(sc, settings):
         def known(what, got, keys):
             if got - set(keys): raise ValueError(f'{name} has an unknown {what} "{sorted(got - set(keys))[0]}"; the {what}s are: {listed(keys)}')
         known('key', set(e) - {'part'}, KEYS)
-        if missing := {'id', 'maker', 'title', 'cause', 'when', 'do'} - set(e): raise ValueError(f'{name} has no {listed(missing)}')
+        if missing := NEEDED - set(e): raise ValueError(f'{name} has no {listed(missing)}')
         if e['id'] in ids: raise ValueError(f'{name} is there twice')
         ids.add(e['id']); w = e['when']; known('condition', set(w), WHEN | set(CONDITIONS))
         for k, x in w.items():

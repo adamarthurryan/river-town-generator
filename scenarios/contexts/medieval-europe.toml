@@ -1,15 +1,15 @@
 # Context: north-west Europe from 1000 to 1750, seen from a small town: growing trade, plague, a market in land, and cannon.
 # Left out: wars and raids (the wall gives them as its reason), changes of rule and faith, bad harvests, and which roads the trade takes.
 # The dates are the usual ones for the region, and the numbers are guesses; there is no research note for it yet.
-# What a context may hold is at the top of scenarios/rivertown.toml, and the keys are explained in scenarios/cultures/northwest-europe.toml.
+# The format is explained in docs/scenario-format.md.
 
 [context]
 title = "Medieval and early modern Europe"
 
 [time]
-start = 1000        # first year simulated
-end = 1750          # last year simulated
-step = 5            # years per turn
+start = 1000
+end = 1750
+step = 5
 
 # ---- layers
 [[layers]]

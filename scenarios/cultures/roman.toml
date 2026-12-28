@@ -1,6 +1,7 @@
 # Culture: a Roman town in a northern province, laid out about AD 50 and given up in the fifth and sixth centuries. A grid of streets drawn in one act,
 # walls a century or more later, a forum at the crossing of the main streets, then decades of leaving.
-# What is known, and what is guessed, is in ideas/roman-research.md. The format is explained in scenarios/cultures/northwest-europe.toml.
+# What is known, and what is guessed, is in ideas/roman-research.md.
+# The format is explained in docs/scenario-format.md.
 
 closing = "Nobody has come back yet. What would you use again: the walls, the streets, or the stone?"
 
@@ -23,7 +24,6 @@ fill = 5.0
 doors = 3.0
 join_up_to = 0      # nobody joins plots, or splits them
 
-# [streets] widths are drawn from the quietest to the busiest; a plan starts its main streets at the widest and the others at the second
 [streets]
 setback = 5.4
 keep = 4.8
@@ -171,17 +171,7 @@ place = ["Abonna", "Vectura", "Litanum", "Caluria", "Durovia", "Sabrica", "Tames
 town_a = ["Verno", "Calco", "Segu", "Tamo", "Morico", "Lindo"]
 town_b = ["dunum", "magus", "briga", "ritum"]
 
-# Verbs of a planned town and of its end, besides those in northwest-europe.toml:
-#   lay_grid     a grid of streets in one act: `blocks` each way (least and most), `long` by `short` metres between the street fronts, the first `back` metres
-#                from the water. Its main street runs `along` the way in from the "water", the busiest "road" or the "slope", give or take `turn` degrees. Blocks on wet or
-#                steep ground (above `steepest`) are left out, and there is no plan if less than the share `least` is good. `clear` metres round it stay free for a
-#                wall. `main` and `title` name the streets; `centre` holds the public buildings of the block by the crossing. Facts: blocks, name
-#   wall_grid    a wall of a `material`, `out` metres beyond the plan, with gates where the main streets leave it. Facts: gates, inside (%)
-#   dwindle      people leave over `years`, those highest on `where` first, until about `keep` households are left, and nobody comes. An empty house stands for `decay`
-#                years, its plot for `lapse` more. Ruins of stone `houses` and `public` buildings, the `walls` and the lines of `streets` last so many years after that,
-#                times the town's `luck`; `paving` is how hard an old street is to walk, against open ground at 1
-#   succeed      the next people in the scenario's [[then]] list take over. With fewer than `settled` households left they choose a centre of their own.
-#                Facts: name, old (the name before), left (households that are still there)
+# ---- events
 [[events]]
 id = "plan"
 maker = "the surveyors"
@@ -233,7 +223,7 @@ material = "stone"
 out = 12
 why = "Cleared for the wall and its ditch"
 
-# ---- a form, for towns at a river (explained in northwest-europe.toml)
+# ---- at a river only
 [on.river.texts]
 founded = "A river crossing in open country"
 founded_note = "Two roads meet at the ford."
