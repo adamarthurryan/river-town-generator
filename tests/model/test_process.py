@@ -1,4 +1,4 @@
-"""What nature, fire and wear are handed, and what they may give back."""
+"""What nature and fire are handed, and what they may give back."""
 
 from collections.abc import Iterable
 from dataclasses import fields, replace
@@ -9,7 +9,7 @@ from shapely import box
 
 from tests.ground.hand_made_sites import valley
 from tests.model.small_world import land
-from tests.model.toy_times import Earthquake, Fire, RestlessBank, Undercut, Wear
+from tests.model.toy_times import Earthquake, Fire, RestlessBank, Undercut
 from townkit.ground.ground import GroundChange
 from townkit.ground.process import Falls, Harm, happens
 from townkit.kernel.clock import Clock
@@ -21,9 +21,9 @@ def in_the_year(passed: int, now: int = 1050) -> Clock:
     return Clock(first=now - passed, last=9999, step=passed, turns=1)
 
 
-def pieces(*wests: float, since: int = 1000, left: int | None = None) -> tuple[Piece, ...]:
+def pieces(*wests: float) -> tuple[Piece, ...]:
     return tuple(
-        Piece(number, box(west, 0, west + 8, 8), "timber", since, left)
+        Piece(number, box(west, 0, west + 8, 8), "timber", 1000, None)
         for number, west in enumerate(wests, start=1)
     )
 
@@ -87,31 +87,6 @@ def test_fire_leaps_to_what_stands_close_and_stops_at_a_gap() -> None:
             assert isinstance(falls, Falls)
             burned.add(tuple(sorted(falls.chances)))
     assert burned == {(1, 2, 3), (4, 5)}
-
-
-def fallen_by(age: int, step: int) -> float:
-    """The chance that a house has fallen by some age."""
-    stands = 1.0
-    for now in range(1000 + step, 1000 + age + 1, step):
-        [falls] = Wear().step(
-            None, Fabric(land().ground, pieces(0)), in_the_year(step, now), np.random.default_rng(1)
-        )
-        assert isinstance(falls, Falls)
-        stands *= 1 - falls.chances[1]
-    return 1 - stands
-
-
-@pytest.mark.parametrize("step", [5, 10])
-def test_a_house_falls_between_two_ages_whatever_the_length_of_a_turn(step: int) -> None:
-    assert [round(fallen_by(age, step), 2) for age in (60, 80, 100, 110)] == [0, 0.4, 0.8, 1]
-
-
-def test_what_nobody_keeps_up_falls_sooner() -> None:
-    kept, left = (
-        Wear().chance(pieces(0)[0], in_the_year(5)),
-        Wear().chance(pieces(0, left=1040)[0], in_the_year(5)),
-    )
-    assert kept == 0 < left < 0.2
 
 
 def test_fire_and_wear_are_handed_no_people() -> None:

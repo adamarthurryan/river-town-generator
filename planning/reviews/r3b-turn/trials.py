@@ -30,10 +30,10 @@ from tests.model.toy_times import (
     QUIET,
     SICKLY,
     TRADE,
+    WEAR,
     Fire,
     Plague,
     RestlessBank,
-    Wear,
     by_the_stream,
 )
 from townkit.common.consequences import InATown
@@ -148,7 +148,7 @@ def the_rulers_share() -> None:
 
 def whose_draws_move() -> None:
     def acts(*, context: Context = SICKLY, fire: bool = True) -> list[tuple[int, str]]:
-        on_fabric = (Fire(), Wear()) if fire else (Wear(),)
+        on_fabric = (Fire(), WEAR) if fire else (WEAR,)
         run = by_the_stream(nature=(RestlessBank(),), on_fabric=on_fabric, context=context, seed=SEED)
         run.to_the_end()
         return [(act.year, act.by.name) for act in run.world.history.acts if act.by.mover is not Mover.ACTOR]
@@ -171,7 +171,7 @@ NOBODY_COMES = replace(QUIET, shocks=())
 
 def speed() -> None:
     small = by_the_stream(
-        nature=(RestlessBank(),), on_fabric=(Fire(), Wear()), context=NOBODY_COMES, last=1300
+        nature=(RestlessBank(),), on_fabric=(Fire(), WEAR), context=NOBODY_COMES, last=1300
     )
     of_a_turn("a small valley, 1,260 cells", small)
     of_a_turn("a river valley, 87,500 cells", on_the_river())
@@ -209,7 +209,7 @@ def on_the_river() -> Run:
     return Run(
         world,
         nature=(RestlessBank(),),
-        on_fabric=(Fire(), Wear()),
+        on_fabric=(Fire(), WEAR),
         context=NOBODY_COMES,
         sorts=ActorSorts("the toy culture", [PEOPLE]),
         fields=Fields(fields_of_every_town()),

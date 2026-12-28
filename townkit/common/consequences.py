@@ -61,7 +61,7 @@ def built(ask: Ask) -> tuple[Piece, ...]:
     """All that fire and wear may know. A house on a plot that stands empty is kept up by nobody."""
     left = {plot.id: plot.empty[-1].since for plot in ask.standing(Plot) if not plot.is_lived_on}
     return tuple(
-        Piece(house.id, house.geom, house.material, house.start, left.get(house.plot))
+        Piece(house.id, house.geom, house.material, house.built_in, left.get(house.plot))
         for house in ask.standing(Building)
     )
 

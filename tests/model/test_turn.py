@@ -16,12 +16,12 @@ from tests.model.toy_times import (
     QUIET,
     SICKLY,
     TRADE,
+    WEAR,
     Arriving,
     Earthquake,
     Fire,
     Plague,
     RestlessBank,
-    Wear,
     by_the_stream,
 )
 from townkit.common.consequences import InATown
@@ -156,7 +156,7 @@ def test_a_works_that_is_begun_waits_for_nobody() -> None:
 
 def test_nature_and_the_times_come_first_in_every_turn() -> None:
     run = by_the_stream(
-        nature=(RestlessBank(often=5), Earthquake()), on_fabric=(Fire(), Wear()), context=SICKLY
+        nature=(RestlessBank(often=5), Earthquake()), on_fabric=(Fire(), WEAR), context=SICKLY
     )
     run.to_the_end()
     order = {Mover.PROCESS: 0, Mover.TIMES: 1, Mover.ACTOR: 2}
@@ -247,7 +247,7 @@ def test_one_more_process_shock_or_condition_moves_the_draws_of_no_other() -> No
     )
 
     def history(context: Context, *first: Process[Ground]) -> list[tuple[int, str, tuple[int, ...]]]:
-        run = by_the_stream(nature=(*first, RestlessBank()), on_fabric=(Fire(), Wear()), context=context)
+        run = by_the_stream(nature=(*first, RestlessBank()), on_fabric=(Fire(), WEAR), context=context)
         run.to_the_end()
         assert run.times.conditions(1050)["trade"] > 1
         return [(act.year, act.by.name, tuple(act.ended)) for act in run.world.history.acts]
@@ -277,7 +277,7 @@ def test_a_field_of_the_exposure_must_be_there() -> None:
 
 def test_a_town_to_which_nobody_ever_came_runs_to_its_last_year() -> None:
     nobody = replace(SICKLY, shocks=(PLAGUE,))
-    run = by_the_stream(nature=(RestlessBank(),), on_fabric=(Fire(), Wear()), context=nobody)
+    run = by_the_stream(nature=(RestlessBank(),), on_fabric=(Fire(), WEAR), context=nobody)
     run.to_the_end()
     assert (run.world.year, run.world.ask.ever(Household)) == (1100, [])
 
@@ -285,7 +285,7 @@ def test_a_town_to_which_nobody_ever_came_runs_to_its_last_year() -> None:
 def test_everybody_dies_and_the_houses_fall() -> None:
     deadly = Plague(first=1060, last=1060, each_year=1000, share=(1, 1))
     fewer = replace(QUIET, shocks=(Arriving(until=1060), deadly))
-    run = by_the_stream(on_fabric=(Wear(),), context=fewer, last=1300, checks=[homes_agree])
+    run = by_the_stream(on_fabric=(WEAR,), context=fewer, last=1300, checks=[homes_agree])
     run.to_the_end()
     assert run.world.ask.standing(Household) == []
     assert not any(plot.is_lived_on for plot in run.world.ask.standing(Plot))

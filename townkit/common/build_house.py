@@ -142,7 +142,7 @@ class BuildHouse(Project[Plot]):
             floors=house.floors,
             trade=trade,
             door=house.door,
-            life=house.life,
+            walls_since=house.built_in,
         )
 
     def words(self, key: str) -> Mapping[str, str]:

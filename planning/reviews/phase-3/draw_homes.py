@@ -47,6 +47,8 @@ SIZES = (40, 100, 300)
 CLOSE = 100
 """Of the closer pictures: homes, so that the shapes can be told."""
 
+type Colour = tuple[int, int, int]
+
 WATER = (62, 116, 168)
 INK = (25, 25, 25)
 RED = (200, 30, 40)
@@ -67,8 +69,7 @@ class Drawn:
     heart: Point
     roads: list[LineString] = field(default_factory=list[LineString])
     plots: list[Polygon] = field(default_factory=list[Polygon])
-    houses: list[tuple[Polygon, bool]] = field(default_factory=list[tuple[Polygon, bool]])
-    """With whether a craft is at work there."""
+    houses: list[tuple[Polygon, Colour]] = field(default_factory=list[tuple[Polygon, Colour]])
 
 
 # ---- The towns
@@ -96,7 +97,7 @@ def new_town(valley: str, seed: int, most: int) -> Drawn:
         heart.geom,
         [road.geom for road in ask.standing(Road)],
         [plot.geom for plot in plots],
-        [(house.geom, house.trade is not None) for house in ask.standing(Building)],
+        [(house.geom, CRAFT if house.trade else HOUSE) for house in ask.standing(Building)],
     )
 
 
@@ -143,7 +144,7 @@ def old_towns(asked: tuple[str, int]) -> list[Drawn]:
                 Point(heart),
                 [one["geom"] for one in here if one["kind"] == "road"],
                 [one["geom"] for one in here if one["kind"] in ("plot", "compound", "hall", "market")],
-                [(one["geom"], one.get("trade") is not None) for one in here if one["kind"] == "building"],
+                [(one["geom"], CRAFT if one.get("trade") else HOUSE) for one in here if one["kind"] == "building"],
             )
         )
     return found
@@ -186,8 +187,8 @@ def draw_panel(drawn: Drawn, pixels: int, metres: float | None, font: Any) -> Im
         pen.line(on_paper(road), fill=ROAD, width=max(2, round(5 * scale)), joint="curve")
     for plot in drawn.plots:
         pen.polygon(on_paper(plot.exterior), fill=PLOT, outline=(120, 130, 90), width=max(1, round(0.4 * scale)))
-    for house, is_craft in drawn.houses:
-        pen.polygon(on_paper(house.exterior), fill=CRAFT if is_craft else HOUSE)
+    for house, colour in drawn.houses:
+        pen.polygon(on_paper(house.exterior), fill=colour)
     [(east, south)] = [((drawn.heart.x - west) * scale, (drawn.heart.y - north) * scale)]
     pen.ellipse((east - 9, south - 9, east + 9, south + 9), fill=RED, outline="white", width=2)
     picture = picture.resize((pixels, picture.height // fine), Image.Resampling.LANCZOS)

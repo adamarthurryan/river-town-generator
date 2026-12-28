@@ -108,8 +108,13 @@ class Building(Record[Polygon]):
     people: Saved[int] = 0
     """Which people built it. 0 is the first."""
 
-    life: Working[float | None] = None
-    """Years from its start until it is worn out."""
+    walls_since: Working[int | None] = None
+    """The year its walls went up, if they were those of another building before."""
+
+    @property
+    def built_in(self) -> int:
+        """The year its walls went up. They may be older than the use they are put to."""
+        return self.start if self.walls_since is None else self.walls_since
 
 
 # ---- The heart, compounds and landmarks

@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.7 are done, and reviews R3.a and R3.b are held. Task 3.8 is next. The next stop is R3.c, after tasks 3.9 and 3.11.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.8 are done, and reviews R3.a and R3.b are held. Task 3.9 is next. The next stop is R3.c, after tasks 3.9 and 3.11.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -817,6 +817,20 @@ The first phase in which something grows. It is also the trial of the design: if
 > **Measured:** 300 homes in 1.7 s, over 30 or 100 turns; 1,000 homes among 2,500 lots in 6 and 10 s, with the maps and the walks. Some two thirds of that is to list the lots and to carry out each claim, by a profile of the last.
 >
 > **Not caught:** two form objects in one people, which would divide the streets in two ways; a plot form whose lots overlap each other; a house without a door or a way to its yard.
+
+> **Handover, 3.8.** Made: `townkit/common/wear.py` (`Wear`, `Material`). It took the place of the toy of that name. A river town of 60 households over 300 years: `wear.png` in `planning/reviews/phase-3/`, by `draw_wear.py`, which prints the houses that fall in each turn.
+>
+> - **A material has two spans**: how old a house gets that is kept up (timber 45 to 130 years, as today), and how long it stands once it is left (10 to 60, today's `decay`). Both are guesses. Within a span any year is as likely as another. Both work at once, so an old house that is left goes sooner.
+> - **`Building.life` is gone.** A life that was drawn is known beforehand, and `ask` showed it to people. Now nobody can know it. Nothing is lost for 4.4: a material gets its pull and its price beside `lasts`. In its place is `walls_since`, for walls that were put to another use, so that they do not grow young again. Ask `house.built_in` for the age of walls.
+> - **A material that wear does not know** is refused by `begin`, from what the people build with. **For 3.9:** let a culture list its materials once, and make `Wear` from that list. **For 4.4:** `check_materials` reads `BuildHouse.material`, and must read all that a household may choose from.
+> - **Everybody builds again**, in the same turn and on the same plot. Nobody leaves the place clear or moves elsewhere: there is nothing yet that would tell him to. **For 7.4:** the place for it is the cause `WithoutHouse` and the project `house`. Whoever gives up calls `move_out` or `leave`. **For 4.5 and 4.6:** the turn in which a house has fallen is when a plot can change hands, be split or be joined, as in the old `age()`.
+> - **An empty plot stays** when its house has fallen, until somebody takes it. Today it goes back to open ground after some years: 4.6. A ruin is for 6.3.
+>
+> **Is there one wave?** A weak first one, for all 60 were built in 60 years: none fall until 1070, some 5 in each turn from 1120 to 1175, 2 in the 30 years after that, and then 3 or 4, with 0 to 8 in a single turn. In 1260 and in 1360 the houses are 45 years old on average, and the oldest 120.
+>
+> **Measured,** with 300 households, of whom 240 found a home: 22 ms for a turn with wear and 10 without. Wear itself takes 3, and most of the rest is the 13 or so houses that are built again.
+>
+> **Not caught:** a house stands until the turn in which it falls. So timber lasts 88 years on average with turns of 2 years, 90 with 5, and 98 with 20. The chance to fall by a date is the same for all. A material whose numbers are not set lasts as long as the defaults, which are a guess for no material in particular.
 
 **3.3 Households as a cohort.** One actor stands for all households of a people. Its members are the households, each with its means and its craft. Its want "a home" has as many places to fill as there are members without one. So options are scored once for all, as today.
 

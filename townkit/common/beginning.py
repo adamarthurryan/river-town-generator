@@ -21,6 +21,7 @@ from townkit.model.turn import Run
 
 from .comers import bring_comers, who_comes
 from .kinds import Heart
+from .wear import Wear
 from .wear_road import Wayfarers
 
 
@@ -30,7 +31,8 @@ class NoTownError(Exception):
 
 def begin(run: Run, land: Land) -> None:
     """Travellers come, wear their tracks, and stop somewhere. Refuses, before anything is made, a route that
-    no way in can take. `land` is what the site made, and its ground is that of the world."""
+    no way in can take, and a house of a material that wear does not know. `land` is what the site made, and
+    its ground is that of the world."""
     world = run.world
     sorts = [sort for sort in run.sorts if isinstance(sort, Wayfarers)]
     if len(sorts) != 1:
@@ -38,6 +40,9 @@ def begin(run: Run, land: Land) -> None:
     [sort] = sorts
     if land.ground is not world.ground or world.clock.turns:
         raise ValueError("a town begins in the first year, on the land that its world was made with")
+    for process in run.on_fabric:
+        if isinstance(process, Wear):
+            process.check_materials(run.sorts)
     arrivals = who_comes(world, land, run.context, sort.nearby)
     with world.act(by=Source(Mover.TIMES, run.context.name), why=Reason("comers.came")) as tx:
         bring_comers(tx, bring_in(world, tx, sort), land, arrivals)

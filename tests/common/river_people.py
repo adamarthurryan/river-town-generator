@@ -19,7 +19,9 @@ from townkit.common.find_heart import FindHeart
 from townkit.common.households import Craft, Household, Households, come
 from townkit.common.strips import Strips
 from townkit.common.take_plot import TakePlot
+from townkit.common.wear import Material, Wear
 from townkit.common.wear_road import Wayfarers, WearRoad
+from townkit.ground.process import Process
 from townkit.ground.site import Land
 from townkit.kernel.change import Check, Transaction
 from townkit.kernel.clock import Clock
@@ -28,6 +30,7 @@ from townkit.kernel.reasons import Reason
 from townkit.kernel.records import Mover, Source
 from townkit.kernel.world import World
 from townkit.model.actors import Actor, ActorSorts, bring_in
+from townkit.model.fabric import Fabric
 from townkit.model.fields import Fields
 from townkit.model.times import Blow, Context, Measures, Newcomers, Shock
 from townkit.model.turn import Run
@@ -39,6 +42,10 @@ TRAVELLERS = Wayfarers(
     way=WearRoad(because="The easiest way from {one} to {other}"),
     halt=FindHeart(because="Travellers rest here, near the crossing"),
 )
+
+TIMBER = Material(name="timber", lasts=guess((45, 130)), left=guess((10, 60)))
+"""How long it lasts once it is left is `decay` of `scenarios/contexts/medieval-europe.toml`."""
+WEAR = Wear(because="Worn out and pulled down", materials=(TIMBER,))
 
 STRIPS = Strips(width=(7, 12.5), depth=(28, 44))
 
@@ -57,7 +64,7 @@ def household(least: float | None = -0.2) -> TakePlot:
     return TakePlot(
         because="Room for one more house",
         form=STRIPS,
-        house=BuildHouse(because="Built again on the same plot", form=FrontHouse(), material="timber"),
+        house=BuildHouse(because="Built again on the same plot", form=FrontHouse(), material=TIMBER.name),
         needs={
             "near.heart": guess(3.2),
             "walk.heart": guess(-10.0),
@@ -82,7 +89,7 @@ TANNER = Craft(
             because="The tannery is built again",
             when_new="Built for a tanner",
             form=FrontHouse(),
-            material="timber",
+            material=TIMBER.name,
             use="tannery",
         ),
         needs={
@@ -152,18 +159,22 @@ def river_town(
     most: int,
     *,
     years: int = 150,
+    steady: int = 0,
+    on_fabric: Sequence[Process[Fabric]] = (),
     least: float | None = -0.2,
     tanners: float = 0.035,
     checks: Sequence[Check] = (),
 ) -> Run:
-    """A run that has begun: the roads and the heart are there, and nobody lives here yet."""
+    """A run that has begun: the roads and the heart are there, and nobody lives here yet. It grows for
+    so many `years`, and then stays as large as it is for `steady` more."""
     people = people_of(household(least))
-    world = World(land.ground, Clock(first=1000, last=1000 + years, step=5), seed, checks=checks)
+    world = World(land.ground, Clock(first=1000, last=1000 + years + steady, step=5), seed, checks=checks)
     run = Run(
         world,
         context=Context(name="quiet times", shocks=(Growing(most=most, years=years),)),
         sorts=ActorSorts("the stand-in", [TRAVELLERS, people]),
         fields=Fields(fields_of_every_town()),
+        on_fabric=on_fabric,
         consequences=WithTanners(tanners=tanners),
     )
     begin(run, land)

@@ -76,8 +76,8 @@ def culture(site):
         name='North-west Europe',
         streets=Streets(widths=(2.6, 4, 6, 8)),
         materials=[
-            Material('timber', life=(60, 110), burns=True),
-            Material('stone', rock='stone', carry=900, rich=1.5, life=(250, 500)),
+            Material(name='timber', lasts=(45, 130), left=(10, 60), burns=True),   # years: kept up, and left
+            Material(name='stone', rock='stone', carry=900, rich=1.5, lasts=(250, 500), left=(40, 150)),
         ],
     )
 

@@ -1,4 +1,4 @@
-"""Toy nature and toy times: a stream that takes its bank, an earthquake, fire, wear, a plague, and people who
+"""Toy nature and toy times: a stream that takes its bank, an earthquake, fire, a plague, and people who
 come. And a town by the stream for them to work on. The first of each is a pattern to copy."""
 
 import math
@@ -18,6 +18,7 @@ from townkit.common.consequences import InATown
 from townkit.common.fields import fields_of_every_town
 from townkit.common.households import Household, Households, move_in
 from townkit.common.kinds import Building, Plot
+from townkit.common.wear import Material, Wear
 from townkit.ground.field import Places
 from townkit.ground.ground import Ground
 from townkit.ground.process import Effect, Falls, Harm, Process, happens
@@ -27,7 +28,7 @@ from townkit.kernel.clock import Clock
 from townkit.kernel.params import guess, param
 from townkit.kernel.world import World
 from townkit.model.actors import ActorSorts, Body
-from townkit.model.fabric import Fabric, Piece
+from townkit.model.fabric import Fabric
 from townkit.model.fields import Fields
 from townkit.model.projects import Case, Chosen, Options
 from townkit.model.times import (
@@ -131,26 +132,7 @@ class Fire(Process[Fabric]):
         yield Falls({one.id: 1.0 for one in whole})
 
 
-class Wear(Process[Fabric]):
-    """A house falls between two ages, any year being as likely, and sooner if nobody keeps it up. It draws
-    nothing itself: it says how likely it is that one of this age does not last another turn."""
-
-    name: str = "wear"
-    title: str = "time"
-    because: str = "Worn out"
-
-    lasts: tuple[float, float] = param(guess((60.0, 110.0)), "years", "the least and the most", least=1)
-    left: float = param(guess(30.0), "years", "how long one lasts that nobody keeps up", least=1)
-
-    def step(self, state: None, sees: Fabric, clock: Clock, rng: np.random.Generator) -> Iterable[Effect]:
-        yield Falls({piece.id: self.chance(piece, clock) for piece in sees.pieces})
-
-    def chance(self, piece: Piece, clock: Clock) -> float:
-        first, last = self.lasts
-        age = clock.now - piece.since
-        worn = min(age - first, clock.passed) / (last - age + clock.passed) if first < age < last else 0
-        gone = 1 if age >= last else worn
-        return gone if piece.left is None else max(gone, 1 - math.exp(-clock.passed / self.left))
+WEAR = Wear(materials=(Material(name="timber", lasts=guess((60, 110)), left=guess((10, 60))),))
 
 
 # ---- The times, which are handed a few numbers
