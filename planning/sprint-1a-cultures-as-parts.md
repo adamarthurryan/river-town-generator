@@ -415,7 +415,7 @@ The hall gets `apart` and `enclosed`; the market gets `enclosed`, `shops` and `t
 
 **Handover, task 6.**
 
-*Built.* All 17 viewer towns are the same but for the new key `part` in `meta`.
+*Built.* All 17 viewer towns are the same but for the new key `part` in `meta`. Of seeds 1 to 8 of both harbour scenarios, one has events at other dates: in `medina-harbour` 3 the new quay comes in 1650, not 1580. Its port was bad from 1495, but the quay fell dry only in 1565, and now the wait starts there.
 
 - `[parts]` takes a `context`. `scenario.py` reads each part with `read_part`, compares them with `apart`, and lays them in the order of `PARTS`. `CONTEXT` is what a context may hold, `ONLY` which parts may hold a table.
 - Every event and layer has a `part`. The loader writes it.
