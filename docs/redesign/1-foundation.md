@@ -49,6 +49,8 @@ class Plot:
     road: int; frame: Frame; form: str; holder: ActorRef | None
 ```
 
+The base class is the kernel's. The kinds, such as this one, are in `townkit/common/`, for the kernel has no word for anything in a town. Records are plain dataclasses, and one is whole when it is made: id, year, source and cause (review R1.a; the code is `townkit/kernel/records.py`).
+
 What is saved and what is only worked with are told apart **in the class**, not by a list in the exporter. From the same classes come the saved file, its version, and the types the viewer reads. A field that is added is saved, or is marked as working data; it cannot be dropped by mistake.
 
 **People.** Households and the bodies they form (a parish, a commune, a ruler's house). Today a household is three keys on a plot (`means`, `trade`, `empty`). As a thing of its own it can move, be without a home, belong to a people and to a quarter, and leave.
@@ -59,7 +61,7 @@ Nothing writes to the world directly. An act opens a transaction, makes its chan
 
 ```python
 with world.act(by=ruler, why=Reason('wall.raised', gates=2)) as tx:
-    wall = tx.add(Wall(geom=line, material='stone'))
+    wall = tx.add(Wall, geom=line, material='stone')           # tx supplies id, year, source and cause; the form is for review R1.b
     for p in in_the_way: tx.end(p, Reason('wall.cleared'))
     if len(gates) < 2: tx.give_up('fewer than two gates')      # nothing happened
 ```

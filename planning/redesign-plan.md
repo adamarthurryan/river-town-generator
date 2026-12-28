@@ -1,12 +1,12 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; nothing built yet. Begin with task 1.1.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Tasks 1.1 and 1.2 are done, and review R1.a is held.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
 1. Read, in this order: `CLAUDE.md`; this plan; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md` and `7-authoring-format.md`; then `docs/how-it-works.md`, "Start here" and section 13, for the generator that exists.
 2. The tasks of a phase are done one by one, each by a subagent with the task, its "done when" and the standards below as its brief. A task is not begun before those it needs are done and checked.
-3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The first is R1.a, after task 1.2.
+3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R1.b, after task 1.4.
 4. The design in `docs/redesign/` is a sketch. Where building shows it to be wrong, change it there, say so, and add a row to `DECISIONS.md`. Do not bend the code to fit the sketch.
 5. The old generator in `rivertown/` is not changed. It is the measure until phase 9.
 6. Nothing in this plan is to be tuned towards a story or a picture. See the principles in `CLAUDE.md`.
@@ -28,6 +28,7 @@ A new generator, beside the old one, that grows the five scenarios of today at l
 | Cultures and scenarios are written by an LLM, not by non-programmers. The format is what serves that | user | 354 |
 | What people do comes out of the town, with pressures from outside. What nature does is chance | user | 352 |
 | Nature and the context are not actors | user | 353 |
+| Records are plain dataclasses, whole when made; the kernel has the base class, `townkit/common/` the kinds; wear is a process | user | 367 to 370 |
 | What comes from outside keeps the dates of history: the plague, the coming of cannon | user | 359 |
 | The new generator is built beside the old one. `townkit` and `packs` will do as names for now | user | 359 |
 | The review of the towns of sprint 1a is skipped | user | 359 |
@@ -136,14 +137,14 @@ Nothing here knows what a town is.
 > - The ground may import the kernel, but not the other way round. A pack may import `typing` and `__future__` besides the vocabulary.
 > - The third rule sees only classes that name `Process` or `Context` as a base. It does not see the two base classes themselves, nor a subclass of a subclass. Look at it again when they are written.
 
-> **Handover, 1.2.** Made: `townkit/kernel/records.py` (the base class `Record`, `Source`, the marks, `to_saved`), `townkit/kernel/reasons.py` (`Reason`, and the type of the lookup), `townkit/common/kinds.py` (the 18 kinds), `townkit/common/frame.py`, and tests beside them. The material for R1.a is in `planning/reviews/r1a-records/`. **Work stops at R1.a.** What stands there under "For you to decide" is open.
+> **Handover, 1.2.** Made: `townkit/kernel/records.py` (the base class `Record`, `Source`, the marks, `to_saved`), `townkit/kernel/reasons.py` (`Reason`, and the type of the lookup), `townkit/common/kinds.py` (the 18 kinds), `townkit/common/frame.py`, and tests beside them. The material for R1.a is in `planning/reviews/r1a-records/`. R1.a is held: the user agreed to all four recommendations (rows 367 to 370).
 >
 > - A kind is a class under `@record("name", detail=...)`. Each attribute is `Saved[...]` or `Working[...]`; one that is neither is refused by name when the class is defined. A class without `@record` is found only when it is saved.
 > - A saved attribute is left out of the file while it has its default. Numbers with a fraction are rounded to 0.1, all of them. `metadata={"key": ...}` gives another name in the file: `by` is saved as `maker`, `geom` as `g`, `traffic` as `hist`.
 > - One key is new, `by`: `actor`, `process` or `times`. No key of today is left out (`LEFT_OUT` in `tests/common/test_kinds.py` is where one would be listed). The rows without an id (`meta`, `grid`, `map`, `contour`, `river`, `depth`, `trees`, `field`, `regrowth`) are not records, and are for 1.9.
 > - **How 1.4 changes a record:** by plain assignment, on commit. To end one, set `end` and `why`. To reshape one, append `Earlier(year, geom)` to `was`, set `geom`, and call `check_shape()`, which otherwise runs only when a record is made. Nothing stops other code from assigning; that packs do not is for `ask` and the transaction to see to.
 > - **Only outlines can be reshaped.** `was` is on every kind, but `tests/rules.py` and the viewer read each earlier shape as an outline: on a road of two points the rules fail with an error. Today a line that is cut is ended and replaced. Keep that in 1.4, or change both readers.
-> - A record is made whole: `id`, `start`, `by` and `cause` must be given. The sketch `tx.add(Wall(geom=line, material='stone'))` in `1-foundation.md` does not do that. See R1.a and R1.b.
+> - A record is made whole: `id`, `start`, `by` and `cause` must be given. The sketch `tx.add(Wall(geom=line, material='stone'))` in `1-foundation.md` does not do that. The sketch is changed; the form is for R1.b.
 > - Left for 1.9: a record made and unmade in one turn is not written, and what replaced it points through to what it replaced (`before` in `rivertown/export.py`). Left for 4.8: outlines of courtyards may be off by 0.15 m, not 0.08.
 > - Working data is there only where it is sure to be needed (`frame`, `cells`, `flow`, `life`, `lasts_until`). The task that needs more adds it. `means` is left out, for it belongs to a household.
 > - shapely says that `intersection` and its like give a `BaseGeometry`, so pyright asks a port to narrow the type before it goes on a record. That is the place to drop slivers and pick a piece.
@@ -443,6 +444,6 @@ All 360 rows of `DECISIONS.md` were read on Dec 28, 2026. Most are about one cul
 
 ## Open decisions
 
-One is left. The others were settled by the user on Dec 28, 2026 (row 359), and are in "What is settled" above.
+None is left. All were settled by the user on Dec 28, 2026, and are in "What is settled" above. The first below was settled at review R1.a: plain dataclasses for records (row 367), and both tried again for the vocabulary at task 3.9.
 
 1. **Plain dataclasses with checks of our own, or a library** (such as pydantic) for records and the vocabulary? To be settled at review R1.a, by trying both on three records. One way through is a library at the edge, where packs are written, and plain dataclasses inside the kernel, where speed counts.

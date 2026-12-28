@@ -43,6 +43,8 @@ Two gains come from the split that the single abstraction did not give:
 - **"Nature does not know the town" becomes a fact of the code.** A process is handed the ground and nothing else. It cannot pick the shore with the most houses, because it cannot see houses. Today that rule is kept by care (`Harbour.weak_shore`), and as an actor it would have been kept by care again.
 - **Each can grow in its own direction.** Processes want things actors never will: states that move slowly, rates that depend on each other (a bay that fills grows more sheltered, and silts faster), and time scales of their own. The times want series, routes and flows. Neither is bent to fit "want, options, choice".
 
+**Wear is a process** (review R1.a). It makes the ruins, the traces and the old walls, which today are the work of `time`. It has to see what is built, and so breaks the rule in the table that a process sees the ground only. What it is handed is settled at review R3.b, with fire.
+
 What ties the three together is only this: **nature and the times change what is so, and people respond to what is left.** That is the project's principle of cause and effect, and the turn below is that sentence in code.
 
 ```python

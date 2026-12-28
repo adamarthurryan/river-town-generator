@@ -5,6 +5,8 @@ The code is `townkit/kernel/records.py` (the base), `townkit/common/kinds.py` (t
 
 ## For you to decide
 
+**Held on Dec 28, 2026: the user agreed to all four recommendations** (rows 367 to 370 of `DECISIONS.md`).
+
 | # | Question | Recommended |
 | --- | --- | --- |
 | 1 | Plain dataclasses or a library, for records (the last open decision) | **Plain dataclasses.** For the vocabulary of packs, try both again at task 3.9: there a model writes the calls, and refusal at run time counts for more |
