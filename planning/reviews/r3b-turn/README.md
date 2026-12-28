@@ -6,6 +6,8 @@ In one paragraph: things happen to a town, and then its people respond. **Nature
 
 ## For you to decide
 
+**Held on Dec 28, 2026: the user agreed to all four recommendations** (rows 384 to 386 of `DECISIONS.md`).
+
 | # | Question | Recommended |
 | --- | --- | --- |
 | 1 | **Do people respond in the same turn, or the next?** A turn is 5 years. If the stream takes a house in 1030, does its household have another by 1030, or by 1035? | **The same turn.** All that nobody wants comes first: nature, fire, wear, plague. Then people act. How soon they do is a matter of how badly they want it: a home at once, a church perhaps in 30 years. So wear moves from the end of the turn, where the plan had it, to the start. [More](#is-the-order-right) |

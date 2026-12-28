@@ -1,12 +1,12 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.5 are done, and review R3.a is held. Work stops at review R3.b, whose material is in `planning/reviews/r3b-turn/`.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.5 are done, and reviews R3.a and R3.b are held. Task 3.6 is under way. The next stop is R3.c, after tasks 3.9 and 3.11.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
 1. Read, in this order: `CLAUDE.md`; this plan; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md` and `7-authoring-format.md`; then `docs/how-it-works.md`, "Start here" and section 13, for the generator that exists.
 2. The tasks of a phase are done one by one, each by a subagent with the task, its "done when" and the standards below as its brief. A task is not begun before those it needs are done and checked.
-3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R3.b: its material is ready, in `planning/reviews/r3b-turn/`.
+3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R3.c, after tasks 3.9 and 3.11.
 4. The design in `docs/redesign/` is a sketch. Where building shows it to be wrong, change it there, say so, and add a row to `DECISIONS.md`. Do not bend the code to fit the sketch.
 5. The old generator in `rivertown/` is not changed. It is the measure until phase 9.
 6. Nothing in this plan is to be tuned towards a story or a picture. See the principles in `CLAUDE.md`.
@@ -841,13 +841,14 @@ Everything that fills a town in, short of its great events. Ported from `Town` p
 | 5.7 | Ground gained and lost, in the kernel: what stood there ends, and nothing more | M | 5.6 |
 | 5.8 | Standing wants after a loss: a home, a way round, a landing, a centre. They take the place of `losses.py` | L | 5.7, 4.11 |
 | 5.9 | The quay; trade by sea; access by each way in | M | 5.6 |
-| 5.10 | The packs whole: the four scenarios `rivertown`, `harbour`, `medina`, `medina_harbour` | M | 5.1 to 5.9 |
+| 5.9b | The conqueror, as an actor (R3.b, row 386). The context says that an army is about, as a condition. The conqueror wants no walls that others could hold, and takes them down, for a reason of his own | M | 5.2, 5.5 |
+| 5.10 | The packs whole: the four scenarios `rivertown`, `harbour`, `medina`, `medina_harbour` | M | 5.1 to 5.9b |
 
 **5.1.** Each event of today becomes a want of the body that made it, with its date given, and its verb a project. No date is moved to a cause yet; that is phase 7. So the towns of this phase can be laid beside the old ones event for event. The given date is that of the founding act; a long work ends later than in the old towns.
 
 **5.1 and 5.2. Great works go up in steps.** Each has a duration, researched or marked as a guess. The wall is raised a stretch at a time, each with its gates, and protects as a wall only when it closes. There is no money in the model until phase 7. Until then a works stops for plainer reasons: its cause is gone (the threat has fallen), its holders are gone, or a plague, a fire or the sea has struck. What stays of a works that stopped must keep the rules too.
 
-**5.4 and 5.6.** A process is handed the ground only. Fire is the one that sits on the line: it spreads through what is built. It is handed the *fabric* (what stands, and of what), as `wear` is, and still no people and no values. The decision is written down when it is made.
+**5.4 and 5.6.** A process is handed the ground only. Fire is the one that sits on the line: it spreads through what is built. It is handed the *fabric* (what stands, and of what), as `wear` is, and still no people and no values. This was agreed at R3.b (row 385).
 
 **5.8.** The measure of this task is what it removes. Today's faults `gate`, `emptied`, `rerouted` and `abandoned` (`tests/known.py`) should not be mended one by one: they should have no place left to come from.
 
@@ -1000,7 +1001,7 @@ All 360 rows of `DECISIONS.md` were read on Dec 28, 2026. Most are about one cul
 | 238 to 245 | Roles (`apart`, `enclosed`, `shops`, `trade`), so that no code asks for a market by name. The plan drops `roles.py` and does not say what takes their place. Centres cover `trade`. What tells a lane to keep away, and a wall to take a thing in, is not said | Tasks 4.1 (lanes) and 5.1. It did not come up at R3.a. The need stands; only the module goes |
 | 316, 317 | One heart, which moves only when its own ground goes | Centres (task 3.2). The heart stays special for now (R3.a, row 383); task 4.3 looks again |
 | 300 to 309 | The site reports ground gained, ground lost and access changed; people may ask the site for ground and be refused (row 304) | Kept in substance, as what a process gives back and what the ground answers. The asking and refusing must not be lost: task 5.7 |
-| 259 to 261 | An earthquake is nature, and harms houses by their material without taking ground. A process sees the ground only | Review R3.b, which asks it |
+| 259 to 261 | An earthquake is nature, and harms houses by their material without taking ground. A process sees the ground only | Settled at R3.b (row 385): nature sees the ground only and gives a force, and common code asks each house. Materials come in 5.4 |
 | 190, 276 | A culture lists the lands it was written for, and on another the loader warns and goes on | Not in the plan. Phase 5b is the first people on a land they do not know: settle it there |
 | 178 | The caravan city gets a culture of its own, not the Maghreb with changes | Phase 5b puts the Maghreb pack on an oasis. That is a test of the site, and must not be shown or kept as the caravan city |
 | 204, 296 | Known faults and senseless agents are listed by name in `tests/known.py`, checked both ways | Phase 5 aims at no list. If one is needed, it is kept the same way |
