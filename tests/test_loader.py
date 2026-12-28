@@ -25,8 +25,8 @@ def verb(event, i, **more):
     ('rivertown', {'events': [{'id': 'wall', 'when': {'below': {'wall': {'wort': 1}}}}]}, 'asks about an unknown setting "wall.wort"'),
     ('rivertown', {'events': [{'id': 'wall', 'when': {'below': 0.5}}]}, 'needs settings with a number each for "below"'),
     ('rivertown', {'events': [{'id': 'wall', 'when': {'quay_dry_for': 10}}]}, 'has the condition "quay_dry_for", '),
-    ('harbour', {'events': [{'id': 'quay', 'when': {'after': 'storm'}}]}, 'event "quay" is of the scenario and waits for the event "storm", which is of the site'),
-    ('rivertown', {'events': [{'id': 'bridge', 'when': {'layer': 'masonry'}}]}, 'waits for the layer "masonry", which is of the culture'),
+    ('harbour', {'events': [{'id': 'quay', 'when': {'after': 'storm'}}]}, 'event "quay" is of the culture and waits for the event "storm", which is of the site'),
+    ('rivertown', {'events': [{'id': 'bridge', 'when': {'layer': 'trade'}}]}, 'waits for the layer "trade", which is of the context'),
     ('rivertown', {'time': {'end': 900}}, r'\[time\] needs "start", "end" and "step"'),
     ('rivertown', {'events': [{'id': 'wall', 'note': '{ships}'}]}, 'unknown fact "{ships}"'),
     ('rivertown', {'layers': [{'id': 'trade', 'sets': {'trade': {'volum': 2.0}}}]}, 'unknown setting "trade.volum"'),
@@ -82,7 +82,7 @@ def write(tmp_path, site, culture, more=''):
 
 
 def test_parts_may_not_overlap(tmp_path):
-    with pytest.raises(ValueError, match='both set "rock.tilt"'): scenario.combine(write(tmp_path, '[site]\nkind = "river"\n[rock]\ntilt = 1', '[rock]\ntilt = 2'))
+    with pytest.raises(ValueError, match='both set "traffic.ford_wait"'): scenario.combine(write(tmp_path, '[site]\nkind = "river"\n[traffic]\nford_wait = 1', '[traffic]\nford_wait = 2'))
 
 
 def test_scenario_goes_on_top(tmp_path):
@@ -93,6 +93,7 @@ def test_culture_is_no_site(tmp_path):
     with pytest.raises(ValueError, match='has no .site., so it is not a site'): scenario.combine(write(tmp_path, '[plots]\nwidth = [1, 2]', '[lanes]\ngap = 1'))
 
 
+@pytest.mark.filterwarnings('ignore:.*has not been written for land like this')
 def test_nature_need_not_know_the_materials(tmp_path):
     """The earthquake takes `weak` houses first, and the people of the river town know no such thing. An event of their own may not say it."""
     file = tmp_path / 'town.toml'; towns.variant(tmp_path, 'rivertown'); file.write_text(file.read_text().replace('sites/river.toml', 'sites/dry-valley.toml')); sc = scenario.load(file); assert any(e['id'] == 'earthquake' for e in sc['events'])

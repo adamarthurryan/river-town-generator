@@ -6,7 +6,8 @@ river     a valley with one river. The town starts at the best place to cross it
 harbour   a coast with bays and headlands. The town starts at the best place to land. The shore can move: the sea may silt up,
           and people may fill it in
 
-`offers` says what a kind has that others lack; a field or a verb that needs it is refused on any other site."""
+`offers` says what a kind has that others lack; a field or a verb that needs it is refused on any other site. With the climate, which [site] gives, it also
+decides which forms of a culture apply (`offered`)."""
 import numpy as np, shapely
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
@@ -17,13 +18,13 @@ from skimage.measure import find_contours
 
 class Land:
     offers = set()
-    keys = {'kind', 'water'}
+    keys = {'kind', 'water', 'climate'}
     sides = 1,                       # which side of the water each place on the map edge is wanted on, in turn
     wait = 0                         # extra cost of each cell of a road through water
 
     def __init__(self, seed, sc, shift=0, tilt=None):
         # map size in metres and cell size in metres, from the scenario's [map]
-        m = sc['map']; self.W, self.H, self.C = W, H, C = m['width'], m['height'], m['cell']; self.water = sc['site']['water']          # its name
+        m = sc['map']; self.W, self.H, self.C = W, H, C = m['width'], m['height'], m['cell']; self.water, self.climate = sc['site']['water'], sc['site']['climate']          # the name of the water, and green or dry
         self.NX, self.NY = NX, NY = W // C, H // C
         self.XX, self.YY = XX, YY = np.meshgrid((np.arange(NX) + .5) * C, (np.arange(NY) + .5) * C)
         rng = self.rng = np.random.default_rng([seed, 1])
@@ -292,6 +293,13 @@ class Harbour(Land):
 
 
 KINDS = {'river': River, 'harbour': Harbour}
+CLIMATES = 'dry', 'green'
+LANDS = set(CLIMATES).union(*(K.offers for K in KINDS.values()))          # all that a culture may have a form for
+
+
+def offered(site):
+    """What the land of a [site] offers, with its climate. What is wrong with the table is for `check` to say."""
+    return KINDS[site['kind']].offers | {c for c in CLIMATES if c == site.get('climate')} if isinstance(site, dict) and site.get('kind') in KINDS else set()
 
 
 def make(sc, seed, shift=0, tilt=None):
@@ -308,6 +316,7 @@ def check(sc):
     if odd := set(s) - K.keys: raise ValueError(f'[site] has an unknown key "{sorted(odd)[0]}"; a site of the kind "{s["kind"]}" has: {", ".join(sorted(K.keys))}')
     if missing := K.keys - set(s): raise ValueError(f'[site] has no {", ".join(sorted(missing))}')
     if not isinstance(s['water'], str): raise ValueError(f'[site] needs a text for "water", not {s["water"]!r}')
+    if s['climate'] not in CLIMATES: raise ValueError(f'[site] has an unknown "climate", {s["climate"]!r}; it can be: {", ".join(CLIMATES)}')
     if 'sea' in K.offers:
         if type(s['places']) is not int or not 1 <= s['places'] <= len(sc['names'].get('sea', [])): raise ValueError('[site] needs a whole number for "places", from 1 to as many as [names] has under "sea"')
         w = s['weight']

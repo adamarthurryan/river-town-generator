@@ -1,8 +1,9 @@
 """A scenario is everything about a town that is data, not code: the land, map size, dates, growth, plots, agents, settings and the
 layers that change them, materials, names and the event list. It is one TOML file, usually put together from others: a site (what kind of land), a culture (who
 builds, and how) and a context (the first and last year, and what comes from outside), with the scenario's own changes on top. It may name other peoples who take the place over later.
+A culture is put together too: from traditions it shares with others, its core, and its forms for the land it is on (`read_people`).
 Every event and layer says which `part` it came from: culture, site, context or scenario."""
-import os, tomllib
+import os, tomllib, warnings
 from . import events, fields, land, layers, mechanisms, past, plan, plots, roles, shore      # `past`, `plan` and `shore` add their verbs to those in events
 
 DEFAULT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scenarios', 'rivertown.toml')
@@ -16,7 +17,7 @@ AGENTS = {'household': ({'needs', 'lean', 'few_rich', 'bidders'}, set()),
                        {'yard', 'ground', 'title_again', 'cause_again', 'short', 'names', 'buys', 'emits', 'facing', 'sway', 'scale', 'roles', 'shops'})}
 
 
-COUNTRY = {'ground': {'green', 'dry'}, 'fields': {'strips', 'trees'}}
+COUNTRY = {'fields': {'strips', 'trees'}}
 
 MATERIAL = {'rich', 'rock', 'carry', 'imported', 'after_loss', 'life'}
 
@@ -66,9 +67,11 @@ def check(sc):
 
 PARTS = ('culture', 'site', 'context')                    # in the order they are laid. The scenario goes on top
 BY_ID = 'events', 'layers'                                # lists whose entries a later part can change one by one
-CONTEXT = {'context', 'time', 'layers', 'events'}         # all that a context may hold
-# Tables that only some parts may hold. The scenario may hold any
-ONLY = {'site': {'site'}, 'context': {'context'}, 'time': {'context'}}
+# What each kind of file may hold. A form is a table of a culture, [on.<land>]
+PEOPLE = {'closing', 'growth', 'plots', 'streets', 'lanes', 'agents', 'land_value', 'maps', 'settings', 'layers', 'traffic', 'materials', 'country', 'texts', 'names', 'events', 'checks'}
+HOLDS = {'culture': PEOPLE | {'culture', 'uses', 'on'}, 'tradition': PEOPLE | {'tradition'}, 'form': PEOPLE | {'uses'},
+         'site': {'site', 'rock', 'traffic', 'layers', 'events'}, 'context': {'context', 'time', 'layers', 'events'}}
+NOT_ON_TOP = {'culture', 'tradition', 'uses', 'on'}       # what a scenario may not hold. It may hold any other table
 
 
 def read(path):
@@ -87,18 +90,62 @@ def marked(d, part):
     return d
 
 
+def holds(name, d, part):
+    """Stop on a table that belongs to another part, or that nobody knows."""
+    listed = ', '.join(sorted(HOLDS[part]))
+    for k in sorted(set(d) - HOLDS[part]):
+        owners = [p for p in ('culture', 'tradition', 'site', 'context') if k in HOLDS[p]]
+        raise ValueError(f'{name} has ' + (f'"{k}", which belongs to a {" or a ".join(owners)}, not to a {part}' if owners else f'an unknown key "{k}"') + f'; a {part} may hold: {listed}')
+
+
 def read_part(folder, name, part):
-    """The file of a site, a culture or a context, if it holds nothing that belongs to another part."""
-    d = read(os.path.join(folder, name)); listed = ', '.join(sorted(CONTEXT))
+    """The file of a site, a culture, a tradition or a context, if it holds nothing that belongs to another part."""
+    d = read(os.path.join(folder, name))
     if 'parts' in d: raise ValueError(f'{name} is put together from parts itself; only a scenario can be')
-    if part in ('site', 'context') and part not in d: raise ValueError(f'{name} has no [{part}], so it is not a {part}')
-    for k, may in ONLY.items():
-        if k in d and part not in may: raise ValueError(f'{name} has a [{k}], so it is not a {part}' if k in PARTS else f'{name} has a [{k}], which belongs to a context, not to a {part}')
-    if part == 'context':
-        if odd := set(d) - CONTEXT: raise ValueError(f'{name} has an unknown key "{sorted(odd)[0]}"; a context may hold: {listed}')
-        if set(d['context']) != {'title'}: raise ValueError(f'{name} needs a "title" in [context], and nothing else')
-        d['context']['file'] = os.path.realpath(os.path.join(folder, name))          # to tell whether two peoples share it
-    return marked(d, part)
+    if part != 'culture' and part not in d: raise ValueError(f'{name} has no [{part}], so it is not a {part}')
+    holds(name, d, part)
+    if part in ('context', 'tradition') and set(d[part]) != {'title'}: raise ValueError(f'{name} needs a "title" in [{part}], and nothing else')
+    if part == 'context': d['context']['file'] = os.path.realpath(os.path.join(folder, name))          # to tell whether two peoples share it
+    if part == 'tradition': del d['tradition']            # it is for whoever reads the file
+    return marked(d, 'culture' if part == 'tradition' else part)
+
+
+def read_people(folder, name, site):
+    """A culture as it is on this `site`, a table, in pieces to be laid one over another: the traditions it uses, its core, and then each form for something
+    this land offers, on top of the traditions that form uses. Gives (name, tables) for each. Warns if these people do not know such a land."""
+    d = read_part(folder, name, 'culture'); home = os.path.dirname(os.path.join(folder, name)); here = land.offered(site); listed = lambda s: ', '.join(sorted(s))
+    forms = d.pop('on', {}); about = d.pop('culture', {}); used = {}          # `used`: the traditions so far, by file
+    if not isinstance(forms, dict) or not all(isinstance(f, dict) for f in forms.values()): raise ValueError(f'{name} needs a table for each land, [on.<land>]')
+    for k, f in forms.items():
+        if k not in land.LANDS: raise ValueError(f'{name} has a form for an unknown land, [on.{k}]; the lands are: {listed(land.LANDS)}')
+        holds(f'{name} [on.{k}]', f, 'form')
+    if not isinstance(about, dict) or set(about) - {'lands'}: raise ValueError(f'{name} may have "lands" in [culture], and nothing else')
+    if 'lands' in about:
+        known = about['lands']
+        if not isinstance(known, list) or not all(isinstance(k, str) and k in land.LANDS for k in known): raise ValueError(f'{name} needs a list of lands for "lands", not {known!r}; the lands are: {listed(land.LANDS)}')
+        if odd := here - set(known): warnings.warn(f'{name} has not been written for land like this ({listed(odd)}); it knows: {listed(known)}. The town grows all the same, but these people may be out of place')
+
+    def with_traditions(at, d):
+        """The traditions one file or form uses that are not there yet, and then what it says itself, as (name, file, tables)."""
+        uses = d.pop('uses', []); out = []
+        if not isinstance(uses, list) or not all(isinstance(u, str) for u in uses): raise ValueError(f'{at} needs a list of files for "uses", not {uses!r}')
+        for u in uses:
+            file = os.path.realpath(os.path.join(home, u))
+            if file in used: continue
+            t = read_part(home, u, 'tradition')
+            for other, o in used.values(): apart(o, t, (other, u))
+            used[file] = u, t; out.append((u, file, t))
+        return out + [(at, None, d)], {os.path.realpath(os.path.join(home, u)) for u in uses}
+
+    pieces, _ = with_traditions(name, d); earlier = []          # the pieces of the forms before this one
+    for k, f in forms.items():
+        if k not in here: continue
+        new, shared = with_traditions(f'{name} [on.{k}]', marked(f, 'culture'))
+        for one, file, o in earlier:
+            for other, _, p in new:
+                if file not in shared: apart(o, p, (one, other))
+        earlier += new
+    return [(n, t) for n, _, t in pieces + earlier]
 
 
 def place(items, key, value, before, at):
@@ -134,22 +181,36 @@ def apart(one, other, names, at=''):
         if at == '' and k in BY_ID:
             if both := {e.get('id') for e in one[k]} & {e.get('id') for e in other[k]}: raise ValueError(f'{names[0]} and {names[1]} both hold the {k[:-1]} "{sorted(map(str, both))[0]}"')
         elif isinstance(one[k], dict) and isinstance(other[k], dict): apart(one[k], other[k], names, f'{at}{k}.')
-        else: raise ValueError(f'{names[0]} and {names[1]} both set "{at}{k}"; two parts must not overlap, so move it to one of them or to the scenario')
+        else: raise ValueError(f'{names[0]} and {names[1]} both set "{at}{k}"; neither may replace what the other says, so move it to one of them, or to what is laid over both')
 
 
-def combine(path, context=None):
-    """The scenario file with its parts under it. Paths in [parts] start from the folder the scenario is in. With `context`, a path, that context takes the place of its own."""
-    top = marked(read(path), 'scenario'); parts = top.pop('parts', None); folder = os.path.dirname(os.path.abspath(path))
+def on_top(d):
+    """The tables a scenario lays over its parts, or a [[then]] over a people."""
+    if odd := set(d) & NOT_ON_TOP: raise ValueError(f'a scenario may not have "{sorted(odd)[0]}"; it belongs in the file of a culture or a tradition')
+    return marked(d, 'scenario')
+
+
+def combine(path, context=None, site=None):
+    """The scenario file with its parts under it. Paths in [parts] start from the folder the scenario is in. With `context`, a path, that context takes the place of its own.
+    `site` is the [site] the town stands on, where another scenario has settled that: it then decides which forms of the culture apply."""
+    top = on_top(read(path)); parts = top.pop('parts', None); folder = os.path.dirname(os.path.abspath(path))
     if parts is not None and (not isinstance(parts, dict) or not {'site', 'culture'} <= set(parts) <= set(PARTS) or not all(isinstance(p, str) for p in parts.values())):
         raise ValueError('[parts] must name a "site" file and a "culture" file, may name a "context" file, and nothing else')
     if context: parts = {**(parts or {}), 'context': context}
-    out = {}; got = {}
-    for k in PARTS:                                       # the site goes on the culture, so what the water does comes last in the lists: a town that lost its harbour is asked about that
-        if k not in (parts or {}): continue
-        try: d = read_part(folder, parts[k], k)
-        except ValueError as why: raise ValueError(f'[parts] {k}: {why}') from None
-        for name, o in got.items(): apart(o, d, (name, parts[k]))
-        got[parts[k]] = d; out = lay(out, d)
+    def pieces(part, how, *more):
+        """What one part is made of, as (name, tables): a culture may have several pieces, and any other part is one."""
+        if part not in (parts or {}): return []
+        try: got = how(folder, parts[part], *more)
+        except ValueError as why: raise ValueError(f'[parts] {part}: {why}') from None
+        return got if isinstance(got, list) else [(parts[part], got)]
+    ground = pieces('site', read_part, 'site'); own = lay(ground[0][1] if ground else {}, {k: v for k, v in top.items() if k == 'site'}).get('site')          # the scenario may change the climate, so that comes first
+    if site and own and own.get('kind') != site['kind']: raise ValueError(f'it is made for the site "{own.get("kind")}", and this town stands on the site "{site["kind"]}"')
+    out = {}; under = []
+    for part in pieces('culture', read_people, site or own), ground, pieces('context', read_part, 'context'):          # as in PARTS. The scenario goes on top
+        for name, d in part:
+            for other, o in under: apart(o, d, (other, name))
+            out = lay(out, d)
+        under += part
     if 'context' in top and 'context' not in out: raise ValueError('the scenario has a [context], but names no "context" file in [parts]')
     return lay(out, top)
 
@@ -167,7 +228,7 @@ def carry_on(sc, held, parts):
 
 def followers(sc, then, path):
     """The peoples who come after, one for each [[then]]. Each is a whole scenario of its own on the same site: another scenario file, or a culture file put on
-    this one's site, with `changes` laid on top. The map, the land and the first and last year are those of the scenario that names them. So are the events and layers of
+    this one's site, with `changes` laid on top. Either way, a culture has its forms for this site. The map, the land and the first and last year are those of the scenario that names them. So are the events and layers of
     the site. The context there is carries on as well, unless the entry names another, or the scenario file it names has another."""
     out = []; at = os.path.dirname(os.path.abspath(path)); now = sc          # `now` holds the context of the day
     for i, e in enumerate(then):
@@ -176,13 +237,14 @@ def followers(sc, then, path):
         try:
             file = os.path.join(at, e['scenario']) if 'scenario' in e else None; own = read(file).get('parts', {}).get('context') if file else None
             here = now.get('context', {}).get('file'); new = os.path.realpath(os.path.join(at, e['context'])) if 'context' in e else os.path.realpath(os.path.join(os.path.dirname(file), own)) if own else here
-            same = new == here; on = ('site', 'context') if same else ('site',); changes = marked(dict(e.get('changes', {})), 'scenario')
-            if file: sub = carry_on(combine(file, new), now, on)
+            same = new == here; on = ('site', 'context') if same else ('site',); changes = on_top(dict(e.get('changes', {})))
+            if file: sub = carry_on(combine(file, new, sc['site']), now, on)
             else:
-                culture = read_part(at, e['culture'], 'culture'); sub = carry_on(lay(culture, {k: sc[k] for k in ('site', 'rock')} | {'traffic': {k: x for k, x in sc['traffic'].items() if k != 'through_weight'}}), now, on)
+                culture = {}
+                for _, d in read_people(at, e['culture'], sc['site']): culture = lay(culture, d)
+                sub = carry_on(lay(culture, {k: sc[k] for k in ('site', 'rock')} | {'traffic': {k: x for k, x in sc['traffic'].items() if k != 'through_weight'}}), now, on)
                 if not same: d = read_part(at, new, 'context'); apart(sub, d, (e['culture'], e['context'])); sub = lay(sub, d)
             if 'then' in sub: raise ValueError('it has a [[then]] of its own; list all the peoples in one scenario')
-            if 'site' in sub and sub['site']['kind'] != sc['site']['kind']: raise ValueError(f'it is made for the site "{sub["site"]["kind"]}", and this town stands on the site "{sc["site"]["kind"]}"')
             for k in BY_ID:
                 for c in changes.get(k, []):
                     if held := next((h for h in sub[k] if h['part'] in on and h['id'] == c.get('id')), None): raise ValueError(f'its "changes" touch the {k[:-1]} "{c["id"]}" of the {held["part"]}, which carries on from the people before; change it in the scenario itself' + (', or name another "context"' if held['part'] == 'context' else ''))

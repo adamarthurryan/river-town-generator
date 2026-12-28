@@ -1,9 +1,11 @@
 # Site: a valley in hilly, wooded land, with one river. The town starts at the best place to cross it.
 # kind names the recipe for the land, in rivertown/land.py; `water` is what the reader is told the open water is.
+# `climate` is green or dry: the colour of open ground, and one of the things a culture may have a form for.
 
 [site]
 kind = "river"
 water = "the river"
+climate = "green"
 
 [traffic]
 ford_wait = 150     # metres of walking that crossing the ford costs, until there is a bridge

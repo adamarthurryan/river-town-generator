@@ -3,8 +3,10 @@
 #
 # A scenario is put together from parts, named here by their paths from this file: a site, a culture and a context, which holds the first and last year and
 # what comes from outside whoever lives here (trade, rule, war, plague). No two parts may set the same thing. What this file says goes on top of all, and is the place for
-# whatever belongs to this culture on this site: the map size, the name, how the town began, and rules such as the bridge.
+# whatever is about this town: the map size, the name, dates that belong to this pair. What these people do on any river, such as the bridge, is in the culture, under [on.river].
 #   - a context may hold [context] with a `title`, [time], [[layers]] and [[events]], and nothing else. No other part may hold [time]
+#   - a site may hold [site], [rock], [traffic], [[layers]] and [[events]]: the land and what nature does, but no people. The scenario may change its climate
+#   - a culture is put together first: the traditions it uses, then what it says itself, then its forms for this land (see scenarios/cultures/northwest-europe.toml)
 #   - a table changes only the keys it names; any other value, and any plain list, takes the place of the old one
 #   - an event or a layer with an `id` that is already there changes that one; a new `id` adds one, at the end of the list
 #     or in front of the one named in `before`. The same goes for a new agent
@@ -22,49 +24,3 @@ context = "contexts/medieval-europe.toml"
 width = 1500        # metres, west to east
 height = 1100       # metres, north to south
 cell = 5            # metres per grid cell; the slow maps and all cost surfaces use this
-
-# ---- which way the river runs matters to those who foul it
-[agents.tanner]
-cause = "Hides need running water, and nobody upstream wants the smell"
-needs = { downstream = 1.2 }      # -1 to 1, from 200 m above the heart to 200 m below it
-
-[agents.dyer]
-cause = "Cloth must be rinsed in the river, not far from the people who buy it"
-needs = { downstream = 0.6 }
-
-[texts]
-founded = "A few houses at the ford"
-founded_note = "Travellers already cross here."
-plot_first = "A dry spot near the crossing"
-
-[names]
-town_a = ["Harrow", "Ald", "Wen", "Mill", "Oster", "Bram", "Kels", "Thorn", "Eller", "Stan", "Marl", "Cope"]
-town_b = ["ford", "wade", "bridge", "hythe"]
-
-[[events]]
-id = "hall"
-cause = "To hold the crossing and take tolls"
-note = "It stands on the high ground above the crossing."
-
-[[events]]
-id = "bridge"
-before = "wall"
-maker = "ruler"
-title = "A bridge replaces the ford"
-short = "Bridge"
-cause = "Carts were waiting on high water"
-note = "More carts come this way, and the main street gets busier."
-[events.when]
-earliest = 1170
-spread = 80
-houses = 40
-odds = 0.9
-chance = 0.1
-[[events.do]]
-verb = "bridge"
-title = "Bridge"
-traffic = 1.35
-[[events.do]]
-verb = "attract"
-houses = 70
-per_year = 0.5

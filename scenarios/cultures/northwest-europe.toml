@@ -1,10 +1,17 @@
 # Culture: a town of north-west Europe, made for the years 1000 to 1750. Long strip plots, households and a ruler, a parish church, a town wall.
 # A scenario (see scenarios/rivertown.toml) puts this together with a site and a context, and adds what belongs to the two together.
+# It has a core, what these people do anywhere, and at the end its forms: what they do where the land offers something, such as a sea.
+# A culture may also begin with `uses`, a list of traditions: files with what several cultures share, by their paths from this file (see scenarios/cultures/maghreb.toml).
 # To move it to another period, shift every year in it: growth.mid, the layers and the events. The first and last year, and what comes from
 # outside (trade, plague, cannon), are in scenarios/contexts/medieval-europe.toml.
 
 # asked at the end year, unless an event that happened has its own `closing`
 closing = "This town never had a wall, so nothing marks where the old part ends. Can you tell? Switch on “Colour by age” to check."
+
+# ---- the lands these people know: what a site offers (river, sea) and its climate (green, dry). On any other the loader gives a warning and goes on.
+# Without the list there is no warning
+[culture]
+lands = ["river", "sea", "green"]
 
 # ---- how many households, and when they come
 [growth]
@@ -305,9 +312,8 @@ burns = true
 after_loss = 0.5
 life = [45, 130]
 
-# ---- the country round the town, as drawn: `ground` is green or dry, `fields` are strips or trees
+# ---- the country round the town, as drawn: `fields` are strips or trees, and the titles say what is grown on dry land and on wet. Whether the land is green or dry is the site's
 [country]
-ground = "green"
 fields = "strips"
 dry_title = "Ploughed strips"
 wet_title = "Water meadow"
@@ -318,6 +324,9 @@ wet_title = "Water meadow"
 # People who come after others also need `plot_outside`, `plot_ring`, `plot_market` and `plot_closed` for what those built, which may still stand.
 # Words for what never happens may stay
 [texts]
+founded = "A few houses where tracks meet"
+founded_note = "Travellers already rest here."
+plot_first = "A dry spot near the first houses"
 track = "The easiest way between places further off"
 # why a household takes a plot: the first of these that fits
 plot_outside = "Cheap ground along the road outside the gate"
@@ -336,6 +345,9 @@ gate_later = "A new lane needed a way through the wall"     # optional: with it,
 
 # ---- names
 [names]
+# a town's name is one of each
+town_a = ["Harrow", "Ald", "Wen", "Mill", "Oster", "Bram", "Kels", "Thorn", "Eller", "Stan", "Marl", "Cope"]
+town_b = ["ton", "ham", "stead"]
 # outside places at the map edge, which the first tracks run between
 place = ["Saltmere", "Highfold", "Corran", "Westerby", "Dunmoor", "Ashwick", "Tolland", "Fenmarch",
          "Grayholt", "Pellow", "Ironside", "Larkham", "Oxley", "Skarn", "Netherby"]
@@ -539,3 +551,191 @@ per_year = 1.1
 # ---- histories that are thrown away
 [checks]
 houses = 150        # fewest households at the end
+
+# ---- forms: what these people do where the land offers something. A table [on.<land>], where the land is something a site offers (river, sea) or its climate
+# (green, dry), holds whatever a culture may hold, and may have `uses` of its own, the traditions that belong to it. It is laid over all that is above, by the same rules as a
+# scenario over its parts (scenarios/rivertown.toml). Two forms that both apply may not set the same thing. What is about one town, one map or one coast belongs in the scenario.
+
+# a river: which way it runs matters to those who foul it
+[on.river.agents.tanner]
+cause = "Hides need running water, and nobody upstream wants the smell"
+needs = { downstream = 1.2 }      # -1 to 1, from 200 m above the heart to 200 m below it
+
+[on.river.agents.dyer]
+cause = "Cloth must be rinsed in the river, not far from the people who buy it"
+needs = { downstream = 0.6 }
+
+[on.river.texts]
+founded = "A few houses at the ford"
+founded_note = "Travellers already cross here."
+plot_first = "A dry spot near the crossing"
+
+[on.river.names]
+town_b = ["ford", "wade", "bridge", "hythe"]
+
+[[on.river.events]]
+id = "hall"
+cause = "To hold the crossing and take tolls"
+note = "It stands on the high ground above the crossing."
+
+[[on.river.events]]
+id = "bridge"
+before = "wall"
+maker = "ruler"
+title = "A bridge replaces the ford"
+short = "Bridge"
+cause = "Carts were waiting on high water"
+note = "More carts come this way, and the main street gets busier."
+[on.river.events.when]
+earliest = 1170
+spread = 80
+houses = 40
+odds = 0.9
+chance = 0.1
+[[on.river.events.do]]
+verb = "bridge"
+title = "Bridge"
+traffic = 1.35
+[[on.river.events.do]]
+verb = "attract"
+houses = 70
+per_year = 0.5
+
+# the coast. What is known about real harbours is in ideas/harbour-research.md
+[on.sea]
+uses = ["../traditions/waterside.toml"]       # merchants, fishers and shipwrights: what they look for
+
+[on.sea.agents.merchant]
+share = 0.05
+title = "Merchant"
+use = "merchant's house"
+yard = "warehouse"
+cause = "Goods come ashore here, and the long plot has room for a warehouse"
+
+[on.sea.agents.fisher]
+share = 0.045
+title = "Fisher"
+use = "fisher's house"
+yard = "net shed"
+cause = "Boats can be pulled up on the shore, and nets dried beside it"
+
+[on.sea.agents.shipwright]
+share = 0.012
+title = "Shipwright"
+use = "shipwright's house"
+yard = "boat shed"
+cause = "Hulls are built on open ground close to the water"
+
+[on.sea.agents.tanner]
+needs = { landing = -1.2 }        # there is no downstream here; people keep the smell from the quay
+
+[on.sea.texts]
+founded = "A few huts above the beach"
+founded_note = "Boats already come ashore here."
+plot_first = "Dry ground close to where boats land"
+
+[on.sea.names]
+town_b = ["mouth", "haven", "ness", "wick"]
+sea = ["Varrenholm", "Lisk", "Osmark", "Tarrow", "Brennet"]      # places overseas
+
+[[on.sea.events]]
+id = "hall"
+note = "It stands on the high ground above the harbour."
+
+[[on.sea.events]]
+id = "quay"
+before = "wall"
+maker = "the merchants"
+title = "A quay is built"
+short = "Quay"
+cause = "Ships can lie alongside, where goods had to be carried through the surf"
+note = "More goods come by sea, and merchants want the plots behind it."
+[on.sea.events.when]
+earliest = 1090
+spread = 70
+houses = 25
+odds = 0.95
+chance = 0.1
+[[on.sea.events.do]]
+verb = "quay"
+title = "Quay"
+length = [110, 170]
+out = [7, 11]
+way = "The street along the quay"
+why = "Cleared for the quay"
+[[on.sea.events.do]]
+verb = "attract"
+houses = 70
+per_year = 0.5
+
+[[on.sea.events]]
+id = "reclaim"
+before = "wall"
+maker = "the merchants"
+title = "The waterfront moves out"
+short = "New front"
+cause = "Ships need deeper water, and the ground won behind a new quay can be built on"
+note = "A new quay stands {metres} m further out. The old one is buried, and its street is now a street inland."
+closing = "The town grew out into the water. Which street was once the quay? Switch on “What is gone” to check."
+[on.sea.events.when]
+earliest = 1190
+latest = 1500
+spread = 50
+after = "quay"
+gap = 60
+houses = 100
+odds = 0.7
+chance = 0.06
+[[on.sea.events.do]]
+verb = "quay"
+title = "New quay"
+length = [140, 230]
+out = [32, 46]
+ground = "Made ground"
+way = "The street along the new quay"
+why = "Buried behind the new waterfront"
+[[on.sea.events.do]]
+verb = "attract"
+houses = 40
+per_year = 0.5
+
+[[on.sea.events]]
+id = "new_landing"
+maker = "the merchants"
+title = "A new quay on the new shore"
+short = "New quay"
+cause = "The old quay stands dry, and deep water has moved away from it"
+note = "It stands {moved} m from the old landing, and a road crosses the silt to reach it."
+closing = "The sea once came up to the old quay. Can you find where? Switch on “What is gone” to check."
+[on.sea.events.when]
+quay_dry_for = 0
+odds = 0.65
+chance = 0.05
+[[on.sea.events.do]]
+verb = "quay"
+title = "New quay"
+length = [90, 140]
+out = [8, 14]
+within = 280
+way = "The way to the new quay"
+why = "Cleared for the new quay"
+
+[[on.sea.events]]
+id = "rebuilt_quay"
+maker = "the merchants"
+title = "The quay is built again"
+short = "Quay again"
+cause = "The sea took the old quay, and goods come through the surf again"
+note = "It stands {moved} m from the last landing, on the shore as the sea left it."
+[on.sea.events.when]
+quay_lost_for = 15
+odds = 0.95
+chance = 0.1
+[[on.sea.events.do]]
+verb = "quay"
+title = "New quay"
+length = [100, 150]
+out = [8, 12]
+within = 160
+way = "The way to the new quay"
+why = "Cleared for the new quay"

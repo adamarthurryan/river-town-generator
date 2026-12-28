@@ -22,11 +22,6 @@ cell = 5
 [time]
 end = 1750
 
-[texts]
-founded = "A river crossing in open country"
-founded_note = "Two roads meet at the ford."
-plot_first = "A plot in the plan"
-
 [[events]]
 id = "resettled"
 maker = "newcomers"

@@ -5,6 +5,7 @@
 [site]
 kind = "harbour"
 water = "the sea"
+climate = "green"       # a scenario may say "dry": the same coast serves both
 places = 2              # how many places ships come from; their names are in [names], under `sea`
 weight = [1.2, 2.4]     # trade with each, where a place inland has 0.5 to 1.6 (uniform range)
 drains = 60             # years until ground the sea has left is dry enough to build on
@@ -25,52 +26,6 @@ stone = 1.0
 [[rock.layers]]
 id = "sandstone"
 stone = 0.7
-
-# ---- people who live by the water, in any culture. What they are called, and what they build, belongs to the scenario
-[agents.merchant]
-project = "plot"
-share = 0.05
-stays = 1.5
-buys = { price = 0.8, why = "Sold to a merchant, who wanted to be near the landing", moved = "The people here sold their old plot to a merchant and moved" }
-[agents.merchant.needs]
-landing = 3.6           # 1 where ships come in, a third at 90 m
-water = 0.2
-nearness = 1.5
-distance = -14.0
-traffic = 0.2
-steepness = -9.0
-flood = -0.2
-nuisance = -0.8
-taste = 0.3
-
-[agents.fisher]
-project = "plot"
-share = 0.045
-stays = 1.2
-lane = 0.8
-[agents.fisher.needs]
-water = 2.6             # boats are pulled up on the open shore
-landing = -1.4          # but not where the ships lie
-density = -0.6
-distance = -11.0
-steepness = -9.0
-flood = 0.0
-land_value = -0.6
-taste = 0.3
-
-[agents.shipwright]
-project = "plot"
-share = 0.012
-stays = 1.2
-lane = 0.8
-[agents.shipwright.needs]
-water = 2.8
-landing = -0.4
-density = -1.2          # long timbers need room
-distance = -11.0
-steepness = -9.0
-flood = 0.0
-taste = 0.3
 
 # ---- what the sea does. The years are the scenario's
 [[events]]

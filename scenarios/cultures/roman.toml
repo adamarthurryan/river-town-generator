@@ -4,6 +4,9 @@
 
 closing = "Nobody has come back yet. What would you use again: the walls, the streets, or the stone?"
 
+[culture]
+lands = ["river", "green"]
+
 [growth]
 max_houses = [90, 150]
 mid = 105           # the plan fills within two or three generations
@@ -144,12 +147,14 @@ after_loss = 0.6
 life = [45, 100]
 
 [country]
-ground = "green"
 fields = "strips"
 dry_title = "Ploughed land"
 wet_title = "Water meadow"
 
 [texts]
+founded = "Open country where two roads meet"
+founded_note = "Nobody lives here yet."
+plot_first = "A plot in the plan"
 track = "The easiest way between places further off"
 plot_outside = "Cheap ground outside the gate"
 plot_busy = "Frontage on a main street"
@@ -209,22 +214,6 @@ centre = [
 ]
 
 [[events]]
-id = "bridge"
-maker = "the army"
-title = "A bridge replaces the ford"
-cause = "The road must be open in all weathers"
-note = "The main street now runs straight over the river."
-[events.when]
-earliest = 90
-spread = 30
-odds = 0.8
-chance = 0.1
-[[events.do]]
-verb = "bridge"
-title = "Bridge"
-traffic = 1.2
-
-[[events]]
 id = "wall"
 maker = "the town council"
 title = "The town is walled"
@@ -246,3 +235,25 @@ why = "Cleared for the wall and its ditch"
 
 [checks]
 houses = 0
+
+# ---- a form, for towns at a river (explained in northwest-europe.toml)
+[on.river.texts]
+founded = "A river crossing in open country"
+founded_note = "Two roads meet at the ford."
+
+[[on.river.events]]
+id = "bridge"
+before = "wall"
+maker = "the army"
+title = "A bridge replaces the ford"
+cause = "The road must be open in all weathers"
+note = "The main street now runs straight over the river."
+[on.river.events.when]
+earliest = 90
+spread = 30
+odds = 0.8
+chance = 0.1
+[[on.river.events.do]]
+verb = "bridge"
+title = "Bridge"
+traffic = 1.2

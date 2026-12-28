@@ -76,7 +76,7 @@ def small(name, seed=1, events=(), houses=60, years=300, metres=900, changes=Non
 def variant(folder, name, context=None, then='', more='', top='town'):
     """A copy of a scenario in another folder, with the text of a `context` file in place of its own ('' for none), more lines for its first [[then]] (`then`) and more tables at the end. Gives its name, for `small`."""
     text = open(path(name)).read(); at = os.path.join(ROOT, 'scenarios')
-    for k in ('sites/', 'cultures/', 'contexts/'): text = text.replace(f'"{k}', f'"{at}/{k}')
+    for k in ('sites/', 'cultures/', 'contexts/', 'traditions/'): text = text.replace(f'"{k}', f'"{at}/{k}')
     text = text.replace('scenario = "', f'scenario = "{at}/')
     if context is not None: text = re.sub('(?m)^context = .*\n', '', text, count=1)
     if context: (folder / f'{top}-context.toml').write_text(context); text = text.replace('[parts]\n', f'[parts]\ncontext = "{top}-context.toml"\n')

@@ -73,7 +73,7 @@ def test_without_a_context_the_years_are_missed(tmp_path):
 def test_a_culture_with_years_is_refused(tmp_path):
     file = tmp_path / 'town.toml'; towns.variant(tmp_path, 'rivertown'); culture = f'{towns.ROOT}/scenarios/cultures/northwest-europe.toml'; (tmp_path / 'people.toml').write_text(open(culture).read() + YEARS)
     file.write_text(file.read_text().replace(culture, 'people.toml'))
-    with pytest.raises(ValueError, match=r'people.toml has a \[time\], which belongs to a context, not to a culture'): scenario.load(file)
+    with pytest.raises(ValueError, match='people.toml has "time", which belongs to a context, not to a culture'): scenario.load(file)
 
 
 def test_a_context_carries_on(carried):
@@ -114,7 +114,7 @@ def test_a_change_of_the_scenario_carries_on_too(tmp_path):
 
 
 def test_the_site_carries_on_under_a_bare_culture(tmp_path):
-    """As the first scenario has it. The later people get no merchants yet (that is for the forms of a culture)."""
+    """As the first scenario has it."""
     more = f'''
 [[events]]
 id = "handed_on"
@@ -124,10 +124,7 @@ cause = "x"
 when = {{ earliest = 1300 }}
 do = [{{ verb = "succeed", settled = 20 }}]
 [[then]]
-culture = "{towns.ROOT}/scenarios/cultures/northwest-europe.toml"
-[then.changes]
-texts = {{ plot_first = "x" }}
-names = {{ town_a = ["A"], town_b = ["b"], sea = ["C", "D"] }}'''
+culture = "{towns.ROOT}/scenarios/cultures/northwest-europe.toml"'''
     first, later = (lambda sc: (sc, sc['then'][0]))(scenario.load(towns.variant(tmp_path, 'harbour', FIRST, more=more) + '.toml')); held = lambda p: [e for e in p['events'] if e['part'] in ('site', 'context')]
     assert held(first) == held(later) and [e['id'] for e in held(later)] == ['storm', 'silting', 'decline', 'drowning', 'sickness'] and not later['new_context']
 
@@ -144,7 +141,7 @@ def test_later_people_may_change_what_they_bring(tmp_path):
 
 @pytest.mark.parametrize('context, says', [
     (EMPTY + LAYER % ('masonry', 'x', 1200, 1), 'northwest-europe.toml and town-context.toml both hold the layer "masonry"'),
-    (EMPTY + '[plots]\nwidth = [1, 2]', r'\[parts\] context: town-context.toml has an unknown key "plots"; a context may hold: context, events, layers, time'),
+    (EMPTY + '[plots]\nwidth = [1, 2]', r'\[parts\] context: town-context.toml has "plots", which belongs to a culture or a tradition, not to a context; a context may hold: context, events, layers, time'),
     ('[time]\nend = 1500', r'has no \[context\], so it is not a context'),
     ('[context]\nname = "x"', r'needs a "title" in \[context\]'),
     (EMPTY + SICKNESS.replace('earliest', 'after = "wall"\ngap') % ('x', 5), 'event "sickness" is of the context and waits for the event "wall", which is of the culture'),
