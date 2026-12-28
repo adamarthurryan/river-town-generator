@@ -10,7 +10,7 @@ import numpy as np
 from numpy.typing import NDArray
 from shapely import LineString, Point, Polygon
 
-from townkit.kernel.records import Record, Saved, Working, record
+from townkit.kernel.records import Link, Record, Saved, Working, record
 
 from .frame import Frame, Place
 
@@ -71,7 +71,7 @@ class Road(Record[LineString]):
 
 @record("plot", detail=OUTLINE)
 class Plot(Record[Polygon]):
-    road: Saved[int]
+    road: Saved[Link]
     """The street it faces. This is an address, and changes when that street is replaced."""
     trade: Saved[str | None] = None
     empty: Saved[list[Vacancy]] = field(default_factory=list[Vacancy])
@@ -85,7 +85,7 @@ class Plot(Record[Polygon]):
 
 @record("building", detail=OUTLINE)
 class Building(Record[Polygon]):
-    plot: Saved[int]
+    plot: Saved[Link]
     """What it stands on: a plot, a compound or a landmark."""
     material: Saved[str]
     use: Saved[str]
@@ -110,7 +110,7 @@ class Building(Record[Polygon]):
 @record("compound", detail=OUTLINE)
 class Compound(Record[Polygon]):
     title: Saved[str]
-    road: Saved[int]
+    road: Saved[Link]
     ground: Saved[str | None] = None
     """What covers the yard, if not earth."""
     people: Saved[int] = 0

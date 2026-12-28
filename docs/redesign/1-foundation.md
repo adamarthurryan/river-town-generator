@@ -51,7 +51,9 @@ class Plot:
 
 The base class is the kernel's. The kinds, such as this one, are in `townkit/common/`, for the kernel has no word for anything in a town. Records are plain dataclasses, and one is whole when it is made: id, year, source and cause (review R1.a; the code is `townkit/kernel/records.py`).
 
-What is saved and what is only worked with are told apart **in the class**, not by a list in the exporter. From the same classes come the saved file, its version, and the types the viewer reads. A field that is added is saved, or is marked as working data; it cannot be dropped by mistake.
+What is saved and what is only worked with are told apart **in the class**, not by a list in the exporter. From the same classes come the saved file, its version, and the types the viewer reads. A field that is added is saved, or is marked as working data; it cannot be dropped by mistake. An id of another record is marked too, as a `Link`.
+
+The saved file is written by `townkit/kernel/export.py`, and `schema.py` makes its JSON schema from the classes. What the kernel does not know, such as the land and the places outside, is given by whoever saves.
 
 **People.** Households and the bodies they form (a parish, a commune, a ruler's house). Today a household is three keys on a plot (`means`, `trade`, `empty`). As a thing of its own it can move, be without a home, belong to a people and to a quarter, and leave. The kernel has only `Group`, people who act as one; a household is a subclass outside it.
 
@@ -81,7 +83,7 @@ What this buys:
 
 - **"Before it changes anything" is no longer a promise.** A project may find out halfway that it cannot be done. Today every verb must check first, by convention.
 - **The history is the list of acts.** Each has a year, a source, a reason, and the ids of what it added, ended, reshaped and changed. Working data leaves no trace, and neither does an act that gave up. The records are what the acts left. The town's log is the acts that are marked as worth telling. "Why is this house here" is one lookup.
-- **Checks can run after every act**, in a debug run: no plot in water, no house without a way out. Today those rules run only in the tests, on finished towns.
+- **Checks can run after every act**, in a debug run: `World(ground, clock, seed, checks=[no_plot_in_water])`. A check is a function of `ask` and the act. If it finds a fault, the act is refused by the name of the check, and undone. Today such rules run only in the tests, on finished towns.
 - **A run can be stopped, saved and looked at** in any year, because the state is in one place.
 
 ## 1.3 Views

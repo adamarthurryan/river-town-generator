@@ -29,6 +29,9 @@ type Saved[T] = T
 type Working[T] = T
 """An attribute that is only worked with. It never reaches the file."""
 
+type Link = int
+"""An attribute that holds the id of another record, as in `spring: Saved[Link]`. It may be `Link | None`."""
+
 SUPPLIED: Any = MISSING
 """Marks an attribute that has no default, but that an act supplies: see `Transaction.add`.
 
@@ -64,11 +67,17 @@ class Earlier[Shape: BaseGeometry](NamedTuple):
 
 
 class Column(NamedTuple):
-    """A saved attribute: its name, its key in the file, and its default, or MISSING if it must be given."""
+    """A saved attribute: its name, its key in the file, its type, and its default, or MISSING without one."""
 
     name: str
     key: str
+    hint: object
     default: object
+
+    @property
+    def is_link(self) -> bool:
+        """Whether it holds an id, or several."""
+        return self.hint is Link or Link in get_args(self.hint)
 
 
 # ---- Defining a kind
@@ -94,29 +103,29 @@ def record[Class: type](kind: str, *, detail: float = 0.0) -> Callable[[Class], 
     return define
 
 
-def marks_of(cls: type) -> dict[str, object]:
-    """Saved, Working or something else, for each attribute that a class declares itself."""
-    hints = inspect.get_annotations(cls, eval_str=True)
-    return {name: get_origin(hint) or hint for name, hint in hints.items()}
+def hints_of(cls: type) -> dict[str, Any]:
+    """The type of each attribute that a class declares itself, such as `Saved[int]`."""
+    return inspect.get_annotations(cls, eval_str=True)
 
 
 def refuse_unmarked(cls: type) -> None:
-    for name, mark in marks_of(cls).items():
-        if mark not in (Saved, Working, ClassVar):
+    for name, hint in hints_of(cls).items():
+        if (get_origin(hint) or hint) not in (Saved, Working, ClassVar):
             raise TypeError(f"{cls.__name__}.{name} must be marked as Saved[...] or as Working[...]")
 
 
 def columns_of(cls: type) -> Iterator[Column]:
     """The saved attributes of a class and of those it builds on, the shapes last."""
-    marks = {name: mark for base in reversed(cls.__mro__) for name, mark in marks_of(base).items()}
+    hints = {name: hint for base in reversed(cls.__mro__) for name, hint in hints_of(base).items()}
     taken = {"kind", "by", "holes"}
-    saved = [one for one in fields(cls) if marks[one.name] is Saved]
+    saved = [one for one in fields(cls) if get_origin(hints[one.name]) is Saved]
     for one in sorted(saved, key=lambda one: one.name in ("was", "geom")):
         key = one.metadata.get("key", one.name)
         if key in taken:
             raise TypeError(f"{cls.__name__}.{one.name} would be saved as '{key}', which is taken")
         taken.add(key)
-        yield Column(one.name, key, default_of(one))
+        [hint] = get_args(hints[one.name])
+        yield Column(one.name, key, hint, default_of(one))
 
 
 def default_of(one: Field[Any]) -> object:
@@ -142,7 +151,7 @@ class Record[Shape: BaseGeometry]:
     cause: Saved[Reason] = field(default=SUPPLIED)
     why: Saved[Reason | None] = None
     """Why it ended."""
-    replaces: Saved[list[int]] = field(default_factory=list[int])
+    replaces: Saved[list[Link]] = field(default_factory=list[Link])
     was: Saved[list[Earlier[Shape]]] = field(default_factory=list[Earlier[Shape]])
     """The shapes it had before this one, oldest first."""
     geom: Saved[Shape] = field(metadata={"key": "g"})
@@ -169,14 +178,14 @@ def to_saved(thing: Record[Any], words: Words) -> dict[str, Plain]:
     if not vars(type(thing)).get("kind"):
         raise TypeError(f"{type(thing).__name__} is not a kind of record: it needs @record with a name")
     row: dict[str, Plain] = {"id": thing.id, "kind": thing.kind}
-    for name, key, default in thing.columns:
-        value = getattr(thing, name)
-        if value == default:
+    for column in thing.columns:
+        value = getattr(thing, column.name)
+        if value == column.default:
             continue
         try:
-            row[key] = to_plain(value, thing.detail, words)
+            row[column.key] = to_plain(value, thing.detail, words)
         except TypeError as error:
-            raise TypeError(f"{thing!r}, {name}: {error}") from error
+            raise TypeError(f"{thing!r}, {column.name}: {error}") from error
     row["by"] = thing.by.mover.value
     if isinstance(thing.geom, Polygon) and thing.geom.interiors:
         row["holes"] = [coordinates(Polygon(hole), thing.detail) for hole in thing.geom.interiors]

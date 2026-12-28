@@ -1,12 +1,12 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Tasks 1.1 to 1.8 are done, and reviews R1.a and R1.b are held.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and reviews R1.a and R1.b are held. Work stops at review R1.c, whose material is in `planning/reviews/r1c-kernel/`.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
 1. Read, in this order: `CLAUDE.md`; this plan; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md` and `7-authoring-format.md`; then `docs/how-it-works.md`, "Start here" and section 13, for the generator that exists.
 2. The tasks of a phase are done one by one, each by a subagent with the task, its "done when" and the standards below as its brief. A task is not begun before those it needs are done and checked.
-3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R1.c, after task 1.9.
+3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R1.c, which is ready to be held.
 4. The design in `docs/redesign/` is a sketch. Where building shows it to be wrong, change it there, say so, and add a row to `DECISIONS.md`. Do not bend the code to fit the sketch.
 5. The old generator in `rivertown/` is not changed. It is the measure until phase 9.
 6. Nothing in this plan is to be tuned towards a story or a picture. See the principles in `CLAUDE.md`.
@@ -60,7 +60,7 @@ The user has agreed to the first (row 359). The other two follow from rows 350 a
 
 ```
 townkit/
-    kernel/      world, store, ask, people, records, change (transactions, history), views, chance, clock, params, reasons, capabilities, check, export
+    kernel/      world, store, ask, people, records, change (transactions, history), views, chance, clock, params, reasons, names, capabilities, export, schema
     ground/      Ground, features (crossing, flow, shore, channel), raster helpers (cost distance, distance transform)
     model/       actors, wants, projects, processes, the times, centres, fields, the turn
     common/      what every town needs: the projects take_plot, build_house, cut_lane, found_compound, wear_road, way_out;
@@ -252,6 +252,19 @@ Nothing here knows what a town is.
 > - **For 3.1, fields:** packs write field names as texts (`'flow.below'`), so the table of fields refuses a misspelt one with `not_known("the field", ...)`. A field that is used becomes a `Contract` with what it requires. Name the user too: "the field 'flow.below', for the craft 'tanner'". `near.<centre>` is a family of fields: look the centre up by its name among the centres that are declared, and require the capability of that centre. A condition can do the same. Nothing in the kernel is needed for it.
 > - **Row 190, a land that a culture does not know:** the warning is not built. It can compare the lands a culture lists with what the site's contract provides. It has nothing to do with `requires`, which always refuses.
 
+> **Handover, 1.9.** Made in `townkit/kernel/`: `export.py` (`save`), `schema.py` (`schema_of`), checks in `change.py` and `world.py`, and the mark `Link` in `records.py`, with tests beside those of the rest. The hand-made town is `tests/common/hand_made_world.py`. The material for R1.c is in `planning/reviews/r1c-kernel/`.
+>
+> - **`save(world, path, words, meta, rows)`** writes `meta`, then `rows`, then the records. The kernel gives version, seed, size, dates, step and log. The caller gives the rest: more keys of `meta`, and rows with a `kind` and no `id`. A key that the kernel writes cannot be given. Nothing is written if anything fails. The end in `meta` is the present date, so a run that was stopped can be saved too.
+> - **What today's viewer needs from outside, or it fails:** in `meta` `heart`, `places`, `layers` (may be empty), `rock`, `closing`; the rows `grid`, `trees`, and one `contour` or more; `river` for the 3D view; one plot, one road and one building. **An event must be told in the first year.** `META` and `land_rows` in the hand-made town show the least that will do. Settle in 2.4 and 3.11 who gives them.
+> - **`version`** is 1, and a file without one is from the old generator. It goes up when a reader made for the old number would go wrong. No test finds a change that should have raised it: whoever takes a key away, or changes its form, must think of it.
+> - **`Link`** marks a saved id: `road: Saved[Link]`, `Saved[Link | None]`, `Saved[list[Link]]`. Use it for every id of a record. The saved file follows it, and an id of a group, or of nothing, is refused by name when the file is saved.
+> - **Made and unmade in one turn:** not written, and what replaced it points through to what it had replaced. The one exception is a record that something written names by a `Link`, such as a house on a plot that was joined in the turn it was made. Then the record is written, with its end in the year of its start. No reader draws such a one, and `ways_out` in `tests/rules.py` needs it to find the house. An empty `replaces` is left out, for the viewer takes one to mean "redrawn".
+> - **The log:** `id` is the key of the title, so one sort of event has one id in every town. `tx.tell(title, note, short=...)` gives the label on the time line. `note` is always written, for the viewer prints it. **Left for 3.3:** `minor` (a label that gives way to others) and `part` (which pack an event is from). The 3D view knows events by a list of today's ids, and has no labels for new ones.
+> - **Nothing of people is saved.** A row with an `id` and no shape breaks `tests/rules.py` and the viewer. If 3.3 wants households in the file, give the row another key than `id`, or change the readers.
+> - **The schema** is made on demand, and no copy is kept. It has forms for the types that the kinds use now. Another type, such as a `Literal`, is refused by name: add its form to `SIMPLE` or `value_schema`. Test files need `jsonschema`, a new line in `requirements-dev.txt`: a checker of our own would be a second thing that can be wrong. `townkit/` does not need it.
+> - **Checks:** `World(ground, clock, seed, checks=[check])`. A check is a function of `ask` and the `Act`, and gives what is wrong in words, or None. It raises `CheckFailed` with its name, and the act is undone whole. It is not a giving up: the run stops. An act that gave up is not checked, one that changed nothing is. The town's own checks (no plot in water) are for 3.5 and 3.7.
+> - **North is at 0.** The second number of a place grows to the south, in the old generator and in the viewer. Two docstrings said the other way round, and are mended.
+
 **1.2 Records.** The kinds of today, from `export.py` and `how-it-works.md`, section 10: road, plot, building, compound, landmark (hall, market), wall, gate, bridge, quay, ground, lost, sea, damage, trace, ruin, old wall. Each with `id`, `start`, `end`, `by` (a source: actor, process or the times), `cause` and `why` (reasons), `replaces`, `geom`, `was`. Working data (map cells, frames) is on the class too, marked not saved.
 
 **1.6 Time.** The kernel takes a date to be a whole number, and does not ask what it counts. For a town it is years, and the turn is some of them. The clock turns a duration in years into dates, so that another run could count weeks (row 374). Nothing more is built for that now.
@@ -273,6 +286,17 @@ Three stops. At each, work halts and the user looks, before any later task build
 Tasks 1.3 and 1.5 to 1.8 need no stop of their own; they are seen at R1.c.
 
 *Done when* a test builds a world of three streets and twenty plots by hand, ends some and reshapes others through transactions, gives one act up halfway and finds nothing changed, saves the world, `tests/rules.py` passes on the file, and the old viewer shows it. Every module has tests of its own, and `pyright` is clean.
+
+> **Handover, phase 1.** All of the above holds: see `tests/common/test_hand_made_world.py` and the pictures in `planning/reviews/r1c-kernel/`. No town grows yet, so there is no batch report.
+>
+> What phase 2 should know:
+>
+> - **Task 2.1 must open the kernel in one place: the ground.** `Ask` does not have it, a view cannot say that it reads it, and an act cannot change it and take that back. The notes of 1.3 and 1.5 say how. Settle there too how the model gets the full type of `world.ground`.
+> - **The kernel does not end what stood on lost ground**, though the sketch said so (now changed). What becomes of a street that loses a stretch is knowledge of towns. The ground reports what changed, and code in `townkit/common/` acts on it, in one act.
+> - **Three more things are missing, for phase 3:** a place for the conditions of the times, which views can depend on (3.1 or 3.5); a way to say what of a `Group` is working data (3.3); and what `explain` reads, for the file holds no scores (3.10). `planning/reviews/r1c-kernel/README.md` goes through phase 3 task by task.
+> - **A site gives the land rows of the file**: grid, contours, river, trees, fields.
+> - **Features** need their capabilities declared outside the kernel (2.2).
+> - The kernel takes shapes to be flat in seven places, listed in the review. The ground will add its own.
 
 ---
 
@@ -539,7 +563,7 @@ All 360 rows of `DECISIONS.md` were read on Dec 28, 2026. Most are about one cul
 | 190, 276 | A culture lists the lands it was written for, and on another the loader warns and goes on | Not in the plan. Phase 5b is the first people on a land they do not know: settle it there |
 | 178 | The caravan city gets a culture of its own, not the Maghreb with changes | Phase 5b puts the Maghreb pack on an oasis. That is a test of the site, and must not be shown or kept as the caravan city |
 | 204, 296 | Known faults and senseless agents are listed by name in `tests/known.py`, checked both ways | Phase 5 aims at no list. If one is needed, it is kept the same way |
-| 99 | The viewer colours the town by fields the scenario lists in `[[maps]]` | Not in the plan. Belongs to task 1.9 (the saved file) and 3.1 (fields) |
+| 99 | The viewer colours the town by fields the scenario lists in `[[maps]]` | The file can hold them: `save` takes rows of the kind `map` from outside (1.9). Who draws the maps belongs to 3.1 (fields) |
 | 210, and the habit in `CLAUDE.md` | After a change, run `compare.py` against `web/`, and refresh it | The new generator has no saved towns to compare with until phase 9. Until then: batch reports beside the old generator's, and from phase 3 a few small towns saved under `tests/` as its own measure |
 | 212 | The report reads links between events from the scenario | It reads the pack instead (noted under "kept, with a small change") |
 | 4 | Run steps back to back, and stop only for a decision that is the user's | Still so, and the design reviews of row 357 are such stops |

@@ -18,7 +18,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, fields
 from types import TracebackType
-from typing import Any, NoReturn, Self
+from typing import Any, NoReturn, Protocol, Self
 
 from shapely import Polygon
 
@@ -36,6 +36,8 @@ class Told:
 
     title: Reason
     note: Reason | None
+    short: Reason | None = None
+    """A word or two, for a mark on a time line."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,6 +53,21 @@ class Act:
     changed: tuple[int, ...]
     """What was there already, and had another saved attribute set, such as an address."""
     told: Told | None
+
+
+class Check(Protocol):
+    """A function that looks at the world after each act of a debug run, and says what is wrong, or None.
+
+    It is called while the act can still be undone, and is known by its name. It is handed what the act did.
+    """
+
+    __name__: str
+
+    def __call__(self, ask: Ask, act: Act, /) -> str | None: ...
+
+
+class CheckFailed(Exception):  # noqa: N818  Its name says more than "error" would.
+    """An act left the world in a state that a check refuses. All of the act was undone."""
 
 
 class History:
@@ -93,7 +110,15 @@ class GivenUp(Exception):  # noqa: N818  It is not an error.
 class Transaction:
     """One act while it is being done. `World.act` makes it, and it serves one `with`."""
 
-    def __init__(self, store: Store, ask: Ask, history: History, by: Source, why: Reason) -> None:
+    def __init__(
+        self,
+        store: Store,
+        ask: Ask,
+        history: History,
+        by: Source,
+        why: Reason,
+        checks: Sequence[Check] = (),
+    ) -> None:
         self.ask = ask
         self.by = by
         self.why = why
@@ -103,6 +128,7 @@ class Transaction:
         """Why it was given up, for whoever tries the next option."""
         self._store = store
         self._history = history
+        self._checks = checks
         self._begun = False
         self._open = False
         self._first_new = 0
@@ -173,12 +199,12 @@ class Transaction:
         self._touch(entry)
         return entry
 
-    def tell(self, title: Reason, note: Reason | None = None) -> None:
-        """Puts the act in the log. An act is told once."""
+    def tell(self, title: Reason, note: Reason | None = None, *, short: Reason | None = None) -> None:
+        """Puts the act in the log. An act is told once. With `short` it is marked on the time line too."""
         self._check_open()
         if self._told is not None:
             raise ValueError(f"the act {self.why.key} is told already, as {self._told.title.key}")
-        self._told = Told(title, note)
+        self._told = Told(title, note, short)
 
     def give_up(self, text: str) -> NoReturn:
         """Leaves the act and undoes all of it. The code goes on after the `with`."""
@@ -213,17 +239,29 @@ class Transaction:
         return isinstance(error, GivenUp)
 
     def _commit(self) -> None:
-        changed = tuple(self._changed())
-        added = tuple(range(self._first_new, self._store.next_id))
+        act = Act(
+            year=self._store.year,
+            by=self.by,
+            why=self.why,
+            added=tuple(range(self._first_new, self._store.next_id)),
+            ended=tuple(self._ended),
+            reshaped=tuple(dict.fromkeys(self._reshaped)),
+            changed=tuple(self._changed()),
+            told=self._told,
+        )
+        # Up to here an error undoes all. What comes after this is not undone, so it must not fail.
+        self._check(act)
         for entry_id in self._ended:
             self._store.sort_out(self._store.find(entry_id))
         # An act that changed nothing, or working data only, leaves no trace.
-        if added or self._ended or self._reshaped or changed or self._told:
-            ended = tuple(self._ended)
-            reshaped = tuple(dict.fromkeys(self._reshaped))
-            year = self._store.year
-            self._history.keep(Act(year, self.by, self.why, added, ended, reshaped, changed, self._told))
+        if act.added or act.ended or act.reshaped or act.changed or act.told:
+            self._history.keep(act)
         self.done = True
+
+    def _check(self, act: Act) -> None:
+        for check in self._checks:
+            if wrong := check(self.ask, act):
+                raise CheckFailed(f"{check.__name__}, after the act {self.why.key} in {act.year}: {wrong}")
 
     def _undo(self) -> None:
         for entry_id, before in self._before.items():

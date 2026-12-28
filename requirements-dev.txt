@@ -1,5 +1,6 @@
 -r requirements.txt
 pytest==9.1.1
 pytest-xdist==3.9.0
+jsonschema==4.26.0
 ruff==0.17.8
 pyright==1.1.414

@@ -1,6 +1,6 @@
 """An act is done whole or not at all, and leaves its history. The kinds here are planted ones."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, fields
 from typing import Any, assert_type
 
@@ -9,7 +9,8 @@ import pytest
 from numpy.typing import NDArray
 from shapely import LineString, MultiPolygon, Polygon, box
 
-from townkit.kernel.change import Act, Told, Transaction
+from townkit.kernel.ask import Ask
+from townkit.kernel.change import Act, Check, CheckFailed, Told, Transaction
 from townkit.kernel.clock import Clock
 from townkit.kernel.people import Group
 from townkit.kernel.reasons import Reason
@@ -49,9 +50,9 @@ class Plain:
     height: float = 600.0
 
 
-def world_with(*titles: str) -> World:
+def world_with(*titles: str, checks: Sequence[Check] = ()) -> World:
     """A world in 1210, with a spring for each title, made in 1200 by one act."""
-    world = World(Plain(), Clock(first=1200, last=1300, step=10), seed=3)
+    world = World(Plain(), Clock(first=1200, last=1300, step=10), seed=3, checks=checks)
     with world.act(by=RAIN, why=WET) as tx:
         for title in titles:
             tx.add(Spring, title=title, geom=SQUARE)
@@ -427,3 +428,61 @@ def test_the_log_is_the_acts_that_are_told() -> None:
     assert [one.told for one in world.history.log] == [
         Told(Reason("drought.title"), Reason("drought.note", {"lost": 0}))
     ]
+
+
+# ---- Checks, in a debug run
+
+
+def two_at_most(ask: Ask, act: Act) -> str | None:
+    springs = ask.standing(Spring)
+    return f"{len(springs)} springs stand" if len(springs) > 2 else None
+
+
+def test_a_check_that_finds_nothing_changes_nothing() -> None:
+    seen: list[Act] = []
+
+    def watch(ask: Ask, act: Act) -> None:
+        seen.append(act)
+
+    world = world_with("Old", checks=[watch, two_at_most])
+    assert seen == world.history.acts
+    assert len(world.ask.standing(Spring)) == 1
+
+
+def test_a_check_refuses_an_act_by_name_and_all_of_it_is_undone() -> None:
+    world = world_with("Old", "Lost", checks=[two_at_most])
+    old, lost = world.ask.standing(Spring)
+    before = contents(world)
+    assert world.ask.near(Spring, SQUARE, 0) == [old, lost]
+    tx = act(world)
+    with pytest.raises(CheckFailed, match=r"two_at_most, after the act spring\.dry in 1210: 3 springs stand"):
+        with tx:
+            tx.end(lost)
+            tx.reshape(old, SMALLER)
+            tx.change(old).title = "Other"
+            tx.add(Spring, title="Second", geom=SQUARE)
+            tx.add(Spring, title="Third", geom=SQUARE)
+            tx.tell(WET)
+            assert len(tx.ask.near(Spring, SQUARE, 0)) == 3
+    assert not tx.done
+    assert contents(world) == before
+    assert world.ask.near(Spring, SQUARE, 0) == [old, lost]
+
+
+def test_the_world_goes_on_after_a_check_has_refused_an_act() -> None:
+    world = world_with("Old", "Lost", checks=[two_at_most])
+    with pytest.raises(CheckFailed), act(world) as tx:
+        tx.add(Spring, title="Third", geom=SQUARE)
+    with act(world) as tx:
+        tx.end(world.ask.standing(Spring)[0])
+        tx.add(Spring, title="Third", geom=SQUARE)
+    world.advance()
+    assert [spring.title for spring in world.ask.standing(Spring)] == ["Lost", "Third"]
+
+
+def test_an_act_that_gave_up_is_not_checked() -> None:
+    world = world_with("Old", "Lost", checks=[two_at_most])
+    with act(world) as tx:
+        tx.add(Spring, title="Third", geom=SQUARE)
+        tx.give_up("no room")
+    assert tx.given_up == "no room"

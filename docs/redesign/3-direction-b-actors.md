@@ -34,7 +34,7 @@ Kept apart, each can have what is its own:
 | Has not | | Wants, options, means, any knowledge of the town | Wants, options, any knowledge of places |
 | Decides | By weighing options | Nothing. It follows from its state, and chance | Nothing. Its dates are history's |
 | May see | The world, through `ask` | **The ground only** | **A few measures of the town**: how many live there, whether it is walled. No places |
-| Changes | Things, through projects | The ground. The kernel works out what stood there | Conditions and routes; and by a shock, people: some die, some arrive |
+| Changes | Things, through projects | The ground. Code in `common/` ends what stood there | Conditions and routes; and by a shock, people: some die, some arrive |
 | Can be refused | Yes: no room, no money | No | No |
 | When | When the town calls for it | By chance, at its own rate | As the context says |
 
@@ -63,7 +63,7 @@ def turn(world):
     world.advance()                                                  # the clock goes on by its step
     world.conditions = context.conditions(world.year)                # the times: what is so this year
     for process in site.processes:                                   # nature moves the ground, and asks nobody
-        world.apply(process.step(world.ground, world.clock, rng))    #   the kernel ends what stood there
+        world.apply(process.step(world.ground, world.clock, rng))    #   and what stood there is ended, by code in common/
     world.apply(context.shocks(world.measures(), world.year, rng))   # and what comes from outside
     for want in sorted(world.wants(), key=urgency, reverse=True):    # then people respond, the most pressing first
         want.actor.pursue(world, want)
@@ -211,7 +211,7 @@ material = "stone"
 
 Taking it down is the same want turned round: upkeep costs, and `wall.worth` has fallen.
 
-**4. A storm takes the shore.** The sea is a process of the site's pack. It sees the ground only, and from its own state and chance it sinks a piece of coast. The kernel ends what stood there. Then: households without a home want one, the commune wants a way round, trade wants a landing. No code is written for "after a storm".
+**4. A storm takes the shore.** The sea is a process of the site's pack. It sees the ground only, and from its own state and chance it sinks a piece of coast. What stood there is ended. Then: households without a home want one, the commune wants a way round, trade wants a landing. No code is written for "after a storm".
 
 **5. The oasis.** A site pack: the ground, channels and outlets as features, and its processes (water that weakens, sand). A culture pack brings a project to dig a channel, held by whoever has a share in the water. Gardens are things with holders. Pools are centres. The kernel is not opened.
 

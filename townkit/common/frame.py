@@ -4,7 +4,7 @@ import math
 from dataclasses import dataclass
 
 type Place = tuple[float, float]
-"""East and north, in metres."""
+"""Metres to the east and to the south, from the north-west corner of the map."""
 
 
 def between(first: Place, second: Place, share: float) -> Place:
