@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Tasks 1.1 to 1.7 are done, and reviews R1.a and R1.b are held.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Tasks 1.1 to 1.8 are done, and reviews R1.a and R1.b are held.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -225,6 +225,33 @@ Nothing here knows what a town is.
 > - **For phase 6, and R1.c: two peoples with other words for one key.** There is one sentence to a key in a whole run. If two cultures each replace the default for one key, the second is refused, and with `change` its words go on the first one's records too. Either a pack's keys begin with its name, or the words are chosen by who made the record.
 > - **For 1.8:** `not_known("the capability", name, known)` gives the text of a refusal, with the nearest match.
 
+> **Handover, 1.8.** Made in `townkit/kernel/`: `capabilities.py` (`Capability`, `Contract`, `check_contracts`), and in `names.py` `nearest` and `not_declared`, with tests beside those of the rest.
+>
+> - **A capability is a typed constant**, declared once with its meaning: `FLOW = Capability("feature.flow", "water that runs one way")`. Pyright finds a misspelt one before anything runs. With texts, only a run could, and it would need a list of all names. Now there is no list and no registry.
+> - **A part has a `Contract`**: who it is, in the words of a refusal, what it provides and what it requires. `contract.has(FLOW)` is for the `if` of a pack. `Site.has` (2.4) should pass on to it.
+> - **A name that nobody declared** fails at the import. `not_declared(error)` puts that into words:
+>
+>   ```
+>   land.words: the name 'FLWO' is not known. Did you mean 'FLOW'? Known: FLOW, SHORE.
+>   ```
+>
+>   Python gives no nearest name for a module inside a package, such as `townkit.author`. **Nothing calls `not_declared` yet: `check` (3.9) must**, when it imports a pack. Until then a run shows Python's own text, without the nearest.
+> - **A name in quotes is refused**, spelt well or not, in `has` and in a contract: `the site 'coast': 'feature.shroe' is not a capability. Import the constant that declares it, and give that in place of its name`. Not caught when run: `"feature.flow" in contract.provides`, which is false. Use `has`.
+> - **A capability that no part here provides**, from `check_contracts`:
+>
+>   ```
+>   the field 'downstream' needs 'feature.flow' (water that runs one way), which no part here provides. The nearest by name is 'feature.shore' (the edge of a sea).
+>   Provided: 'feature.shore' by the site 'coast', 'salt' by the project 'salt pans'.
+>   ```
+>
+>   There is a line for each part and each thing it lacks, and one line with all that is provided. It does not ask "did you mean", for the name is right. The nearest is by spelling only, so its meaning is given with it.
+> - **Provided** means that a part has it or could make it. The project that founds a market provides `centre.trade`. Whether one stands is for `ask`. Not caught: a project that needs what only it can make passes the check, and may never begin.
+> - **Provided twice** is fine, by two parts or by one. Two declarations with one name are the same capability, also if their meanings differ. That is not refused.
+> - **What every site has is no capability**, so nothing requires the ground. A pack writes `site.has(SHORE)`, with an import from `townkit.author`. The sketches in `docs/redesign/` 3 and 7 are changed to match.
+> - **For 2.2 and 3.2:** none is declared yet but in tests. Declare `feature.*` with the features and `centre.*` with the centres. Those that packs share belong in `townkit`, for a culture must not import from a site.
+> - **For 3.1, fields:** packs write field names as texts (`'flow.below'`), so the table of fields refuses a misspelt one with `not_known("the field", ...)`. A field that is used becomes a `Contract` with what it requires. Name the user too: "the field 'flow.below', for the craft 'tanner'". `near.<centre>` is a family of fields: look the centre up by its name among the centres that are declared, and require the capability of that centre. A condition can do the same. Nothing in the kernel is needed for it.
+> - **Row 190, a land that a culture does not know:** the warning is not built. It can compare the lands a culture lists with what the site's contract provides. It has nothing to do with `requires`, which always refuses.
+
 **1.2 Records.** The kinds of today, from `export.py` and `how-it-works.md`, section 10: road, plot, building, compound, landmark (hall, market), wall, gate, bridge, quay, ground, lost, sea, damage, trace, ruin, old wall. Each with `id`, `start`, `end`, `by` (a source: actor, process or the times), `cause` and `why` (reasons), `replaces`, `geom`, `was`. Working data (map cells, frames) is on the class too, marked not saved.
 
 **1.6 Time.** The kernel takes a date to be a whole number, and does not ask what it counts. For a town it is years, and the turn is some of them. The clock turns a duration in years into dates, so that another run could count weeks (row 374). Nothing more is built for that now.
@@ -373,7 +400,7 @@ Moved up from phase 8 by the user, as an early test of the site contract and as 
 | 5b.2 | Channels as features: each a `Flow`, and a new `Channel` with its outlet and its tail; the fields `upstream` and "water that can be drawn" | M | 5b.1 |
 | 5b.3 | Gardens, over the area the flow can keep | M | 5b.2 |
 | 5b.4 | Its processes: water that weakens, sand that comes | M | 5b.2 |
-| 5b.5 | A town on it: the Maghreb pack as it stands, on the oasis, with what an `if site.has('channel')` adds | S | 5b.1 to 5b.4 |
+| 5b.5 | A town on it: the Maghreb pack as it stands, on the oasis, with what an `if site.has(CHANNEL)` adds | S | 5b.1 to 5b.4 |
 
 **5b.5.** No new culture is written here. The point is to find out what a pack that was written for a river and a coast does on a land it has never seen, and what the site contract failed to say.
 

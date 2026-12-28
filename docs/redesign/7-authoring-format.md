@@ -12,7 +12,7 @@ This changes one part of the recommendation. The model stays (the foundation; ac
 | Finding out what may be written | A guide of 1,200 lines, held to the loader by a test | The constructor's own signature and docstring, one `grep` away. The code is the reference |
 | Being told what is wrong | Only at load, by hand-written checks | Three times: the type checker (before running), the constructor (with the line of the pack file), the composer (capabilities, words) |
 | Keeping one thing in one place | A tanner is spread over `[agents.tanner]`, `[agents.tanner.needs]`, `[on.river.agents.tanner]` and `[texts]` | One call holds its numbers, its words and its reasons |
-| Putting parts together | Rules to hold in the head: what lies over what, `before =`, `[on.sea]`, `[[then]]` with `changes` | `import`, `if site.has('shore')`, the order of the lines |
+| Putting parts together | Rules to hold in the head: what lies over what, `before =`, `[on.sea]`, `[[then]]` with `changes` | `import`, `if site.has(SHORE)`, the order of the lines |
 | Needing logic | Not possible; a new key and a change to the loader | A class in the same pack |
 | Reading it back | Good | As good, if the style below is kept |
 
@@ -59,7 +59,7 @@ A sketch. The names will move; the shape is the point.
 ```python
 """North-west Europe: timber towns on long plots along the street.
 Research: ideas/settlement-generator.md."""
-from townkit.author import (Body, Craft, Culture, CutLane, Emits, Enclose, Given, Households, Material,
+from townkit.author import (FLOW, SHORE, Body, Craft, Culture, CutLane, Emits, Enclose, Given, Households, Material,
                             Strips, Streets, TakePlot, Told, above, at_least, guess)
 from packs.traditions import waterside
 from . import projects                                   # what only this culture does
@@ -92,9 +92,9 @@ def culture(site):
             because='Hides need water, and the smell keeps other people away',
         ),
     ))
-    if site.has('flow'):                                  # a form for the land is an `if`
+    if site.has(FLOW):                                  # a form for the land is an `if`
         tanner.workplace.needs['flow.below'] = 1.2
-    if site.has('shore'):
+    if site.has(SHORE):
         tanner.workplace.needs['landing'] = -1.2
         waterside.add_to(c)                               # a tradition is a function
 

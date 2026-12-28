@@ -127,17 +127,31 @@ Settings and layers stay as they are: a named number, changed by dated layers, a
 
 Today four things do the same job in four ways: a site `offers` river or sea, a field or verb is `only=` for one of them, a record has `roles`, and a mechanism is "on". All four say: *this is here, and that needs it*.
 
-One idea replaces them: a **capability**. A part says what it provides and what it requires. The loader matches them and refuses a scenario by name, as today.
+One idea replaces them: a **capability**. A part says what it provides and what it requires. They are matched before a town is grown, and a scenario that lacks something is refused by name, as today.
+
+```python
+FLOW = Capability('feature.flow', 'water that runs one way')       # declared once, and imported by whoever needs it
+
+river = Contract("the site 'river'", provides=[FLOW, CROSSING])
+if river.has(FLOW): ...                                            # a form for the land, in a pack
+check_contracts([river, culture, *fields])                         # all that is missing is told at once
+```
+
+The code is `townkit/kernel/capabilities.py`. The capabilities of a town are declared outside the kernel.
 
 | Capability | Provided by | Required by |
 | --- | --- | --- |
-| `ground` (height, slope, wet, cost, rock) | Every site | Everything |
 | `feature.crossing` | A river site (its ford); any site with a stream | The project `bridge` |
 | `feature.flow` (water that runs one way) | A river, a channel | The fields `downstream`, `upstream` |
 | `feature.shore`, `way.sea` | A coast | Quays, the field `landing`, sea trade |
 | `feature.channel` | An oasis | Gardens, pools, the field `drawn_water` |
-| `centre.trade` | Whatever is a market | Shops, the reason "near the market" |
+| `centre.trade` | Whatever can make a market | Shops, the reason "near the market" |
 | `condition.trade.volume` | A context | Traffic |
+
+- **What every site has is no capability**: height, slope, wet, cost, rock. Code may ask for it without a word.
+- **Provided means that one of the parts has it, or could make it.** A site has its river from the start. A market comes and goes. So `centre.trade` is provided by the project that founds a market, and the check says that there could be one. Whether one stands now is a question for `ask`, and whoever needs it must cope with none.
+- **A capability is a constant, not a text.** A misspelt one is found by the type checker, and refused at the import with the nearest match. A name in quotes is refused too, so `has` never says a silent no. One that is declared, but that no part here provides, is refused with other words.
+- **Several parts may provide the same**, and a site may have two rivers. A capability says that there is one, not which or how many.
 
 **Features** are the important new part. Today the bridge reads `L.ford`, `L.ford_n` and `L.ford_w`, so it works on a river and nowhere else. If the ground instead holds a list of crossings, each with a place, a width and a wait, then a bridge can be built at any of them, on any site that has one, and a second bridge is no special case. The oasis brings channels and outlets in the same way, and tanners ask for "the tail of running water", which a river and a channel both have.
 
