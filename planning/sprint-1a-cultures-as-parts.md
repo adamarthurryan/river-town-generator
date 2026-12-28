@@ -806,7 +806,7 @@ One town in 16 is too few to judge by. So 100 bites were drawn on each finished 
 
 **Handover, task 12.**
 
-*Built.* Decisions 337 to 344. No town changed, and every scenario loads to the same tables as before.
+*Built.* Decisions 337 to 344. All 17 viewer towns are the same, and every scenario loads to the same tables as before. `pytest --full`: 636 passed.
 
 - `docs/scenario-format.md`, about 1230 lines: how the parts combine, a small culture that grows, every table and key, words and settings by mechanism, fields, events with their conditions and 17 verbs, roles, forms of plot, and what the messages of the loader mean.
 - The comments that explained the format are gone from the scenario files. `northwest-europe.toml` went from 740 lines to 592, `rivertown.toml` from 32 to 13, all files together from 2478 to 2289 (a third fewer bytes). Each has one line that points to the guide. What is left is particular to the file.
