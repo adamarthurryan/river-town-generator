@@ -1,5 +1,6 @@
 """Nature does not know the town. The sea takes the shore where the shore is weak, storms and earthquakes strike when they strike, and the log says what came of it: nothing, if nobody was there."""
 import copy, functools
+from types import SimpleNamespace
 import numpy as np, shapely
 import pytest
 import rules, towns
@@ -88,3 +89,10 @@ def test_nature_waits_for_nobody(name):
 
 def test_a_list_in_a_sentence():
     assert [losses.listed(x) for x in ([], ['a'], ['a', 'b'], ['a', 'b', 'c'])] == ['', 'a', 'a and b', 'a, b and c']
+
+
+def test_what_is_lost_is_called():
+    """In the middle of a sentence. The only customs house there is has an article, and a church with a name of its own has not."""
+    T = SimpleNamespace(peoples=[SimpleNamespace(names=dict(church=["St Mary's Church", 'Trinity Church'], customs=['Customs House']), agents=dict(church=dict(names='church'), customs=dict(names='customs'), baths={}))])
+    of = lambda agent, title: losses.called(T, dict(kind='compound', people=0, agent=agent, title=title)); assert [of('church', 'Trinity Church'), of('customs', 'Customs House'), of('baths', 'Baths')] == ['Trinity Church', 'the Customs House', 'the Baths']
+    assert [losses.called(T, dict(title=t)) for t in ('The hall', 'Market place', 'Town wall')] == ['the hall', 'the market place', 'the town wall']

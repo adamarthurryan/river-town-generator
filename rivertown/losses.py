@@ -27,11 +27,11 @@ def take(T, r, leave=0.):
     for g in pieces(r.area):
         if g.area > 40: T.add('lost', g, 'accident', 'Dry land when the first people came', title=r.title).update(start=T.time['start'], end=T.t, why=r.why)
     for f in T.compounds + T.landmarks:
-        if hit(T, f, cut, r.why): also.append(called(f))
+        if hit(T, f, cut, r.why): also.append(called(T, f))
     remnants(T, cut, r.why); T.clear(cut, r.why); walled = T.walled; hurt = walled and T.wall['geom'].intersects(cut); breach(T, cut, r); streets(T, cut, r, also)
-    if walled and not holds(T): T.unwall('Too little of the wall was left to be of use', r.why); T.lane_tabu[:] = 1; also.append(called(T.wall))
-    elif walled and hurt: also.append('part of ' + called(T.wall))
-    T.survey(); also += map(called, shore.landfall(T, was, cut, r)); T.access = shore.access(T)
+    if walled and not holds(T): T.unwall('Too little of the wall was left to be of use', r.why); T.lane_tabu[:] = 1; also.append(called(T, T.wall))
+    elif walled and hurt: also.append('part of ' + called(T, T.wall))
+    T.survey(); also += [called(T, q) for q in shore.landfall(T, was, cut, r)]; T.access = shore.access(T)
     k = sum(i not in T.plots for i in homes); also = [f'{k} house' + 's' * (k != 1)] * (k > 0) + also; facts = dict(lost=listed(also) or 'no houses', none=not also, cut=road)
     if leave and (gone := round((n - T.households) * leave)): T.slumps.append((T.t, gone, 1, 1.))
     if r.note: T.log.insert(told, dict(year=T.t, title=r.title, note=r.note.format(**facts), id='lost', short='', part=r.part))
@@ -40,9 +40,11 @@ def take(T, r, leave=0.):
 
 
 # ---- what stood there
-def called(f):
-    """A thing that is lost, in the middle of a sentence. Compounds have names; a landmark or a wall is called what it is."""
-    t = f['title']; return t if f.get('kind') == 'compound' else 'the ' + (t[4:] if t.lower().startswith('the ') else t[0].lower() + t[1:])
+def called(T, f):
+    """A thing that is lost, in the middle of a sentence. A compound with a name of its own keeps that. One whose name is the only one of its kind (Arsenal), a landmark, a wall or a quay is called what it is."""
+    t = f['title']; p = T.peoples[f.get('people', 0)]; the = lambda t: t if t.lower().startswith('the ') else 'the ' + t
+    if f.get('kind') == 'compound': return t if len(p.names.get(p.agents.get(f.get('agent'), {}).get('names'), [])) > 1 else the(t)
+    t = the(t); return 'the ' + t[4].lower() + t[5:]
 
 
 def listed(xs): return ' and '.join([', '.join(xs[:-1]), xs[-1]] if len(xs) > 1 else xs)
@@ -123,7 +125,7 @@ def streets(T, cut, r, also):
         ids = {q['id'] for q in mine}
         if ids <= loose or any(q['geom'].distance(rim) < 8 for q in mine): continue          # some were loose before, and are none of this loss
         for p in [p for p in T.plots.values() if p['road'] in ids]: give_up(T, p, r.why)
-        for c in [c for c in T.compounds if c['road'] in ids]: T.lose(c, r.why); also.append(called(c))
+        for c in [c for c in T.compounds if c['road'] in ids]: T.lose(c, r.why); also.append(called(T, c))
         for q in mine: T.close(q, 'It led nowhere any more')
     T.roads = [q for q in T.roads if q['end'] is None]; T.join_roads(); T.survey(); main = unary_union([q['geom'] for q in parts(T)[0]])
     for f in T.compounds + [f for f in T.landmarks if not f['open']]:            # nobody may walk over these, so a street has to reach them
