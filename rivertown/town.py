@@ -477,7 +477,7 @@ class Town:
         p.setdefault('was', []).append([p['start'] if not p.get('was') else p['was'][-1][2], p['geom'], self.t]); self.cover(p, g)
 
     def cut_back(self, area, why, keep):
-        """The same where a house fills its plot: it is rebuilt on what is left, if that is enough, or goes."""
+        """The same where a house fills its plot: it is rebuilt on what is left, if that is enough and somebody lives there, or goes."""
         for k, p in list(self.plots.items()):
             if p['form'].yards or p['geom'].intersection(area).area < .3: continue
             g = less(p['geom'], area); g = g and big(common(g, g.buffer(-.4).buffer(.6, join_style='mitre')))      # no thin strip left in front of a shop
@@ -486,7 +486,8 @@ class Town:
                 if p[b]: self.close(p[b], why); p[b] = None
             if go: self.close(p, why); del self.plots[k]; continue
             self.redraw(p, g)
-            if old: self.build(p, 'Rebuilt on the ground that was left', old['id'])
+            if old and p['empty']: p['last'] = old['id']                                 # nobody lives there to build again
+            elif old: self.build(p, 'Rebuilt on the ground that was left', old['id'])
 
     # ---- compounds: an agent takes one large plot, puts its buildings on it and keeps the rest open
     def act(self):
