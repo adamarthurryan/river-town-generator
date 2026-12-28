@@ -111,7 +111,9 @@ def test_a_condition_that_the_times_do_not_have_is_refused_before_a_town_is_grow
 
 def test_a_project_by_its_name_only_is_refused() -> None:
     text: Any = "enclose"
-    with pytest.raises(TypeError, match="the aim 'safety': 'enclose' is a text and not a project"):
+    with pytest.raises(
+        TypeError, match="Aim.project must be of type Project, not 'enclose'. Import what it names"
+    ):
         Aim(name="safety", project=text, when=none_stands(Wall))
 
 

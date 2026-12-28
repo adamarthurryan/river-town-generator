@@ -26,13 +26,15 @@ What they may know of a town is in `Measures`, and nothing else.
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 import numpy as np
 
 from townkit.kernel.clock import Clock
 from townkit.kernel.names import not_known
-from townkit.kernel.params import Parameters, guess, param
+from townkit.kernel.params import Parameters, guess, param, spot_of
+from townkit.kernel.reasons import check_facts
+from townkit.kernel.refusals import refuse
 from townkit.kernel.world import World
 
 from .fields import Weights
@@ -104,8 +106,9 @@ class Dated(Course):
 
 
 class Route(Parameters):
-    """A way that people from far off come by. Which way in to the map it takes follows from its side: see
-    `townkit.common.comers`."""
+    """A way that people from far off come by. The way in to the map that it takes follows from its side.
+
+    See `townkit.common.comers`."""
 
     name: str
     places: tuple[str, ...] = ()
@@ -179,6 +182,7 @@ class Shock(Parameters, ABC):
         super().__post_init__()
         if not all(text.strip() for text in (self.name, self.title, self.because)):
             raise ValueError(f"{type(self).__name__}: a shock needs a name, a title and a sentence")
+        check_facts(self.name, self.because, ())
 
     def __str__(self) -> str:
         return f"the shock '{self.name}'"
@@ -215,11 +219,22 @@ class Shock(Parameters, ABC):
 # ---- The context, and how it runs
 
 
-def refuse_twice(what: str, names: Iterable[str]) -> None:
-    names = list(names)
-    for name in names:
-        if names.count(name) > 1:
-            raise ValueError(f"there are two {what} with the name '{name}'")
+class Named(Protocol):
+    @property
+    def name(self) -> str: ...
+
+
+def refuse_twice(what: str, things: Iterable[Named]) -> None:
+    """Refuses a thing that has the name of one before it, and says where that is."""
+    first: dict[str, Named] = {}
+    for one in things:
+        if one.name not in first:
+            first[one.name] = one
+            continue
+        where = spot_of(first[one.name])
+        at = f", the first at {where}" if where else ""
+        error = ValueError(f"there are two {what} with the name '{one.name}'{at}. Give one of them another")
+        refuse(error, spot_of(one))
 
 
 class Context(Parameters):
@@ -238,23 +253,19 @@ class Context(Parameters):
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        refuse_twice(f"conditions in {self}", (one.name for one in self.conditions))
-        refuse_twice(f"routes in {self}", (one.name for one in self.routes))
-        refuse_twice(f"shocks in {self}", (one.name for one in self.shocks))
-        for route in self.routes:
-            if route.condition:
-                self.check_condition(f"the route '{route.name}'", route.condition)
-        for shock in self.shocks:
-            for name in shock.conditions:
-                self.check_condition(str(shock), name)
+        refuse_twice(f"conditions in {self}", self.conditions)
+        refuse_twice(f"routes in {self}", self.routes)
+        refuse_twice(f"shocks in {self}", self.shocks)
+        known = [one.name for one in self.conditions]
+        read = [(f"the route '{one.name}'", one, [one.condition]) for one in self.routes if one.condition]
+        read += [(str(one), one, list(one.conditions)) for one in self.shocks]
+        for whose, one, names in read:
+            for name in names:
+                if name not in known:
+                    refuse(LookupError(not_known(f"{whose}: the condition", name, known)), spot_of(one))
 
     def __str__(self) -> str:
         return f"the context '{self.name}'"
-
-    def check_condition(self, whose: str, name: str) -> None:
-        known = [one.name for one in self.conditions]
-        if name not in known:
-            raise LookupError(not_known(f"{whose}: the condition", name, known))
 
 
 class Times:

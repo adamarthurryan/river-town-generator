@@ -34,9 +34,10 @@ from townkit.kernel.ask import Ask
 from townkit.kernel.capabilities import Capability
 from townkit.kernel.change import Transaction
 from townkit.kernel.names import not_known
-from townkit.kernel.params import Parameters, guess, param
+from townkit.kernel.params import Parameters, guess, param, spot_of
 from townkit.kernel.people import Group
-from townkit.kernel.reasons import Fact, Reason
+from townkit.kernel.reasons import Fact, Reason, check_facts
+from townkit.kernel.refusals import refuse
 from townkit.kernel.views import View
 
 from .fields import Weights
@@ -130,16 +131,19 @@ class Chosen[Option]:
 
 
 class Project[Option](Parameters, ABC):
-    """The base of all projects. An `Option` is whatever the project needs to know to carry one out."""
+    """What all projects have: how somebody goes about what they want. They weigh each thing that could be
+    done, and do the best.
+
+    An `Option` is whatever the project needs to know to carry one out."""
 
     name: str
     because: str
     """The sentence for why it was done, if nothing more can be said."""
     needs: Mapping[str, float] = field(default_factory=dict[str, float])
-    """The weight of each field, and of any column in `own` that should count otherwise than it does."""
+    """The weight of each field, and of any number of its own that should count otherwise than it does."""
     because_of: Mapping[str, str] = field(default_factory=dict[str, str])
-    """A sentence for a field or a column, for when it was this that decided. Write it as a plain fact, such
-    as "Close to the market". It is only used where that is so: see `good`."""
+    """A sentence for a name in `needs`, for when it was this that decided. Write it as a plain fact, such as
+    "Close to the market". It is only used where that is so: see `good`."""
 
     least: float | None = param(
         None, "points", "what scores less is not worth it. If it is left open, any will do"
@@ -153,6 +157,8 @@ class Project[Option](Parameters, ABC):
     )
 
     own: ClassVar[tuple[Column, ...]] = ()
+    quotes: ClassVar[Mapping[str, str]] = {}
+    """What its sentences may name in braces, such as `{one}`, each with what it is. `facts` gives these."""
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -160,7 +166,11 @@ class Project[Option](Parameters, ABC):
             raise ValueError(f"{type(self).__name__}: a project needs a name and a sentence in `because`")
         for name in self.because_of:
             if name not in self.weights.numbers:
-                raise LookupError(not_known(f"{self}: the reason", name, self.weights.numbers))
+                text = not_known(f"{self}: the reason", name, self.weights.numbers)
+                advice = " A sentence in `because_of` stands under a name that `needs` weighs"
+                refuse(LookupError(text + advice), spot_of(self))
+        for name, sentence in {"because": self.because, **self.because_of}.items():
+            check_facts(name, sentence, self.quotes)
 
     def __str__(self) -> str:
         return f"the project '{self.name}'"
@@ -205,7 +215,7 @@ class Project[Option](Parameters, ABC):
         return self.weights
 
     def facts(self, option: Option) -> Mapping[str, Fact]:
-        """What the sentences may quote, such as the name of a part."""
+        """What the sentences may quote, such as the name of a part: a value for each of `quotes`."""
         return {}
 
     # ---- What follows from that

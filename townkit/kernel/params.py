@@ -15,15 +15,22 @@ happens then, such as that it is drawn from the seed.
 
 There is no form for a constant of a module, since a pack could not set it for one people and not for another.
 Numbers that no class reads yet get a class of their own.
+
+**All that is given to a class is checked**, not only its numbers: that there is such an attribute, that none
+is missing, and that each is of its type. An object knows the line on which it was made: `spot_of`.
 """
 
 import inspect
 import math
-from dataclasses import dataclass, field, fields, is_dataclass, replace
+from collections.abc import Mapping
+from dataclasses import MISSING, Field, dataclass, field, fields, is_dataclass, replace
+from functools import wraps
 from types import NoneType, UnionType
-from typing import Any, Self, dataclass_transform, get_args, get_origin
+from typing import Any, Literal, Self, dataclass_transform, get_args, get_origin
 
-from .names import not_known
+from .hints import in_words, is_of, shown, without_alias
+from .names import nearest, not_known
+from .refusals import Spot, called_from, refuse
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,8 +81,7 @@ class Parameter:
         """Refuses a value of the wrong type, or out of range."""
         name = f"{owner}.{self.name}"
         if not fits(self.value, self.hint):
-            wanted = self.hint.__name__ if isinstance(self.hint, type) else self.hint
-            raise TypeError(f"{name} must be of type {wanted}, not {self.value!r}")
+            raise TypeError(must_be(name, self.hint, self.value))
         if self.value is None:
             return
         numbers = self.value if isinstance(self.value, tuple) else (self.value,)
@@ -128,13 +134,7 @@ class Parameters:
         super().__init_subclass__()
         declare(cls)
         dataclass(frozen=True, kw_only=True, eq=False)(cls)
-
-    def __new__(cls, **given: object) -> Self:
-        names = [one.name for one in fields(cls)]
-        for name in given:
-            if name not in names:
-                raise TypeError(not_known(f"{cls.__name__}: the parameter", name, names))
-        return super().__new__(cls)
+        check_what_is_given(cls)
 
     def __post_init__(self) -> None:
         """Puts plain numbers in place of what was given. A subclass that has its own calls this one first."""
@@ -143,8 +143,12 @@ class Parameters:
             given = getattr(self, one.name)
             # What was not given is still the declaration.
             if given is not one:
-                one = one.set_to(given)
-                one.check(type(self).__name__)
+                try:
+                    now = one.set_to(given)
+                    now.check(type(self).__name__)
+                    one = now
+                except (TypeError, ValueError) as error:
+                    refuse(error, spot_of(self))
             stated.append(one)
             object.__setattr__(self, one.name, one.value)
         object.__setattr__(self, "_stated", stated)
@@ -157,12 +161,109 @@ def parameters_of(whose: Parameters | type[Parameters]) -> list[Parameter]:
     return [one.default for one in fields(whose) if isinstance(one.default, Parameter)]
 
 
+def spot_of(whose: object) -> Spot | None:
+    """The line on which an object of `Parameters` was made, if it is known."""
+    return getattr(whose, "_spot", None)
+
+
+def made_anew[Kind: Parameters](old: Kind, given: Mapping[str, object], spot: Spot | None) -> Kind:
+    """Another like it, but for what is given. What stays keeps its guesses and sources, which
+    `dataclasses.replace` loses. `spot` is the line that it will be known by."""
+    kept = {one.name: getattr(old, one.name) for one in fields(old)}
+    kept |= {one.name: Marked(one.value, one.guess, one.source) for one in parameters_of(old)}
+    new = type(old)(**(kept | dict(given)))
+    object.__setattr__(new, "_spot", spot)
+    return new
+
+
+# ---- What is given to a class
+
+
+def check_what_is_given(cls: type) -> None:
+    """Python's own refusal of a wrong keyword knows neither the nearest name nor the type that is wanted."""
+    plain: Any = cls.__init__
+
+    @wraps(plain)
+    def __init__(self: object, *in_order: object, **given: object) -> None:  # noqa: N807
+        spot = called_from()
+        object.__setattr__(self, "_spot", spot)
+        if in_order:
+            what = f"{cls.__name__}: {shown(in_order[0])} needs a name and = in front of it"
+            refuse(TypeError(f"{what}. The names are {', '.join(names_of(cls))}"), spot)
+        sound = what_can_be_used(cls, given, spot)
+        try:
+            plain(self, **sound)
+        except (TypeError, ValueError, LookupError) as error:
+            # All attributes are set by now. So whoever gathers refusals can go on with the object.
+            refuse(error, spot)
+
+    cls.__init__ = __init__  # pyright: ignore[reportAttributeAccessIssue]
+
+
+def what_can_be_used(cls: type, given: Mapping[str, object], spot: Spot | None) -> dict[str, object]:
+    """What was given, without what is refused. Where a text is missing, another takes its place. Without
+    anything else that is missing there can be no object, so that always raises."""
+    known = {one.name: one for one in fields(cls)}
+    needed = [one.name for one in known.values() if one.default is one.default_factory is MISSING]
+    missing = [name for name in needed if name not in given]
+    sound: dict[str, object] = {}
+    faults: dict[str, Exception] = {}
+    for name, value in given.items():
+        if name not in known:
+            refuse(TypeError(not_known(f"{cls.__name__}: the parameter", name, names_of(cls))), spot)
+            meant = nearest(name, missing)
+            if meant is None:
+                continue
+            name = meant
+            missing.remove(name)
+        if fault := fault_of(cls, known[name], value):
+            faults[name] = fault
+            refuse(fault, spot)
+        else:
+            sound[name] = value
+    if missing:
+        wanted = ", ".join(f"{name} ({in_words(known[name].type)})" for name in missing)
+        fault = TypeError(f"{cls.__name__} needs more than it was given. Missing: {wanted}")
+        faults |= dict.fromkeys(missing, fault)
+        refuse(fault, spot)
+    for name in needed:
+        if name not in sound:
+            if known[name].type is not str:
+                raise faults[name]
+            sound[name] = f"<{name}>"
+    return sound
+
+
+def fault_of(cls: type, one: Field[Any], value: object) -> Exception | None:
+    """What is wrong with the type of a value. A number is checked later, with its range."""
+    hint = without_alias(one.type)
+    if isinstance(one.default, Parameter) or is_of(value, hint):
+        return None
+    if get_origin(hint) is Literal and isinstance(value, str):
+        return ValueError(not_known(f"{cls.__name__}: the {one.name}", value, get_args(hint)))
+    advice = ". Import what it names, and give that in place of the text" if isinstance(value, str) else ""
+    return TypeError(must_be(f"{cls.__name__}.{one.name}", hint, value) + advice)
+
+
+def must_be(name: str, hint: object, value: object) -> str:
+    advice = ""
+    if get_origin(hint) is tuple and not isinstance(value, tuple):
+        any_number = get_args(hint)[-1:] == (...,)
+        advice = ". Write `(one,)`, with a comma" if any_number else ". Write `(one, two)`"
+    return f"{name} must be of type {in_words(hint)}, not {shown(value)}{advice}"
+
+
+def names_of(cls: type) -> list[str]:
+    return [one.name for one in fields(cls)]
+
+
 # ---- Defining a class
 
 
 def declare(cls: type) -> None:
     """Tells the parameters of a new class their names and types. Refuses a number that is not declared."""
     hints = inspect.get_annotations(cls, eval_str=True)
+    cls.__annotations__ = hints
     # Without what is marked `ClassVar`, which belongs to the class and is set there as it is.
     inherited = {one.name for one in fields(cls)} if is_dataclass(cls) else set[str]()
     for name, value in list(vars(cls).items()):

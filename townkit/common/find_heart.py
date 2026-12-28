@@ -24,7 +24,9 @@ from .kinds import Heart, Road
 
 
 class FindHeart(Project[Place]):
-    """The numbers are those of the old generator. It has no source for them."""
+    """Travellers stop at the best place on their roads, and that becomes the middle of the town.
+
+    The numbers are those of the old generator. It has no source for them."""
 
     name: str = "find_heart"
     own = (

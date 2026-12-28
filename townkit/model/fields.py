@@ -22,6 +22,7 @@ from townkit.kernel.capabilities import Contract
 from townkit.kernel.names import not_known
 from townkit.kernel.params import Marked, Parameters, fits, guess, param
 from townkit.kernel.records import Record
+from townkit.kernel.refusals import called_from, refuse
 from townkit.kernel.views import View
 
 
@@ -37,7 +38,11 @@ class Weights:
         for name, mark in marks.items():
             value: Any = mark.value
             if not fits(value, float) or not np.isfinite(value):
-                raise TypeError(f"{whose}: the weight of the field '{name}' must be a number, not {value!r}")
+                error = TypeError(
+                    f"{whose}: the weight of the field '{name}' must be a number, not {value!r}"
+                )
+                refuse(error, called_from())
+                value = 0
             numbers[name] = float(value)
         self.marks: Mapping[str, Marked] = MappingProxyType(marks)
         """Each number with its origin: a guess, or a source."""

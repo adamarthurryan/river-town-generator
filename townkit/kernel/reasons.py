@@ -1,6 +1,6 @@
 """Why something is so, as a key and some facts. The words for a key belong to a pack, not to the code."""
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from string import Formatter
 
@@ -65,9 +65,7 @@ class Sentences:
     def __call__(self, reason: Reason) -> str:
         self._refuse_unknown(reason.key, "the reason")
         sentence = self._own.get(reason.key) or self._defaults[reason.key]
-        for name in facts_in(reason.key, sentence):
-            if name not in reason.facts:
-                raise LookupError(not_known(f"the sentence for '{reason.key}': the fact", name, reason.facts))
+        check_facts(reason.key, sentence, reason.facts)
         return sentence.format(**{name: as_text(fact) for name, fact in reason.facts.items()})
 
     def _put(self, pack: str, key: str, sentence: str) -> None:
@@ -79,6 +77,14 @@ class Sentences:
         known = self._own.keys() | self._defaults.keys()
         if key not in known:
             raise LookupError(not_known(what, key, known))
+
+
+def check_facts(key: str, sentence: str, known: Iterable[str]) -> None:
+    """Refuses a sentence that wants a fact which nobody gives it."""
+    known = list(known)
+    for name in facts_in(key, sentence):
+        if name not in known:
+            raise LookupError(not_known(f"the sentence for '{key}': the fact", name, known))
 
 
 def facts_in(key: str, sentence: str) -> list[str]:

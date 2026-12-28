@@ -22,7 +22,9 @@ from townkit.ground.maps import Place
 from townkit.ground.site import Land, WayIn
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import Transaction
+from townkit.kernel.params import spot_of
 from townkit.kernel.people import Group
+from townkit.kernel.refusals import refuse
 from townkit.kernel.world import World
 from townkit.model.actors import Actor
 from townkit.model.times import Context, Route
@@ -134,17 +136,22 @@ def ways_of_routes(world: World, land: Land, context: Context) -> dict[int, Rout
         free = [number for number in by_land if number not in taken]
         if not free:
             others = ", ".join(f"'{one.name}'" for one in taken.values()) or "none"
-            raise ValueError(
+            text = (
                 f"{context}: the route '{route.name}' finds no way in. This land has {len(by_land)} by land, "
-                f"and these routes took them: {others}"
+                f"and these routes took them: {others}. Leave a route out"
             )
+            refuse(ValueError(text), spot_of(route))
+            continue
         best = max(free, key=how_far)
         if route.side != "any" and how_far(best)[0] <= 0:
-            raise ValueError(
+            text = (
                 f"{context}: the route '{route.name}' comes from the {route.side}, and this land has no way "
                 f"in on that half of the map that is free. Its ways in by land are at "
-                f"{', '.join(str(land.ways_in[number].place) for number in by_land)}"
+                f"{', '.join(str(land.ways_in[number].place) for number in by_land)}. Give it another "
+                "`side`, or 'any'"
             )
+            refuse(ValueError(text), spot_of(route))
+            continue
         taken[best] = route
     return taken
 

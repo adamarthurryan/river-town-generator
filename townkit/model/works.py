@@ -28,7 +28,7 @@ others may build there, though the works may still be taken up again.
 from abc import abstractmethod
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, ClassVar
 
 from shapely import Polygon
 from shapely.geometry.base import BaseGeometry
@@ -98,6 +98,7 @@ class Step[AnyPart: Part](Project[AnyPart]):
     """How a works goes on: which part is next, and how it is built."""
 
     name: str = "step"
+    quotes: ClassVar[Mapping[str, str]] = {"part": "the name of the part that was built"}
 
     @abstractmethod
     def build(self, tx: Transaction, works: Works, part: AnyPart) -> Sequence[Record[Any]]:

@@ -26,9 +26,10 @@ from townkit.kernel.ask import Ask
 from townkit.kernel.capabilities import Contract
 from townkit.kernel.change import Transaction
 from townkit.kernel.names import not_known
-from townkit.kernel.params import Parameters, guess, param
+from townkit.kernel.params import Parameters, guess, param, spot_of
 from townkit.kernel.people import Group
 from townkit.kernel.records import Mover, Source
+from townkit.kernel.refusals import refuse
 from townkit.kernel.views import View
 from townkit.kernel.world import World
 
@@ -73,12 +74,6 @@ class Aim(Parameters):
         super().__post_init__()
         if not self.name.strip():
             raise ValueError("an aim needs a name")
-        given: object = self.project
-        if isinstance(given, str):
-            raise TypeError(
-                f"the aim '{self.name}': '{given}' is a text and not a project. "
-                "Import the class of the project, and give one of it"
-            )
 
     @property
     def origin(self) -> Origin:
@@ -89,7 +84,7 @@ class Aim(Parameters):
 
 
 class ActorSort(Parameters):
-    """The base of the three sorts of actor."""
+    """What all sorts of actor have."""
 
     name: str
     """What code and other parts call it. An actor has this name too, unless it is given one of its own."""
@@ -101,13 +96,16 @@ class ActorSort(Parameters):
         super().__post_init__()
         if not self.name.strip() or not self.title.strip():
             raise ValueError(f"{type(self).__name__}: a sort of actor needs a name and a title")
+        self.check_names()
+
+    def __str__(self) -> str:
+        return f"the actor '{self.name}'"
+
+    def check_names(self) -> None:
         names = [aim.name for aim in self.every_aim()]
         for name in names:
             if names.count(name) > 1:
                 raise ValueError(f"{self} has two aims with the name '{name}'")
-
-    def __str__(self) -> str:
-        return f"the actor '{self.name}'"
 
     def every_aim(self) -> tuple[Aim, ...]:
         """Those in `aims`, and any that follow from the rest of what the pack wrote."""
@@ -154,25 +152,23 @@ class ActorSorts:
                 for name in aim.when.conditions:
                     if name not in known:
                         what = f"{sort}, the aim '{aim.name}': the condition"
-                        raise LookupError(not_known(what, name, known))
+                        refuse(LookupError(not_known(what, name, known)), spot_of(aim.when))
 
     # ---- What all their projects need, for whoever puts a town together
 
     def weights(self) -> list[Weights]:
         """What fields they weigh: `Outlook(world, fields.used_by(*sorts.weights()), sorts.reads())`."""
-        return [
-            stage.field_weights(f"{sort}, the aim '{aim.name}'") for sort, aim, stage in self._every_stage()
-        ]
+        return [stage.field_weights(f"{sort}, the aim '{aim.name}'") for sort, aim, stage in self.stages()]
 
     def reads(self) -> list[View[Any]]:
         """The maps that projects ask the outlook for themselves."""
-        return list(dict.fromkeys(view for _, _, stage in self._every_stage() for view in stage.reads))
+        return list(dict.fromkeys(view for _, _, stage in self.stages() for view in stage.reads))
 
     def contracts(self, fields: Fields) -> list[Contract]:
         """What projects and the fields they weigh provide and require, for `check_contracts`."""
         contracts = [
             Contract(f"{stage}, for {sort}", provides=stage.provides, requires=stage.requires)
-            for sort, _, stage in self._every_stage()
+            for sort, _, stage in self.stages()
         ]
         return contracts + [one for weights in self.weights() for one in fields.contracts(weights)]
 
@@ -187,7 +183,8 @@ class ActorSorts:
                     found[key] = sentence
         return found
 
-    def _every_stage(self) -> Iterator[tuple[ActorSort, Aim, Project[Any]]]:
+    def stages(self) -> Iterator[tuple[ActorSort, Aim, Project[Any]]]:
+        """Every project of theirs, and the one for its steps if it has any, with whose it is and what for."""
         for sort in self._by_name.values():
             for aim in sort.every_aim():
                 for stage in aim.project.stages:

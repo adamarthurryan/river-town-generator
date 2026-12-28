@@ -30,6 +30,7 @@ import numpy as np
 
 from townkit.kernel.clock import Clock
 from townkit.kernel.params import Parameters
+from townkit.kernel.reasons import check_facts
 
 from .ground import GroundChange
 from .maps import Numbers, locked
@@ -87,6 +88,7 @@ class Process[Sees](Parameters, ABC):
         super().__post_init__()
         if not all(text.strip() for text in (self.name, self.title, self.because, self.lost, self.gained)):
             raise ValueError(f"{type(self).__name__}: a process needs a name, a title and a sentence")
+        check_facts(self.name, self.because, ())
 
     def __str__(self) -> str:
         return f"the process '{self.name}'"

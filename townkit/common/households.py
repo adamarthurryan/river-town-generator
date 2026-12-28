@@ -40,6 +40,7 @@ from townkit.kernel.world import World
 from townkit.model.actors import Actor, ActorSort, Aim, members_of
 from townkit.model.causes import Cause, Eyes, Lack
 from townkit.model.projects import Project
+from townkit.model.times import refuse_twice
 
 from .kinds import Building, Plot, Vacancy
 
@@ -54,13 +55,14 @@ class FindHome[Option](Project[Option]):
 
 
 class Craft(Parameters):
-    """What some households do for a living, if it says where they must live."""
+    """What some households do for a living, if it says where they must live. So far nobody who comes
+    takes one: how many do is task 4.2."""
 
     name: str
     title: str
     """As a reader sees it: `Tanner`."""
     home: Project[Any]
-    """How they come by a place to live and work."""
+    """How they come by a place to live and work: a `TakePlot`."""
     patience: float = param(
         guess(0.5), "years", "how long such a household goes on without a place", least=0.01
     )
@@ -70,12 +72,18 @@ class Households(ActorSort):
     """All the households of a people, as one actor. What else they want together goes in `aims`."""
 
     home: Project[Any]
-    """How those without a craft come by a place to live."""
+    """How those without a craft come by a place to live: a `TakePlot`."""
     crafts: tuple[Craft, ...] = ()
     patience: float = param(guess(0.5), "years", "how long a household goes on without a home", least=0.01)
     few_rich: float = param(
         guess(2.2), "power", "how much rarer the rich are than the poor. At 1 all means are alike", least=0.1
     )
+
+    def check_names(self) -> None:
+        refuse_twice(f"crafts of {self}", self.crafts)
+        # Two crafts of one name have two aims of one name as well, and that need not be said again.
+        if len({craft.name for craft in self.crafts}) == len(self.crafts):
+            super().check_names()
 
     def every_aim(self) -> tuple[Aim, ...]:
         """A home for those without a craft, one for each craft, a house for whoever has only the plot, and

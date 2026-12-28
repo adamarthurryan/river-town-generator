@@ -80,6 +80,7 @@ class WearRoad(Project[Journey]):
 
     name: str = "wear_road"
     own = (Column("travellers", 1.0, "how many go between the two places", runs=(0, 5)),)
+    quotes = {"one": "the place that they come from", "other": "the place that they go to"}
 
     worn: float = param(guess(0.3), "share", "what going by road costs, next to the ground under it", least=0)
     wood: float = param(guess(0.5), "share", "what deep wood adds to what a metre costs", least=0)
@@ -266,7 +267,9 @@ class NoWayThrough(Cause):
 
 
 class Wayfarers(Travellers):
-    """All who pass through, as one actor. Its members are the `Comers`, those of each place outside."""
+    """All who pass through, as one actor. They are there before the town, and wear its first roads.
+
+    Its members are the `Comers`, those of each place outside."""
 
     way: WearRoad
     halt: FindHeart

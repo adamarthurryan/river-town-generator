@@ -1,12 +1,12 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.8 are done, and reviews R3.a and R3.b are held. Task 3.9 is next. The next stop is R3.c, after tasks 3.9 and 3.11.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.9 are done, and reviews R3.a and R3.b are held. Task 3.10 is next. The next stop is R3.c, together with R3.d, after task 3.11.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
 1. Read, in this order: `CLAUDE.md`; this plan; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md` and `7-authoring-format.md`; then `docs/how-it-works.md`, "Start here" and section 13, for the generator that exists.
 2. The tasks of a phase are done one by one, each by a subagent with the task, its "done when" and the standards below as its brief. A task is not begun before those it needs are done and checked.
-3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R3.c, after tasks 3.9 and 3.11.
+3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R3.c, together with R3.d, after task 3.11.
 4. The design in `docs/redesign/` is a sketch. Where building shows it to be wrong, change it there, say so, and add a row to `DECISIONS.md`. Do not bend the code to fit the sketch.
 5. The old generator in `rivertown/` is not changed. It is the measure until phase 9.
 6. Nothing in this plan is to be tuned towards a story or a picture. See the principles in `CLAUDE.md`.
@@ -831,6 +831,19 @@ The first phase in which something grows. It is also the trial of the design: if
 > **Measured,** with 300 households, of whom 240 found a home: 22 ms for a turn with wear and 10 without. Wear itself takes 3, and most of the rest is the 13 or so houses that are built again.
 >
 > **Not caught:** a house stands until the turn in which it falls. So timber lasts 88 years on average with turns of 2 years, 90 with 5, and 98 with 20. The chance to fall by a date is the same for all. A material whose numbers are not set lasts as long as the defaults, which are a guess for no material in particular.
+
+> **Handover, 3.9.** Made: `townkit/author/` (`culture.py`, `scenario.py`, `check.py` with `fit.py` and `imports.py`, `describe.py`, `commands.py`), `townkit/common/arrivals.py`, and the pattern `tests/author/hamlet.py`. How a pack is written, how it is changed, and who finds which mistake is in `docs/redesign/7-authoring-format.md`.
+>
+> - **The kernel was opened**, for constructors live there. `refusals.py`: the line a thing was made on (`spot_of`), and `refuse(error, spot)`, which raises, or inside `gathering()` writes down and goes on. Write a new check with `refuse` wherever the code can go on, and `check` finds it with all others. `params.py` now checks everything that is given to a class, not only its numbers.
+> - **For 3.10:** a command is a function in `commands.py`. `begin_town(scenario, seed)` gives a run with roads and a heart; `to_the_end()` grows it. `put_together(scenario).words()` gives the sentence of any reason. `load(module_of(name))` in `check.py` finds a scenario by name.
+> - **For 3.11:** the three packs are the parts of the hamlet, in files of their own. `Growth` and `Arrivals` are in the vocabulary, so no pack needs a class. The pattern should then be the real packs, and the introduction of `describe` name them.
+> - **For 4.x:** a new project, field or class goes into `townkit.author.__all__` and `PARTS` of `describe.py`; a test asks for it. A project whose sentences have words in braces says so in `quotes`. **4.2:** when something names a craft, check it in `fit.py`. **4.4:** `check_materials` as said under 3.8. **4.8, 5.5:** `townkit.author.making`, see doc 7.
+> - **A name is part of the chances.** The name of a culture, a context or a site stands before those of its parts, and so another name grows another town.
+> - **pydantic was tried** (2.13) and turned down. It makes an object in 1 microsecond against our 15, and finds several faults in a call, as ours now does. But it takes 111 ms to import and 9 MB, names neither the nearest name nor the unit, and does not know a guess or a source. What it would save is `kernel/hints.py`, some 70 lines, and no town makes enough of these objects for the time to count.
+>
+> **Measured:** `check` takes 1.2 s, most of it imports and three coarse lands. Finding the line takes 1.2 microseconds for each object. `describe` is 3,500 words, some 4,900 tokens by its length.
+>
+> **Not caught:** a number that is allowed and makes no sense; a sentence that is not true; a cause that never holds; a route that finds no way in only on a seed after the third, which `begin` then refuses.
 
 **3.3 Households as a cohort.** One actor stands for all households of a people. Its members are the households, each with its means and its craft. Its want "a home" has as many places to fill as there are members without one. So options are scored once for all, as today.
 

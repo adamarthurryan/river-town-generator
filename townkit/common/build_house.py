@@ -21,7 +21,7 @@ from townkit.ground.ground import Ground
 from townkit.ground.shapes import GRID, polygons_of
 from townkit.kernel.change import Transaction
 from townkit.kernel.params import Parameters, guess, param
-from townkit.kernel.reasons import Reason
+from townkit.kernel.reasons import Reason, check_facts
 from townkit.kernel.views import View
 from townkit.model.projects import Case, Chosen, Options, Project
 
@@ -71,18 +71,25 @@ class FrontHouse(HouseForm):
 
 
 class BuildHouse(Project[Plot]):
-    """A house on the plot of whoever builds. The options are plots without one, each for its household."""
+    """A house on the plot of whoever builds: when they come, and again when the old one has fallen.
+
+    The options are plots without one, each for its household."""
 
     name: str = "build_house"
     form: HouseForm
     material: str
-    """One for all, until task 4.4 lets each choose."""
+    """The name of one of the materials of the culture. It is one for all, until task 4.4 lets each choose."""
     use: str = "house"
     when_new: str = "A house for a new household"
     when_changed: str = "Put to another use by who moved in"
 
     walking: Walking = ON_FOOT
     takes: float = param(guess(0.5), "years", "from the first beam to living there", least=0)
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        for name, sentence in (("when_new", self.when_new), ("when_changed", self.when_changed)):
+            check_facts(name, sentence, self.quotes)
 
     @property
     def reads(self) -> tuple[View[Any], ...]:

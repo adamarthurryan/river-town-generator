@@ -17,7 +17,9 @@ from .plot_form import PlotForm
 
 
 class Strips(PlotForm):
-    """The shape is that of the old generator, and so are the numbers that have a default here."""
+    """Long plots side by side, with the short side on the street.
+
+    The shape is that of the old generator, and so are the numbers that have a default here."""
 
     width: tuple[float, float] = param((7.0, 12.5), "m", "along the street: the least and the most", least=1)
     depth: tuple[float, float] = param((28.0, 44.0), "m", "back from the street: the same", least=1)

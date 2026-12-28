@@ -110,7 +110,7 @@ def test_a_craft_that_is_not_known_is_refused_with_the_nearest() -> None:
 
 def test_two_crafts_of_one_name_are_refused() -> None:
     tanner = PEOPLE.crafts[0]
-    with pytest.raises(ValueError, match="two aims with the name 'home.tanner'"):
+    with pytest.raises(ValueError, match="two crafts of the actor 'household' with the name 'tanner'"):
         Households(name="household", title="household", home=StandIn(name="plot"), crafts=(tanner, tanner))
 
 

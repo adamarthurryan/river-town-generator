@@ -165,11 +165,13 @@ class NoneStands(Condition):
 
 
 def above(name: str, limit: float) -> Condition:
+    """A cause for an aim: the condition of the times with this name is above the limit. Several are joined
+    with `&`."""
     return Above(name=name, limit=limit)
 
 
 def at_least(measure: View[Any], limit: float) -> Condition:
-    """The measure is a view that answers with one number, such as how many households there are."""
+    """A cause for an aim: a measure of the town, such as `households`, is at the limit or above it."""
     return AtLeast(measure=measure, limit=limit)
 
 

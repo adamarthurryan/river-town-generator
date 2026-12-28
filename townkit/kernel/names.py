@@ -1,5 +1,6 @@
 """What is said when a name is not known. Every such refusal is worded here, so all of them read alike."""
 
+import pkgutil
 import sys
 from collections.abc import Iterable
 from difflib import get_close_matches
@@ -24,8 +25,14 @@ def not_declared(error: ImportError) -> str:
 
     Python finds the nearest name only in a module that is not inside a package.
     """
-    module = sys.modules.get(error.name or "")
-    if module is None or error.name_from is None:
+    where, wanted = error.name or "", error.name_from
+    if wanted is None:
+        where, _, wanted = where.rpartition(".")
+    module = sys.modules.get(where)
+    if module is None:
         return str(error)
-    known = [name for name in dir(module) if not name.startswith("_")]
-    return not_known(f"{error.name}: the name", error.name_from, known)
+    known: list[str] = list(getattr(module, "__all__", ()))
+    if not known:
+        known = [name for name in dir(module) if not name.startswith("_")]
+        known += [one.name for one in pkgutil.iter_modules(getattr(module, "__path__", ()))]
+    return not_known(f"{where}: the name", wanted, set(known))

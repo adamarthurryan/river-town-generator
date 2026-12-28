@@ -101,7 +101,7 @@ class Run:
         self.fields = fields
         self.weighed = fields.used_by(*sorts.weights())
         """The fields that people weigh."""
-        refuse_twice("processes", [process.name for process in (*self.nature, *self.on_fabric)])
+        refuse_twice("processes", [*self.nature, *self.on_fabric])
         self._check_conditions()
         self.times = Times(world, context)
         world.set_conditions(self.times.conditions(world.year))

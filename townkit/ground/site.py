@@ -25,14 +25,13 @@ A site says where people can come in and what is there. It never says who comes,
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import ClassVar, Literal, get_args
+from typing import ClassVar, Literal
 
 import numpy as np
 from shapely import Point
 
 from townkit.kernel.capabilities import Capability, Contract
 from townkit.kernel.chance import Chance
-from townkit.kernel.names import not_known
 from townkit.kernel.params import Parameters, guess, param
 
 from .features import Crossing
@@ -49,15 +48,15 @@ RIM = 20.0
 """Metres. A way in is no further than this from the edge of the map."""
 
 
-@dataclass(frozen=True, kw_only=True)
-class MapSize:
-    """How large a map is, in metres, and how finely it is looked at."""
+class MapSize(Parameters):
+    """How large a map is, and how finely it is looked at."""
 
-    width: float
-    height: float
-    cell: float
+    width: float = param(1500.0, "m", "from west to east", least=0)
+    height: float = param(1100.0, "m", "from north to south", least=0)
+    cell: float = param(5.0, "m", "the side of the squares in which the land is looked at", least=0)
 
     def __post_init__(self) -> None:
+        super().__post_init__()
         for name, metres in (("width", self.width), ("height", self.height)):
             if not (self.cell > 0 and metres >= 2 * self.cell and metres % self.cell == 0):
                 raise ValueError(
@@ -159,9 +158,6 @@ class Site(Parameters, ABC):
         super().__post_init__()
         if not self.name.strip():
             raise ValueError(f"a site of the class {type(self).__name__} needs a name")
-        climates = get_args(Climate.__value__)
-        if self.climate not in climates:
-            raise ValueError(not_known(f"{self}: the climate", self.climate, climates))
         self.contract  # noqa: B018  It refuses what is no capability.
 
     def __str__(self) -> str:

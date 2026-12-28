@@ -2,6 +2,8 @@
 
 Dec 28, 2026. The user: *it is not a goal that non-programmers can write cultures or scenarios. It will be the LLM that writes them. The format should be what is clearest and most efficient for an LLM to work with.*
 
+*Built so far (task 3.9): `townkit.author`, `check` and `describe`. The hamlet in `tests/author/hamlet.py` is the pattern. What is said here of them is as built; `try`, `look` and `explain` are task 3.10.*
+
 This changes one part of the recommendation. The model stays (the foundation; actors, processes and the times). **How a pack is written down changes: it is Python, not TOML.** Not free-form Python, as direction C feared, but Python used to *describe*: typed constructors with names, checked the moment they are called.
 
 ## Why Python and not TOML, for this author
@@ -23,7 +25,7 @@ A model does not tire of syntax and does not need a format that is kind to the e
 | Fear | Answer |
 | --- | --- |
 | A program can do anything | A pack may import `townkit.author` and other packs, and nothing else. Only a site, which makes a land out of maps and shapes, may import numpy and shapely as well. A test reads the syntax tree and holds it, as `test_structure.py` does today |
-| The second line silently wins | `Culture.add()` refuses a name that is there. To change something, say so: `culture.change('tanner', share=0.02)` |
+| The second line silently wins | `Culture.add()` refuses a name that is there. To change something, say so: see "Changes on top" |
 | A function cannot be shown in a report | Conditions are small objects that print: `above('threat', 0.5) & at_least(households, 90)`. A plain function is allowed, with a line of text that says what it asks |
 | Weaker checks than the loader's | The checks are the same ones, moved into the constructors, and they name the line in the pack |
 | It invites tuning a town by code | The description is still plain numbers, and `townkit describe` prints a pack as a table. Logic is in classes with names, not in the description |
@@ -34,23 +36,26 @@ A model does not tire of syntax and does not need a format that is kind to the e
 2. **Errors that can be acted on without reading anything else.** Each says what is wrong, where (file and line of the pack), what is valid, and the nearest match:
 
    ```
-   packs/cultures/northwest_europe/culture.py:41: Craft 'tanner' needs the field 'flow.bellow', which is not known.
-   Did you mean 'flow.below'? It needs the capability 'feature.flow', which the site 'harbour' does not provide.
-   Fields this site provides: density, exposed, flood, land_value, landing, near.<centre>, ...
+   packs/cultures/northwest_europe.py:41: the actor 'northwest_europe.household', the aim 'home.tanner': the field
+   'flow.bellow' is not known. Did you mean 'flow.below'? But that needs 'feature.flow' (water that runs one way),
+   which the site 'harbour' does not have. Leave it out, or weigh it only `if site.has(FLOW):`. Fields here: ...
    ```
+
+   The line is the one on which the call begins that made the thing. If a function of another pack made it, the line that called this one is named too. All mistakes are told at once: a constructor that refuses writes it down and goes on, while `check` runs.
 3. **Locality.** A thing's numbers, words and reasons are in the call that makes it. Nothing about a tanner is anywhere but in `Craft('tanner', ...)`.
 4. **Little to read.** A culture fits in a few hundred lines, with no table repeated. Defaults are stated in the vocabulary, so a pack writes only what differs.
 5. **A loop that is fast and speaks in text.** A model cannot glance at a map. So:
 
    | Command | Gives | Takes |
    | --- | --- | --- |
-   | `python -m townkit check <pack>` | Types, capabilities, words, composition | Under 2 s |
+   | `python -m townkit check <scenario>` | Types, ranges, imports, capabilities, words, ways in | Some 1 s |
+   | `python -m townkit describe` | The vocabulary | At once |
    | `python -m townkit try <scenario> --small --seeds 1-3` | The log of each town, what the rules found, which agents do no better than chance, a few numbers | Under 30 s |
    | `python -m townkit look <scenario> <seed> --years 1100,1400,1750` | PNG files of the town in those years, which a model can open and read | A town's time |
    | `python -m townkit explain <file> <record>` | Why this thing is here: the want, the options, the scores | At once |
-6. **Guesses and sources are part of the format.** `guess(0.035)` marks a number with no source. `source(0.035, 'ideas/medina-research.md, tanneries')` ties one to its note. `townkit describe --guesses` lists them. "Research first; mark guesses as guesses" becomes something the tools can see.
+6. **Guesses and sources are part of the format.** `guess(0.035)` marks a number with no source. `source(0.035, 'ideas/medina-research.md, tanneries')` ties one to its note. `townkit describe --guesses` is to list them (not built). "Research first; mark guesses as guesses" becomes something the tools can see.
 7. **A pattern to copy.** One small culture, complete and commented, that the tests grow. A model writes better from a good example than from a specification.
-8. **The same seed, the same town**, so that a change to a pack can be judged with `tools/compare.py`.
+8. **The same seed, the same town**, so that a change to a pack can be judged with `tools/compare.py`. Chances go by name, so a pack that gets another name grows another town.
 
 ## What a culture looks like
 
@@ -71,14 +76,15 @@ HOUSE = BuildHouse(form=FrontHouse(), material='timber', because='Built again')
 TANNERY = BuildHouse(form=FrontHouse(), material='timber', use='tannery', because='The tannery is built again')
 
 
-def culture(site):
+def culture(site: Site) -> Culture:
     c = Culture(
-        name='North-west Europe',
+        name='northwest_europe',                           # the keys of its reasons begin with it
         streets=Streets(widths=(2.6, 4, 6, 8)),
-        materials=[
+        materials=(
             Material(name='timber', lasts=(45, 130), left=(10, 60), burns=True),   # years: kept up, and left
             Material(name='stone', rock='stone', carry=900, rich=1.5, lasts=(250, 500), left=(40, 150)),
-        ],
+        ),
+        worn='Worn out',
     )
 
     of_tanner = {'water': 2.4, 'near.trade': 1.5, 'steepness': -9.0}
@@ -139,9 +145,45 @@ scenario = Scenario(
     size=MapSize(width=1500, height=1100, cell=5),
     site=river.green_valley(),
     context=medieval_europe.context,
-    peoples=[northwest_europe.culture],
+    peoples=(northwest_europe.culture,),
+    first=1000, last=1750, turn=5,
 )
 ```
+
+The last line has the defaults, and may be left out. `peoples` holds functions, since a culture depends on the site. There is one so far; several come with the towns that have more than one people.
+
+**Lists are tuples.** What a constructor was given cannot change behind its back.
+
+**A name on the command line** is that of a file in `packs/scenarios/`, which holds one `scenario`. A path or a module with dots will do too. In code, a pack is imported.
+
+## Changes on top
+
+A change names the thing itself, imported from the pack that made it. What a function made is found by its class and its name.
+
+```python
+def culture(site: Site) -> Culture:                        # in a scenario, or in a culture that varies another
+    c = northwest_europe.culture(site)
+    c.change(northwest_europe.TIMBER, lasts=(60, 140))
+    c.change(c.find(Craft, 'tanner'), title='Tanner by the river')
+    return c
+
+
+context = changed(medieval_europe.context, medieval_europe.TRADE, before=0.5)
+```
+
+It changes wherever the thing is used, and what the packs hold stays as it was. The new numbers are checked as the first were, when `check` runs. The type checker finds that a part is not there (`TIMBR`), but not a wrong keyword.
+
+## Who finds which mistake
+
+| | The type checker | `check` |
+| --- | --- | --- |
+| Wrong keyword, missing argument, wrong type, a name or a pack that cannot be imported, a missing `return` | Yes | Yes, with the nearest name |
+| A keyword of a change; a number out of range; a name inside a text (field, material, condition, a word in braces); a name used twice; a need that the site cannot answer; a sentence that nobody reads; two plot forms; too few names; a route with no way in; an import that a pack may not make | No | Yes |
+| A number that is allowed and makes no sense; a sentence that is not true; a condition that never comes about | No | No. That is for `try`, `look` and a reader |
+
+## Where the line lies for logic of its own
+
+`townkit.author` holds what describes, and what a site needs to make a land. It has no world and no transaction, so a pack cannot write a project or a view with it. The first that must is a project of a culture (task 4.8), and then a view (5.5). They get a second module, `townkit.author.making`, with `Project`, `Option`, `View` and what these are handed. It is kept apart so that a pack that only describes neither sees nor needs it.
 
 ## Rules of style, for packs
 

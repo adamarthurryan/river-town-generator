@@ -16,6 +16,8 @@ from pathlib import Path
 
 import pytest
 
+from townkit.author.imports import imported_names, imports_outside_vocabulary, is_within
+
 ROOT = Path(__file__).parents[2]
 
 
@@ -28,26 +30,6 @@ def modules_in(*folders: str) -> list[str]:
 
 def source(module: str) -> str:
     return (ROOT / module).read_text(encoding="utf-8")
-
-
-def is_within(name: str, packages: tuple[str, ...]) -> bool:
-    """Whether a dotted name is one of these packages, or something inside one."""
-    return any(name == package or name.startswith(package + ".") for package in packages)
-
-
-def imported_names(code: str, module: str) -> Iterator[tuple[int, str]]:
-    """Every name a module imports, in full, and its line. `from townkit import model` is `townkit.model`."""
-    package = module.split("/")[:-1]
-    for node in ast.walk(ast.parse(code)):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                yield node.lineno, alias.name
-        elif isinstance(node, ast.ImportFrom):
-            # One dot is the package of the module itself, and each further dot is one package up.
-            above = package[: len(package) - node.level + 1] if node.level else []
-            origin = [*above, node.module] if node.module else above
-            for alias in node.names:
-                yield node.lineno, ".".join([*origin, alias.name])
 
 
 def test_every_package_is_read() -> None:
@@ -214,25 +196,7 @@ def test_code_without_town_words_passes(code: str) -> None:
 
 # ---- 2. A pack imports the vocabulary, and other packs
 
-# From the standard library only what serves type hints. Whatever else a pack needs belongs in the vocabulary.
-PACK_IMPORTS = ("townkit.author", "packs", "__future__", "typing")
-
-# A site is not a description but the making of a land: maps of numbers, and shapes. A `Ground` is given in
-# these two libraries. The heavier work over maps comes from the vocabulary, for sites too.
-SITE_IMPORTS = ("numpy", "shapely")
-
-# These ask `site.has(...)` and never name a site. It also keeps the two libraries out of their reach.
-NOT_ABOUT_SITES = ("packs/cultures/", "packs/traditions/", "packs/contexts/")
-
-
-def imports_outside_vocabulary(code: str, module: str) -> list[str]:
-    allowed = (*PACK_IMPORTS, *SITE_IMPORTS) if module.startswith("packs/sites/") else PACK_IMPORTS
-    refused = ("packs.sites",) if module.startswith(NOT_ABOUT_SITES) else ()
-    return [
-        f"{module}, line {line}: {name}"
-        for line, name in imported_names(code, module)
-        if not is_within(name, allowed) or is_within(name, refused)
-    ]
+# What it may import is said in `townkit/author/imports.py`, for `check` holds a pack to it too.
 
 
 @pytest.mark.parametrize("module", modules_in("packs"))
@@ -311,6 +275,16 @@ def test_what_is_not_about_sites_may_not_import_one(folder: str, code: str) -> N
 
 def test_a_scenario_may_import_a_site() -> None:
     assert not imports_outside_vocabulary("from packs.sites import river", "packs/scenarios/planted.py")
+
+
+@pytest.mark.parametrize("module", modules_in("townkit"))
+def test_nothing_in_townkit_reads_the_vocabulary(module: str) -> None:
+    """It is made of all the rest. Only the commands stand above it."""
+    if module.startswith("townkit/author/") or module == "townkit/__main__.py":
+        return
+    assert not [
+        name for _, name in imported_names(source(module), module) if is_within(name, ("townkit.author",))
+    ]
 
 
 def test_the_hand_made_sites_need_no_more_than_a_site_may_import() -> None:

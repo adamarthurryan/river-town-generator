@@ -37,7 +37,8 @@ MIDDLE = 0.4
 
 
 class TakePlot(FindHome[Lot | Plot]):
-    """The richest choose first, for they can pay for the best place."""
+    """A household takes a plot along a street, and builds on it. The richest choose first, for they can pay
+    for the best place."""
 
     name: str = "take_plot"
     own: ClassVar[tuple[Column, ...]] = (
@@ -45,6 +46,7 @@ class TakePlot(FindHome[Lot | Plot]):
     )
 
     form: PlotForm
+    """One object for all who settle here, or they would divide the same streets in two ways."""
     house: BuildHouse
     takes: float = param(guess(0.5), "years", "from choosing a place to living there", least=0)
 

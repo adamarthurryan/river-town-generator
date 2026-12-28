@@ -21,7 +21,8 @@ import numpy as np
 from townkit.ground.process import Effect, Falls, Process
 from townkit.kernel.clock import Clock
 from townkit.kernel.names import not_known
-from townkit.kernel.params import Parameters, guess, param
+from townkit.kernel.params import Parameters, guess, param, spot_of
+from townkit.kernel.refusals import refuse
 from townkit.model.actors import ActorSorts
 from townkit.model.fabric import Fabric, Piece
 from townkit.model.times import refuse_twice
@@ -69,7 +70,7 @@ class Wear(Process[Fabric]):
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        refuse_twice("materials", [material.name for material in self.materials])
+        refuse_twice("materials", self.materials)
 
     def step(self, state: None, sees: Fabric, clock: Clock, rng: np.random.Generator) -> Iterable[Effect]:
         known = {material.name: material for material in self.materials}
@@ -93,9 +94,7 @@ class Wear(Process[Fabric]):
     def check_materials(self, sorts: ActorSorts) -> None:
         """Refuses a house of a material that is not known here."""
         known = [material.name for material in self.materials]
-        for sort in sorts:
-            for aim in sort.every_aim():
-                house = aim.project
-                if isinstance(house, BuildHouse) and house.material not in known:
-                    what = f"{self}, for the aim '{aim.name}' of {sort}: the material"
-                    raise LookupError(not_known(what, house.material, known))
+        for sort, aim, stage in sorts.stages():
+            if isinstance(stage, BuildHouse) and stage.material not in known:
+                what = f"{sort}, the aim '{aim.name}': the material"
+                refuse(LookupError(not_known(what, stage.material, known)), spot_of(stage))

@@ -2,6 +2,7 @@
 
     run = Run(world, context=context, sorts=sorts, ...)
     begin(run, land)
+    bring_people(run)
     run.to_the_end()
 
 Travellers were here before the town. What they did took centuries, and is no part of the first turn, in which
@@ -23,6 +24,12 @@ from .comers import bring_comers, who_comes
 from .kinds import Heart
 from .wear import Wear
 from .wear_road import Wayfarers
+
+SENTENCES = {
+    "comers.came": "They came by here before there was a town",
+    "people.came": "They were here when the town began",
+}
+"""Why those are there who came before the first turn. A pack may give other words."""
 
 
 class NoTownError(Exception):
@@ -52,3 +59,13 @@ def begin(run: Run, land: Land) -> None:
         raise NoTownError(
             f"seed {world.seed}: no road passes a dry place near {land.start}, where people would stop"
         )
+
+
+def bring_people(run: Run) -> None:
+    """All other actors of the culture are there from the first year. Of households it is only the cohort, to
+    which they come later."""
+    world = run.world
+    with world.act(by=Source(Mover.TIMES, run.context.name), why=Reason("people.came")) as tx:
+        for sort in run.sorts:
+            if not isinstance(sort, Wayfarers):
+                bring_in(world, tx, sort)

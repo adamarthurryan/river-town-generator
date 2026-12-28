@@ -50,7 +50,7 @@ def test_its_numbers_are_parameters() -> None:
     ("given", "match"),
     [
         ({"name": " "}, "Valley needs a name"),
-        ({"climate": "gren"}, "the site 'planted': the climate 'gren' is not known. Did you mean 'green'"),
+        ({"climate": "gren"}, "Valley: the climate 'gren' is not known. Did you mean 'green'"),
         ({"south_bnak": 50}, "Did you mean 'south_bank'"),
         ({"provides": ()}, "the parameter 'provides' is not known"),
     ],
@@ -81,7 +81,7 @@ def test_a_site_without_a_start_cannot_be_made() -> None:
 def test_a_map_is_whole_cells() -> None:
     assert (SMALL.rows, SMALL.columns) == (30, 42)
     for faulty in ({"width": 421.0}, {"height": 0.0}, {"cell": 0.0}, {"cell": -10.0}):
-        with pytest.raises(ValueError, match="whole cells"):
+        with pytest.raises(ValueError, match="whole cells|0 or more"):
             replace(SMALL, **faulty)
 
 
