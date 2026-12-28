@@ -44,7 +44,7 @@ Three things, kept apart.
 @record('plot')
 class Plot:
     id: int; start: int; end: int | None
-    by: ActorRef; cause: Reason; replaces: list[int]
+    by: Source; cause: Reason; replaces: list[int]          # an actor, a process of nature, or the times
     geom: Polygon; was: list[Outline]
     road: int; frame: Frame; form: str; holder: ActorRef | None
 ```

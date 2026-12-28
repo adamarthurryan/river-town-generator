@@ -31,7 +31,7 @@ It comes last in this half so that steps 1 to 6 can be proved against today's to
 | --- | --- | --- | --- |
 | 8 | Packs. Code moves to the part that owns it: the shore to the harbour, the grid to the Romans, remains to a pack of their own. Strategies where cultures differ (direction A) | Culture logic out of the shared code | M |
 | 9 | Actors, wants and projects for what is nearly that already: households, crafts, compounds, lanes. `settle`, `found`, `lane`, `nook` and `way` become projects | The new model, on the half of the generator that fits it best | L |
-| 10 | Events as *given* wants. Each verb becomes a project held by its maker. The one slot for an event in a turn goes | One model. Dates are still history's | M |
+| 10 | Events sorted by who acts. Those of people become *given* wants, each verb a project held by its maker. Those of nature become processes of the site, which see the ground only. Those from outside become conditions and shocks of the context. The one slot for an event in a turn goes | One model. Dates are still history's | M |
 | 11 | Standing wants: a way out, a gate, a home, a landing. `losses.py` shrinks to "the ground is gone" | The known faults close as a class | M |
 | 12 | Growth as a want: livings and newcomers in place of the curve | Sprint 1b, task 2 | L |
 | 13 | Centres in place of the heart. Peoples as sets of actors | Quarters, and two peoples in one town | L |
@@ -56,5 +56,5 @@ The interleaved order is the one this note would choose.
 
 - **The first half drags.** Refactoring with no new towns is dull, and step 3 is large. Guard: each step is proved by `compare.py` and merged by itself.
 - **The second half cannot be balanced.** Towns under the new model are worse for a while. Guard: step 10 keeps every date as it is, so the model changes before the behaviour does; and no step is merged until a batch report has been looked at.
-- **The kernel grows opinions.** The pull to put "just this one rule" into the kernel does not stop. Guard: the kernel holds no word for anything in a town but ground, thing, actor and centre, and a test can hold that, as one holds the reading of data today.
+- **The kernel grows opinions.** The pull to put "just this one rule" into the kernel does not stop. Guard: the kernel holds no word for anything in a town but ground, thing, actor, process, condition and centre, and a test can hold that, as one holds the reading of data today.
 - **The design is wrong somewhere.** It is a sketch. Guard: before step 9, write one project (`cut_lane`) and one standing want (`way out`) against the foundation as a trial, and change this note by what is learnt.

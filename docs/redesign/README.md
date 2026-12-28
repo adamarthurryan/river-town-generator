@@ -18,7 +18,7 @@ Today the rule is "data says what, code says how". Data is modular: a culture is
 | --- | --- |
 | [1-foundation.md](1-foundation.md) | The kernel: what any of the directions would stand on. It answers most of the flaws of the review by itself |
 | [2-direction-a-packs.md](2-direction-a-packs.md) | **A. Kernel and packs.** Keep today's model. Let a culture or a site bring code as well as data |
-| [3-direction-b-actors.md](3-direction-b-actors.md) | **B. Actors and projects.** One model for everything: somebody wants something, weighs the options, and acts |
+| [3-direction-b-actors.md](3-direction-b-actors.md) | **B. Actors and projects.** One model for what people do: somebody wants something, weighs the options, and acts. Nature and the times are kept apart, as what people respond to |
 | [4-direction-c-programs.md](4-direction-c-programs.md) | **C. Cultures as programs.** No data files. A culture is a module written in a small vocabulary |
 | [5-language.md](5-language.md) | Python or TypeScript |
 | [6-getting-there.md](6-getting-there.md) | How to reach the recommended design from today's code, in steps, and how the planned sprints fit |
@@ -40,7 +40,7 @@ They are not three answers to one question. They answer two questions:
 
 | | A. Kernel and packs | B. Actors and projects | C. Cultures as programs |
 | --- | --- | --- | --- |
-| The idea | A small kernel, and packs that plug into fixed places | Every change is somebody's act, chosen among options, for a reason | A culture is a program in a small vocabulary |
+| The idea | A small kernel, and packs that plug into fixed places | Nature and the times change what is so. People respond: each act is chosen among options, for a reason | A culture is a program in a small vocabulary |
 | Model of behaviour | As today | New, and uniform | Either; shown on B's |
 | A culture is | A folder: TOML, and Python for what differs | A folder: TOML for numbers and words, Python for its projects | A module |
 | Culture logic lives | In named strategies, at the places the kernel offers | In projects, which any actor of any culture may hold | In the culture's own code |
@@ -57,7 +57,7 @@ They are not three answers to one question. They answer two questions:
 **The foundation, then B, written down as in A, in Python.**
 
 - The **foundation** is worth doing whatever else is decided. It changes no behaviour, and it turns the blackboard into an interface.
-- **B's model** is the one with an underlying logic. And it is already there, half hidden: every record has a *maker* and a *cause*, and the makers of today (`household`, `ruler`, `the parish`, `travellers`, `accident`, `time`) are B's actors. The redesign makes the engine say what the records already say. Sprint 1b (people come for a living and leave when it ends) and sprint 1c (quarters, two peoples in one town) both pull this way, and would otherwise be built against the grain of the growth curve and the single heart.
+- **B's model** is the one with an underlying logic. And it is already there, half hidden: every record has a *maker* and a *cause*, and the makers of today (`household`, `ruler`, `the parish`, `travellers`) are B's actors, and the others (`accident`, `the sea`, `time`) are its processes. The redesign makes the engine say what the records already say. Sprint 1b (people come for a living and leave when it ends) and sprint 1c (quarters, two peoples in one town) both pull this way, and would otherwise be built against the grain of the growth curve and the single heart.
 - **Data for quantities and words, code for decisions**, with the code owned by the pack it belongs to. That is A's way of writing things down, and it keeps what is good today: a scenario can still be read and changed by someone who does not write Python.
 - **C** is kept as a way out, not a way in. If the TOML starts to grow conditions again, that table should become code in its pack. The foundation makes this cheap to do one table at a time.
 - **Python stays.** The limits found in the review are limits of structure, not of the language, and the geometry library is the dependency that would cost most to replace ([5-language.md](5-language.md)).
