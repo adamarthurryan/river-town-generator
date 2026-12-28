@@ -25,11 +25,8 @@ class Town:
         self.rng = np.random.default_rng([seed, 5])
         self.agent_rng = np.random.default_rng([seed, 6])           # compounds draw apart from households, so adding an agent shifts less
         self.land = land.make(sc, seed, river_shift, tilt)
-        r = np.random.default_rng([seed, 3])
-        self.name = str(r.choice(sc['names']['town_a'])) + str(r.choice(sc['names']['town_b']))
         self.f, self.log = [], []
         self.t = self.time['start']
-        self.dests = R.destinations(self.land, r, sc['names'])
         self.plots, self.roads, self.slots = {}, [], []
         self.market = self.hall = self.bridge = self.wall = self.enclosure = self.gates = None
         self.means_rng = np.random.default_rng([seed, 12]); self.lane_rng = np.random.default_rng([seed, 13]); self.shops = []
@@ -38,7 +35,7 @@ class Town:
         self.compounds = []; self.yards = np.zeros((self.land.NY, self.land.NX), bool)
         self.nobuild = None; self.widened = {}
         self.ruins, self.goal = {}, 0            # plots to rebuild after damage
-        self.adopt()
+        self.adopt(); self.dests = R.destinations(self.land, self.people.naming, self.people.names)
         if 'sea' in self.land.offers: shore.begin(self)
         for line, w, sea in R.tracks(self.land, self.dests):
             self.add_road(LineString(line), 'travellers', self.texts['track'], w, **({'sea': sea} if sea else {}))
@@ -47,7 +44,7 @@ class Town:
     def adopt(self):
         """The next people to come take the town over: from now on they build, by their own rules, words, layers and events. Whatever stands stays."""
         if self.people: self.people.end = self.t
-        sc = self.coming.pop(0); p = self.people = People(sc, len(self.peoples), self.seed, self.t, self.name); self.peoples.append(p)
+        sc = self.coming.pop(0); p = self.people = People(sc, len(self.peoples), self.seed, self.t); self.peoples.append(p); self.name = p.town
         self.sc = sc; self.form, self.texts, self.names, self.trades, self.closed, self.base = p.form, sc['texts'], p.names, p.trades, p.closed, p.base          # the old ways to ask, until every module asks the people
         self.dead_ends = p.closed or self.dead_ends; self.size = p.base          # households the town heads for, with what events add
         self.booms, self.slumps = [], []         # what events add to the town's growth, and take from it

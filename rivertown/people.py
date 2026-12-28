@@ -9,10 +9,10 @@ from .plots import FORMS
 class People:
     """The `n`-th people to hold the place, 0 for the first, from the tables of their scenario. Draws that go by name are made anew for each people, so that two
     of them can use the same names."""
-    def __init__(self, sc, n, seed, start, town):
+    def __init__(self, sc, n, seed, start):
         self.n, self.title = n, sc.get('people', sc.get('name', '')); more = [n] if n else []; step = sc['time']['step']
         # ---- when they held the place, and what it was then
-        self.start, self.end, self.town = start, None, town          # `end` is None while they build; `town` is their name for it
+        self.start, self.end = start, None                            # `end` is None while they build
         self.dests = self.heart = None                                # the places outside and the middle of the town, as they were when these people were followed by others
         self.asked = None                                             # what the reader is asked because these people came, if anything
         # ---- their tables
@@ -25,6 +25,8 @@ class People:
         self.closed = self.lanes.get('closed')                        # how dead ends are laid out, where people do that on purpose
         self.trades = {k: a for k, a in self.agents.items() if a.get('project') == 'plot' and 'share' in a}          # households with a craft
         # ---- what is drawn for them
+        self.naming = np.random.default_rng([seed, 3, *more])         # names their town here, and the places outside after that
+        self.town = str(self.naming.choice(self.names['town_a'])) + str(self.naming.choice(self.names['town_b']))
         self.layers = Layers(sc['settings'], sc.get('layers', []), seed, step, more)
         self.fates = {e['id']: Fate(e, seed, step, more) for e in self.events}; self.done = {}                      # and the year of each event that has happened
         self.base = np.random.default_rng([seed, 10, *more]).uniform(*self.growth['max_houses'])                    # households the town heads for by its own luck

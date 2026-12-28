@@ -30,7 +30,7 @@ def lose(T, e, why): T.close(e, why); T.remains = [o for o in T.remains if o is 
 
 def ruin(T, b, years):
     """What a building leaves when it falls in; one of timber leaves nothing to see."""
-    if 'rock' not in T.sc['materials'].get(b['material'], {}): return
+    if 'rock' not in T.people.materials.get(b['material'], {}): return
     leave(T, 'ruin', shapely.Polygon(b['geom'].exterior), 'Left to fall, with nobody to mend it', T.means_rng.uniform(*years) * T.luck, title=f'Ruin of a {b["use"]}', material=b['material'], stock=b['geom'].area, replaces=[b['id']])
 
 
@@ -190,7 +190,7 @@ def follow(T, made):
 def reopen(T, v):
     """Instead of a new lane, an old street that starts from a live one is cleared, if it reaches ground wanted as much: `v` is how much each cell of the map
     is wanted, and [lanes] `old` is what an old street counts against a new lane."""
-    N = T.sc['lanes']; L = T.land; best = None
+    people = T.people; N = people.lanes; L = T.land; best = None
     for e in of(T, 'trace'):
         g = e['geom']; ends = [Point(g.coords[0]), Point(g.coords[-1])]
         if min(T.road_union.distance(q) for q in ends) > 9 or g.length < 14 or any(c['geom'].distance(g) < 4 for c in T.compounds) or any(m and m['geom'].distance(g) < 2 for m in (T.hall, T.market)): continue
@@ -205,7 +205,7 @@ def reopen(T, v):
         if .5 < d < 9: j = T.road_union.interpolate(T.road_union.project(q)) if T.road_union.geom_type == 'LineString' else shapely.ops.nearest_points(T.road_union, q)[0]; pts.insert(0 if k == 0 else len(pts), (j.x, j.y))
     line = LineString(pts)
     if line.intersects(L.water_poly): lose(T, e, 'Washed away'); return False
-    T.clear(line.buffer(T.sc['streets']['cut']), T.texts['lane_cut']); T.add_road(line, 'households together', T.texts.get('lane_old', T.texts['lane'])); return True
+    T.clear(line.buffer(people.streets['cut']), people.word('lane_cut')); T.add_road(line, 'households together', people.word('lane_old' if people.has_word('lane_old') else 'lane')); return True
 
 
 def barriers(T, near): return [e['geom'].buffer(2.5) for e in of(T, 'oldwall') if e['geom'].intersects(near)]
@@ -234,13 +234,13 @@ def quarries(T, name):
 def salvage(T, m, x, y):
     """How easily a material is had from ruins at a place: 1 beside one, fading with the haul as it does from a quarry."""
     if not T.remains: return 0.
-    name = next(k for k, o in T.sc['materials'].items() if o is m); _, c = quarries(T, name)
+    name = next(k for k, o in T.people.materials.items() if o is m); _, c = quarries(T, name)
     return float(np.exp(-np.hypot(*(c - [x, y]).T).min() / m['carry'])) if len(c) else 0.
 
 
 def rob(T, h, g, name):
     """A new building takes its stone from the nearest ruin, if one is within a day's easy carting."""
-    m = T.sc['materials'][name]
+    m = T.people.materials[name]
     if 'rock' not in m: return
     q, c = quarries(T, name)
     if not len(q): return
@@ -262,14 +262,13 @@ def old_circuit(T):
 def succeed(T, e, v, rng):
     """The next people of the scenario's [[then]] list take the place over, with a name of their own for it and for the places outside. If fewer than `settled`
     households are left, they choose their own centre, by the same rules as a new town, and may weigh fields of their own there (`centre`). Facts: name, old (the name before), left (households still there)"""
-    n = len(T.peoples)
     if not T.coming: raise Impossible('nobody comes after these')
-    old, left = T.name, T.households; r = np.random.default_rng([T.seed, 3, n]); N = T.coming[0]['names']; gone = T.people
-    T.name = str(r.choice(N['town_a'])) + str(r.choice(N['town_b'])); T.leaving = None; gone.dests, gone.heart = T.dests, T.heart
-    land, sea = list(r.permutation(N['place'])), list(r.permutation(N.get('sea', [])))
-    T.dests = [{**d, 'name': str((sea if 'sea' in d else land).pop())} for d in T.dests]; T.adopt(); T.people.asked = e.get('closing')
+    old, left, gone = T.name, T.households, T.people; gone.dests, gone.heart = T.dests, T.heart; T.leaving = None
+    T.adopt(); people = T.people; people.asked = e.get('closing'); r = people.naming
+    land, sea = list(r.permutation(people.names['place'])), list(r.permutation(people.names.get('sea', [])))
+    T.dests = [{**d, 'name': str((sea if 'sea' in d else land).pop())} for d in T.dests]
     for p in T.plots.values():
-        if p['trade'] not in T.trades: p['trade'] = None
+        if p['trade'] not in people.trades: p['trade'] = None
     T.lane_tabu[:] = 1
     if left < v['settled']: T.pick_heart(v.get('centre'))
     T.slots = []; T.join_roads(); T.stale = True
