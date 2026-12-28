@@ -308,7 +308,7 @@ class Harbour(Land):
         was, old = self.water_poly, self.water_mask; k = shapely.contains_xy(g, self.XX, self.YY) & ~old
         self.fill[k] = np.minimum(self.fill[k], -self.level[k] - metres); self.made = self.made.difference(g.buffer(1)); self._waters()
         new = self.water_mask & ~old; self.lost = np.zeros(old.shape, int) if self.lost is None else self.lost; self.lost[new & (self.lost == 0)] = t
-        self.flood[new] = False; self.base_cost[new] = 500 * self.rough[new]; gone = self.water_poly.difference(was).buffer(-.6).buffer(.6)
+        self.flood[new] = False; self.born[new] = -np.inf; self.base_cost[new] = 500 * self.rough[new]; gone = self.water_poly.difference(was).buffer(-.6).buffer(.6)
         self.gone = gone if self.gone is None else unary_union([self.gone, gone]); return gone
 
     def _rise(self, t, height, made=None):
