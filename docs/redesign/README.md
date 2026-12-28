@@ -80,9 +80,23 @@ From the review, the things that work:
 - **Grammars and tilings** (shape grammars, wave function collapse). They make plausible plans fast, with no history and no cause. That is the opposite of the aim.
 - **Pure event sourcing**, where state is only ever a fold over a log. The foundation takes the useful half (every change is logged, and the log is the history) without the cost of rebuilding state from it.
 
-## Open questions for the user
+## Questions, and the user's answers (Dec 28, 2026)
 
-1. Is losing today's towns acceptable? Under B the same seed gives another town. (Under the foundation alone it need not.)
-2. How much may a date come from history, and how much from the town? B can do both; which is the default?
-3. Should a non-programmer be able to write a whole culture? If yes, C is out for good, and the list of projects that ship with the kernel matters more.
-4. Is growing a town in the browser a goal? It is the one good reason for TypeScript.
+1. **Is losing today's towns acceptable?** Under B the same seed gives another town. *Yes.*
+2. **How much may a date come from history, and how much from the town?** Not answered yet: the question was not clear. It is put again below.
+3. **Should a non-programmer be able to write a whole culture?** *No.* So C is not ruled out, and the strongest point against it falls away. What still speaks against it stands: parts that overlap are no longer refused, and a function cannot be shown in a report or the viewer. The recommendation holds, but the line moves: where it is in doubt whether something is a table or code, it is code, in the pack that owns it.
+4. **Is growing a town in the browser a goal?** *No.* So there is no reason left for TypeScript, and Python stays.
+
+### Question 2, put again
+
+Take the town wall. Today its date is **history's**: the file says "between 1220 and 1450, give or take 80 years, in 78% of towns". The town has little say, beyond having 90 households.
+
+Under B the date could be **the town's**: the ruler builds a wall when raids are common (a condition of the times) and the town is rich enough to pay for one. No year is written anywhere. A poor town never gets a wall; a rich one gets it early.
+
+- History's dates are safe: towns look right for their period. But they are steering, which the project's own principle is against, and every town of a culture does the same things at about the same time.
+- The town's dates are cause and effect, and towns differ more. But they have to be balanced, and some will come out wrong for a while: a wall in every town, or in none.
+
+B allows both, event by event. The question is which is the **rule** and which the exception:
+
+- **(a) History by default.** Every event keeps its date. One is moved to a cause only when there is research for the cause.
+- **(b) The town by default.** Every event is given a cause, and a date is kept only for what truly comes from outside, such as the plague.
