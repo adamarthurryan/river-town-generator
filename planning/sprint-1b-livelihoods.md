@@ -10,11 +10,12 @@ No new culture or site. The five scenarios that exist are the test.
 
 ## Where things stand today
 
-- `Town.run` works out a `goal` each turn: `5 + base / (1 + exp(-(t - mid) / width))`, plus `booms`, minus `slumps`. `base` is drawn once from `max_houses`.
+- `Town.run` works out a `goal` each turn: `5 + base / (1 + exp(-(t - mid) / width))`, plus `booms`, minus `slumps`. `base` is drawn from `max_houses`, once for each people.
 - `attract` adds a boom that never ends. In the river town: hall 35 households, market 80, bridge 70, and 95 when the wall comes down. In the medina: suq 80, kasbah 30, bridge 60.
 - `depopulate` and `dwindle` add slumps with a recovery set beforehand.
-- A market is made by an event, which happens once. Compounds such as churches are founded again when enough households are without one.
+- A market is made by an event. Events happen once, but what has the role `trade` is founded again by its event, 10 years or more after it was lost (`events.again`). Compounds such as churches are founded again when enough households are without one.
 - Compounds never wear out, and every lived-in house that is destroyed is rebuilt.
+- Since 1a, task 11: nature does not wait for houses, a town that ends small is kept, and a market, a hall, a quay or part of a wall can be lost. A lost market comes back whether trade passes or not, and what it drew stays. A lost hall or bridge does not come back.
 
 ## What it needs from sprint 1a
 

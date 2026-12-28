@@ -1,66 +1,13 @@
 # The river town: a north-west European town at a river crossing in a temperate, wooded land, grown from 1000 to 1750.
-# `python generate.py SEED` reads this file; pass --scenario PATH to use another. Everything can be changed without touching code.
-#
-# A scenario is put together from two parts, a site and a culture, named here by their paths from this file. The parts may not
-# both set the same thing. What this file says goes on top of both, and is the place for whatever belongs to this culture on this
-# site: the map size, the name, how the town began, and rules such as the bridge.
-#   - a table changes only the keys it names; any other value, and any plain list, takes the place of the old one
-#   - an event or a layer with an `id` that is already there changes that one; a new `id` adds one, at the end of the list
-#     or in front of the one named in `before`. The same goes for a new agent
-# A file without [parts] must hold everything itself.
+# The format is explained in docs/scenario-format.md.
 name = "River town"
 
 [parts]
 site = "sites/river.toml"
 culture = "cultures/northwest-europe.toml"
+context = "contexts/medieval-europe.toml"
 
 [map]
-width = 1500        # metres, west to east
-height = 1100       # metres, north to south
-cell = 5            # metres per grid cell; the slow maps and all cost surfaces use this
-
-# ---- which way the river runs matters to those who foul it
-[agents.tanner]
-cause = "Hides need running water, and nobody upstream wants the smell"
-needs = { downstream = 1.2 }      # -1 to 1, from 200 m above the heart to 200 m below it
-
-[agents.dyer]
-cause = "Cloth must be rinsed in the river, not far from the people who buy it"
-needs = { downstream = 0.6 }
-
-[texts]
-founded = "A few houses at the ford"
-founded_note = "Travellers already cross here."
-plot_first = "A dry spot near the crossing"
-
-[names]
-town_a = ["Harrow", "Ald", "Wen", "Mill", "Oster", "Bram", "Kels", "Thorn", "Eller", "Stan", "Marl", "Cope"]
-town_b = ["ford", "wade", "bridge", "hythe"]
-
-[[events]]
-id = "hall"
-cause = "To hold the crossing and take tolls"
-note = "It stands on the high ground above the crossing."
-
-[[events]]
-id = "bridge"
-before = "wall"
-maker = "ruler"
-title = "A bridge replaces the ford"
-short = "Bridge"
-cause = "Carts were waiting on high water"
-note = "More carts come this way, and the main street gets busier."
-[events.when]
-earliest = 1170
-spread = 80
-houses = 40
-odds = 0.9
-chance = 0.1
-[[events.do]]
-verb = "bridge"
-title = "Bridge"
-traffic = 1.35
-[[events.do]]
-verb = "attract"
-houses = 70
-per_year = 0.5
+width = 1500
+height = 1100
+cell = 5

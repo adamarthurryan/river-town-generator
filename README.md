@@ -1,6 +1,6 @@
 # River town
 
-Grows a town over centuries, as a stack of dated maps. The scenario decides which kind, by naming a site and a culture:
+Grows a town over centuries, as a stack of dated maps. The scenario decides which kind, by naming a site, a culture and a context:
 
 | | At a river crossing | On a coast |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Grows a town over centuries, as a stack of dated maps. The scenario decides whic
     python generate.py 3                 # one town, written to web/town-3.json
     python generate.py 3 --river 150     # the same seed with the river moved 150 m
     python generate.py 3 --tilt 90       # the same land, with its rock layers rising towards the east (compass bearing)
-    python generate.py 7 --reroll        # skip histories that fail the checks, and say why
+    python generate.py 7 --at-least 200 --reroll   # the first town from seed 7 on with 200 households or more at the end
     python generate.py 3 --scenario scenarios/rivertown.toml   # read the town's settings from a scenario file
     python generate.py 9 --scenario scenarios/medina.toml      # another culture: a North African medina, 800 to 1900
     python generate.py 3 --scenario scenarios/harbour.toml     # another site: the river-town people on a coast
@@ -26,25 +26,34 @@ To show a new town in the viewers, add its file name to `TOWNS` near the top of 
 | File | What it does |
 | --- | --- |
 | `generate.py` | The command line: grows one town from a seed and a scenario, and writes it to `web/` |
-| `rivertown/land.py` | The recipe for each kind of site: height, water, rock, flood land, and where a town would start. Agents ask every kind the same questions (`slope`, `wet`, `side`, `route`) |
+| `rivertown/land.py` | The recipe for each kind of site: height, water, rock, flood land, where a town would start, and what nature does to the ground, such as the shore the sea takes. Agents ask every kind the same questions (`slope`, `wet`, `side`, `route`) |
 | `rivertown/roads.py` | Places on the map edge, and the tracks worn between them |
-| `rivertown/town.py` | Households, trades, compounds, lanes, traffic, the turn by turn loop, and the checks on a finished history |
+| `rivertown/town.py` | Households, trades, compounds, lanes, traffic, the turn by turn loop, and the check on a finished map |
 | `rivertown/plots.py` | The plot forms, long strips or courtyard plots, and how a house stands on each; the checks on plots, streets and lanes |
 | `rivertown/events.py` | The verbs events are made of (`stronghold`, `enclose`, `market_street`...), when an event may happen, and the checks on the scenario's events |
-| `rivertown/shore.py` | The changing coast: quays, silting, ground the sea has left or taken, and how well ships reach the town |
+| `rivertown/roles.py` | What a feature can be to the rest of the town (`apart`, `enclosed`, `shops`, `trade`) |
+| `rivertown/shore.py` | The town on a changing coast: quays, the landing in use, and how well each way in serves the town |
+| `rivertown/losses.py` | What becomes of a town when ground goes from under it: streets, houses, the wall, the market, the heart |
 | `rivertown/plan.py` | Towns laid out in one act: a grid of streets (`lay_grid`) and a wall round it (`wall_grid`) |
 | `rivertown/past.py` | What one people leaves to the next: a town that empties (`dwindle`), ruins, old streets and walls, and the change of hands (`succeed`) |
 | `rivertown/shapes.py` | Small helpers for shapes, shared by the town and its events |
 | `rivertown/fields.py` | The named quantities agents read about a place (`nearness`, `traffic`, `flood`...), the weighted score, and land value |
+| `rivertown/people.py` | A people: all their tables, what is drawn for them in this town, and when they held the place |
 | `rivertown/layers.py` | Eras: what each layer sets, when it reaches this town, and the value of a setting at a date |
+| `rivertown/outside.py` | The events and layers of the site and of a context, which stay when one people follows another |
+| `rivertown/mechanisms.py` | Which words and settings each part of the generator needs, and when it is on |
 | `rivertown/export.py` | Woods and fields, and the plain data file: one JSON record per line |
-| `scenarios/*.toml` | The five scenarios. Each names a site and a culture, and holds what belongs to that pair alone: map size, sea trade, a bridge, a sea gate |
-| `scenarios/sites/` | `river` and `harbour`: the land, its rock, and what the water does to a town |
-| `scenarios/cultures/` | `northwest-europe`, `maghreb` and `roman`: dates, growth, plots, what each agent looks for, eras, materials, names and events. Change them without touching code |
+| `scenarios/*.toml` | The five scenarios. Each names a site, a culture and a context, and holds what is about that town alone: map size, name, the years of storms and earthquakes |
+| `scenarios/sites/` | `river`, `dry-valley` and `harbour`: the land, its climate and rock, and what water and earthquakes do to a town |
+| `scenarios/contexts/` | `medieval-europe`, `medieval-maghreb` and `roman-west`: the first and last year, and what comes from outside: trade, conquest, plague, the end of an empire |
+| `scenarios/cultures/` | `northwest-europe`, `maghreb` and `roman`: growth, plots, what each agent looks for, eras, materials, names and events, and at the end what these people do at a river or on a coast. Change them without touching code |
+| `scenarios/traditions/` | What several cultures share: `islamic-town` (mosques, bathhouses, funduqs) and `waterside` (merchants, fishers, shipwrights) |
+| `tests/` | Rules every town must obey, small towns that take seconds, tests of the loader and of the guide to the format, a check on which code may read the scenario, and a measure of whether agents stand where they want to (`tests/sense.py`). `pip install -r requirements-dev.txt`, then `pytest`, or `pytest --full` |
 | `rivertown/scenario.py` | Puts a scenario together from its parts, and stops on names it does not know |
 
-A scenario's own lines go on top of its two parts; the parts may not both set the same thing. The rules are at the top of `scenarios/rivertown.toml`. A culture can be tried on any site,
-and what a site does not have is refused by name: `downstream` on a coast stops the run and says that it needs a river.
+A scenario's own lines go on top of its parts, a site, a culture and a context (the years, and what comes from outside); no two parts may set the same thing. A culture can be tried on any site.
+**To write a culture, a context, a site or a scenario of your own, read [the scenario format](docs/scenario-format.md)**: how the parts combine, a small culture to start from, and every key, word, field and verb. How the generator works is in [docs/how-it-works.md](docs/how-it-works.md).
+Its forms, `[on.river]` or `[on.sea]`, apply where the land offers that. On land it was not written for, you get a warning and a town. What a site does not have is refused by name: `downstream` in a scenario on a coast stops the run and says that it needs a river.
 
 Houses are timber, stone or brick, in shares set by the rock nearby and how far it must be carted, the date, and what the household can pay.
 To try other mixes, change `[rock]` in the site or `[materials.*]` in the culture; `--tilt` moves the outcrops without touching the land.
@@ -64,7 +73,7 @@ Copy that table under a new name to add another kind, such as a hospital.
 
 The same code grows a different kind of town from `scenarios/cultures/maghreb.toml`. Its `[plots]` have `form = "courtyards"`: compact plots, wall to wall, with the house round an open court.
 In `[lanes.closed]`, households lay out dead-end lanes behind the streets, because they weigh `privacy`; `share` sets how many lanes are closed, and leaving the table out gives none.
-An agent with `project = "shop"` is a trade that rents small shops along the market street, each going to the trade it suits best.
+An agent with `project = "shop"` is a trade that rents small shops along the market street, or in the yard of a compound with the role `shops`, each going to the trade it suits best.
 What is known about the real towns, from which sources, and what the scenario leaves out is in the [research note](ideas/medina-research.md).
 
 On a coast the town starts at the best place to land: sheltered, near deep water, with dry level ground behind. Nothing else is placed; the hall, the market and the trades find their own spots.
@@ -77,7 +86,7 @@ and reaches a town up to `spread` years early or late, depending on the seed. Ye
 
 Events are `[[events]]` in the scenario: conditions under `when`, and under `do` the verbs that carry it out, such as `enclose` or `damage`.
 None has to happen, so one town keeps its wall, another never had one, and some lose a third of their people to plague. `odds` is the share of towns an event can reach at all,
-`chance` how likely it is each turn, and `spread` how far its years move from town to town. To add a flood or a raid, add a table; the verbs and their parameters are listed above the first event.
+`chance` how likely it is each turn, and `spread` how far its years move from town to town. To add a flood or a raid, add a table; the verbs and their parameters are in [the guide](docs/scenario-format.md#verbs).
 
 One people can follow another in the same place. A scenario lists those who come later under `[[then]]`, each a scenario or culture of its own with `changes` on top, and an event with the verb `succeed` hands the town over.
 Land, streets, plots and ruins stay; everything about how people live changes. In `roman-grid`, a planned town empties after 400 and is settled again about 950 by the people of the river town.

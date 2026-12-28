@@ -61,7 +61,7 @@ input::-webkit-slider-thumb{appearance:none;width:24px;height:24px;margin-top:-9
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d');
-const TOWNS=[['millford','Millford'],['millford-moved','Millford, same hills, river moved'],['harrowbridge','Harrowbridge'],['stanbridge','Stanbridge'],['copewade','Copewade'],['harrowhythe','Harrowhythe'],['ellerhythe','Ellerhythe'],['ayn-al-qasab','Ayn al-Qasab, a North African medina'],['wadi-al-kharrub','Wadi al-Kharrub, a medina without walls'],['ellerwick','Ellerwick, a harbour that silted up'],['harrowwick','Harrowwick, a harbour that grew into the sea'],['marlhaven','Marlhaven, a harbour that lost land to the sea'],['ras-al-qasab','Ras al-Qasab, a North African harbour'],['marsa-as-sarw','Marsa as-Sarw, a North African harbour that silted up'],['stancester','Stancester, most of a Roman grid'],['aldcaster','Aldcaster, some of a Roman grid'],['millcaster','Millcaster, a little of a Roman grid']];
+const TOWNS=[['millford','Millford'],['millford-moved','Millford, same hills, river moved'],['harrowbridge','Harrowbridge'],['stanbridge','Stanbridge'],['copewade','Copewade'],['harrowhythe','Harrowhythe'],['ellerhythe','Ellerhythe'],['ayn-al-qasab','Ayn al-Qasab, a North African medina'],['wadi-al-kharrub','Wadi al-Kharrub, a medina without walls'],['ellerwick','Ellerwick, a harbour that silted up'],['harrowwick','Harrowwick, a harbour that grew into the sea'],['thornmouth','Thornmouth, a harbour that lost land to the sea'],['ras-al-qasab','Ras al-Qasab, a North African harbour'],['marsa-as-sarw','Marsa as-Sarw, a North African harbour that silted up'],['stancester','Stancester, most of a Roman grid'],['aldcaster','Aldcaster, some of a Roman grid'],['millcaster','Millcaster, a little of a Roman grid']];
 const LAYERS=[['relief','Hills',1],['rock','Rock',0],['flood','Flood land',0],['land','Woods and fields',1],['plots','Plots',1],['houses','Houses',1],['walls','Walls and gates',1],['names','Names',1],['traffic','Traffic',0],['age','Colour by age',0],['gone','What is gone',0]];
 const PAL={light:{land:'#edf1e2',shade:'20,50,40',sun:'255,255,255',contour:'#b9a583',river:'#86c0d2',deep:'#3f7fa3',sand:'#ecdcae',mud:'#c9cda9',reed:'#8fa27a',quay:'#4a3b30',bank:'#4c8fa5',flood:'#4c9cc0',tree:'#8fb07f',field:'#dfe6c2',wet:'#cfe3cb',strip:'#c3cda0',plot:'#dcdcb4',plotl:'#9a9a72',road:'#ffffff',rede:'#8f8c7c',stone:'#5d7288',brick:'#c23d55',timber:'#d99e2f',earth:'#c98f5e',shop:'#7a4fa0',court:'#fffdf2',dry:'#f1e9d2',grove:'#e3dfb6',garden:'#cfe0ae',olive:'#8d9a5b',gate:'#c23d55',bld:'#3a2a20',mkt:'#fbf7ea',waste:'#d3cbb8',wastel:'#8b7a5c',yard:'#a9c98f',yardl:'#4d6f3e',wall:'#17282b',ink:'#17282b',halo:'#f6f8ef',gone:'#8a1fa0',traf:'#c2185b',rock:['#c9b8a0','#e8e2c4','#dba878'],burn:'#3b2f2c'},
 dark:{land:'#1a2523',shade:'0,0,0',sun:'190,230,215',contour:'#4f4a3b',river:'#2c6679',deep:'#143a4d',sand:'#575038',mud:'#2f3a30',reed:'#5d7558',quay:'#d8c7a8',bank:'#5fa3b8',flood:'#3b8db0',tree:'#3f6344',field:'#26342a',wet:'#22393a',strip:'#3a4a37',plot:'#38402f',plotl:'#6d7355',road:'#a9b3ab',rede:'#0f1715',stone:'#9db4cc',brick:'#dd4f6a',timber:'#dca744',earth:'#b98150',shop:'#b48ad6',court:'#141d1c',dry:'#27231a',grove:'#2e2d1c',garden:'#22392a',olive:'#6f7a45',gate:'#e2607a',bld:'#0f1413',mkt:'#5d614c',waste:'#453f35',wastel:'#a3936f',yard:'#3f6b48',yardl:'#9cc79a',wall:'#f2f5ef',ink:'#eef4f0',halo:'#101917',gone:'#d98bf0',traf:'#ff7aa8',rock:['#5a4c3d','#65634d','#74502f'],burn:'#000000'}};
@@ -77,10 +77,11 @@ function prepare(rows){
       let a=1e9,b=1e9,c=-1e9,e=-1e9;for(let i=0;i<r.g.length;i+=2){a=Math.min(a,r.g[i]);c=Math.max(c,r.g[i]);b=Math.min(b,r.g[i+1]);e=Math.max(e,r.g[i+1])}r.box=[a,b,c,e]}}
   const m=d.meta=d.by.meta[0];d.grid=d.by.grid[0];
   // what the reader is told as time passes: events, and the layers that reach the town while it stands
-  d.story=[...m.layers.filter(l=>l.start>m.start&&l.start<=m.end).map(l=>({year:l.start,title:l.title,note:l.marks||''})),...m.log].sort((a,b)=>a.year-b.year);
+  d.story=[...m.layers.filter(l=>l.start>m.start&&l.start<=m.end).map(l=>({year:l.start,title:l.title,note:l.marks||'',part:l.part})),...m.log].sort((a,b)=>a.year-b.year);
   const root=r=>{if(r.root)return r.root;let y=r.start;for(const i of r.replaces||[]){const q=d.id.get(i);if(q)y=Math.min(y,root(q))}return r.root=y};
   for(const p of d.by.plot)root(p);if(m.peoples){for(const k of['road','trace','wall'])for(const r of d.by[k]||[])root(r)}
   for(const b of d.by.building){const p=d.id.get(b.plot);b.root=p&&p.root||b.start}
+  if(m.peoples&&!rows.some(r=>r.people))for(const r of[...d.by.plot,...d.by.building])r.people=m.peoples.findLastIndex(p=>p.start<=r.start);          // an older file does not say who built what
   const T=d.by.trees[0].g;d.trees=[];for(let i=0;i<T.length;i+=3)d.trees.push([T[i],T[i+1],T[i+2],0]);const G=d.by.regrowth?.[0].g||[];for(let i=0;i<G.length;i+=4)d.trees.push([G[i],G[i+1],G[i+3],G[i+2]]);
   return d}
 
@@ -94,9 +95,11 @@ function backdrops(){const g=D.grid,P=PAL[dark()?'dark':'light'],h=(r,k)=>g.heig
   const lo=rgb(P.river),hi=rgb(P.deep),q=m=>D.meta.mapgrid.nx;D.seabed=(D.by.depth?.[0].at||[]).map(([y,s])=>{const c=document.createElement('canvas'),n=q();c.width=n;c.height=s.length/n;const x=c.getContext('2d'),im=x.createImageData(n,c.height);for(let i=0;i<s.length;i++){const t=Math.sqrt(parseInt(s[i],36)/35);for(let j=0;j<3;j++)im.data[4*i+j]=lo[j]+(hi[j]-lo[j])*t;im.data[4*i+3]=255}x.putImageData(im,0,0);return[y,c]});D.theme=dark()}
 
 const live=r=>r.start<=year&&r.end>year;
-// the people who hold the town this year, where one followed another; and the one that first made a thing, or whose line it keeps
+const taken=()=>D.by.sea?[]:(D.by.lost||[]).filter(q=>q.end<=year);          // ground that has gone under water by this year, where there is no sea
+const heart=()=>(D.meta.heart_was||[]).find(w=>year<w[0])?.[1]||D.meta.heart;      // the middle of the town, which moves if its ground goes
+// the people who hold the town this year, where one followed another; and their colours. Plots and houses have that of who built them, streets and walls that of whose line they keep
 const people=y=>{const P=D.meta.peoples;if(!P)return 0;let i=0;while(i+1<P.length&&P[i+1].start<=y)i++;return i};
-const folk=()=>D.meta.peoples?.[people(year)]||D.meta,FOLK=[['#c4472b','#2d6c9e','#7a8a2a'],['#ff8c69','#68b0e0','#c3cf6a']],hue=y=>FOLK[+dark()][people(y)%3];
+const folk=()=>D.meta.peoples?.[people(year)]||D.meta,FOLK=[['#c4472b','#2d6c9e','#7a8a2a'],['#ff8c69','#68b0e0','#c3cf6a']],tone=i=>FOLK[+dark()][i%3],hue=y=>tone(people(y));
 const bare=r=>(r.empty||[]).some(q=>q[0]<=year&&(q[1]==null||q[1]>year));     // nobody lives there
 const once=r=>Math.min(Infinity,...(r.empty||[]).map(q=>q[1]??Infinity),...(r.replaces||[]).map(i=>D.id.get(i)).filter(q=>q?.empty?.at(-1)[1]===null).map(()=>r.start));     // when a plot, or one joined into it, stopped standing empty
 const shape=r=>{if(r.was)for(const w of r.was)if(year<w.until)return w;return r};
@@ -132,29 +135,30 @@ function draw(){raf=0;if(!D||!cv.clientWidth)return;key();if(!view)fit();if(D.th
   if(on.relief){cx.drawImage(D.shade,0,0,m.w,m.h);cx.strokeStyle=P.contour;for(const c of D.by.contour){cx.lineWidth=(c.z%20?.7:1.5)/k;cx.stroke(c.p)}}
   if(on.flood)cx.drawImage(D.floodim,0,0,m.w,m.h);
   if(on.land){cx.fillStyle=P.tree;cx.beginPath();for(const t of D.trees)if(t[2]>year&&t[3]<=year){cx.moveTo(t[0]+5,t[1]);cx.arc(t[0],t[1],5,0,7)}cx.fill()}
-  for(const v of D.by.river||[]){cx.fillStyle=P.river;cx.fill(v.p);cx.strokeStyle=P.bank;cx.lineWidth=1.2;cx.stroke(v.p)}
+  // a river, with the ground it has taken by this year; where there is a sea, that is drawn anew instead
+  const rivers=[...D.by.river||[],...taken()];cx.strokeStyle=P.bank;cx.lineWidth=rivers.length>1?2.4:1.2;if(rivers.length>1)for(const v of rivers)cx.stroke(v.p);for(const v of rivers){cx.fillStyle=P.river;cx.fill(v.p);if(rivers.length<2)cx.stroke(v.p)}
   // the sea as it lies this year, darker where it is deep, with a beach; and ground it has left, which is marsh until it dries
   const seas=(D.by.sea||[]).filter(live);if(seas.length){for(const q of D.by.ground||[])if(live(q)&&q.dry){cx.fillStyle=P.mud;cx.fill(q.p);cx.strokeStyle=P.mud;cx.lineWidth=2.5;cx.stroke(q.p);
       if(year<q.dry&&k>.5){cx.save();cx.clip(q.p);cx.strokeStyle=P.reed;cx.lineWidth=.8;cx.beginPath();const[a,b,c,e]=q.box;for(let y=Math.ceil(b/9)*9;y<e;y+=9)for(let x=Math.ceil(a/16)*16+(y/9%2?8:0);x<c;x+=16){cx.moveTo(x-3.5,y);cx.lineTo(x+3.5,y)}cx.stroke();cx.restore()}}
     cx.strokeStyle=P.sand;cx.lineWidth=15;for(const v of seas)cx.stroke(v.p);let bed=null;for(const q of D.seabed)if(q[0]<=year)bed=q[1];
     for(const v of seas){cx.fillStyle=P.river;cx.fill(v.p);if(bed){cx.save();cx.clip(v.p);cx.drawImage(bed,0,0,bed.width*m.mapgrid.cell,bed.height*m.mapgrid.cell);cx.restore()}cx.strokeStyle=P.bank;cx.lineWidth=1.4;cx.stroke(v.p)}}
   cx.strokeStyle=P.bank;cx.lineWidth=2;for(const[x,y,a]of m.flow||[]){const u=Math.cos(a),v=Math.sin(a),q=(f,s)=>[x+f*u-s*v,y+f*v+s*u];cx.beginPath();cx.moveTo(...q(-9,0));cx.lineTo(...q(9,0));cx.moveTo(...q(3,-5));cx.lineTo(...q(9,0));cx.lineTo(...q(3,5));cx.stroke()}      // which way the river runs
-  const shown=(D.by.map||[]).find(m=>on[m.field]),tint=r=>{const p=D.id.get(r.plot)||r;return shown?p.kind==='plot'?ramp(level(shown,...mid(p))):null:on.age?ageCol(r.root):on.people?hue(r.root??r.start):null};
+  const shown=(D.by.map||[]).find(m=>on[m.field]),tint=r=>{const p=D.id.get(r.plot)||r;return shown?p.kind==='plot'?ramp(level(shown,...mid(p))):null:on.age?ageCol(r.root):on.people?tone(r.people||0):null};
   const void_=[];if(on.plots)for(const p of D.by.plot)if(live(p)){const s=shape(p);if(bare(p)){void_.push(s.p);continue}const u=tint(p);cx.fillStyle=u||P.plot;cx.globalAlpha=u?.55:1;cx.fill(s.p);cx.globalAlpha=1;cx.strokeStyle=P.plotl;cx.lineWidth=.45;cx.stroke(s.p)}
   for(const q of void_){cx.fillStyle=P.waste;cx.fill(q);cx.strokeStyle=P.wastel;cx.lineWidth=.9;cx.setLineDash([2.5,2]);cx.stroke(q);cx.setLineDash([])}
-  const own=new Set();for(const q of D.by.compound||[])if(live(q)){own.add(q.id);const pave=q.ground==='paved';cx.fillStyle=pave?P.mkt:P.yard;cx.fill(q.p);cx.strokeStyle=pave?P.rede:P.yardl;cx.lineWidth=1.1;cx.stroke(q.p)}
+  const own=new Set();for(const q of D.by.compound||[])if(live(q)){own.add(q.id);const pave=q.ground==='paved';cx.fillStyle=pave?P.mkt:P.yard;const s=shape(q).p;cx.fill(s);cx.strokeStyle=pave?P.rede:P.yardl;cx.lineWidth=1.1;cx.stroke(s)}
   // what an earlier people left: lines of old streets, ruins, and stretches of wall
   if(on.plots)for(const q of D.by.trace||[])if(live(q)){cx.strokeStyle=on.people?hue(q.root):P.road;cx.globalAlpha=on.people?.9:.6;cx.lineWidth=on.people?2:4;cx.stroke(q.p);cx.globalAlpha=1;cx.strokeStyle=on.people?hue(q.root):P.rede;cx.lineWidth=.8;cx.setLineDash([3,3]);cx.stroke(q.p);cx.setLineDash([])}
   if(on.houses)for(const q of D.by.ruin||[])if(live(q)){cx.fillStyle=on.people?hue(q.start-1):P.stone;cx.globalAlpha=.28;cx.fill(q.p);cx.globalAlpha=1;cx.strokeStyle=on.people?hue(q.start-1):P.stone;cx.lineWidth=1.3;cx.setLineDash([4,2]);cx.stroke(q.p);cx.setLineDash([])}
   const roads=D.by.road.filter(live),brs=(D.by.bridge||[]).filter(live);
   cx.strokeStyle=P.rede;for(const q of roads){const g=grade(q);cx.lineWidth=WID[g]+(g?1.3:.9);if(!g)cx.globalAlpha=.55;cx.stroke(q.p);cx.globalAlpha=1}
   for(const b of brs){cx.lineCap='butt';cx.strokeStyle=P.wall;cx.lineWidth=11;cx.stroke(b.p);cx.lineCap='round'}
-  for(const q of D.by.market||[])if(live(q)){cx.fillStyle=P.road;cx.fill(q.p);cx.strokeStyle=P.rede;cx.lineWidth=.6;cx.stroke(q.p)}
+  for(const q of D.by.market||[])if(live(q)){const s=shape(q).p;cx.fillStyle=P.road;cx.fill(s);cx.strokeStyle=P.rede;cx.lineWidth=.6;cx.stroke(s)}
   for(const q of roads){cx.strokeStyle=on.people&&(q.old||q.planned)?hue(q.root):P.road;cx.lineWidth=WID[grade(q)];cx.stroke(q.p)}
   for(const b of brs){cx.strokeStyle=P.road;cx.lineWidth=8;cx.stroke(b.p)}
-  if(!brs.length&&D.by.river){cx.globalAlpha=.65;cx.fillStyle=P.river;for(const v of D.by.river)cx.fill(v.p);cx.globalAlpha=1}      // a ford: the road goes under the water
+  if(!brs.length&&D.by.river){cx.globalAlpha=.65;cx.fillStyle=P.river;for(const v of rivers)cx.fill(v.p);cx.globalAlpha=1}      // a ford: the road goes under the water
   for(const q of D.by.quay||[])if(live(q)){cx.lineCap='butt';cx.strokeStyle=P.quay;cx.lineWidth=3.4;cx.stroke(q.p);cx.setLineDash([2.6,9]);cx.lineWidth=7.5;cx.stroke(q.p);cx.setLineDash([]);cx.lineCap='round'}      // a quay, with its mooring posts
-  for(const q of D.by.hall||[])if(live(q)){cx.fillStyle=P.mkt;cx.fill(q.p);cx.strokeStyle=P.wall;cx.lineWidth=2.2;cx.stroke(q.p)}
+  for(const q of D.by.hall||[])if(live(q)){const s=shape(q).p;cx.fillStyle=P.mkt;cx.fill(s);cx.strokeStyle=P.wall;cx.lineWidth=2.2;cx.stroke(s)}
   if(on.houses){cx.lineWidth=.35;cx.strokeStyle=P.bld;for(const b of D.by.building)if(live(b)){if(bare(b)){cx.fillStyle=P.halo;cx.fill(b.p);cx.strokeStyle=P[b.material];cx.lineWidth=1.3;cx.stroke(b.p);cx.strokeStyle=P.bld;cx.lineWidth=.35;continue}if(b.spans)continue;cx.fillStyle=tint(b)||(b.shop?P.shop:P[b.material]);cx.fill(b.p);cx.stroke(b.p);if(b.court){cx.fillStyle=P.court;cx.fill(b.court);cx.stroke(b.court)}}
     if(k>1.6){cx.strokeStyle=P.wall;cx.lineWidth=1.1;cx.lineCap='butt';cx.beginPath();for(const b of D.by.building)if(b.door&&live(b)&&!bare(b)){const[x,y]=b.door,t=front(b);cx.moveTo(x-t[0]*.7,y-t[1]*.7);cx.lineTo(x+t[0]*.7,y+t[1]*.7)}cx.stroke();cx.lineCap='round'}
     // rooms built over a lane: the lane shows through
@@ -162,17 +166,17 @@ function draw(){raf=0;if(!D||!cv.clientWidth)return;key();if(!view)fit();if(D.th
     cx.lineWidth=1.3;cx.strokeStyle=P.wall;for(const b of D.by.building)if(own.has(b.plot)&&live(b))cx.stroke(b.p)}
   for(const q of D.by.damage||[])if(live(q)){cx.fillStyle=P.burn;cx.globalAlpha=.45*(1-(year-q.start)/(q.end-q.start));cx.fill(q.p);cx.globalAlpha=1}
   if(on.traffic){cx.strokeStyle=P.traf;cx.globalAlpha=.75;for(const q of roads){let v=0;for(const t of q.hist||[])if(t[0]<=year)v=t[1];if(!v)continue;cx.lineWidth=Math.min(16,.6+Math.sqrt(v)*1.5);cx.stroke(q.p)}cx.globalAlpha=1}
-  if(on.walls){for(const q of D.by.oldwall||[])if(live(q)){cx.lineCap='butt';cx.strokeStyle=on.people?hue(q.start-1):P.stone;cx.lineWidth=3;cx.stroke(q.p);cx.lineCap='round'}
+  if(on.walls){for(const q of D.by.oldwall||[])if(live(q)){cx.lineCap='butt';cx.strokeStyle=on.people?hue(q.start-1):P[q.material]||P.stone;cx.lineWidth=3;cx.stroke(q.p);cx.lineCap='round'}
     for(const q of D.by.wall||[])if(live(q)){cx.lineCap='butt';cx.strokeStyle=on.people?hue(q.root):P.wall;cx.lineWidth=4;cx.stroke(q.p);cx.lineCap='round';cx.fillStyle=P.wall;for(let i=0;i<q.g.length;i+=2){cx.beginPath();cx.arc(q.g[i],q.g[i+1],4.4,0,7);cx.fill()}}
     for(const q of[...(D.by.gate||[]),...(D.by.postern||[])])if(live(q)){const s=q.kind==='gate'?7:3.6;cx.fillStyle=P.gate;cx.strokeStyle=P.wall;cx.lineWidth=1.6;cx.beginPath();cx.rect(q.g[0]-s,q.g[1]-s,2*s,2*s);cx.fill();cx.stroke()}}
-  if(on.gone){for(const q of D.by.lost||[])if(q.end<=year){cx.fillStyle=P.land;cx.globalAlpha=.5;cx.fill(q.p);cx.globalAlpha=1;cx.strokeStyle=P.gone;cx.setLineDash([9,4]);cx.lineWidth=3;cx.stroke(q.p);cx.setLineDash([]);cx.lineWidth=.9;for(const u of[...D.by.plot,...D.by.building,...D.by.road])if(u.end===q.end&&u.why===q.why){cx.globalAlpha=u.kind==='plot'?.45:.9;cx.stroke(u.p)}cx.globalAlpha=1}      // ground that went under the sea, and what stood on it
+  if(on.gone){for(const q of D.by.lost||[])if(q.end<=year){cx.fillStyle=P.land;cx.globalAlpha=.5;cx.fill(q.p);cx.globalAlpha=1;cx.strokeStyle=P.gone;cx.setLineDash([9,4]);cx.lineWidth=3;cx.stroke(q.p);cx.setLineDash([]);cx.lineWidth=.9;for(const u of[...D.by.plot,...D.by.building,...D.by.road,...D.by.compound||[],...D.by.market||[],...D.by.hall||[]])if(u.end===q.end&&u.why===q.why){cx.globalAlpha=u.kind==='plot'?.45:.9;cx.stroke(u.p)}cx.globalAlpha=1}      // ground that went under water, and what stood on it
     cx.strokeStyle=P.gone;cx.lineCap='butt';for(const q of D.by.road)if(q.end<=year){cx.globalAlpha=.5;cx.setLineDash([2,4]);cx.lineWidth=1.2;if(q.planned){cx.setLineDash([]);cx.lineWidth=2.6;cx.globalAlpha=.85}else if(m.peoples&&people(q.start)<people(year))continue;cx.stroke(q.p)}cx.globalAlpha=1;
     if(m.peoples){cx.setLineDash([]);cx.lineWidth=1.4;const old=new Set();for(const q of D.by.compound||[])if(q.end<=year){old.add(q.id);cx.stroke(q.p)}for(const b of D.by.building)if(old.has(b.plot))cx.stroke(b.p)}      // a plan that was given up, and its public buildings
     cx.setLineDash([3,2]);cx.lineWidth=1.3;for(const q of D.by.plot)if(q.end>year&&(q.lost??=once(q))<=year&&!bare(q))cx.stroke(shape(q).p);
     if(seas.length&&year>D.by.sea[0].start){cx.save();cx.beginPath();cx.rect(4,4,m.w-8,m.h-8);cx.clip();const land=new Path2D;land.rect(0,0,m.w,m.h);for(const v of seas)land.addPath(v.p);cx.clip(land,'evenodd');cx.setLineDash([9,4]);cx.lineWidth=3;for(const v of D.by.sea)if(v.start===m.start)cx.stroke(v.p);cx.restore()}      // the shore the first people found
     for(const q of D.by.quay||[])if(q.end<=year){cx.setLineDash([3,2]);cx.lineWidth=5;cx.stroke(q.p)}
     for(const q of D.by.damage||[])if(q.end<=year){cx.setLineDash([2,3]);cx.lineWidth=2;cx.stroke(q.p)}
-    for(const q of D.by.wall||[])if(q.end<=year){cx.setLineDash([10,5]);cx.lineWidth=4.5;cx.stroke(q.p)}cx.setLineDash([]);
+    for(const q of D.by.wall||[])if(q.end<=year){cx.save();if(D.by.wall.some(w=>w.start<=year&&w.replaces?.includes(q.id))){const l=new Path2D;for(const o of D.by.lost||[])l.addPath(o.p);cx.clip(l)}cx.setLineDash([10,5]);cx.lineWidth=4.5;cx.stroke(q.p);cx.restore()}cx.setLineDash([]);
     for(const q of D.by.gate||[])if(q.end<=year){cx.lineWidth=2.4;cx.strokeRect(q.g[0]-7,q.g[1]-7,14,14)}}
   cx.setTransform(r,0,0,r,0,0);const S=(x,y)=>[x*k+ox,y*k+oy],used=[],solid=[];
   if(on.houses)for(const b of D.by.building)if(own.has(b.plot)&&live(b))solid.push([...S(b.box[0],b.box[1]),...S(b.box[2],b.box[3])]);
@@ -184,7 +188,7 @@ function draw(){raf=0;if(!D||!cv.clientWidth)return;key();if(!view)fit();if(D.th
   if(on.houses&&m.trades?.length)for(const b of D.by.building)if(b.trade&&live(b)&&!bare(b)){const i=m.trades.findIndex(t=>t.id===b.trade),[x,y]=S(...mid(b)),z=Math.max(3,Math.min(11,2.2+1.9*k));if(i<0||x<-9||x>w+9||y<-9||y>h+9)continue;
     cx.save();cx.translate(x,y);cx.beginPath();cx.arc(0,0,z*1.65,0,7);cx.fillStyle=P.halo;cx.fill();cx.lineWidth=1.2;cx.strokeStyle=P.wall;cx.stroke();cx.scale(z,z);cx.fillStyle=P.wall;cx.fill(MARK[i%MARK.length][1]);cx.restore()}
   if(spot){const[a,b]=S(...spot);cx.beginPath();cx.arc(a,b,9,0,7);cx.lineWidth=5;cx.strokeStyle=P.halo;cx.stroke();cx.lineWidth=2.5;cx.strokeStyle=P.gone;cx.stroke()}
-  if(on.names){for(const q of[...(D.by.market||[]),...(D.by.hall||[]),...(D.by.bridge||[]),...(D.by.quay||[])])if(live(q))name(q,15,800,q.kind==='market'&&long(q)?nearest(q,m.heart):q.box);
+  if(on.names){for(const q of[...(D.by.market||[]),...(D.by.hall||[]),...(D.by.bridge||[]),...(D.by.quay||[])])if(live(q))name(q,15,800,q.kind==='market'&&long(q)?nearest(q,heart()):q.box);
     for(const q of D.by.gate||[])if(live(q)||on.gone&&q.end<=year&&people(q.start)===people(year)){const[a,b]=S(...q.g);if(a>0&&a<w&&b>0&&b<h)[[a,b-13,0],[a,b+25,0],[a+12,b+5,1],[a-12,b+5,-1]].some(p=>label(q.title,p[0],p[1],14,live(q)?null:P.gone,null,p[2]))}
     for(const q of D.by.compound||[])if(live(q))name(q,13);
     for(const q of m.places){if(q.start>year||q.end<=year)continue;const[a,b]=S(...q.at),t=(q.sea?'By sea to ':'To ')+q.name;label(t,a,b,14)||label(t,Math.max(bar*k+24,a),b,14,null,0,1)}}
@@ -202,7 +206,7 @@ function key(){const m=D.meta,P=PAL[dark()?'dark':'light'],all=m.peoples?D.by.bu
     ...on.houses&&(D.by.ruin||[]).some(live)?[[P.stone+'48','Ruin']]:[],...on.plots&&(D.by.trace||[]).some(live)?[[null,'Old street','M-1-.25H-.2V.25H-1ZM.2-.25H1V.25H.2Z']]:[],
     ...(D.by.ground||[]).some(q=>q.dry&&live(q))?[[P.mud,'Ground the sea has left']]:[],
     ...on.gone&&D.by.sea?.some(q=>q.end<=year)?[[null,'First shore, old quays','M-1-.25H-.2V.25H-1ZM.2-.25H1V.25H.2Z']]:[],
-    ...on.gone&&D.by.lost?.some(q=>q.end<=year)?[[P.gone+'55','Land the sea took']]:[],
+    ...on.gone&&D.by.lost?.some(q=>q.end<=year)?[[P.gone+'55',D.by.lost[0].title]]:[],
     ...on.rock?D.meta.rock.map((n,i)=>[P.rock[i],n[0].toUpperCase()+n.slice(1)+' below']).reverse():[]];
   const h=rows.map(r=>r[2]?`<li><svg viewBox="-1.2 -1.2 2.4 2.4" aria-hidden="true"><path d="${r[2]}"/></svg>${r[1]}</li>`:`<li><i style="background:${r[0]}"></i>${r[1]}</li>`).join('');if(h!==keyed){keyed=h;$('key').hidden=!h;$('key').innerHTML=h}}
 const paint=()=>{raf||=requestAnimationFrame(draw)};
@@ -210,19 +214,22 @@ const paint=()=>{raf||=requestAnimationFrame(draw)};
 const inP=(g,x,y)=>{let c=false;for(let i=0,j=g.length-2;i<g.length;j=i,i+=2)if(g[i+1]>y!==g[j+1]>y&&x<(g[j]-g[i])*(y-g[i+1])/(g[j+1]-g[i+1])+g[i])c=!c;return c};
 const nearL=(g,x,y,d)=>{for(let i=2;i<g.length;i+=2){const a=g[i-2],b=g[i-1],u=g[i]-a,v=g[i+1]-b,t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v||1)));if(Math.hypot(a+t*u-x,b+t*v-y)<d)return true}return false};
 const by={household:'a household','households together':'several households',ruler:'the ruler',travellers:'travellers',accident:'accident'};
-function what(r){if(r.title)return r.title;if(r.kind==='building')return(live(r)&&bare(r)?'Empty '+(r.material==='earth'?'rammed earth':r.material):r.material==='earth'?'Rammed earth':r.material[0].toUpperCase()+r.material.slice(1))+' '+r.use+((r.use==='house'||r.trade)&&r.floors>1?`, ${r.floors} floors`:'');if(r.kind==='plot')return r.replaces?'Plot redrawn':'Plot marked out';if(r.kind==='road')return r.ring?'Ring street':r.through?'Road':'Lane';if(r.kind==='field')return r.wet?D.meta.country?.wet_title||'Water meadow':D.meta.country?.dry_title||'Ploughed strips';return r.kind}
+const made=m=>m==='earth'?'rammed earth':m,cap=s=>s[0].toUpperCase()+s.slice(1);          // how a material is called
+function what(r){if(r.title)return r.title+((r.kind==='wall'||r.kind==='oldwall')&&r.material?`, ${made(r.material)}`:'');if(r.kind==='building')return(live(r)&&bare(r)?'Empty '+made(r.material):cap(made(r.material)))+' '+r.use+((r.use==='house'||r.trade)&&r.floors>1?`, ${r.floors} floors`:'');if(r.kind==='plot')return r.replaces?'Plot redrawn':'Plot marked out';if(r.kind==='road')return r.ring?'Ring street':r.through?'Road':'Lane';if(r.kind==='field')return r.wet?D.meta.country?.wet_title||'Water meadow':D.meta.country?.dry_title||'Ploughed strips';return r.kind}
 function look(x,y){spot=[x,y];const hits=[];for(const r of D.all){if(r.id==null&&r.kind!=='field')continue;const g=r.g;let ok;if(POINTS[r.kind])ok=Math.hypot(g[0]-x,g[1]-y)<9;else{const b=r.box;if(x<b[0]-8||x>b[2]+8||y<b[1]-8||y>b[3]+8)continue;ok=LINES[r.kind]?nearL(g,x,y,r.kind==='road'?3.6:5):inP(g,x,y)||(r.was||[]).some(w=>inP(w.g,x,y))}if(ok)hits.push(r)}
   let sea=hits.filter(r=>r.kind==='sea');if(sea.length){const z=sea.at(-1);for(const r of sea)hits.splice(hits.indexOf(r),1);if(z.end<Infinity)hits.push({...z,start:sea[0].start,cause:'Open water',maker:'',why:z.why})}      // drawn anew as the shore moved, but it was one sea
-  hits.sort((a,b)=>a.start-b.start||a.id-b.id);const g=D.grid,i=Math.min(g.ny-1,y/g.cell|0)*g.nx+Math.min(g.nx-1,x/g.cell|0),wet=[...D.by.river||[],...(D.by.sea||[]).filter(live)].some(v=>inP(v.g,x,y)),water=D.meta.water||'the river',dried=!wet&&(D.by.sea||[]).some(v=>inP(v.g,x,y)),Water=water[0].toUpperCase()+water.slice(1);
+  hits.sort((a,b)=>a.start-b.start||a.id-b.id);const g=D.grid,i=Math.min(g.ny-1,y/g.cell|0)*g.nx+Math.min(g.nx-1,x/g.cell|0),wet=[...D.by.river||[],...taken(),...(D.by.sea||[]).filter(live)].some(v=>inP(v.g,x,y)),water=D.meta.water||'the river',dried=!wet&&(D.by.sea||[]).some(v=>inP(v.g,x,y)),Water=water[0].toUpperCase()+water.slice(1);
   let last=hits.filter(live).sort((a,b)=>(b.kind==='building')-(a.kind==='building')).at(0);
   $('st').textContent=last?what(last):wet?Water:'Open ground';$('sd').textContent=wet?'':dried?`${Water} was here once.`:`${Math.round(g.height[i]/10)} m above ${water}, on ${D.meta.rock[+g.rock[i]]}${g.flood[i]==='1'?', and it floods':''}.`;
   $('sl').replaceChildren(...hits.map(r=>{const li=document.createElement('li'),b=document.createElement('button'),t=document.createElement('b'),s=document.createElement('span');
     t.textContent=`${r.start}${r.end<Infinity?' to '+r.end:' on'}: ${what(r)}`;s.textContent=[r.cause&&r.cause+(r.maker&&r.maker!=='accident'&&r.maker!=='time'?`. By ${by[r.maker]||r.maker}.`:'.'),r.kind==='field'&&'Laid out to feed the growing town.',...(r.empty||[]).filter(q=>q[1]!==q[0]).map(q=>`Stood empty from ${q[0]}${q[1]??(r.end<Infinity)?' to '+(q[1]??r.end):''}.`),r.why&&r.kind!=='damage'&&r.why+'.'].filter(Boolean).join(' ');
     b.append(t,s);b.onclick=()=>go(r.start);li.append(b);li.r=r;return li}));$('spot').hidden=false;$('spot').scrollTop=0;mark();paint()}
 function mark(){for(const li of $('sl').children)li.classList.toggle('on',live(li.r))}
+// which part of the scenario an event or an era came from, for whoever rests the pointer on it
+const FROM={site:'From the site: what the land and the water do',context:'From the context: what comes from outside, such as trade, war or plague',culture:'From the culture: what these people do in any town of theirs',scenario:'From the scenario: what belongs to this town'};
 function go(y){if(!D)return;const{start,end}=D.meta;year=Math.max(start,Math.min(end,y));$('year').value=year;$('yr').textContent=year;
   const hs=D.by.building.filter(b=>(b.use==='house'||b.trade)&&live(b)),m=hs.filter(bare).length,n=hs.length-m||!D.meta.peoples?`${hs.length-m} houses`:'Nobody lives here'+(m?`, and ${m} standing empty`:''),e=D.story.filter(l=>l.year<=year).at(-1),b=document.createElement('b');
-  b.textContent=year===end?`${n}. `:`${e.year}: ${e.title}. `;$('ev').replaceChildren(b,year===end?D.meta.closing:`${e.note} ${n}.`);mark();paint()}
+  b.textContent=year===end?`${n}. `:`${e.year}: ${e.title}. `;$('ev').replaceChildren(b,year===end?D.meta.closing:`${e.note} ${n}.`);$('ev').title=year!==end&&FROM[e.part]||'';mark();paint()}
 // a name on the slider that would run into another moves to the row below or to one side of its mark, or goes; events go before compounds
 function ticks(){const box=i=>i.firstChild.getBoundingClientRect(),put=[],all=[...$('ticks').children].sort((a,b)=>('minor'in a.dataset)-('minor'in b.dataset));
   for(const i of all){const s=i.firstChild.style,hit=()=>{const a=box(i);return put.some(o=>{const b=box(o);return b.left<a.right+5&&b.right>a.left-5&&Math.abs(a.top-b.top)<10})};s.transform=s.visibility='';const w=i.offsetWidth/2+3;

@@ -1,108 +1,19 @@
-# A harbour town of north-west Europe, 1000 to 1750: the people of the river town, on a coast. How the parts combine is explained
-# in scenarios/rivertown.toml. This file holds only what belongs to this culture on this site.
+# A harbour town of north-west Europe, 1000 to 1750: the people of the river town, on a coast.
+# What these people do on any coast is in the culture, under [on.sea].
+# This file holds the map, and the years of what the sea does.
+# The format is explained in docs/scenario-format.md.
 name = "Harbour town"
 closing = "Why does the town stand here and not further along the coast? Click the quay, or a house behind it, for its history."
 
 [parts]
 site = "sites/harbour.toml"
 culture = "cultures/northwest-europe.toml"
+context = "contexts/medieval-europe.toml"
 
 [map]
 width = 1500
 height = 1100
 cell = 5
-
-[agents.merchant]
-title = "Merchant"
-use = "merchant's house"
-yard = "warehouse"
-cause = "Goods come ashore here, and the long plot has room for a warehouse"
-
-[agents.fisher]
-title = "Fisher"
-use = "fisher's house"
-yard = "net shed"
-cause = "Boats can be pulled up on the shore, and nets dried beside it"
-
-[agents.shipwright]
-title = "Shipwright"
-use = "shipwright's house"
-yard = "boat shed"
-cause = "Hulls are built on open ground close to the water"
-
-[agents.tanner]
-needs = { landing = -1.2 }        # there is no downstream here; people keep the smell from the quay
-
-[texts]
-founded = "A few huts above the beach"
-founded_note = "Boats already come ashore here."
-plot_first = "Dry ground close to where boats land"
-
-[names]
-town_a = ["Harrow", "Ald", "Wen", "Mill", "Oster", "Bram", "Kels", "Thorn", "Eller", "Stan", "Marl", "Cope"]
-town_b = ["mouth", "haven", "ness", "wick"]
-sea = ["Varrenholm", "Lisk", "Osmark", "Tarrow", "Brennet"]      # places overseas
-
-[[events]]
-id = "hall"
-note = "It stands on the high ground above the harbour."
-
-[[events]]
-id = "quay"
-before = "wall"
-maker = "the merchants"
-title = "A quay is built"
-short = "Quay"
-cause = "Ships can lie alongside, where goods had to be carried through the surf"
-note = "More goods come by sea, and merchants want the plots behind it."
-[events.when]
-earliest = 1090
-spread = 70
-houses = 25
-odds = 0.95
-chance = 0.1
-[[events.do]]
-verb = "quay"
-title = "Quay"
-length = [110, 170]
-out = [7, 11]
-way = "The street along the quay"
-why = "Cleared for the quay"
-[[events.do]]
-verb = "attract"
-houses = 70
-per_year = 0.5
-
-[[events]]
-id = "reclaim"
-before = "wall"
-maker = "the merchants"
-title = "The waterfront moves out"
-short = "New front"
-cause = "Ships need deeper water, and the ground won behind a new quay can be built on"
-note = "A new quay stands {metres} m further out. The old one is buried, and its street is now a street inland."
-closing = "The town grew out into the water. Which street was once the quay? Switch on “What is gone” to check."
-[events.when]
-earliest = 1190
-latest = 1500
-spread = 50
-after = "quay"
-gap = 60
-houses = 100
-odds = 0.7
-chance = 0.06
-[[events.do]]
-verb = "quay"
-title = "New quay"
-length = [140, 230]
-out = [32, 46]
-ground = "Made ground"
-way = "The street along the new quay"
-why = "Buried behind the new waterfront"
-[[events.do]]
-verb = "attract"
-houses = 40
-per_year = 0.5
 
 [[events]]
 id = "storm"
@@ -121,50 +32,3 @@ id = "drowning"
 [events.when]
 earliest = 1230
 latest = 1680
-
-[[events]]
-id = "new_landing"
-before = "decline"
-maker = "the merchants"
-title = "A new quay on the new shore"
-short = "New quay"
-cause = "The old quay stands dry, and deep water has moved away from it"
-note = "It stands {moved} m from the old landing, and a road crosses the silt to reach it."
-closing = "The sea once came up to the old quay. Can you find where? Switch on “What is gone” to check."
-[events.when]
-after = "silting"
-gap = 50
-port_below = 0.6
-odds = 0.65
-chance = 0.05
-[[events.do]]
-verb = "quay"
-title = "New quay"
-length = [90, 140]
-out = [8, 14]
-within = 280
-way = "The way to the new quay"
-why = "Cleared for the new quay"
-
-[[events]]
-id = "rebuilt_quay"
-before = "decline"
-maker = "the merchants"
-title = "The quay is built again"
-short = "Quay again"
-cause = "The sea took the old quay, and goods come through the surf again"
-note = "It stands {moved} m from the last landing, on the shore as the sea left it."
-[events.when]
-after = "drowning"
-gap = 15
-port_below = 0.61        # without a quay it is 0.6 at best
-odds = 0.95
-chance = 0.1
-[[events.do]]
-verb = "quay"
-title = "New quay"
-length = [100, 150]
-out = [8, 12]
-within = 160
-way = "The way to the new quay"
-why = "Cleared for the new quay"

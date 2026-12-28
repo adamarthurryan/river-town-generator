@@ -28,7 +28,7 @@ def watch():
     def settle_(T, want, low=.95):
         if T.t >= 1150 and low > .9 and 'slots' not in seen:
             T.find_centres(); free = [s for s in T.free() if 'q' in s]
-            sc = fields.score(T, T.sc['agents']['household']['needs'], free)
+            sc = fields.score(T, T.people.agents['household']['needs'], free)
             seen['slots'] = dict(t=T.t, at=np.array([s['c'] for s in free]), score=sc, far=T.far.copy(), low=low)
         return settle(T, want, low)
     def cut_(T, r, c, cause, closed=False):
@@ -77,7 +77,7 @@ def ground(ax, T, shade=True):
 
 def town(ax, T, y, box, plots=True, materials=True):
     """The town as it stands in year y, drawn from its records."""
-    W = T.sc['streets']['widths']; f = [e for e in T.f if alive(e, y)]; tb = shapely.box(*box).buffer(60)
+    W = T.people.streets['widths']; f = [e for e in T.f if alive(e, y)]; tb = shapely.box(*box).buffer(60)
     near = lambda e: e['geom'].intersects(tb)
     ground(ax, T, shade=False)
     for e in f:
@@ -146,7 +146,7 @@ def fig_growth(T):
 
 def fig_lane(T):
     s = seen['lane']; L = T.land; box = crop(T, 260, s['target']); fig, ax = plt.subplots(1, 2, figsize=(13, 5.2))
-    N = T.sc['lanes']; d = np.where(L.water_mask, np.nan, s['road_d'])
+    N = T.people.lanes; d = np.where(L.water_mask, np.nan, s['road_d'])
     im = ax[0].imshow(d, cmap='YlOrBr', extent=(0, L.W, L.H, 0), vmax=150); ax[0].contour(L.XX, L.YY, s['road_d'], levels=[N['gap']], colors='k', linewidths=.8, linestyles='--')
     ax[0].plot(*s['target'], 'X', ms=11, color='#d0341c', mec='k'); fig.colorbar(im, ax=ax[0], fraction=.04, label='metres to the nearest street')
     frame(ax[0], T, box); ax[0].set_title(f"Ground no street reaches, {s['t']} (dashed: {N['gap']} m)", loc='left')
@@ -186,7 +186,7 @@ def fig_materials(T):
         for m in MAT: n[m].append(hs.count(m))
     ax[1].stackplot(years, *[n[m] for m in MAT], colors=list(MAT.values()), labels=list(MAT)); ax[1].legend(loc='upper left'); ax[1].set_xlim(1000, 1750)
     ax[1].set_title('Houses standing, by material', loc='left'); ax[1].set_xlabel('year')
-    for l in T.layers.order:
+    for l in T.eras:
         if l['id'] in ('masonry', 'brickmaking'): ax[1].axvline(l['start'], color='k', lw=.6, ls=':'); ax[1].annotate(l['title'], (l['start'], ax[1].get_ylim()[1] * .6), rotation=90, fontsize=7, ha='right', va='top')
     save(fig, 'materials.png')
 

@@ -1,0 +1,52 @@
+# Site: a valley in dry hills, with one river that people cross, on ground that shakes now and then. The town starts at the best place to cross.
+# It is the kind of land of sites/river.toml, but dry, with other rock and with earthquakes.
+# The format is explained in docs/scenario-format.md.
+
+[site]
+kind = "river"
+water = "the river"
+climate = "dry"
+
+[traffic]
+ford_wait = 150
+
+# ---- the rock
+[rock]
+tilt = 0.016
+
+[[rock.layers]]
+id = "marl"
+top = 13
+clay = 1.0
+
+[[rock.layers]]
+id = "limestone"
+top = 29
+stone = 1.0
+
+[[rock.layers]]
+id = "sandstone"
+stone = 0.6
+
+# ---- what the ground does. The years are the scenario's
+[[events]]
+id = "earthquake"
+maker = "accident"
+title = "An earthquake"
+short = "Earthquake"
+cause = "The ground shakes at night, and old walls fall"
+note = "It brings down {lost}, the weakest walls first."
+note_none = "The ground shakes, but no house comes down."
+[events.when]
+odds = 0.6
+chance = 0.05
+[[events.do]]
+verb = "damage"
+title = "Brought down by the earthquake"
+named = "the earthquake"
+share = [0.2, 0.45]
+where = { taste = 1.0, steepness = 2.0 }
+always = "weak"     # materials with this property all go. Where no material has it, `others` counts for every house
+others = 0.3
+scar = 25
+rebuild = 0.3

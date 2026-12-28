@@ -1,13 +1,13 @@
-# Culture: a North African medina, 800 to 1900. Courtyard houses, dead-end lanes and a market street of small shops.
+# Culture: a North African medina, made for the years 800 to 1900. Courtyard houses, dead-end lanes and a market street of small shops.
 # Its rules are modelled on Fez and Tunis; ideas/medina-research.md gives the sources, says which points are only weakly
-# supported, and lists what is left out. The keys are explained in northwest-europe.toml; here only what differs is.
+# supported, and lists what is left out.
+# The format is explained in docs/scenario-format.md.
 
+uses = ["../traditions/islamic-town.toml"]       # the great mosque, neighbourhood mosques, bathhouses and funduqs
 closing = "Follow a lane until it ends. Whose doors open on it? Click the lane, then a house, for their history."
 
-[time]
-start = 800         # Fez began in 789 and 809
-end = 1900          # before the colonial new towns
-step = 5
+[culture]
+lands = ["river", "sea", "dry"]
 
 [growth]
 max_houses = [170, 390]
@@ -20,9 +20,9 @@ form = "courtyards"
 width = [8.5, 13.5]  # one study models a medina house on a plot 11 m wide, 88 square metres
 depth = [9, 14]
 court = [0.17, 0.34] # the court's share of the plot; about 0.23 fits the figures for Tripoli, the only ones found
-wing = 2.5           # metres from the outer wall to the court, at least; a plot too small for that has no court
-fill = 6.0           # gaps up to this wide between a new plot and what stands beside it are taken into the plot
-doors = 3.0          # how far, in metres, people like their door to be from facing another
+wing = 2.5
+fill = 6.0
+doors = 3.0
 split_over = 17
 join_up_to = 25
 
@@ -40,14 +40,7 @@ shortest = 14
 bend = 1.3
 bank = 15
 
-# Dead ends. Several households lay one out together behind the streets when a home there suits them better, on the
-# household's own `needs`, than the free places left. It belongs to the people whose doors open on it.
-#   share      of the lanes laid out this way that are closed; the rest run on to another street if there is one
-#   setback, keep  as for streets
-#   longest    metres
-#   room       free ground needed round the far end, metres
-#   bid        how much better the new place must score
-#   branches   how many dead ends deep: 2 lets a dead end branch off another
+# ---- dead ends
 [lanes.closed]
 share = 0.82
 setback = 1.2        # dead ends were about 2 m wide
@@ -74,7 +67,7 @@ privacy = 0.5
 [agents.household.needs]
 nearness = 3.6
 distance = -26.0       # water, bread, the bath and the mosque are all fetched or reached on foot
-privacy = 1.3          # 1 far down a dead end where few pass, 0 on a street
+privacy = 1.3
 traffic = -0.15        # passers-by are no advantage to a home
 steepness = -7.0
 flood = -1.1
@@ -139,8 +132,7 @@ distance = -8.0
 steepness = -7.0
 taste = 0.3
 
-# project = "shop": trades that rent the small shops of a market street (the event "suq" below). Each shop goes to the
-# trade whose needs it suits best, while that trade wants another. `share` is of the shops.
+# ---- trades that rent the small shops of the suq
 [agents.bookseller]
 project = "shop"
 share = 0.1
@@ -189,125 +181,21 @@ cause = "The hammering is kept away from the great mosque. The rent still goes t
 congregation = -1.5
 traffic = 0.3
 
-# Without a `yard`, a compound's ground is cut round its buildings, which may stand askew to the street, with a corner on it.
-# `ground` tells the viewer how to draw it: "paved", or green if left out.
+# ---- the institutions of an Islamic town, from the tradition: what is of the Maghreb
 [agents.great_mosque]
-project = "compound"
-maker = "the ruler and the townspeople"
-title = "The congregational mosque is founded"
-short = "Mosque"
-cause = "The whole town needs one place for the Friday prayer"
-names = "great_mosque"
-when = { chance = 0.004, serves = 100000 }      # one for the town
-ground = "paved"
-buys = { most = 12, price = 0.12, why = "Bought and cleared for the congregational mosque" }
-emits = { congregation = { strength = 1.0, reach = 90 }, sanctity = { strength = 1.0, reach = 70 } }
 facing = 157           # medieval mosques in the Maghreb often faced 154 to 159, not the bearing computed today
 sway = 6
-scale = [0.8, 1.05]
-
-[agents.great_mosque.needs]
-nearness = 4.0
-distance = -10.0
-traffic = 0.3
-privacy = -1.5
-steepness = -9.0
-flood = -2.0
-taste = 0.2
-
-# the prayer hall lies across the bearing it faces, with a court behind it and a minaret in the corner of the court
-[[agents.great_mosque.buildings]]
-use = "mosque"
-material = "brick"
-floors = 1
-parts = [[8, 0, 16, 32], [-8, 14.25, 17, 3.5], [-8, -14.25, 17, 3.5], [-15, 0, 3.5, 32], [-15, 13.5, 6, 6]]
 
 [agents.mosque]
-project = "compound"
-maker = "the people of the quarter"
-title = "A neighbourhood mosque is built"
-title_again = "Another neighbourhood mosque is built"
-cause = "The daily prayers need a place close to home"
-names = "mosque"
-when = { chance = 0.0012, serves = 115 }        # a survey of Fez about 1200 has one place of prayer to 114 houses
-ground = "paved"
-buys = { most = 4, price = 0.3, why = "Given or bought for a neighbourhood mosque" }
-emits = { sanctity = { strength = 1.0, reach = 70 } }
+when = { serves = 115 }        # a survey of Fez about 1200 has one place of prayer to 114 houses
 facing = 157
-sway = 20                                       # in Marrakesh one faces 103 and others 154 to 159
-scale = [0.85, 1.15]
-
-[agents.mosque.needs]
-nearness = 1.6
-distance = -8.0
-density = 2.0
-sanctity = -4.0
-steepness = -7.0
-flood = -1.5
-taste = 0.4
-
-[[agents.mosque.buildings]]
-use = "mosque"
-material = "brick"
-parts = [[2.5, 0, 6, 12], [-3.5, 4.75, 6.5, 2.5], [-3.5, -4.75, 6.5, 2.5], [-6, 0, 2, 12], [-6, 4.5, 3.5, 3.5]]
+sway = 20                      # in Marrakesh one faces 103 and others 154 to 159
 
 [agents.hammam]
-project = "compound"
-maker = "an endowment"
-title = "A bathhouse opens"
-title_again = "Another bathhouse opens"
-short = "Baths"
-cause = "Built to serve the quarter, and to pay for a mosque with its takings"
-names = "hammam"
-when = { chance = 0.0006, serves = 260 }
-ground = "paved"
-buys = { most = 4, price = 0.25, why = "Bought and cleared for a bathhouse" }
-emits = { bathing = { strength = 1.0, reach = 120 } }
-scale = [0.9, 1.1]
-
-[agents.hammam.needs]
-nearness = 2.0
-distance = -8.0
-density = 1.0
-water = 0.8
-bathing = -4.0
-steepness = -7.0
-taste = 0.3
-
-[[agents.hammam.buildings]]
-use = "bathhouse"
-material = "brick"
-parts = [[-5, 0, 7, 9], [1, 0, 6, 7], [6, 0, 5, 9]]
+when = { serves = 260 }        # the same survey has one to 960 houses, and then a town this small would have none
 
 [agents.funduq]
-project = "compound"
-maker = "an endowment"
-title = "A funduq opens"
-title_again = "Another funduq opens"
-short = "Funduq"
-cause = "Merchants from outside need rooms, and a safe court for goods and animals"
-names = "funduq"
-when = { chance = 0.0008, serves = 190 }        # the same survey has one to 191 houses
-ground = "paved"
-buys = { most = 6, price = 0.25, why = "Bought and cleared for a funduq" }
-emits = { lodging = { strength = 1.0, reach = 60 } }
-scale = [0.85, 1.1]
-
-[agents.funduq.needs]
-nearness = 2.4
-distance = -8.0
-traffic = 0.9
-privacy = -2.0
-lodging = -2.0
-steepness = -9.0
-flood = -1.0
-taste = 0.3
-
-[[agents.funduq.buildings]]
-use = "funduq"
-material = "brick"
-floors = 3
-parts = [[0, 7.5, 20, 5], [0, -7.5, 20, 5], [7.5, 0, 5, 20], [-7.5, 0, 5, 20]]
+when = { serves = 190 }        # the same survey has one to 191 houses
 
 [land_value]
 smooth = 15
@@ -343,23 +231,11 @@ high = "Smoke and stench"
 
 # ---- settings, and the layers that change them
 [settings]
-trade.volume = 1.0
-building.max_floors = 1
 plot.merge_rate = 0.03
-lane.cover_rate = 0.001       # chance each turn, in a full town, that a household builds a room over the lane
+lane.cover_rate = 0.001
 material.earth.pull = 1.0
 material.stone.pull = 0.35
 material.brick.pull = 0.1
-
-[[layers]]
-id = "trade"
-kind = "economy"
-title = "Caravans come more often"
-marks = "Trade across the desert and the sea fills the main streets."
-start = 950
-full = 1300
-spread = 40
-sets = { trade.volume = 2.4 }
 
 [[layers]]
 id = "brick"
@@ -413,15 +289,16 @@ imported = 0.2
 life = [140, 360]
 
 [country]
-ground = "dry"
 fields = "trees"
 dry_title = "Olive grove"
 wet_title = "Irrigated garden"
 
 [texts]
+founded = "A few houses where tracks meet"
+founded_note = "Caravans already rest here."
+plot_first = "A dry spot near the first houses"
 track = "The easiest way between places further off"
 plot_outside = "Room outside the wall, along the road to the gate"
-plot_ring = "Ground where the wall had been"
 plot_busy = "A place on the main street, though a home would rather be off it"
 plot_closed = "A quiet place on a dead end, away from the street"
 plot_market = "A place in the lanes behind the suq"
@@ -439,6 +316,8 @@ cover_use = "room over the lane"
 
 # ---- names: invented places, real words. Their meanings are in ideas/medina-research.md
 [names]
+town_a = ["Ayn "]
+town_b = ["ar-Rumman", "al-Luz", "al-Qasab", "ad-Difla", "al-Laqlaq", "as-Sarw", "al-Kharrub"]
 place = ["Suq al-Khamis", "Suq al-Arba", "al-Jabal", "as-Sahil", "al-Ghaba", "al-Ma'din", "al-Mallaha", "Ighrem", "Tighremt", "Tizi n Tala", "Aghbal", "Tamda", "Azaghar"]
 great_mosque = ["Congregational Mosque"]
 mosque = ["Mosque of the Fig Tree", "Mosque of the Well", "Mosque of the Steps", "Mosque of the Stork", "Mosque of the Weavers", "Mosque of the Two Doors", "Mosque of the Lantern", "Mosque of the Mill", "Mosque of the Reeds"]
@@ -462,6 +341,7 @@ chance = 0.08
 [[events.do]]
 verb = "market_street"
 title = "Suq"
+roles = ["enclosed", "shops", "trade"]
 reach = 105
 front = [2.4, 3.6]
 depth = [2.6, 3.4]
@@ -487,6 +367,7 @@ chance = 0.1
 [[events.do]]
 verb = "stronghold"
 title = "Kasbah"
+roles = ["apart", "enclosed"]
 away = [130, 260]
 radius = [36, 41]
 corners = 4
@@ -520,28 +401,9 @@ chance = 0.12
 [[events.do]]
 verb = "enclose"
 title = "Town wall"
+material = "earth"   # the walls of Fez are rammed earth with much lime
 takes_in = 0.9
 why = "Cleared for the wall"
-
-[[events]]
-id = "conquest"
-maker = "a conqueror"
-title = "The walls are torn down"
-short = "Walls down"
-cause = "The town held out against a siege, and this is its punishment"
-note = "{outside}% of the houses were already outside. The town lies open."
-closing = "This town's walls were torn down after a siege. Switch on “What is gone” to see where they stood, and what was built there since."
-[events.when]
-earliest = 1145
-latest = 1300
-spread = 40
-after = "wall"
-gap = 25
-odds = 0.5
-chance = 0.08
-[[events.do]]
-verb = "unenclose"
-why = "Pulled down with the wall"
 
 [[events]]
 id = "rewall"
@@ -552,64 +414,246 @@ cause = "A later ruler of the same dynasty wants the town safe"
 note = "The town has grown, so they take in more ground. They have {gates} gates, and {inside}% of the houses are inside."
 closing = "This town's walls were torn down and built again on another line. Switch on “What is gone” to see where the first ones stood."
 [events.when]
-after = "conquest"
-gap = 40
+unwalled_for = 40
 odds = 0.9
 chance = 0.08
 [[events.do]]
 verb = "enclose"
 title = "Town wall"
+material = "earth"
 takes_in = 0.94
 why = "Cleared for the new wall"
 
-[[events]]
-id = "plague"
-maker = "accident"
-title = "Plague"
-short = "Plague"
-cause = "The sickness that crossed the Mediterranean reaches the town"
-note = "{emptied} stand empty. Growth takes generations to recover."
-[events.when]
-earliest = 1348
-latest = 1450
-houses = 80
-odds = 0.75
-chance = 0.25
-[[events.do]]
-verb = "depopulate"
-named = "the plague"
-share = [0.2, 0.45]
-where = { density = 0.3, taste = 1.5 }
-decay = [15, 80]
-joined = 0.04
-lapse = 120
-recover = [100, 220]
-lasting = [0, 0.7]
+# ---- what they do on some lands only
 
-[[events]]
-id = "earthquake"
-maker = "accident"
-title = "An earthquake"
-short = "Earthquake"
-cause = "The ground shakes at night, and old walls fall"
-note = "It brings down {lost}, most of them of rammed earth."
-note_none = "Walls crack, but nothing falls."
-[events.when]
-earliest = 1522
-latest = 1760
-houses = 80
-odds = 0.6
+# a river
+[on.river.agents.tanner]
+needs = { downstream = 0.7 }
+
+[on.river.texts]
+founded = "A few houses at the ford"
+founded_note = "Caravans already cross here."
+plot_first = "A dry spot near the crossing"
+
+[on.river.names]
+town_a = ["Mashra ", "Wadi ", "Ayn "]
+
+[[on.river.events]]
+id = "bridge"
+before = "wall"
+maker = "the ruler"
+title = "A bridge replaces the ford"
+short = "Bridge"
+cause = "The river cuts the town in two when it is high"
+note = "The far bank is closer now, and the main street gets busier."
+[on.river.events.when]
+earliest = 1040                 # the first bridges of Fez, 1037 to 1049
+spread = 80
+houses = 60
+odds = 0.9
+chance = 0.1
+[[on.river.events.do]]
+verb = "bridge"
+title = "Bridge"
+traffic = 1.3
+[[on.river.events.do]]
+verb = "attract"
+houses = 60
+per_year = 0.5
+
+# the coast. The waterside is modelled on Béjaïa, Honaïne, Mahdia and Salé, because Tunis had its port at a distance (ideas/harbour-research.md)
+[on.sea]
+uses = ["../traditions/waterside.toml"]
+
+[on.sea.agents.merchant]
+title = "Sea merchant"
+use = "merchant's house"
+cause = "Close to the landing and the customs house, with a store on the court"
+share = 0.035
+
+[on.sea.agents.fisher]
+share = 0.045
+title = "Fisher"
+use = "fisher's house"
+cause = "Boats are pulled up on the beach outside, away from the ships"
+
+[on.sea.agents.shipwright]
+share = 0.012
+title = "Shipwright"
+use = "shipwright's house"
+cause = "Close to the beach where hulls are built"
+
+[on.sea.agents.tanner]
+needs = { landing = -1.0 }
+
+[on.sea.agents.customs_house]
+project = "compound"
+maker = "the governor"
+title = "A customs house opens"
+short = "Customs"
+cause = "Goods from the sea are weighed and taxed before they go into the town"
+names = "customs_house"
+when = { chance = 0.0012, serves = 100000 }     # one for the town
+ground = "paved"
+buys = { most = 6, price = 0.1, why = "Bought and cleared for the customs house" }
+scale = [0.9, 1.1]
+[on.sea.agents.customs_house.needs]
+landing = 6.0
+traffic = 0.3
+privacy = -1.5
+steepness = -8.0
+flood = -0.3
+taste = 0.2
+[[on.sea.agents.customs_house.buildings]]
+use = "customs house"
+material = "stone"
+parts = [[-6, 0, 5, 20], [2, 7.5, 12, 5], [2, -7.5, 12, 5]]
+
+[on.sea.agents.arsenal]
+project = "compound"
+maker = "the governor"
+title = "An arsenal is built"
+short = "Arsenal"
+cause = "The ruler wants galleys, and roofed halls by the water to build and keep them in"
+names = "arsenal"
+when = { chance = 0.0004, serves = 100000 }
+ground = "paved"
+buys = { most = 6, price = 0.2, why = "Bought and cleared for the arsenal" }
+scale = [0.9, 1.15]
+[on.sea.agents.arsenal.needs]
+water = 5.0
+landing = 1.0
+density = -0.8
+distance = -4.0
+steepness = -9.0
+flood = 0.0
+taste = 0.2
+[[on.sea.agents.arsenal.buildings]]          # two vaulted halls side by side, as al-Bakri describes at Mahdia
+use = "ship hall"
+material = "stone"
+parts = [[0, 5.5, 30, 9]]
+[[on.sea.agents.arsenal.buildings]]
+use = "ship hall"
+material = "stone"
+parts = [[0, -5.5, 30, 9]]
+
+[on.sea.agents.foreign_funduq]
+project = "compound"
+maker = "the customs"
+title = "A funduq for foreign merchants opens"
+title_again = "Another nation gets a funduq"
+short = "Foreigners"
+cause = "Merchants from across the sea may trade here, but lodge together where the customs can watch their goods"
+names = "foreign_funduq"
+when = { chance = 0.0006, serves = 260 }
+ground = "paved"
+buys = { most = 6, price = 0.2, why = "Bought and cleared for a funduq" }
+emits = { lodging = { strength = 1.0, reach = 60 } }
+scale = [0.85, 1.1]
+[on.sea.agents.foreign_funduq.needs]
+landing = 4.0
+traffic = 0.4
+privacy = -1.5
+lodging = -1.5
+distance = -20.0
+steepness = -9.0
+flood = -0.5
+taste = 0.3
+[[on.sea.agents.foreign_funduq.buildings]]
+use = "funduq"
+material = "brick"
+floors = 2
+parts = [[0, 7.5, 20, 5], [0, -7.5, 20, 5], [7.5, 0, 5, 20], [-7.5, 0, 5, 20]]
+
+[on.sea.texts]
+founded = "A few houses above the beach"
+founded_note = "Boats already come ashore here."
+plot_first = "Dry ground close to where boats land"
+
+[on.sea.names]
+town_a = ["Marsa ", "Burj ", "Ras "]
+sea = ["al-Jazira al-Baydha", "Ras al-Milh", "Marsa az-Zaytun", "Burj ar-Rih"]
+customs_house = ["Customs House"]
+arsenal = ["Arsenal"]
+foreign_funduq = ["Funduq of the Foreigners", "Funduq of the Wine and Wool Merchants", "Funduq of the Ship Captains"]
+
+[[on.sea.events]]
+id = "quay"
+before = "wall"
+maker = "the ruler"
+title = "A quay is built"
+short = "Quay"
+cause = "Ships can lie alongside, and the customs can see all that is landed"
+note = "More goods come by sea. Nobody may build along it."
+[on.sea.events.when]
+earliest = 930
+spread = 70
+houses = 40
+odds = 0.9
+chance = 0.08
+[[on.sea.events.do]]
+verb = "quay"
+title = "Quay"
+length = [80, 130]
+out = [7, 10]
+plots = 0
+way = "The way along the quay"
+why = "Cleared for the quay"
+[[on.sea.events.do]]
+verb = "attract"
+houses = 60
+per_year = 0.5
+
+# the wall runs on along the shore, with a gate to the landing
+[[on.sea.events]]
+id = "wall"
+note = "It has {gates} gates, and one opens on the sea. {inside}% of the houses are inside."
+closing = "Start at the sea gate and find your way to the congregational mosque. Which turnings end in a dead end, and why did people want them to?"
+do = [{ verb = "enclose", title = "Town wall", material = "earth", takes_in = 0.9, why = "Cleared for the wall", at_least = 0.6, sea_gate = "Bab al-Bahr" }]
+
+[[on.sea.events]]
+id = "rewall"
+do = [{ verb = "enclose", title = "Town wall", material = "earth", takes_in = 0.94, why = "Cleared for the new wall", at_least = 0.6, sea_gate = "Bab al-Bahr" }]
+
+[[on.sea.events]]
+id = "new_landing"
+maker = "the governor"
+title = "A new quay on the new shore"
+short = "New quay"
+cause = "The old quay stands dry, and deep water has moved away from it"
+note = "It stands {moved} m from the old landing, and a road crosses the silt to reach it."
+closing = "The sea once came up to the old quay. Can you find where? Switch on “What is gone” to check."
+[on.sea.events.when]
+quay_dry_for = 0
+odds = 0.5
 chance = 0.05
-[[events.do]]
-verb = "damage"
-title = "Brought down by the earthquake"
-named = "the earthquake"
-share = [0.2, 0.45]
-where = { taste = 1.0, steepness = 2.0 }
-always = "weak"
-others = 0.3
-scar = 25
-rebuild = 0.3
+[[on.sea.events.do]]
+verb = "quay"
+title = "New quay"
+length = [70, 110]
+out = [7, 11]
+within = 220
+plots = 0
+way = "The way to the new quay"
+why = "Cleared for the new quay"
 
-[checks]
-houses = 150
+[[on.sea.events]]
+id = "rebuilt_quay"
+maker = "the governor"
+title = "The quay is built again"
+short = "Quay again"
+cause = "The sea took the old quay, and goods come through the surf again"
+note = "It stands {moved} m from the last landing, on the shore as the sea left it."
+[on.sea.events.when]
+quay_lost_for = 15
+odds = 0.95
+chance = 0.1
+[[on.sea.events.do]]
+verb = "quay"
+title = "New quay"
+length = [70, 110]
+out = [7, 11]
+within = 160
+plots = 0
+way = "The way to the new quay"
+why = "Cleared for the new quay"

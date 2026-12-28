@@ -209,7 +209,7 @@ function paintGround(){
   if(on.land)for(const f of D.by.field||[])if(live(f)){cx.fillStyle=f.wet?P.wet:P.field;cx.fill(f.p);
     if(!f.wet){cx.save();cx.clip(f.p);cx.strokeStyle=P.strip;cx.lineWidth=1.1;cx.beginPath();const[a,b,c,e]=f.box,X=(a+c)/2,Y=(b+e)/2,R=Math.hypot(c-a,e-b)/2,u=Math.cos(f.a),v=Math.sin(f.a);for(let s=-R;s<R;s+=9){cx.moveTo(X-v*s-u*R,Y+u*s-v*R);cx.lineTo(X-v*s+u*R,Y+u*s+v*R)}cx.stroke();cx.restore()}}
   cx.strokeStyle=P.contour;cx.globalAlpha=.55;for(const c of D.by.contour||[]){cx.lineWidth=c.z%20?.5:1;cx.stroke(c.p)}cx.globalAlpha=1;
-  for(const v of D.by.river){cx.fillStyle=P.river;cx.fill(v.p);cx.strokeStyle=P.bank;cx.lineWidth=1.2;cx.stroke(v.p)}
+  for(const v of[...D.by.river,...(D.by.lost||[]).filter(q=>q.end<=year)]){cx.fillStyle=P.river;cx.fill(v.p);cx.strokeStyle=P.bank;cx.lineWidth=1.2;cx.stroke(v.p)}
   for(const q of D.by.hall||[])if(live(q)){cx.fillStyle=P.court;cx.fill(q.p)}
   if(on.plots)for(const p of D.by.plot)if(live(p)){const s=shape(p);if(style==='age'){const a=ageRGB(p.root);cx.fillStyle=`rgba(${a.map(Math.round)},.45)`}else cx.fillStyle=P.plot;cx.fill(s.p);cx.strokeStyle=P.plotl;cx.lineWidth=.45;cx.stroke(s.p)}
   const roads=D.by.road.filter(live);
@@ -269,11 +269,11 @@ function wallLine(M,g,thick,high,closed,c,own,towerR){
     M.prism([[a[0]+nx,a[1]+nz],[b[0]+nx,b[1]+nz],[b[0]-nx,b[1]-nz],[a[0]-nx,a[1]-nz]],lo,[ha+high,hb+high,hb+high,ha+high],c,own)}
   if(towerR)for(let i=0;i<n;i++){const[x,z]=pt(i),h=H(x,z);M.prism(ring(x,z,towerR,10),h-2,h+high+2.5,c,own)}}
 function buildDefences(M){
-  const stone=style==='clay'?col('#f1efe8'):style==='blocks'?col('#5b5f66'):col('#a9a294'),dark=style==='clay'?col('#e2dfd6'):col('#6e6559');
+  const stone=style==='clay'?col('#f1efe8'):style==='blocks'?col('#5b5f66'):col('#a9a294'),dark=style==='clay'?col('#e2dfd6'):col('#6e6559'),earth=style==='clay'?stone:col('#c08a5c'),of=q=>q.material==='earth'?earth:stone;
   for(const q of D.by.hall||[])if(live(q))wallLine(M,q.g,1.8,6,true,stone,q,2.4);
   if(!on.walls)return;
   const walls=(D.by.wall||[]).filter(live);
-  for(const q of walls)wallLine(M,q.g,2.4,7,false,stone,q,2.9);
+  for(const q of walls)wallLine(M,q.g,2.4,7,false,of(q),q,2.9);
   for(const q of[...(D.by.gate||[]),...(D.by.postern||[])])if(live(q)){const[x,z]=q.g,s=q.kind==='gate'?1:.55;let ang=0,best=1e9;
     for(const w of walls)for(let i=2;i<w.g.length;i+=2){const ax=w.g[i-2],az=w.g[i-1],dx=w.g[i]-ax,dz=w.g[i+1]-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))),d=Math.hypot(ax+t*dx-x,az+t*dz-z);if(d<best){best=d;ang=Math.atan2(dz,dx)}}
     const u=[Math.cos(ang),Math.sin(ang)],v=[-u[1],u[0]],A=7*s,B=5*s,h=H(x,z),top=h+11*s;
@@ -341,7 +341,8 @@ cv.addEventListener('keydown',e=>{if(!D)return;if(e.key==='+'||e.key==='=')dolly
 const inP=(g,x,y)=>{let c=false;for(let i=0,j=g.length-2;i<g.length;j=i,i+=2)if(g[i+1]>y!==g[j+1]>y&&x<(g[j]-g[i])*(y-g[i+1])/(g[j+1]-g[i+1])+g[i])c=!c;return c};
 const nearL=(g,x,y,d)=>{for(let i=2;i<g.length;i+=2){const a=g[i-2],b=g[i-1],u=g[i]-a,v=g[i+1]-b,t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v||1)));if(Math.hypot(a+t*u-x,b+t*v-y)<d)return true}return false};
 const by={household:'a household','households together':'several households',ruler:'the ruler',travellers:'travellers',accident:'accident'};
-function what(r){if(r.title)return r.title;if(r.kind==='building')return(r.material==='stone'?'Stone ':'Timber ')+r.use+(r.use==='house'&&r.floors>1?`, ${r.floors} floors`:'');if(r.kind==='plot')return r.replaces?'Plot redrawn':'Plot marked out';if(r.kind==='road')return r.ring?'Ring street':r.through?'Road':'Lane';if(r.kind==='field')return r.wet?'Water meadow':'Ploughed strips';return r.kind}
+const made=m=>m==='earth'?'rammed earth':m,cap=s=>s[0].toUpperCase()+s.slice(1);          // how a material is called
+function what(r){if(r.title)return r.title+((r.kind==='wall'||r.kind==='oldwall')&&r.material?`, ${made(r.material)}`:'');if(r.kind==='building')return cap(made(r.material))+' '+r.use+(r.use==='house'&&r.floors>1?`, ${r.floors} floors`:'');if(r.kind==='plot')return r.replaces?'Plot redrawn':'Plot marked out';if(r.kind==='road')return r.ring?'Ring street':r.through?'Road':'Lane';if(r.kind==='field')return r.wet?'Water meadow':'Ploughed strips';return r.kind}
 function look(x,y,prefer){spot=[x,y];const hits=[];for(const r of D.all){if(r.id==null&&r.kind!=='field')continue;const g=r.g;let ok;if(POINTS[r.kind])ok=Math.hypot(g[0]-x,g[1]-y)<9;else{const b=r.box;if(x<b[0]-8||x>b[2]+8||y<b[1]-8||y>b[3]+8)continue;ok=LINES[r.kind]?nearL(g,x,y,r.kind==='road'?3.6:5):inP(g,x,y)||(r.was||[]).some(w=>inP(w.g,x,y))}if(ok)hits.push(r)}
   if(prefer&&!hits.includes(prefer))hits.push(prefer);
   hits.sort((a,b)=>a.start-b.start||a.id-b.id);const g=D.grid,i=Math.min(g.ny-1,Math.max(0,y/g.cell|0))*g.nx+Math.min(g.nx-1,Math.max(0,x/g.cell|0)),wet=D.by.river.some(v=>inP(v.g,x,y));

@@ -120,6 +120,7 @@ At Fez the gates were shut at night, and goods were taxed there (Fortifications 
 | One funduq to 191 houses, one bath to 960 | One funduq for each 190. One bath for each 260, or a town this small would have none |
 | Mosques at 154° to 159°, though some faced quite differently | Mosques face 157°, give or take 6° (great) or 20° (neighbourhood) |
 | Mostly brick in Fez, with rammed earth and rubble | Three materials, with shares set by rock and means. Rammed earth starts as the commonest |
+| The city walls of Fez are rammed earth with much lime | Town walls are of rammed earth. That the invented towns, also those on the coast, built as Fez did is a guess |
 | Tanners by the water, in the middle (Fez) or at the edge (Tunis) | Tanners weigh water most, then distance from the great mosque |
 | Shops belonging to endowments | The records of the suq say that the rents go to the mosque |
 

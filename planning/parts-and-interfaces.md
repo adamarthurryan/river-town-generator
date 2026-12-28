@@ -1,6 +1,6 @@
 # How the parts talk to each other
 
-Dec 27, 2026. A design note for sprint 1a. Nothing is built.
+Dec 27, 2026. A design note for sprint 1a. Built: contexts, events that ask about the town, cultures with forms and traditions (tasks 6 to 8), trade routes (task 9), all three reports, ground gained, ground lost and access changed, and nature that does not choose (task 11). Not built: channels, how many people are looking for a place, the weight of rule and safety (sprints 1b and 1c), and any site that changes a ford or a road. How to write the files is in `docs/scenario-format.md`.
 
 ## The idea
 
@@ -24,13 +24,13 @@ An answer asks about the **state of the town**, never for an event in another fi
 | **Given off** | By whatever a culture's agents have built | Nuisance, sanctity |
 | **Offered** | Only some sites have it; anything that uses it says so, and is refused elsewhere | Sea and landing, river and ford, channels |
 
-So travel distance belongs to the town and nuisance to the culture; neither is the site's. This is close to today's code: `FIELDS`, `emits`, `offers` and `only=` already make three of these four levels. What is missing is the same order for *changes*.
+So travel distance belongs to the town and nuisance to the culture; neither is the site's. In the code these are `FIELDS`, `emits`, `offers` and `only=`. The same order for *changes* came with task 11, below.
 
 ## The worked example: the sea moves
 
-**Today.** `harbour.toml` holds the events, but the code is in `shore.py`. `drown` does everything: it picks the ground, moves the water, closes streets and houses, cuts the wall, finds a new landing and mends the roads. `Town.run` asks every turn whether there is a sea, and `events.py` has a condition, `port_below`, that only a coast can use.
+**Before task 11.** `harbour.toml` held the events, but the code was in `shore.py`. `drown` did everything: it picked the ground, moved the water, closed streets and houses, cut the wall, found a new landing and mended the roads. `Town.run` asked every turn whether there was a sea, and `events.py` had a condition, `port_below`, that only a coast could use.
 
-**After.** The site changes itself and reports what changed. The town deals with the result without knowing why.
+**Now.** The site changes itself and reports what changed. The town deals with the result without knowing why.
 
 | Report | What it holds | What the town does |
 | --- | --- | --- |
@@ -53,18 +53,18 @@ The payoff is reuse. A river that shifts its course, a landslide or sand over an
 | People, on purpose | Culture asks, site answers | A quay with ground filled in behind it; a new channel. The site says whether it can be done, and changes itself |
 | People, without meaning to | Site answers the state of the town | Woods are cut, so the bay silts faster. Not modelled |
 
-**Nature does not choose its victims.** Today it does: `bites` looks for the stretch of shore with the *most houses*, and spares the heart, the market and the hall. After the split the sea takes the most exposed stretch and reports it lost. What the town then does about a lost market is in `cause-and-effect.md`.
+**Nature does not choose its victims.** Before task 11 it did: the sea looked for the stretch of shore with the *most houses*, and spared the heart, the market and the hall. Now the land draws a stretch by its own state, how open and how low it is, and reports it lost. What the town then does about a lost market is in `cause-and-effect.md`.
 
 ## A culture has a core and forms
 
-A culture is not the same everywhere. The river-town people on a coast have fishers, merchants and shipwrights, and their tanners want something else. Today that is written by hand in `harbour.toml`, for one pairing.
+A culture is not the same everywhere. The river-town people on a coast have fishers, merchants and shipwrights, and their tanners want something else. Before task 8 that was written by hand in `harbour.toml`, for one pairing.
 
 - **Core:** what these people do anywhere.
 - **Forms:** changes that apply where the land offers something: `[on.sea]`, `[on.channels]`, `[on.dry]`. They are laid over the core, by the same rules as other parts. They are tied to what the land offers, not to a site's name, so a new coast gets them for free.
 - **Lands it knows.** A culture lists the offers and climates it has been written for. Another pairing gives a warning, not an error: north-west Europeans at an oasis are odd, but a people out of place can be a good story.
-- **Order:** core, then forms, then the scenario's own changes, which should become few.
+- **Order:** traditions, core, forms, then the scenario's own changes, which are few now.
 
-Climate moves to the site. Today `[country] ground` (green or dry) is in the culture, so the same valley turns dry when Maghrebis live there. What people plant and what they call it stay with the culture.
+Climate is the site's (`[site] climate`). It was in the culture, so the same valley turned dry when Maghrebis lived there. What people plant and what they call it stay with the culture.
 
 ## Keep it small
 

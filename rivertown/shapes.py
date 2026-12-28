@@ -1,5 +1,5 @@
 """Small helpers for shapes, shared by the town and its events."""
-import shapely
+import numpy as np, shapely
 from shapely import affinity
 from shapely.geometry import MultiPolygon, Point, box
 from shapely.ops import unary_union
@@ -42,6 +42,11 @@ def less(g, *others):
     """The largest piece of g outside the other shapes, on the same grid."""
     for o in others: g = big(minus(g, o)) if g is not None else None
     return g
+
+
+def across(pts, way):
+    """At each point of a line, the direction at right angles to it, on the side `way` points to in the middle."""
+    t = np.gradient(pts, axis=0); t /= np.maximum(np.hypot(*t.T), 1e-9)[:, None]; n = np.c_[-t[:, 1], t[:, 0]]; return n if n[len(n) // 2] @ way > 0 else -n
 
 
 def footprints(buildings, angle, at=(0, 0), scale=1):

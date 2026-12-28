@@ -25,7 +25,7 @@ From 1b: livelihoods, so that the city shrinks when its road closes and an oasis
 | Roles (5) | Bazaar, citadel |
 | `yard_material` (4) | Sheds that are not timber |
 | Tradition `islamic-town` (8) | The Central Asian culture |
-| Routes (9) | Roads that open and close. Without it, use one `trade.volume` |
+| Routes (9) | Roads that open and close. Built, but no context has any yet |
 | Forms of a culture (8) | What each people does where water comes in channels |
 | The site moves its own ground (11) | Gardens that die, sand, a road that closes |
 | Tests, small towns, report (1, 2, 10) | Every task here |
@@ -57,9 +57,9 @@ A new kind, `Oasis`, in `rivertown/land.py`, and `scenarios/sites/oasis.toml`.
 | --- | --- |
 | Six of seven seeds grew whole towns of about 280 to 460 households, with walls, suq and mosques, both with and without a pool. `to_water` and `away` can be infinite without harm | The earlier worry that `Land` assumes open water is mostly settled |
 | One seed was rejected: no track passed within 260 m of the water. In the others the heart lay 38 to 234 m from it | **Tracks must come to the water.** On a river the ford draws them. Here, route every pair of places by way of the outlet, as sea trade already goes by way of the landing in `roads.tracks`. Caravans go where the water is |
-| Tanners and the map of `downstream` need a river; the medina's bridge needs a ford | Replace those needs in the culture's form for channels; see "Tanners" below |
+| Tanners and the map of `downstream` need a river; the medina's bridge needs a ford | Since 1a these are in the culture's form `[on.river]`, so an oasis does not get them. Give the form for channels its own needs; see "Tanners" below |
 | About 40 to 60% of the map was wooded | Desert has no woods. Let the site say how much, 0 here |
-| Saving and viewing such a town was not tried | Check `export.py` early: it draws water only for `river` and `sea` |
+| Saving and viewing such a town was not tried | Check `export.py` early: it draws water only for sites that offer `river` or `sea` |
 
 **The land.** A plain with a gentle tilt and low ridges, and higher ground on one side. Water comes out at the foot of the higher ground, from one or two outlets (*guess*: qanat lines or springs). Channels run downhill from there. A dry wadi may cross the map.
 

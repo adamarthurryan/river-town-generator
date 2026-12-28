@@ -1,13 +1,12 @@
 # Culture: a Roman town in a northern province, laid out about AD 50 and given up in the fifth and sixth centuries. A grid of streets drawn in one act,
 # walls a century or more later, a forum at the crossing of the main streets, then decades of leaving.
-# What is known, and what is guessed, is in ideas/roman-research.md. The format is explained in scenarios/cultures/northwest-europe.toml.
+# What is known, and what is guessed, is in ideas/roman-research.md.
+# The format is explained in docs/scenario-format.md.
 
 closing = "Nobody has come back yet. What would you use again: the walls, the streets, or the stone?"
 
-[time]
-start = 50
-end = 700           # a scenario in which others follow sets its own last year
-step = 5
+[culture]
+lands = ["river", "green"]
 
 [growth]
 max_houses = [90, 150]
@@ -23,10 +22,8 @@ court = [0.14, 0.26]
 wing = 5.5
 fill = 5.0
 doors = 3.0
-split_over = 60     # nobody splits or joins plots
-join_up_to = 0
+join_up_to = 0      # nobody joins plots, or splits them
 
-# [streets] widths are drawn from the quietest to the busiest; a plan starts its main streets at the widest and the others at the second
 [streets]
 setback = 5.4
 keep = 4.8
@@ -120,10 +117,7 @@ low = "Cheap land"
 high = "Dear land"
 
 [settings]
-trade.volume = 1.0
 building.max_floors = 2
-lane.cover_rate = 0.0
-plot.merge_rate = 0.0
 material.stone.pull = 0.1
 material.timber.pull = 1.0
 
@@ -136,16 +130,6 @@ start = 100
 full = 260
 spread = 30
 sets = { material.stone.pull = 1.1 }
-
-[[layers]]
-id = "trade-fails"
-kind = "economy"
-title = "Trade dries up"
-marks = "Fewer carts use the main streets."
-start = 385
-full = 440
-spread = 20
-sets = { trade.volume = 0.3 }
 
 [traffic]
 through_weight = 1.0
@@ -163,46 +147,31 @@ after_loss = 0.6
 life = [45, 100]
 
 [country]
-ground = "green"
 fields = "strips"
 dry_title = "Ploughed land"
 wet_title = "Water meadow"
 
 [texts]
+founded = "Open country where two roads meet"
+founded_note = "Nobody lives here yet."
+plot_first = "A plot in the plan"
 track = "The easiest way between places further off"
 plot_outside = "Cheap ground outside the gate"
-plot_ring = "Frontage on the street along the old wall"
 plot_busy = "Frontage on a main street"
-plot_closed = "A quiet place on a dead end"
-plot_market = "A plot in the plan"
-split = "Split in two"
 lane = "A way in to land the plan left out"
-lane_trade = "A way to ground that suits a {trade}"
 lane_cut = "Cleared for a street of the plan"
 gate = "{place} Gate"
 gate_cause = "The main streets leave the town here"
 postern = "Postern"
 postern_cause = "A small door for a lesser way"
 gate_later = "A new way needed a door through the wall"
-cover = "Built over the lane to gain a room"
-cover_use = "room over the lane"
 
 [names]
 place = ["Abonna", "Vectura", "Litanum", "Caluria", "Durovia", "Sabrica", "Tamesis", "Corinna", "Lavinum", "Arbona"]
 town_a = ["Verno", "Calco", "Segu", "Tamo", "Morico", "Lindo"]
 town_b = ["dunum", "magus", "briga", "ritum"]
 
-# Verbs of a planned town and of its end, besides those in northwest-europe.toml:
-#   lay_grid     a grid of streets in one act: `blocks` each way (least and most), `long` by `short` metres between the street fronts, the first `back` metres
-#                from the water. Its main street runs `along` the way in from the "water", the busiest "road" or the "slope", give or take `turn` degrees. Blocks on wet or
-#                steep ground (above `steepest`) are left out, and there is no plan if less than the share `least` is good. `clear` metres round it stay free for a
-#                wall. `main` and `title` name the streets; `centre` holds the public buildings of the block by the crossing. Facts: blocks, name
-#   wall_grid    a wall `out` metres beyond the plan, with gates where the main streets leave it. Facts: gates, inside (%)
-#   dwindle      people leave over `years`, those highest on `where` first, until about `keep` households are left, and nobody comes. An empty house stands for `decay`
-#                years, its plot for `lapse` more. Ruins of stone `houses` and `public` buildings, the `walls` and the lines of `streets` last so many years after that,
-#                times the town's `luck`; `paving` is how hard an old street is to walk, against open ground at 1
-#   succeed      the next people in the scenario's [[then]] list take over. With fewer than `settled` households left they choose a centre of their own.
-#                Facts: name, old (the name before), left (households that are still there)
+# ---- events
 [[events]]
 id = "plan"
 maker = "the surveyors"
@@ -235,22 +204,6 @@ centre = [
 ]
 
 [[events]]
-id = "bridge"
-maker = "the army"
-title = "A bridge replaces the ford"
-cause = "The road must be open in all weathers"
-note = "The main street now runs straight over the river."
-[events.when]
-earliest = 90
-spread = 30
-odds = 0.8
-chance = 0.1
-[[events.do]]
-verb = "bridge"
-title = "Bridge"
-traffic = 1.2
-
-[[events]]
 id = "wall"
 maker = "the town council"
 title = "The town is walled"
@@ -266,59 +219,28 @@ chance = 0.15
 [[events.do]]
 verb = "wall_grid"
 title = "Town wall"
+material = "stone"
 out = 12
 why = "Cleared for the wall and its ditch"
 
-[[events]]
-id = "decline"
-maker = "the people"
-title = "The town begins to empty"
-short = "Decline"
-cause = "The army and its pay are gone, and with them the reason for a town"
-note = "Year by year more houses stand empty."
-[events.when]
-earliest = 405
+# ---- at a river only
+[on.river.texts]
+founded = "A river crossing in open country"
+founded_note = "Two roads meet at the ford."
+
+[[on.river.events]]
+id = "bridge"
+before = "wall"
+maker = "the army"
+title = "A bridge replaces the ford"
+cause = "The road must be open in all weathers"
+note = "The main street now runs straight over the river."
+[on.river.events.when]
+earliest = 90
 spread = 30
-[[events.do]]
-verb = "dwindle"
-named = "the end of the Roman town"
-years = [60, 140]
-keep = [3, 9]
-where = { distance = 8.0, taste = 1.5 }
-decay = [10, 60]
-lapse = [20, 60]
-houses = [120, 700]
-public = [500, 1100]
-walls = [500, 2200]
-streets = [600, 2600]
-paving = [0.3, 0.9]
-luck = [0.5, 1.6]
-
-[[events]]
-id = "empty"
-maker = "the people"
-title = "The last households leave"
-cause = "Nobody is left to trade with"
-note = "Woods and rough ground come back over the streets."
-[events.when]
-after = "decline"
-gap = 150
 odds = 0.8
-chance = 0.3
-[[events.do]]
-verb = "dwindle"
-named = "the end of the Roman town"
-years = [30, 90]
-keep = [0, 0]
-where = { distance = 8.0, taste = 1.5 }
-decay = [10, 60]
-lapse = [20, 60]
-houses = [120, 700]
-public = [500, 1100]
-walls = [500, 2200]
-streets = [600, 2600]
-paving = [0.3, 0.9]
-luck = [0.5, 1.6]
-
-[checks]
-houses = 0
+chance = 0.1
+[[on.river.events.do]]
+verb = "bridge"
+title = "Bridge"
+traffic = 1.2

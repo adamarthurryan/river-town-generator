@@ -4,33 +4,45 @@ Grows towns over centuries from TOML data, as a stack of dated maps, and shows t
 
 ## Run it
 
-    pip install -r requirements.txt                              # Python 3.11 or later
+    pip install -r requirements.txt                              # Python 3.12 or later
     python generate.py 3                                         # river town, seed 3, to web/town-3.json
     python generate.py 9 --scenario scenarios/medina.toml        # another scenario
-    python generate.py 7 --reroll                                # skip histories that fail the checks
+    python generate.py 7 --at-least 200 --reroll                 # the next seeds, until a town ends with 200 households or more
     python -m http.server -d web                                 # viewer at http://localhost:8000
 
-A town takes from about 10 seconds to a minute and a half. There are **no automated tests yet**; sprint 1a adds them.
+A town takes from half a minute to two minutes.
+
+    pip install -r requirements-dev.txt
+    pytest                                                       # quick set: small towns, the loader, one whole town, the saved towns
+    pytest --full                                                # three towns of every scenario as well
+    python tests/rules.py web/town-3.json                        # the town rules on one saved town
+    python tests/sense.py harbour 1-8                            # do agents stand where they want to, better than chance? --dull for the control
+    python tools/compare.py                                      # regrow the viewer towns, say how they differ from web/ (under 3 min)
+    python tools/compare.py medina millford --write              # only these, and save them once the change is explained
+    python tools/report.py harbour 1-8                           # one page about eight towns, to planning/reports/now/
 
 ## Where things are
 
 | Path | What |
 | --- | --- |
+| `docs/scenario-format.md` | The guide to the data: how the parts of a scenario combine, a small culture that grows, every key, word, field and verb. Read before writing a scenario file. `tests/test_guide.py` holds it to the code: a new key, verb or word goes in here too |
 | `docs/how-it-works.md` | How the generator works, in full. Read before changing code |
 | `rivertown/` | The code. `town.py` runs the loop, `scenario.py` loads and checks the data, `events.py` holds the verbs. `README.md` lists every file |
-| `scenarios/` | A scenario is a site plus a culture, with changes on top. The keys are explained in `cultures/northwest-europe.toml` |
+| `scenarios/` | A scenario is a site, a culture and a context (the years, and what comes from outside), with changes on top. A culture has forms for different lands (`[on.sea]`) and may use `traditions/`. The files hold comments only on what is particular to them |
+| `tests/` | `rules.py` (what every town must obey), `known.py` (faults in today's towns, and agents that do no better than chance, by name), `sense.py` (agents against chance), `towns.py` (grows whole and small towns), `test_guide.py` (the guide against the loader), `scenarios/` (small towns, one file for each new behaviour; `test_wall.py` is the pattern) |
+| `tools/` | `compare.py` (what a change did to the viewer towns), `viewer-towns.toml` (what made each of them), `report.py` (maps, timelines and chains of a batch of towns on one page) |
 | `web/` | The viewers and 17 chosen towns |
 | `DECISIONS.md` | Every decision, with who made it and why. Read the last 20 rows first |
 | `planning/` | Sprint plans, and `what-makes-a-good-town.md` |
 | `ideas/` | Research notes (sources marked by how good they are) and later ideas; start with `ideas/backlog.md` |
 
-## State and direction (Dec 27, 2026)
+## State and direction (Dec 28, 2026)
 
-Working: three cultures (north-west Europe, the Maghreb, Rome), two sites (river, harbour), five scenarios, one people after another.
+Working: three cultures (north-west Europe, the Maghreb, Rome), three contexts (medieval Europe, medieval Maghreb, the Roman west), three sites (river, dry valley, harbour), two traditions (Islamic town, waterside), five scenarios, one people after another.
 
-Planned, not started. Ask before starting any of them:
+Sprint 1a is done, and waits for the user to look at the towns: "Sprint 1a, as it ended", at the end of its plan, says what to look at and what to decide. The next sprints are planned; ask before starting them.
 
-1. `planning/sprint-1a-cultures-as-parts.md`: tests, then split what happens from outside (**context**) from who builds (**culture**), and stop code reading scenario data from everywhere. Sites also start to move their own ground, and cultures get forms for different lands.
+1. `planning/sprint-1a-cultures-as-parts.md` (done; handover notes stand under each task): tests, compare and report; a people as one object, so that only the loader and `people.py` read scenario data (`tests/test_structure.py`); words and settings declared by what reads them (`rivertown/mechanisms.py`); roles in place of the market and the hall by name (`rivertown/roles.py`); what comes from outside (**context**) split from who builds (**culture**), with events that ask about the town (`rivertown/outside.py`); traditions, and forms for different lands (`scenario.read_people`); trade routes whose weight changes (`roads.lead`, `Town.passing`; no context has any yet); sense against chance (`tests/sense.py`); sites that move their own ground, and nature that does not know the town (`Land.turn`, `Town.nature`, `rivertown/losses.py`); a town that ends small is kept; the guide to the format.
 2. `planning/sprint-1b-livelihoods.md`: a town's size follows from what it lives on, losses are rebuilt only for a reason, and towns may fail.
 3. `planning/sprint-1c-caravan-city.md`: an oasis, the Silk Road, a Central Asian culture, a caravan city. The research for it is done.
 
@@ -38,10 +50,10 @@ Planned, not started. Ask before starting any of them:
 
 - **The model is young.** Change the data format and classes freely. No test holds the old format, or today's towns, in place.
 - **Towns should make sense, tell stories and differ from each other.** That history can be read in the plan is welcome but emergent; never tune for it. Turn no measure of story into a target.
-- **Cause and effect, not steering.** Nature and trade do not care what they hit; people respond to what is left. A failed town is a valid history. See `planning/cause-and-effect.md` (design, not built).
+- **Cause and effect, not steering.** Nature and trade do not care what they hit; people respond to what is left. A failed town is a valid history. See `planning/cause-and-effect.md` (nature that does not choose is built; the rest is sprint 1b).
 - **Clear code before speed.**
 - **Data says what, code says how.** No culture's word, material or date in Python. Each verb, field or project declares what it needs, and the loader refuses the rest by name.
-- **Parts talk through the town.** Site, context and culture never name each other's contents; they ask about its state. See `planning/parts-and-interfaces.md` (design, not built).
+- **Parts talk through the town.** Site, context and culture never name each other's contents; they ask about its state. See `planning/parts-and-interfaces.md` (built, but for what an oasis needs).
 - **Random draws belong to a named thing** (the seed and its id), so adding one event or layer leaves the dates of the others alone.
 - **Research first.** A culture gets a note in `ideas/` before its file. Mark guesses as guesses.
 - Out of scope: maps of a whole region.
@@ -50,6 +62,7 @@ Planned, not started. Ask before starting any of them:
 
 - Tests run by hand, never on GitHub.
 - After changing the generator, look at the maps, not only at whether it ran.
+- After changing the generator, run `tools/compare.py`. If towns changed on purpose, say why, and refresh `web/` and `tests/known.py` in the same commit.
 - Record each decision as a row in `DECISIONS.md` (who: `user` or `coordinator`). Add rows; do not rewrite old ones.
 - Write notes and comments in short, plain sentences.
 - Update this file when the state or the direction changes.
