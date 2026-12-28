@@ -66,9 +66,9 @@ def rivals(T, v):
     return there
 
 
-def put_up(T, e, v, g, at, margin):
-    """Records a landmark on the ground g, laid out round the point `at`. Nobody else builds within `margin` metres of it."""
-    f = T.add(VERBS[v['verb']]['makes'], g, e['maker'], e['cause'], title=v['title'], roles=tuple(v.get('roles', ())), c=np.array(at), margin=margin); T.landmarks.append(f); return f
+def put_up(T, e, v, g, at, margin, open=True):
+    """Records a landmark on the ground g, laid out round the point `at`. Nobody else builds within `margin` metres of it, and lanes may cross it if it is `open`."""
+    f = T.add(VERBS[v['verb']]['makes'], g, e['maker'], e['cause'], title=v['title'], roles=tuple(v.get('roles', ())), c=np.array(at), margin=margin, open=open); T.landmarks.append(f); return f
 
 
 # ---- the verbs
@@ -87,7 +87,7 @@ def stronghold(T, e, v, rng):
     if best is None: raise Impossible('no high ground near the centre')
     p = best[1]; a0 = rng.uniform(0, 1.5); n = int(v.get('corners', 10))
     ring = Polygon([p + rng.uniform(*v['radius']) * np.array([np.cos(a0 + k * np.pi / (n / 2)), np.sin(a0 + k * np.pi / (n / 2))]) for k in range(n)])
-    off = T.lane_ground(); f = put_up(T, e, v, ring, p, 3); T.clear(ring.buffer(3), v['why'])
+    off = T.lane_ground(); f = put_up(T, e, v, ring, p, 3, open=False); T.clear(ring.buffer(3), v['why'])
     for b, g in zip(v['buildings'], footprints(v['buildings'], np.degrees(a0), p)):
         T.add('building', g, e['maker'], e['cause'], plot=f['id'], material=b['material'], use=b['use'], floors=b.get('floors', 1), replaces=[])
     cost = L.base_cost.copy()

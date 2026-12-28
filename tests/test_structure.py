@@ -1,4 +1,4 @@
-"""Who may read what. Scenario data is read by the loader (`scenario.py`, and `mechanisms.py`, which says what is on) and by a people (`people.py`); all other code asks the people, the land or the town.
+"""Who may read what, and that code asks for the role of a thing that stands (at the end). Scenario data is read by the loader (`scenario.py`, and `mechanisms.py`, which says what is on) and by a people (`people.py`); all other code asks the people, the land or the town.
 
 The test looks at the syntax tree of each module. By custom the scenario is called `sc` everywhere, and `sc` is never the name of anything else, so any use of
 that name outside the functions listed here is a fault, whether it reads a table or hands it on. So is any use of the tables of peoples still to come, but to
@@ -72,6 +72,29 @@ def test_a_planted_read_is_caught(module, code): assert faults(code, module)
     ('shore', "def quay(T): return T.people.streets['cut']"),
 ], ids=['helper of the checks', 'inside a check', 'anyone to come', 'made a people', 'asking the people'])
 def test_what_is_allowed_passes(module, code): assert not faults(code, module)
+
+
+# ---- what stands is asked for by its role, not by its name
+NAMED = {'market', 'hall'}
+
+
+def by_name(code):
+    """Every place where a module asks for a market or a hall: an attribute of that name, or the name as a text. Only the verb that makes such a record may say it, in `makes`."""
+    tree = ast.parse(code); said = {id(k.value) for d in ast.walk(tree) if isinstance(d, ast.FunctionDef) for c in d.decorator_list if isinstance(c, ast.Call) for k in c.keywords if k.arg == 'makes'}
+    return [f'line {n.lineno}: {ast.unparse(n)}' for n in ast.walk(tree) if isinstance(n, ast.Attribute) and n.attr in NAMED or isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value in NAMED and id(n) not in said]
+
+
+@pytest.mark.parametrize('module', sorted(p.stem for p in CODE.glob('*.py') if p.stem != 'export'))          # the saved file has the kinds of records, for the viewers
+def test_no_code_asks_for_a_market_or_a_hall_by_name(module): assert not by_name((CODE / f'{module}.py').read_text())
+
+
+@pytest.mark.parametrize('code', ["def finish(T):\n    if T.market: T.close(T.market, 'x')", "class Town:\n    def lane(self): return self.hall",
+                                  "def bites(T): return [f for f in T.landmarks if f['kind'] == 'hall']", "def bites(T): return [f for f in T.f if f['kind'] in ('plot', 'market')]"],
+                         ids=['attribute', 'of the town itself', 'kind', 'one of several kinds'])
+def test_a_planted_name_is_caught(code): assert by_name(code)
+
+
+def test_a_verb_may_name_what_it_makes(): assert not by_name("@verb(makes='market', title='text')\ndef open_square(T): return T.with_role('trade')")
 
 
 @pytest.mark.parametrize('name', ['rivertown', 'harbour'])

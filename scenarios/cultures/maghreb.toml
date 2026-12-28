@@ -139,7 +139,7 @@ distance = -8.0
 steepness = -7.0
 taste = 0.3
 
-# project = "shop": trades that rent the small shops of a market street (the event "suq" below). Each shop goes to the
+# project = "shop": trades that rent the small shops of whatever has the role `shops` (the event "suq" below). Each shop goes to the
 # trade whose needs it suits best, while that trade wants another. `share` is of the shops.
 [agents.bookseller]
 project = "shop"

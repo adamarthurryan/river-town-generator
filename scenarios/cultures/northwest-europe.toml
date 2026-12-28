@@ -163,6 +163,9 @@ taste = 0.3
 #   facing, sway      compass bearing its buildings point to, give or take `sway` degrees; without
 #                     `facing` they point away from the street
 #   scale             size of the buildings against the figures below (uniform range)
+#   roles             what it is to the rest of the town, as for the verb `stronghold` below: apart, enclosed, shops, trade. None if left out
+#   shops             with the role "shops": { front, depth }, metres (ranges). Small shops stand in rows round the inside of the yard, clear of
+#                     its buildings and its way in, and agents with project = "shop" rent them. Needs a `yard`
 #   buildings         each is a union of boxes, `parts` = [along, across, length, breadth] in metres:
 #                     the middle of the box from the middle of the yard, then its size
 [agents.church]
@@ -341,7 +344,7 @@ dry_title = "Ploughed strips"
 wet_title = "Water meadow"
 
 # ---- words the records use for things that are not one agent's or one event's. A culture gives the words for what happens in its towns: `gate` and `postern`
-# with their causes for a wall, `plot_outside` too, `plot_ring` for a street on the line of a wall, `plot_market` for a market, `lane_trade` for a trade with `lane`,
+# with their causes for a wall, `plot_outside` too, `plot_ring` for a street on the line of a wall, `plot_market` for a place with the role `trade`, `lane_trade` for a trade with `lane`,
 # `split` with `split_over`, `cover` and `cover_use` for rooms over lanes, `plot_closed` with [lanes.closed]. The loader says what is missing, and what for.
 # People who come after others also need `plot_outside`, `plot_ring`, `plot_market` and `plot_closed` for what those built, which may still stand.
 # Words for what never happens may stay
@@ -393,9 +396,15 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 # The verbs are defined in rivertown/events.py, and those of the coast in rivertown/shore.py. A verb, a parameter or a field that
 # needs a river or a sea stops the run, by name, on a site that has none. `title` names what is made, `why` is written on what goes to make room, and
 # `named` is what later records call the event.
+# The first three put up a landmark. They also take `roles`, what it is to the rest of the town (rivertown/roles.py):
+#     apart      lanes keep 52 m away from its middle. Not for the last two, which are made of streets
+#     enclosed   a new wall takes it in, unless it is more than 130 m from the houses to be walled
+#     shops      it holds small shops. Only for market_street, which must have it, and for compounds
+#     trade      people come there to trade, and it is closed when nobody does. Needs the word `plot_market`
+#   and `most`: how many landmarks of its kind may stand at a time, 1 if left out. The two markets are of one kind
 #   stronghold   a ruler's seat on high ground: `away` from the heart and `radius`, metres; `buildings` as for a church,
 #                but measured from the middle of the ring; `way` names the road up to it. `corners` sets its shape (10 if left out)
-#   open_square  the street at the heart is widened: `length` and `width`, metres
+#   open_square  the street at the heart is widened: `length` and `width`, metres. A second one goes to another busy street
 #   market_street  the busier streets within `reach` metres' walk of the heart are lined with shops, `front` wide and `depth` deep,
 #                which agents with project = "shop" bid for (see scenarios/cultures/maghreb.toml). Fact: shops
 #   bridge       only where a river runs: takes the place of the ford; `traffic` multiplies outside traffic on the roads there
@@ -421,7 +430,7 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 #                Facts: metres, moved
 #   silt         only on a coast: the bed rises by up to `metres` over `years`, most in still water, and the shore moves out
 #   drown        only on a coast: the sea takes a strip of shore for good, `length` along the water and `width` deep, where at least `least`
-#                houses stand and the coast is open; never the heart, the market or the ruler's hall. The share `leave` of those who lost their home
+#                houses stand and the coast is open; never the heart or what has the role `enclosed`. The share `leave` of those who lost their home
 #                never comes back. `title` names the lost ground, `why` is written on all that went with it, `left` on what remains of a street or
 #                wall, and `way` on streets laid to join what was cut off. Facts: lost ("12 houses"), metres, also (", and a church")
 

@@ -84,7 +84,9 @@ def test_lanes_keep_away_from_both_halls(T): assert min(near(T)) > APART - 4    
 
 
 @of('open')
-def test_lanes_do_not_without_the_role(T): assert min(near(T)) < APART - 4                            # or the test above shows nothing
+def test_lanes_come_closer_without_the_role(T):
+    """Or the test above shows nothing. They still go round the hall itself."""
+    assert min(near(T)) < APART - 4 and not [r for r in T.f if r['kind'] == 'road' and r['start'] > 1030 for h in standing(T, 'hall') if r['geom'].distance(h['geom']) < 3]
 
 
 @of(*TOWNS)

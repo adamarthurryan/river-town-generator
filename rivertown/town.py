@@ -82,9 +82,10 @@ class Town:
         return stood
 
     def lane_ground(self):
-        """The cells of the map far enough from everything that stands `apart`, or None if nothing does."""
-        fs = self.with_role('apart'); ids = tuple(f['id'] for f in fs); L = self.land
-        if ids != self.kept[0]: self.kept = ids, np.all([np.hypot(L.XX - f['c'][0], L.YY - f['c'][1]) > APART for f in fs], axis=0) if fs else None
+        """The cells of the map where lanes may run: off every landmark that is not open, and far enough from everything that stands `apart`. None if that is all of them."""
+        shut = [f for f in self.landmarks if not f['open']]; fs = self.with_role('apart'); ids = tuple(f['id'] for f in shut + fs); L = self.land
+        if ids != self.kept[0]:
+            off = [shapely.contains_xy(f['geom'].buffer(f['margin']), L.XX, L.YY) for f in shut] + [np.hypot(L.XX - f['c'][0], L.YY - f['c'][1]) <= APART for f in fs]; self.kept = ids, ~np.any(off, axis=0) if off else None
         return self.kept[1]
 
     # ---- roads
@@ -690,7 +691,7 @@ class Town:
         a = R.smooth(pts, N['bend'])
         if self.remains and not closed: a = past.snap(self, a)
         line = LineString(a)
-        if line.length < N['shortest'] or line.intersects(L.water_poly) or any(line.distance(c['geom']) < (D if closed else people.streets)['setback'] - .2 for c in self.compounds): return False
+        if line.length < N['shortest'] or line.intersects(L.water_poly) or any(line.distance(c['geom']) < (D if closed else people.streets)['setback'] - .2 for c in self.compounds + [f for f in self.landmarks if not f['open']]): return False
         if closed:
             q = line.buffer(D['keep'])
             if line.length > most or any(o['geom'].intersection(q).area > 5 for o in self.plots.values()): return False
