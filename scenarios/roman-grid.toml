@@ -4,6 +4,8 @@
 # [[then]] names the peoples who come after the first, in order. Each is a scenario file for the same kind of site, or a `culture` file, which is put on this
 # site; `changes` go on top, and are the place for whatever comes of the meeting of the two. An event with the verb `succeed` hands the town on. From then on the
 # plots, agents, words, eras and events are the next people's, by their own dates; land, streets, ruins and records stay.
+# What comes from outside goes on as it is, and its events do not happen again: that of the site always, and that of the context unless the entry names another
+# `context`, or its scenario file has another. `changes` may not touch what goes on.
 name = "Roman grid"
 people = "Romans"                # what the key calls them
 

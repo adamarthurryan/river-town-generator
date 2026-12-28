@@ -1,6 +1,6 @@
 # Sprint 1a: tests, and cultures as parts
 
-Dec 27, 2026. Status: tasks 1 to 5 are done. Followed by `sprint-1b-livelihoods.md` and `sprint-1c-caravan-city.md`.
+Dec 27, 2026. Status: tasks 1 to 6 are done. Followed by `sprint-1b-livelihoods.md` and `sprint-1c-caravan-city.md`.
 
 ## Goal
 
@@ -412,6 +412,40 @@ The hall gets `apart` and `enclosed`; the market gets `enclosed`, `shops` and `t
 **One people after another.** Today `adopt` draws all events and layers anew and forgets which have happened. For a context that carries on, that would let one plague strike twice, or an era change its date at the handover. So a context's layers, fates and list of what has happened belong to the town, and only a culture's start afresh. In `[[then]]`, a later people keeps the context unless its entry names another.
 
 *Done when* an empty context gives the same town as none; a context that sets what a culture sets is refused with a clear message; and a small town that changes hands keeps the dates of its context.
+
+**Handover, task 6.**
+
+*Built.* All 17 viewer towns are the same but for the new key `part` in `meta`.
+
+- `[parts]` takes a `context`. `scenario.py` reads each part with `read_part`, compares them with `apart`, and lays them in the order of `PARTS`. `CONTEXT` is what a context may hold, `ONLY` which parts may hold a table.
+- Every event and layer has a `part`. The loader writes it.
+- `rivertown/outside.py`: `Outside`, the events and layers of the site or of one context, with their dates and what has happened. `T.site`, `T.context`, and `T.contexts` for all there have been. `T.owner(e)` says whose an event is. `T.now` puts all layers together, and `T.eras` lists those that reached the town.
+- `[[then]]` takes a `context`. `followers` decides which one holds, and `carry_on` puts what goes on into the later people's lists.
+- Six conditions that ask about the town, in `CONDITIONS` (`events.py`, `shore.py`). `rewall`, `conquest`, `unwall`, `new_landing` and `rebuilt_quay` use them.
+- `tests/scenarios/test_context.py`, with test contexts as text. `towns.variant` makes a copy of a scenario with a context.
+- The viewer (`index.html`) has the part in the tooltip of the line under the map. `3d.html` does not. The report shows `below` as "wall.worth below 0.5".
+
+*Differs from the plan.*
+
+- The harbour events broke the rule too: they waited for the site's `silting` and `drowning`. They now ask what became of the last quay.
+- `[time]` is checked: it needs `start`, `end` and `step`.
+- `Town.site` was a method; it is called `ground` now.
+- A bare culture that comes later now has the site's events. Before, it had none.
+
+*The next tasks need to know.*
+
+- **Task 7, what to move.**
+  - The table in section 7 holds, with `[time]` of each culture. Name the contexts in all five scenarios. `roman-grid` names `roman-west` and keeps its `[time] end`. Its later people get `medieval-europe` through `rivertown.toml`, and the dates stay, because the draws are the same.
+  - Then take `'culture'` out of `ONLY['time']`. A culture with a `[time]` is refused from then on. No list says which events are "outside", so the loader cannot refuse a plague in a culture, unless the context has one too.
+  - No event needs a new condition: `conquest`, `rewall` and `unwall` already ask about the town, and `empty` goes with `decline`.
+  - **The closing question will change.** The last event *in the list* that happened wins. `conquest` will come after `rewall`, so Ayn al-Qasab would ask about walls torn down, not about walls built again. Either let the last to happen win, or say why it may change.
+  - One event a turn, in list order. `plague` and `conquest` will be tried after the site's events and before the scenario's. That can shift a town.
+  - `compare.py` says "from another part: Plague, culture to context" for what only moved.
+  - `harbour` and `medina-harbour` change events of the site and of the culture by id. Changes to events that move keep working.
+- **Task 8.** Lay traditions under a culture in `read_part`, before `marked`, so their events count as the culture's. A form needs the site: apply it in `combine` once both are read, and before `apart`; and in `followers`, where a bare culture is put on the site. That branch takes only `[site]`, `[rock]`, `[traffic]` and the site's events and layers, not its agents (merchants, fishers), because a culture without forms has no words for them. When climate moves, `ONLY` can refuse it in a culture.
+- **Task 9.** Add `routes` to `CONTEXT` and to `BY_ID`; then ids, `part` and `carry_on` work for them too. `Outside` is the place to keep them. The settings `route.<id>.weight` have to be in `mechanisms.neutral(sc)`, as the pulls of materials are. What a road does when a later context has other routes is not decided.
+- **Task 11.** `port_below` is used by `decline` only, an event of the site. `lost` on a quay (`dry` or `taken`) is written in `tide` and `drown`; when the site only reports, the town has to write it. `quay_dry_for` and `quay_lost_for` can stay, or become one question about access. A quay lost to the sea after it fell dry counts as dry. `walled_for` follows `replaces` from wall to wall, so whatever cuts a wall has to keep that link.
+- `sc['new_context']` says whether a people brings a context. A scenario made by hand in a test needs it; `scenario.load` sets it.
 
 ### 7. Move the existing context out of the cultures
 

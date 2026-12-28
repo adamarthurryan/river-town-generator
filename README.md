@@ -39,6 +39,7 @@ To show a new town in the viewers, add its file name to `TOWNS` near the top of 
 | `rivertown/fields.py` | The named quantities agents read about a place (`nearness`, `traffic`, `flood`...), the weighted score, and land value |
 | `rivertown/people.py` | A people: all their tables, what is drawn for them in this town, and when they held the place |
 | `rivertown/layers.py` | Eras: what each layer sets, when it reaches this town, and the value of a setting at a date |
+| `rivertown/outside.py` | The events and layers of the site and of a context, which stay when one people follows another |
 | `rivertown/mechanisms.py` | Which words and settings each part of the generator needs, and when it is on |
 | `rivertown/export.py` | Woods and fields, and the plain data file: one JSON record per line |
 | `scenarios/*.toml` | The five scenarios. Each names a site and a culture, and holds what belongs to that pair alone: map size, sea trade, a bridge, a sea gate |
@@ -47,7 +48,7 @@ To show a new town in the viewers, add its file name to `TOWNS` near the top of 
 | `tests/` | Rules every town must obey, small towns that take seconds, tests of the loader, and a check on which code may read the scenario. `pip install -r requirements-dev.txt`, then `pytest`, or `pytest --full` |
 | `rivertown/scenario.py` | Puts a scenario together from its parts, and stops on names it does not know |
 
-A scenario's own lines go on top of its two parts; the parts may not both set the same thing. The rules are at the top of `scenarios/rivertown.toml`. A culture can be tried on any site,
+A scenario's own lines go on top of its parts, a site, a culture and perhaps a context (what comes from outside); no two parts may set the same thing. The rules are at the top of `scenarios/rivertown.toml`. A culture can be tried on any site,
 and what a site does not have is refused by name: `downstream` on a coast stops the run and says that it needs a river.
 
 Houses are timber, stone or brick, in shares set by the rock nearby and how far it must be carted, the date, and what the household can pay.

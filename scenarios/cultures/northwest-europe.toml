@@ -5,7 +5,7 @@
 # asked at the end year, unless an event that happened has its own `closing`
 closing = "This town never had a wall, so nothing marks where the old part ends. Can you tell? Switch on “Colour by age” to check."
 
-# ---- time
+# ---- time. It belongs to a context, and stands here only until there is one
 [time]
 start = 1000        # first year simulated
 end = 1750          # last year simulated
@@ -389,11 +389,17 @@ church = ["St Mary's Church", "St Peter's Church", "All Saints' Church", "St Nic
 #   earliest, latest  first and last year it may happen
 #   spread     each town has both up to this many years earlier or later, by its seed
 #   houses     the town must have at least this many households
-#   layer      a layer that must hold at the time
-#   after, gap another event that must have happened, at least `gap` years before
-#   port_below  on a coast: ships must reach the town worse than this (1 at a quay with deep water beside it, 0 when the sea is far off)
+#   layer      a layer of this part that must hold at the time
+#   after, gap another event of this part that must have happened, at least `gap` years before
 #   odds       share of towns in which it can happen at all (1 if left out)
 #   chance     of happening in a turn when all the rest holds (1 if left out)
+# and these ask about the state of the town, whichever part had a hand in it:
+#   walled_for    a wall has been standing for so many years or more (0: one stands)
+#   unwalled_for  these people had a wall, and have been without one for so many years or more
+#   below         settings that must be below a value now, such as { wall.worth = 0.5 }
+#   quay_dry_for  on a coast: the last quay was left dry when the sea drew back, so many years ago or more
+#   quay_lost_for on a coast: the sea took the ground of the last quay, so many years ago or more
+#   port_below    on a coast: ships must reach the town worse than this (1 at a quay with deep water beside it, 0 when the sea is far off)
 # [[events.do]]: what it does, in order. If the town has no place for the first verb, the event does not happen.
 # The verbs are defined in rivertown/events.py, and those of the coast in rivertown/shore.py. A verb, a parameter or a field that
 # needs a river or a sea stops the run, by name, on a site that has none. `title` names what is made, `why` is written on what goes to make room, and

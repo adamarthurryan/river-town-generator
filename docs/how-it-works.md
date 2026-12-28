@@ -7,7 +7,7 @@ This document covers the Python generator in `rivertown/`, the scenario files in
 **Contents**
 
 1. [The big picture](#1-the-big-picture)
-2. [Rule sets: scenarios, sites and cultures](#2-rule-sets-scenarios-sites-and-cultures)
+2. [Rule sets: scenarios, sites, contexts and cultures](#2-rule-sets-scenarios-sites-contexts-and-cultures)
 3. [A river town, grown step by step](#3-a-river-town-grown-step-by-step)
 4. [The land](#4-the-land)
 5. [The first roads and the heart](#5-the-first-roads-and-the-heart)
@@ -48,6 +48,8 @@ flowchart LR
     T --> O[people.py<br/>who builds, and how]
     O --> P[plots.py<br/>Strips, Courtyards]
     O --> Y[layers.py<br/>eras and settings]
+    T --> OU[outside.py<br/>what the site and the context bring]
+    OU --> Y
     S --> M[mechanisms.py<br/>words and settings needed]
     T --> E[events.py<br/>when, and the verbs]
     E -.verbs.- SH[shore.py]
@@ -60,7 +62,7 @@ flowchart LR
 | Module | What it holds |
 | --- | --- |
 | `generate.py` | Reads the seed and options, loads the scenario, runs `Town`, rerolls on rejection, calls `export`, prints the log |
-| `rivertown/scenario.py` | Lays a scenario over its site and culture, adds the peoples who come later, and runs every module's `check` |
+| `rivertown/scenario.py` | Lays a scenario over its site, culture and context, adds the peoples who come later, and runs every module's `check` |
 | `rivertown/land.py` | `Land` and its two kinds, `River` and `Harbour`: the slow maps, where the town starts, and the questions agents ask |
 | `rivertown/roads.py` | `destinations` (named places on the map edge), `tracks` (roads worn between them), `smooth` |
 | `rivertown/town.py` | `Town`: the record, roads and slots, walking surface, traffic, households, trades, compounds, shops, lanes, ageing, the loop and the final check |
@@ -68,6 +70,7 @@ flowchart LR
 | `rivertown/fields.py` | Every field, the weighted score, emitted fields, land value |
 | `rivertown/people.py` | `People`: one people's tables, what is drawn for them in this town (its name, eras, fates of events, size), and when they held the place. `Town.peoples` lists them, `Town.people` builds now, `Town.coming` are still to come |
 | `rivertown/layers.py` | `Layers`: the value of a setting at a date |
+| `rivertown/outside.py` | `Outside`: the events and layers of the site, or of a context, which outlive a change of people |
 | `rivertown/mechanisms.py` | Which words and settings each part of the generator reads, the neutral value of each setting, when each part is on, and the check on `[texts]` |
 | `rivertown/roles.py` | The roles a feature that stands can have, and the check on them |
 | `rivertown/events.py` | `Fate` (whether and when an event can happen), `happen`, and the general verbs |
@@ -81,13 +84,14 @@ flowchart LR
 
 ### Who reads the data
 
-Only the loader (`scenario.py`, `mechanisms.py` and each module's `check`) and `people.py` read the scenario's tables. `Town.__init__` hands them out and keeps none:
+Only the loader (`scenario.py`, `mechanisms.py` and each module's `check`), `people.py` and `outside.py` read the scenario's tables. `Town.__init__` hands them out and keeps none:
 
 | Asked of | What | How |
 | --- | --- | --- |
 | The people who build now | Plots, streets, lanes, agents, materials, growth, words | `T.people.streets['cut']`, `T.people.word('lane')` |
 | A thing that stands | The form of its plot, the people who made it | `p['form']`, `T.peoples[e['people']]` |
-| The town | A setting at the present, the rules of the dead ends that stand, first and last year, the fewest households it may end with | `T.now('trade.volume')`, `T.dead_ends`, `T.time`, `T.least` |
+| The site and the context | When their layers reach this town, and which of their events have happened | `T.site`, `T.context` |
+| The town | A setting at the present, with the layers of people, site and context, the rules of the dead ends that stand, first and last year, the fewest households it may end with | `T.now('trade.volume')`, `T.dead_ends`, `T.time`, `T.least` |
 | The land | Size, water, rock, ford, how long new ground takes to dry. It reads its own tables once, while it is made | `T.land.water`, `T.land.drains` |
 
 `tests/test_structure.py` fails if anything else reads them.
@@ -109,7 +113,7 @@ A **mechanism** is a part of the generator that reads words (`[texts]`) or setti
 | trades that open a lane | an agent has `lane` | `lane_trade` | |
 | gates opened later | the word `gate_later` is given | `gate_later`, `postern` | |
 | old streets used again | the word `lane_old` is given | `lane_old` | |
-| the verbs `enclose` and `wall_grid` | an event uses them | `gate`, `gate_cause`, `postern`, `postern_cause`, `plot_outside` * | |
+| the verbs `enclose` and `wall_grid` | an event uses them | `gate`, `gate_cause`, `postern`, `postern_cause`, `plot_outside` * | `wall.worth` 1 |
 | the verb `wall_street` | an event uses it | `plot_ring` * | |
 
 The loader refuses a scenario without a word that something needs, and names what needs it. A word nobody reads is refused as unknown. A word for something that is off may stay. A setting that is left out has its neutral value.
@@ -142,8 +146,8 @@ Each part of the run draws from its own stream, `numpy.random.default_rng([seed,
 | 3 | The town's name and the outside places (with a third number for each later people) |
 | 5 | The town: slots, houses, materials, ageing |
 | 6 | Compounds (churches, mosques...) |
-| 7 | When each layer arrives, keyed by the layer's id |
-| 8 | Each event's fate, keyed by the event's id |
+| 7 | When each layer arrives, keyed by the layer's id (with a third number for the layers of later people, and of a context that comes with them) |
+| 8 | Each event's fate, keyed by the event's id (the same) |
 | 9 | Trees and fields in the export |
 | 10 | The town's final size |
 | 11 | Which way the river runs |
@@ -159,14 +163,15 @@ Not every history makes a readable town. `Town.check()` runs at the end and rais
 
 ---
 
-## 2. Rule sets: scenarios, sites and cultures
+## 2. Rule sets: scenarios, sites, contexts and cultures
 
-All behaviour that differs between towns is data. A **scenario** is one TOML file that names two parts:
+All behaviour that differs between towns is data. A **scenario** is one TOML file that names two parts, and may name a third:
 
 - a **site**: what kind of land (`scenarios/sites/river.toml`, `scenarios/sites/harbour.toml`)
 - a **culture**: who builds and how (`scenarios/cultures/northwest-europe.toml`, `maghreb.toml`, `roman.toml`)
+- a **context**: what comes from outside, whoever lives there, such as trade, rule, war and plague, and the first and last year. No scenario has one yet, so the cultures still hold these
 
-and adds what belongs to that pair alone (map size, the town's names, a bridge, the merchants of a port).
+and adds what belongs to that combination alone (map size, the town's names, a bridge, the merchants of a port).
 
 | Scenario | Site | Culture | Years |
 | --- | --- | --- | --- |
@@ -178,11 +183,16 @@ and adds what belongs to that pair alone (map size, the town's names, a bridge, 
 
 ### How the parts are combined
 
-`scenario.combine()` lays the site over the culture, then the scenario file over both (`lay()`):
+`scenario.combine()` lays the site over the culture, the context over those, then the scenario file over all (`lay()`):
 
 - tables merge key by key; any other value, and any plain list, replaces the old one
 - `[[events]]` and `[[layers]]` merge entry by entry, matched on `id`. A new `id` is added at the end, or in front of the entry named in `before`. A new agent can use `before` too
-- the site and the culture may not both set the same key. The scenario file may change anything
+- no two parts may set the same key, or hold an event or a layer with the same `id` (`apart()`). The scenario file may change anything
+- a context may hold `[context]` with a `title`, `[time]`, `[[layers]]` and `[[events]]`, and nothing else
+- the loader writes on every event and layer the `part` it came from: `culture`, `site`, `context` or `scenario`. One that the scenario only changes keeps its part. The saved file and the viewer show it
+- there is one list of events, in the order culture, site, context, scenario, but for `before`. Each turn they are tried in that order
+
+**No event names another part.** `after` and `layer` may only name an event or a layer of the event's own part, and the scenario counts as a part of its own. Across parts, an event asks about the state of the town ([section 8](#8-events-and-their-verbs)), so any parts can be put together. The loader refuses the rest, and says which part holds what was named.
 
 `scenario.load()` then runs each module's `check()`. Every unknown table, key, field name, verb, parameter, word or setting stops the run with a message naming it and listing the valid ones. A field or verb that needs something the site lacks (`downstream` needs a river; `quay` needs a sea) is refused by name, using the `offers` set on each kind of `Land`.
 
@@ -190,7 +200,7 @@ and adds what belongs to that pair alone (map size, the town's names, a bridge, 
 
 | Table | What it sets |
 | --- | --- |
-| `[time]` | First and last year, years per turn |
+| `[time]` | First and last year, years per turn. It belongs to a context, and is here until there is one |
 | `[growth]` | `max_houses` (a range; each town draws its size), `mid` and `width` of the growth curve |
 | `[plots]` | The plot form (`strips` or `courtyards`), widths and depths, when plots split and join, what sheds in back yards are made of |
 | `[streets]`, `[lanes]` | Setbacks, street widths by grade, when and how lanes are cut; `[lanes.closed]` for dead ends |
@@ -226,7 +236,7 @@ The site adds its own: the river site adds a ford whose crossing costs 150 m of 
 
 ### One people after another
 
-A scenario can list later peoples under `[[then]]`, each a scenario or a culture file with `changes` on top. An event with the verb `succeed` hands the town over: from then on plots, agents, words, eras and events are the newcomers', each by their own dates. Land, streets, buildings, ruins and records stay. In `roman-grid` a planned Roman town empties after about 400 and is settled again about 950 by the people of `rivertown.toml`, who are given three extra needs (`old_street`, `old_wall`, `ruins`) and find it cheaper to clear an old street than cut a new lane ([section 9](#one-people-after-another-1)).
+A scenario can list later peoples under `[[then]]`, each a scenario or a culture file with `changes` on top, and perhaps a `context` of its own. An event with the verb `succeed` hands the town over: from then on plots, agents, words, eras and events are the newcomers', each by their own dates. Land, streets, buildings, ruins and records stay, and so does what comes from outside ([section 9](#one-people-after-another-1)). In `roman-grid` a planned Roman town empties after about 400 and is settled again about 950 by the people of `rivertown.toml`, who are given three extra needs (`old_street`, `old_wall`, `ruins`) and find it cheaper to clear an old street than cut a new lane ([section 9](#one-people-after-another-1)).
 
 ---
 
@@ -500,7 +510,7 @@ A house that is not worn out may get a room built over the lane (`span`, at `lan
 
 ### 7.11 Eras
 
-`Layers` holds the scenario's `[settings]` and `[[layers]]`. Each layer has a `start`, perhaps `full` and `end`, and the settings it `sets`. Each town gets each layer up to `spread` years early or late, drawn from the seed and the layer's own id. The value of a setting at a date is the one in `[settings]`, or the neutral one if it is not there, changed by each layer that holds then, in order of start; a number moves evenly from `start` to `full`. The code never asks for a year, only for `trade.volume`, `building.max_floors`, `plot.merge_rate`, `lane.cover_rate` or `material.<name>.pull` at the current turn. Events may wait for a layer (`when.layer`), as `unwall` waits for artillery.
+`Layers` holds `[settings]` and `[[layers]]`. The people have their own, and the site and the context have layers only; `T.now(name)` puts all of them together. Each layer has a `start`, perhaps `full` and `end`, and the settings it `sets`. Each town gets each layer up to `spread` years early or late, drawn from the seed and the layer's own id. The value of a setting at a date is the one in `[settings]`, or the neutral one if it is not there, changed by each layer that holds then, whoever's it is, in order of start; a number moves evenly from `start` to `full`. The code never asks for a year, only for `trade.volume`, `building.max_floors`, `plot.merge_rate`, `lane.cover_rate` or `material.<name>.pull` at the current turn. One setting, `wall.worth`, is read by nothing but events: the `artillery` layer takes it to 0, and `unwall` waits until it is `below` 0.5.
 
 ---
 
@@ -510,7 +520,20 @@ An event is a table in `[[events]]`: an `id`, a `maker`, a `title`, a `cause`, a
 
 **Fate.** Before the first turn, each event draws from `[seed, 8, crc32(id)]` whether it can happen in this town at all (`odds`) and how many years early or late (`spread`). The same stream decides everything the event does later, so events leave each other's draws alone.
 
-**When.** `Fate.ready()` checks, with the shifted year: `earliest` and `latest`, at least `houses` households, `layer` holding, `port_below` (on a coast, ships reach the town worse than this), `after` another event by at least `gap` years, and then `chance` per turn.
+**When.** `Fate.ready()` checks, with the shifted year: `earliest` and `latest`, at least `houses` households, `layer` holding, `after` another event by at least `gap` years, the questions below, and then `chance` per turn. `layer` and `after` name something in the event's own part. The questions ask about the town, so an event of any part may use them:
+
+| Condition | Holds when |
+| --- | --- |
+| `walled_for = N` | A wall has been standing for N years or more (0: one stands) |
+| `unwalled_for = N` | These people had a wall, and have been without one for N years or more |
+| `below = { wall.worth = 0.5 }` | Every setting named is below its value now |
+| `quay_dry_for = N` | The last quay was left dry when the sea drew back, N years ago or more. Coast only |
+| `quay_lost_for = N` | The sea took the ground of the last quay, N years ago or more. Coast only |
+| `port_below = X` | Ships reach the town worse than this. Coast only |
+
+Each is a function registered with `@condition` in `events.py` or `shore.py`. A wall that the sea cut short counts from when it was first built. A wall that fell before these people came is no loss of theirs. A quay that was buried behind a new one is neither dry nor lost.
+
+**Whose it is.** `Town.events` goes through one list and asks the owner of each event (`T.owner(e)`: the people, the site or the context) for its fate and whether it has happened.
 
 **Happening.** `happen()` runs the verbs in order. A verb raises `Impossible` before changing anything if the town has no place for it. If the first verb cannot be done, the event does not happen this turn; a later verb that cannot be done is left out. The verbs return facts (`{gates}`, `{lost}`...) that the note quotes.
 
@@ -542,7 +565,7 @@ An event is a table in `[[events]]`: an `id`, a `maker`, a `title`, a `cause`, a
 
 On a site that `offers` a sea, `shore.begin()` records the sea as the first people found it and computes `port`, how well ships reach the town: `(1 with a quay, else 0.6) * exp(-max(0, distance from the landing to deep water - 25) / 100)`. Through traffic that came by sea is scaled by `port`, so a silted harbour loses trade.
 
-- `silt`: every 20 years over `years`, the bed rises by up to `metres` in proportion, most in sheltered water. The new shore is charted; ground the sea left floods until it has drained (`[site] drains` years). A quay more than 12 m from the water is stranded and the landing moves to the nearest shore. The `decline` and `new_landing` events wait on `port_below`.
+- `silt`: every 20 years over `years`, the bed rises by up to `metres` in proportion, most in sheltered water. The new shore is charted; ground the sea left floods until it has drained (`[site] drains` years). A quay more than 12 m from the water is stranded and the landing moves to the nearest shore. The `decline` event waits on `port_below`, and `new_landing` on `quay_dry_for`. A quay that ends in either way says how on its record (`lost`: `dry` or `taken`), which is not saved.
 - `quay`: a quay `length` long, `out` metres beyond the shore, at the landing in use (or the best landing `within` so many metres). The water behind it is filled (`make_ground`), a street runs along it with a frontage on the landward side, and links join it to the town. Sea traffic is moved from the streets it used to take to the streets from the new landing. The north-west `reclaim` event puts a second quay 32 to 46 m in front of the first, and the old quay street becomes an inland street.
 - `drown`: candidate lens-shaped bites along the shore within 700 m of the heart are scored by the houses they would take and how open the coast is; the heart and everything `enclosed` are spared and a standing wall must stay in one piece. The best bite is sunk. Streets that are cut become shorter streets, pieces cut off are joined back, houses with no street left are given up, and the share `leave` of those who lost their homes never come back.
 
@@ -560,7 +583,11 @@ Planned streets are graded and named in advance; households settle them through 
 
 ### One people after another
 
-`succeed` hands the town to the next people listed under `[[then]]`. `Town.adopt()` makes them a `People`, with their plots, agents, words, layers and events, and `Town.people` is them from then on. Peoples still to come wait in `Town.coming` as the loader gives them. Every record keeps the number of the people who held the place when it was made (`people`); the town gets a new name, and the outside places new names. Trades the newcomers do not have are dropped. If fewer than `settled` households are left, the newcomers choose their own heart by the usual rules plus weights of their own (`centre`, such as `old_wall` and `ruins`). Slots are marked out afresh along every road.
+`succeed` hands the town to the next people listed under `[[then]]`. `Town.adopt()` makes them a `People`, with their plots, agents, words, layers and events, and `Town.people` is them from then on. Peoples still to come wait in `Town.coming` as the loader gives them.
+
+What comes from outside goes on. `T.site` and `T.context` (`Outside`) hold the events and layers of those parts: their dates are drawn once, and what has happened does not happen again. The later people have the context that their `[[then]]` entry names, or that of the scenario file it names, or else the one there is. The same file simply carries on, with the first scenario's changes to it; `changes` may not touch it, nor the site's events. Another file takes the place of the old one, and draws with the number of the people it came with. `T.contexts` lists all there have been. The first and last year are always those of the first context.
+
+Every record keeps the number of the people who held the place when it was made (`people`); the town gets a new name, and the outside places new names. Trades the newcomers do not have are dropped. If fewer than `settled` households are left, the newcomers choose their own heart by the usual rules plus weights of their own (`centre`, such as `old_wall` and `ruins`). Slots are marked out afresh along every road.
 
 What the remains do afterwards follows from costs and weights, not from any rule about Romans:
 
@@ -575,7 +602,7 @@ What the remains do afterwards follows from costs and weights, not from any rule
 
 `export.export()` writes a JSON array with one record per line. Nothing in it depends on Python.
 
-1. A `meta` record: name, seed, the scenario and options it was made with, map size, years, the heart, street widths, the log, the eras that reached this town, rock layer names, outside places, the trades, the closing question, and with several peoples, who held the town when.
+1. A `meta` record: name, seed, the scenario and options it was made with, map size, years, the heart, street widths, the log, the eras that reached this town (both with the `part` they came from), rock layer names, outside places, the trades, the closing question, and with several peoples, who held the town when.
 2. A `grid` record: height, rock and flood land at twice the cell size.
 3. `map` records: charted fields (land value, nuisance, privacy) every 50 years.
 4. `contour` lines every 4 m, the `river` outline, and on a coast the sea `depth` at each chart.

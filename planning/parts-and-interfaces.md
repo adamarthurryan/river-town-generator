@@ -1,6 +1,6 @@
 # How the parts talk to each other
 
-Dec 27, 2026. A design note for sprint 1a. Nothing is built.
+Dec 27, 2026. A design note for sprint 1a. Built so far: contexts, and events that ask about the town (task 6).
 
 ## The idea
 
