@@ -25,6 +25,26 @@ KNOWN = {
     'roman-grid 3': {'ways_out': [295, 407, 461]},                             # rerouted when the wall went up; abandoned: 461, a compound
 }
 
+# Agents that stand no better than chance where their strong needs want them, over seeds 1 to 3 of a scenario (`sense.py`). One that is not listed fails the tests, and so does one
+# that is listed and now clearly beats chance. In between, nothing is said: three towns are few. These are findings about the generator, so do not change a need to be rid of one.
+SENSELESS = {
+    'rivertown': {'church': 'churches would keep apart (sanctity), but nearness and density hold them in the middle, and free places taken at random lie apart anyway'},
+    'harbour': {'church': 'as in the river town'},
+    'medina': {'hammam': 'bathhouses would keep apart (bathing), but nearness and density bring them together',
+               'great_mosque': 'one in a town. It goes to the heart, on flood land or not, though flood pulls more than nearness does',
+               'perfumer': 'booksellers and cloth sellers bid for the same shops by the great mosque. Over eight towns it leans the right way, not clearly'},
+    'medina-harbour': {'hammam': 'as in the medina. Over eight towns it does beat chance, on density',
+                       'bookseller': 'some 10 shops in a town, and in town 2 others took those by the great mosque. Over eight towns it does beat chance'},
+    'roman-grid': {'church': 'as in the river town'},
+}
+
+
+def senseless(scenario, rows):
+    """What the list does not say about the agents of a batch, as lines of text."""
+    from sense import verdicts
+    found = verdicts(rows); listed = SENSELESS.get(scenario, {})
+    return [f'new: {a} does no better than chance' for a, v in found.items() if v == 'no' and a not in listed] + [f'listed in known.py, but {a} {"beats chance" if a in found else "has no place in these towns"}' for a in listed if found.get(a, 'yes') == 'yes']
+
 
 def differences(town, rule, problems):
     """What the list does not say about the problems one rule found in one town, as lines of text."""
