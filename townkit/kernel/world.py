@@ -29,7 +29,7 @@ class World:
         self._checks = checks
         self._chance = Chance(seed)
         self._store = Store(clock.now, ground)
-        self.ask = Ask(self._store)
+        self.ask = Ask(self._store, self._chance)
         self.history = History()
 
     @property

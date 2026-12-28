@@ -5,6 +5,9 @@
 
 A stream goes on where it was left, however often it is asked for. So a chance that is taken every turn is a
 new one every turn. An act that is given up does not give its draws back: the next try draws anew.
+
+What a view draws must be the same whenever it is worked out, so it has a stream that always begins anew:
+`fixed`, which is `ask.draws_of`.
 """
 
 import json
@@ -35,6 +38,10 @@ class Chance:
         if names not in self._streams:
             self._streams[names] = np.random.default_rng(number_from(self.seed, names))
         return self._streams[names]
+
+    def fixed(self, owner: Entry, purpose: str) -> np.random.Generator:
+        """A stream that begins anew each time, so it gives the same draws however often it is asked for."""
+        return np.random.default_rng(number_from(self.seed, ("fixed", *self._names_of(owner), purpose)))
 
     def _names_of(self, entry: Entry) -> Names:
         """What names an entry here: how it was born, and a number to tell apart those that were born alike.

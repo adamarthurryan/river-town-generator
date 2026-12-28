@@ -106,11 +106,12 @@ class Table[Option]:
         """This one is taken, or cannot be done. Nobody tries it again this turn."""
         self.open[row] = False
 
-    def best(self, weights: Weights) -> Best | None:
+    def best(self, who: Group, weights: Weights) -> Best | None:
         """What somebody who cares for this would choose now, if anything is worth it."""
         if tuple(weights.numbers) != self.names:
             raise ValueError(f"{self.project}: whoever chooses must weigh {self.names}, in this order")
-        left = np.flatnonzero(self.open)
+        mine = self.options.only_for
+        left = np.flatnonzero(self.open if mine is None else self.open & (mine == who.id))
         if not len(left):
             return None
         scores = Scores(self.names, np.array(list(weights.numbers.values())), self.values[left])
@@ -150,7 +151,7 @@ def choice_of[Option](
     world: World, table: Table[Option], who: Group, weights: Weights, key: str
 ) -> tuple[Best, Chosen[Option]] | None:
     """What one of them chooses now, and why."""
-    best = table.best(weights)
+    best = table.best(who, weights)
     if best is None:
         return None
     option = table.options.what[best.row]

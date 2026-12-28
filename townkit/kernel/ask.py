@@ -2,8 +2,10 @@
 
 from typing import Any, NamedTuple
 
+import numpy as np
 from shapely.geometry.base import BaseGeometry
 
+from .chance import Chance
 from .ground import AnyGround
 from .records import Record
 from .store import Entry, Store, stands_in
@@ -24,8 +26,9 @@ class Ask:
     While an act is open, they take in what it has done so far.
     """
 
-    def __init__(self, store: Store) -> None:
+    def __init__(self, store: Store, chance: Chance) -> None:
         self._store = store
+        self._chance = chance
         self._kept: dict[View[Any], Kept] = {}
         self._reader: View[Any] | None = None
         """The view that this is handed to, if it is handed to one. It may read only what it declared."""
@@ -85,6 +88,12 @@ class Ask:
             raise ValueError(f"nothing can be {metres} metres near")
         return self._answer(index_of(kind)).near(shape, metres)
 
+    def draws_of(self, owner: Entry, purpose: str) -> np.random.Generator:
+        """What is drawn once and for all for a thing, such as how the ground beside it is divided. Each time
+        it gives the same draws from the first on, so a view may use it. It needs no `depends`: what a thing
+        is drawn by never changes."""
+        return self._chance.fixed(owner, purpose)
+
     def view[Answer](self, view: View[Answer], *, now: bool = False) -> Answer:
         """The answer of a view. Whoever asks gets the same object, until something the view reads changes.
 
@@ -120,7 +129,7 @@ class Ask:
 
     def _for(self, view: View[Any]) -> "Ask":
         """The same questions, for the function of a view. What is kept is shared."""
-        ask = Ask(self._store)
+        ask = Ask(self._store, self._chance)
         ask._kept = self._kept
         ask._reader = view
         return ask

@@ -40,6 +40,7 @@ from townkit.common.kinds import (
     Wall,
 )
 from townkit.kernel.ask import Ask
+from townkit.kernel.chance import Chance
 from townkit.kernel.reasons import Reason
 from townkit.kernel.records import Earlier, Mover, Record, Source, saved_keys, to_saved
 from townkit.kernel.store import Store
@@ -254,7 +255,7 @@ def test_whoever_asks_for_gates_gets_posterns_too() -> None:
     hall = Hall(id=2, **FIRST, geom=OUTLINE, title="Hall")
     for thing in (gate, postern, hall):
         store.add(thing)
-    ask = Ask(store)
+    ask = Ask(store, Chance(1))
     assert ask.standing(Gate) == [gate, postern]
     assert ask.standing(Postern) == [postern]
     assert ask.standing(Landmark) == [hall]

@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.6 are done, and reviews R3.a and R3.b are held. Task 3.7 is next. The next stop is R3.c, after tasks 3.9 and 3.11.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.7 are done, and reviews R3.a and R3.b are held. Task 3.8 is next. The next stop is R3.c, after tasks 3.9 and 3.11.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -795,6 +795,28 @@ The first phase in which something grows. It is also the trial of the design: if
 > **Measured:** 0.2 to 0.45 s for all first roads and the heart, on 55,000 to 66,000 cells. **Against the old roads**, eight seeds of each valley, with the same travellers: 93 to 100% of the new ones lie within 15 m of an old one, and the length is within 2%. Hearts are mostly under 15 m apart, twice more (33 and 55 m), where two places are nearly as good.
 >
 > **Not caught:** a bend may cut the bank by up to 4 m beside a ford. A track is as sharp as its cells where a smoothed one would touch water or a house. `few`, under which no track is worn, is a guess that no land has tried yet.
+
+> **Handover, 3.7.** Made in `townkit/common/`: `plot_form.py` (`PlotForm`, `Lot`), `strips.py` (`Strips`), `take_plot.py` (`TakePlot`), `build_house.py` (`BuildHouse`, `HouseForm`, `FrontHouse`). Towns beside old ones: `homes.png` and `homes-close.png` in `planning/reviews/phase-3/`. `draw_homes.py --numbers` there gives speed and reasons.
+>
+> - **Plot and house come in one act.** Whoever takes a plot does so to live there. As two acts the plot would lie bare until the next turn, only because of our clock (row 384).
+> - **For 3.8:** a house on one's own plot is also a want by itself, `house` or `house.tanner`, with the same `BuildHouse`. `Households` makes it from the project of the home, so no pack can forget it. A household whose house fell builds on its own plot, and nowhere else. `wear` only has to end the house. The new one names the old in `replaces`. `life` of a building is still to be set.
+> - **Lots are a view.** `every_lot` follows the streets, `open_lots` leaves out water, streets, yards, halls and walls, and `free_lots` leaves out plots and kept ground. So what cannot be built on is never tried, and it is back when the ground is free. **For 4.1:** ask `ask.view(form.free_lots)` for the want "free places run short". All of a people must use one form object. A new lasting kind goes into `IN_THE_WAY` of `plot_form.py`.
+> - **For 4.4, 4.6, 6.x:** `take_plot` knows no form by name. Courtyards write `lots_along`, `needs_open` and `outline`. A house form is handed the plot and its frame, so any goes with any plot form. Joining, splitting and filling are not in the contract yet, for nobody calls them.
+> - **An option may be for one member only** (`Options(only_for=...)`). 4.4 to 4.6 need it too: a yard is filled by who lives there.
+> - **`Building.empty` is written** by `move_in` and `move_out`, as that of the plot is, and `homes_agree` checks it. An empty house that is put to another use is replaced by another building with the same walls.
+> - **For 3.11:** `tests/common/river_people.py` is a stand-in with today's numbers, and no pack. Its tanners come by a fixed share, which is for 4.2.
+>
+> **The kernel was opened** in one place: `ask.draws_of(thing, purpose)`, a stream that begins anew each time. A view may use it. Lots are drawn by their street, so one more lane, or one more tanner, moves no other lot. A street that is cut is replaced by new ones, and their lots are drawn anew.
+>
+> **Ranges for reasons,** set by six real towns: `steepness` to 0.05 (8.5% is still level), `walk.` to 0.15 hours (360 m is not far), `traffic` to 5 (busy from 11 passers, as the old rule was). With `walk.` up to 0.3, 720 m passed for not far.
+>
+> **A lane that was cut this turn** fills one or two years later than if it were seen at once. Three towns with four lanes grew no more slowly by it.
+>
+> **Who finds no home** goes on wanting one: 60 of 300 on green 1, without lanes. Four lanes gave all of them a home. For those who are left, the options are that they leave after some years, lodge with others, or settle for worse. Phase 7 decides.
+>
+> **Measured:** 300 homes in 1.7 s, over 30 or 100 turns; 1,000 homes among 2,500 lots in 6 and 10 s, with the maps and the walks. Some two thirds of that is to list the lots and to carry out each claim, by a profile of the last.
+>
+> **Not caught:** two form objects in one people, which would divide the streets in two ways; a plot form whose lots overlap each other; a house without a door or a way to its yard.
 
 **3.3 Households as a cohort.** One actor stands for all households of a people. Its members are the households, each with its means and its craft. Its want "a home" has as many places to fill as there are members without one. So options are scored once for all, as today.
 

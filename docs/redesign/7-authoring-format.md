@@ -54,23 +54,27 @@ A model does not tire of syntax and does not need a format that is kind to the e
 
 ## What a culture looks like
 
-A sketch. The names will move; the shape is the point. Actors, aims, crafts, causes and the reasons of a project are as built in tasks 3.3 and 3.4: each is whole when it is made, by keyword, and does not change after that.
+A sketch. The names will move; the shape is the point. Actors, aims, crafts, causes and the reasons of a project are as built in tasks 3.3, 3.4 and 3.7: each is whole when it is made, by keyword, and does not change after that.
 
 ```python
 """North-west Europe: timber towns on long plots along the street.
 Research: ideas/settlement-generator.md."""
-from townkit.author import (FLOW, SHORE, Aim, Body, Craft, Culture, CutLane, Emits, Enclose, Given, Hall, Households,
-                            Material, Strips, Streets, TakePlot, Told, Wall, above, at_least, few_free_places, guess,
+from townkit.author import (FLOW, SHORE, Aim, Body, BuildHouse, Craft, Culture, CutLane, Emits, Enclose, FrontHouse, Given, Hall,
+                            Households, Material, Strips, Streets, TakePlot, Told, Wall, above, at_least, few_free_places, guess,
                             households, none_stands)
 from packs.traditions import waterside
 from . import projects                                   # what only this culture does
 
 
+STRIPS = Strips(width=(7, 12.5), depth=(28, 44))           # one form, for all who settle here
+HOUSE = BuildHouse(form=FrontHouse(), material='timber', because='Built again')
+TANNERY = BuildHouse(form=FrontHouse(), material='timber', use='tannery', because='The tannery is built again')
+
+
 def culture(site):
     c = Culture(
         name='North-west Europe',
-        plots=Strips(width=(7, 12.5), depth=(28, 44), split_over=11),
-        streets=Streets(setback=4.2, widths=(2.6, 4, 6, 8)),
+        streets=Streets(widths=(2.6, 4, 6, 8)),
         materials=[
             Material('timber', life=(60, 110), burns=True),
             Material('stone', rock='stone', carry=900, rich=1.5, life=(250, 500)),
@@ -86,12 +90,14 @@ def culture(site):
     tanner = Craft(
         name='tanner', title='Tanner', share=guess(0.035),
         emits={'nuisance': Emits(strength=0.6, reach=45)},
-        home=TakePlot(needs=of_tanner, because='Hides need water, and the smell keeps other people away'),
+        home=TakePlot(form=STRIPS, house=TANNERY, needs=of_tanner,
+                      because='Hides need water, and the smell keeps other people away'),
     )
 
     c.add(Households(
         name='household', title='household', crafts=(tanner,),
         home=TakePlot(
+            form=STRIPS, house=HOUSE,
             needs={'near.heart': 4.0, 'steepness': -9.0, 'flood': -3.0, 'traffic': 0.4},
             lean={'land_value': 1.2, 'nuisance': -2.0},          # the rich add these, the poor take them away
             because='A place to live',                            # and by what decided, where that is true:

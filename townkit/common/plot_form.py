@@ -1,0 +1,201 @@
+"""Plot forms: how the ground along a street is divided into lots, and what a plot takes of it.
+
+    STRIPS = Strips(width=(7, 12.5), depth=(28, 44))        # a pack makes one, for all who settle by it
+    ask.view(STRIPS.free_lots)                              # where a plot could be laid out now
+
+A culture picks a form and sets its numbers. `take_plot` knows none of them by name.
+
+**What a form answers:**
+
+| Question | How |
+| --- | --- |
+| Where could plots be, along a street? | `lots_along(line, rng)` |
+| Is what is left of a lot enough? | `least`, `share`, and `needs_open`, the part that must be free |
+| Which ground does a plot take in the end? | `outline`. If it does not say, all that is left of its lot |
+| What house stands on it? | A form of its own, `HouseForm` in `build_house.py`, which is handed the plot |
+
+Task 4.6 adds how two plots are joined and one is split, and 4.4 how a yard is filled. Both need only the
+outline and the frame of a plot, so a people can do it to plots that others have laid out.
+
+**A lot is no thing in the town.** It is an offer, worked out from the streets, and drawn once for each. So it
+is the same in every turn, and one more lane changes no lot on another. **Which are free is asked anew**
+whenever something they depend on has changed. One that could not be built on is not among them, and is back
+when what was in its way is gone.
+"""
+
+from abc import ABC, abstractmethod
+from collections import defaultdict
+from collections.abc import Iterable, Iterator, Sequence
+from dataclasses import dataclass, replace
+from functools import cached_property
+from typing import Any
+
+import numpy as np
+import shapely
+from numpy.typing import NDArray
+from shapely import LineString, Polygon
+from shapely.geometry.base import BaseGeometry
+
+from townkit.ground.ground import Ground
+from townkit.ground.shapes import GRID, polygons_of
+from townkit.kernel.ask import Ask
+from townkit.kernel.params import Parameters, guess, param
+from townkit.kernel.records import Record
+from townkit.kernel.views import View
+from townkit.model.works import Works, works_that_keep
+
+from .frame import Frame
+from .kinds import Compound, Landmark, Plot, Road, Wall
+
+IN_THE_WAY: tuple[type[Record[Any]], ...] = (Compound, Landmark, Wall)
+"""What stays for long, besides streets. No plot is laid out over it. For another kind, add it here."""
+
+
+@dataclass(frozen=True, eq=False)
+class Lot:
+    """A place beside a street where a plot could be."""
+
+    street: int
+    """The id of the street it faces."""
+    frame: Frame
+    ground: Polygon
+    """What of it can be built on. In `every_lot` that is all of it."""
+    taste: float
+    """From 0 to 1, by chance: whatever else people like about it."""
+
+
+@dataclass(frozen=True, eq=False)
+class Lots:
+    """Many lots, as a table with a line for each. There are thousands, and they are asked for every turn."""
+
+    lots: NDArray[np.object_]
+    """Each a `Lot`."""
+    grounds: NDArray[np.object_]
+    needed: NDArray[np.object_]
+    """The part of each that must be open."""
+
+    def __len__(self) -> int:
+        return len(self.lots)
+
+    def __iter__(self) -> Iterator[Lot]:
+        return iter(self.lots.tolist())
+
+
+class PlotForm(Parameters, ABC):
+    """The base of all plot forms. All who settle in one town by the same form must use the same object."""
+
+    setback: float = param(guess(4.2), "m", "from the middle of a street to the front of a plot", least=0)
+    keep: float = param(guess(3.6), "m", "from the middle of any street, how far no plot may reach", least=0)
+    bank: float = param(guess(5.0), "m", "how far a plot keeps from open water", least=0)
+    apart: float = param(guess(0.5), "m", "how far it keeps from a yard, a hall or a wall", least=0)
+    least: float = param(guess(90.0), "m2", "the smallest plot that is of use", least=0)
+    share: float = param(guess(0.5), "share", "of a lot, that must be left for a plot", least=0, most=1)
+
+    # ---- What each form writes
+
+    @abstractmethod
+    def lots_along(self, line: LineString, rng: np.random.Generator) -> Iterable[Frame]:
+        """The places for plots along a street, on both sides of it. Those that lie side by side may touch,
+        and not overlap. Each frame must be a sound shape."""
+
+    @abstractmethod
+    def needs_open(self, frame: Frame) -> BaseGeometry:
+        """The part of a lot that must be free, or it is of no use: the way in, and room for a house."""
+
+    def outline(self, ask: Ask, lot: Lot) -> Polygon:
+        """What a plot takes. A form whose plots take in scraps of ground beside them has its own."""
+        return lot.ground
+
+    # ---- Which are free
+
+    @cached_property
+    def every_lot(self) -> View[Lots]:
+        """All there are along the streets, whether anything stands there or not."""
+
+        def every_lot(ask: Ask) -> Lots:
+            on_map = ask.ground(Ground).outline
+            found: list[Lot] = []
+            for road in ask.standing(Road):
+                rng = ask.draws_of(road, "lots")
+                frames = list(self.lots_along(road.geom, rng))
+                for frame, taste in zip(frames, rng.random(len(frames)).tolist(), strict=True):
+                    whole = frame.part()
+                    if on_map.contains(whole):
+                        found.append(Lot(road.id, frame, whole, taste))
+            return self.table_of(found)
+
+        return View(f"the lots of {type(self).__name__}", every_lot, depends=[Road], ground=True)
+
+    @cached_property
+    def open_lots(self) -> View[Lots]:
+        """Those that water, streets, yards and walls leave room for. These seldom change."""
+
+        def open_lots(ask: Ask) -> Lots:
+            return self.what_is_left(ask.view(self.every_lot), self.lasting(ask))
+
+        depends = [Road, *IN_THE_WAY, self.every_lot]
+        return View(f"the open lots of {type(self).__name__}", open_lots, depends, ground=True)
+
+    @cached_property
+    def free_lots(self) -> View[Lots]:
+        """Those where a plot can be laid out now, each with what is left of its ground."""
+
+        def free_lots(ask: Ask) -> Lots:
+            taken = [plot.geom for plot in ask.standing(Plot)]
+            kept = [works.geom for works in ask.standing(Works) if works.is_kept(ask.year)]
+            return self.what_is_left(ask.view(self.open_lots), [*taken, *kept])
+
+        depends = [Plot, Works, self.open_lots]
+        return View(f"the free lots of {type(self).__name__}", free_lots, depends, year=True)
+
+    def still_free(self, ask: Ask, lot: Lot) -> Lot | None:
+        """One lot, asked again at this moment, with what is left of its ground."""
+        taken = [plot.geom for plot in ask.near(Plot, lot.ground, 0)]
+        kept = [works.geom for works in works_that_keep(ask, lot.ground)]
+        left = self.what_is_left(self.table_of([lot]), [*taken, *kept, *self.lasting(ask, lot.ground)])
+        return next(iter(left), None)
+
+    # ---- How that is worked out
+
+    def lasting(self, ask: Ask, near: Polygon | None = None) -> list[BaseGeometry]:
+        """What stays for long and where no plot may be, each with the room that is left round it. All of it,
+        or what is near a shape."""
+        rooms = {Road: self.keep} | dict.fromkeys(IN_THE_WAY, self.apart)
+        found: list[BaseGeometry] = [shapely.buffer(ask.ground(Ground).water_outline, self.bank)]
+        for kind, metres in rooms.items():
+            things = ask.standing(kind) if near is None else ask.near(kind, near, metres)
+            found += [shapely.buffer(thing.geom, metres) for thing in things]
+        return found
+
+    def table_of(self, lots: Sequence[Lot]) -> Lots:
+        return Lots(
+            np.array(lots, object),
+            np.array([lot.ground for lot in lots], object),
+            np.array([self.needs_open(lot.frame) for lot in lots], object),
+        )
+
+    def what_is_left(self, table: Lots, taken: Sequence[BaseGeometry]) -> Lots:
+        """The lots that are still of use when this ground is taken from them."""
+        tree = shapely.STRtree(taken)
+        of_use = np.ones(len(table), bool)
+        of_use[tree.query(table.needed, predicate="intersects")[0]] = False
+        hit, by = tree.query(table.grounds, predicate="intersects")
+        cuts: defaultdict[int, list[BaseGeometry]] = defaultdict(list)
+        for number, one in zip(hit.tolist(), by.tolist(), strict=True):
+            if of_use[number]:
+                cuts[number].append(taken[one])
+        lots = table.lots.copy()
+        grounds = table.grounds.copy()
+        for number, others in cuts.items():
+            lot: Lot = lots[number]
+            left = largest_left(lot.ground, others)
+            lots[number] = replace(lot, ground=left)
+            grounds[number] = left
+            of_use[number] = left.area >= max(self.least, self.share * lot.frame.width * lot.frame.depth)
+        return Lots(lots[of_use], grounds[of_use], table.needed[of_use])
+
+
+def largest_left(ground: Polygon, taken: Sequence[BaseGeometry]) -> Polygon:
+    """The largest piece of what is left. It may be empty."""
+    rest = shapely.difference(ground, shapely.union_all(taken, grid_size=GRID), grid_size=GRID)
+    return max(polygons_of(rest).geoms, key=lambda piece: piece.area, default=Polygon())

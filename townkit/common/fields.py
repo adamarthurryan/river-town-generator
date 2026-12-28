@@ -29,7 +29,9 @@ class Steepness(Field):
     meaning: str = "how much steeper it is than what costs a builder nothing, in metres for each metre"
     low: str = "Level"
     high: str = "Steep"
-    runs: ClassVar[tuple[float, float]] = (0, 0.3)
+    # So a slope of up to 8.5% counts as level where a reason is given. Some four tenths of the river valleys
+    # are steeper.
+    runs: ClassVar[tuple[float, float]] = (0, 0.05)
 
     free: float = param(guess(0.06), "share", "a slope that costs a builder nothing", least=0)
 
@@ -137,7 +139,8 @@ class Walk(Field):
     meaning: str = "hours on foot to a centre, by street or not. 0 everywhere if there is none"
     low: str = "Close by"
     high: str = "A long walk"
-    runs: ClassVar[tuple[float, float]] = (0, 0.3)
+    # So up to four or five minutes, 360 m, is not far where a reason is given.
+    runs: ClassVar[tuple[float, float]] = (0, 0.15)
 
     centre: CentreKind
     walking: Walking = ON_FOOT
@@ -172,7 +175,8 @@ class Passers(Field):
     meaning: str = "how many pass in front, on a scale of logarithms: the first passers-by matter most"
     low: str = "Quiet"
     high: str = "Busy"
-    runs: ClassVar[tuple[float, float]] = (0, 4)
+    # So a street is called busy from 11 passers on. The old generator called it so above 10.
+    runs: ClassVar[tuple[float, float]] = (0, 5)
 
     walking: Walking = ON_FOOT
     unknown: float = param(

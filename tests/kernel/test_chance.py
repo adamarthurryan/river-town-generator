@@ -177,3 +177,15 @@ def test_kind_place_and_year_each_name_a_thing() -> None:
     owners += world.ask.ever(Record)[2:]
     assert len(owners) == 4
     assert all(one != other for one, other in combinations([draws(world, owner) for owner in owners], 2))
+
+
+def test_a_fixed_stream_begins_anew_each_time_and_a_view_may_use_it() -> None:
+    world, other = new_world(), new_world()
+    add_spring(other, 500)
+    spring, same = add_spring(world, 0), add_spring(other, 0)
+    first = world.ask.draws_of(spring, "lots").random(3).tolist()
+    draws(world, spring, "lots")
+    assert world.ask.draws_of(spring, "lots").random(3).tolist() == first
+    assert other.ask.draws_of(same, "lots").random(3).tolist() == first
+    assert world.ask.draws_of(spring, "taste").random(3).tolist() != first
+    assert draws(world, spring, "lots") != first

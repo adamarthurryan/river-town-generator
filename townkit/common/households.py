@@ -17,9 +17,9 @@ came, where it moved, and why it left.
 
 **Where somebody lives is written on the household, and nowhere else.** A household has a home as long as the
 plot it names stands. So whatever ends a plot, be it the sea, leaves people who want a home, and has nobody to
-tell. If only the house falls, the plot is still theirs. A plot keeps the years in which it stood empty and
-what is worked there, for the saved file and for the maps. `move_in` and `leave` write both, and
-`homes_agree` is a check for a debug run that they do.
+tell. If only the house falls, the plot is still theirs, and they want another house on it. A plot keeps the
+years in which it stood empty and what is worked there, for the saved file and for the maps. Its house keeps
+such years too. `move_in` and `leave` write them, and `homes_agree` is a check for a debug run that they do.
 """
 
 from collections import Counter
@@ -41,9 +41,16 @@ from townkit.model.actors import Actor, ActorSort, Aim, members_of
 from townkit.model.causes import Cause, Eyes, Lack
 from townkit.model.projects import Project
 
-from .kinds import Plot, Vacancy
+from .kinds import Building, Plot, Vacancy
 
 # ---- What a pack writes
+
+
+class FindHome[Option](Project[Option]):
+    """The base of projects by which a household comes by a plot and a house."""
+
+    house: Project[Any]
+    """How it builds. If the house falls and the plot is still theirs, they want another, by this alone."""
 
 
 class Craft(Parameters):
@@ -71,24 +78,30 @@ class Households(ActorSort):
     )
 
     def every_aim(self) -> tuple[Aim, ...]:
-        """A home for those without a craft, one for each craft, and what is in `aims`."""
-        home = Aim(name="home", project=self.home, when=WithoutHome(), patience=self.patience)
-        of_crafts = [
-            Aim(
-                name=f"home.{craft.name}",
-                project=craft.home,
-                when=WithoutHome(craft=craft),
-                patience=craft.patience,
-            )
-            for craft in self.crafts
-        ]
-        return (home, *of_crafts, *self.aims)
+        """A home for those without a craft, one for each craft, a house for whoever has only the plot, and
+        what is in `aims`."""
+        found = homes_and_houses(self.home, None, self.patience)
+        for craft in self.crafts:
+            found += homes_and_houses(craft.home, craft, craft.patience)
+        return (*found, *self.aims)
 
     def find_craft(self, name: str) -> Craft:
         for craft in self.crafts:
             if craft.name == name:
                 return craft
         raise LookupError(not_known(f"{self}: the craft", name, [craft.name for craft in self.crafts]))
+
+
+def homes_and_houses(home: Project[Any], craft: Craft | None, patience: float) -> list[Aim]:
+    """What those of one craft want for themselves, or those without any: `home.tanner`, `house.tanner`."""
+    whose = f".{craft.name}" if craft else ""
+    aims = [Aim(name=f"home{whose}", project=home, when=WithoutHome(craft=craft), patience=patience)]
+    if isinstance(home, FindHome):
+        house: Project[Any] = home.house
+        aims.append(
+            Aim(name=f"house{whose}", project=house, when=WithoutHouse(craft=craft), patience=patience)
+        )
+    return aims
 
 
 class WithoutHome(Cause):
@@ -107,6 +120,25 @@ class WithoutHome(Cause):
 
     def __str__(self) -> str:
         return f"a {self.craft.name if self.craft else 'household'} has no home"
+
+
+class WithoutHouse(Cause):
+    """There are members with a plot and no house on it: it fell, and the plot is still theirs."""
+
+    craft: Craft | None = None
+
+    def look(self, eyes: Eyes, actor: Group) -> Lack:
+        without = tuple(
+            one
+            for one in members_of(eyes.ask, actor, Household)
+            if one.craft is self.craft
+            and (plot := home_of(eyes.ask, one))
+            and house_on(eyes.ask, plot) is None
+        )
+        return Lack(1 if without else 0, without)
+
+    def __str__(self) -> str:
+        return f"a {self.craft.name if self.craft else 'household'} has a plot and no house"
 
 
 # ---- Who is in the town
@@ -149,6 +181,19 @@ def dweller_of(ask: Ask, plot: Plot) -> Household | None:
     return None if found is None else ask.find(Household, found)
 
 
+@view(depends=(Building,))
+def last_houses(ask: Ask) -> Mapping[int, int]:
+    """The last house that was built on each plot, by the id of the plot. It may have fallen."""
+    return MappingProxyType({house.plot: house.id for house in ask.ever(Building)})
+
+
+def house_on(ask: Ask, plot: Plot) -> Building | None:
+    """The house that stands on a plot, if one does."""
+    found = ask.view(last_houses).get(plot.id)
+    house = None if found is None else ask.find(Building, found)
+    return house if house and stands_in(house, ask.year) else None
+
+
 # ---- How they come, move and go
 
 
@@ -188,20 +233,23 @@ def move_in(tx: Transaction, household: Household, plot: Plot) -> None:
         raise ValueError(f"{household!r} cannot live on {plot!r}: {there!r} does")
     move_out(tx, household)
     tx.change(household).home = plot.id
-    changed = tx.change(plot)
-    changed.trade = household.craft.name if household.craft else None
-    if not plot.is_lived_on:
-        since = changed.empty.pop().since
-        # A plot that was left this same year was never empty.
-        if since < tx.ask.year:
-            changed.empty.append(Vacancy(since, tx.ask.year))
+    tx.change(plot).trade = household.craft.name if household.craft else None
+    for thing in (plot, house_on(tx.ask, plot)):
+        if thing and thing.empty and thing.empty[-1].until is None:
+            changed = tx.change(thing)
+            since = changed.empty.pop().since
+            # What was left this same year was never empty.
+            if since < tx.ask.year:
+                changed.empty.append(Vacancy(since, tx.ask.year))
 
 
 def move_out(tx: Transaction, household: Household) -> None:
-    """The household gives up its home, and wants another. If its plot stands, it is empty from now on."""
+    """The household gives up its home, and wants another. Its plot and its house are empty from now on, if
+    they stand."""
     plot = home_of(tx.ask, household)
-    if plot:
-        tx.change(plot).empty.append(Vacancy(tx.ask.year, None))
+    for thing in (plot, house_on(tx.ask, plot)) if plot else ():
+        if thing:
+            tx.change(thing).empty.append(Vacancy(tx.ask.year, None))
     if household.home is not None:
         tx.change(household).home = None
 
@@ -219,4 +267,7 @@ def homes_agree(ask: Ask, act: Act) -> str | None:
         if lived_on[plot.id] != int(plot.is_lived_on):
             says = "is lived on" if plot.is_lived_on else "is empty"
             return f"{plot!r} says that it {says}, and {lived_on[plot.id]} households live there"
+        house = house_on(ask, plot)
+        if house and plot.is_lived_on != (not house.empty or house.empty[-1].until is not None):
+            return f"{house!r} and {plot!r} do not agree on whether anybody lives there"
     return None

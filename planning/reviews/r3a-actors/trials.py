@@ -98,7 +98,7 @@ def one_table() -> None:
     [want] = gather(eyes)
     print(want)
     table = list_options(world, eyes, want, HOME)
-    best = table.best(HOME.weights)
+    best = table.best(want.actor, HOME.weights)
     assert best is not None
     scores = best.scores
     ranked = np.argsort(-scores.total, kind="stable")

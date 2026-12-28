@@ -3,6 +3,8 @@
 import math
 from dataclasses import dataclass
 
+from shapely import Polygon
+
 from townkit.ground.maps import Place
 
 
@@ -38,6 +40,10 @@ class Frame:
         behind = between(self.back_start, self.back_end, along)
         return between(front, behind, back)
 
+    def part(self, along: tuple[float, float] = (0, 1), back: tuple[float, float] = (0, 1)) -> Polygon:
+        """A piece of it, from one share of its width to another, and of its depth. Without either, all of it.
 
-# When shapes are cut from a frame, or joined, do it on a grid of 1 cm. Without it the geometry library loses
-# plots whose edges all but coincide. Nothing here cuts or joins yet.
+        On a sharp bend the sides of a frame may cross. Then this is no sound shape.
+        """
+        (left, right), (near, far) = along, back
+        return Polygon([self.at(left, near), self.at(right, near), self.at(right, far), self.at(left, far)])

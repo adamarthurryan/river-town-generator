@@ -7,6 +7,7 @@ import pytest
 from shapely import Point, Polygon, box
 
 from townkit.kernel.ask import Ask
+from townkit.kernel.chance import Chance
 from townkit.kernel.clock import Clock
 from townkit.kernel.people import Group
 from townkit.kernel.reasons import Reason
@@ -99,14 +100,14 @@ def test_a_world_stops_at_the_last_date() -> None:
 
 def test_a_class_finds_its_subclasses_in_order_of_id() -> None:
     first, second, third, fourth = geyser(0), spring(1), well(2), geyser(3)
-    ask = Ask(store_of(first, second, third, fourth))
+    ask = Ask(store_of(first, second, third, fourth), Chance(1))
     assert ask.standing(Spring) == [first, second, fourth]
     assert ask.standing(Geyser) == [first, fourth]
     assert ask.standing(Record) == [first, second, third, fourth]
 
 
 def test_an_answer_has_the_type_that_was_asked_for() -> None:
-    ask = Ask(store_of(geyser(0), band(1)))
+    ask = Ask(store_of(geyser(0), band(1)), Chance(1))
     assert_type(ask.standing(Spring), list[Spring])
     assert_type(ask.stood_in(Geyser, 1200), list[Geyser])
     assert_type(ask.ever(Band), list[Band])
@@ -117,11 +118,11 @@ def test_one_is_found_by_id_after_it_has_ended_too() -> None:
     source = geyser(0)
     store = store_of(source)
     end(store, source)
-    assert Ask(store).find(Spring, 0) is source
+    assert Ask(store, Chance(1)).find(Spring, 0) is source
 
 
 def test_an_id_of_another_class_or_of_nothing_is_refused() -> None:
-    ask = Ask(store_of(spring(0)))
+    ask = Ask(store_of(spring(0)), Chance(1))
     with pytest.raises(TypeError, match="spring 0 is not a Well"):
         ask.find(Well, 0)
     for unknown in (1, -1):
@@ -130,7 +131,7 @@ def test_an_id_of_another_class_or_of_nothing_is_refused() -> None:
 
 
 def test_changing_an_answer_does_not_change_the_world() -> None:
-    ask = Ask(store_of(spring(0)))
+    ask = Ask(store_of(spring(0)), Chance(1))
     ask.standing(Spring).clear()
     ask.ever(Spring).clear()
     assert len(ask.standing(Spring)) == len(ask.ever(Spring)) == 1
@@ -142,7 +143,7 @@ def test_changing_an_answer_does_not_change_the_world() -> None:
 def test_a_thing_stands_from_its_start_until_before_its_end() -> None:
     source = spring(0)
     store = store_of(source)
-    ask = Ask(store)
+    ask = Ask(store, Chance(1))
     store.year = 1210
     assert ask.standing(Spring) == [source]
     end(store, source)
@@ -156,14 +157,14 @@ def test_what_is_made_and_unmade_in_one_year_stood_never() -> None:
     source = spring(0)
     store = store_of(source)
     end(store, source)
-    ask = Ask(store)
+    ask = Ask(store, Chance(1))
     assert ask.standing(Spring) == ask.stood_in(Spring, 1200) == []
     assert ask.ever(Spring) == [source]
 
 
 def test_an_end_that_is_set_beforehand_comes_by_itself() -> None:
     store = store_of(spring(0, end=1210))
-    ask = Ask(store)
+    ask = Ask(store, Chance(1))
     store.year = 1209
     assert len(ask.standing(Spring)) == 1
     store.year = 1210
@@ -171,13 +172,13 @@ def test_an_end_that_is_set_beforehand_comes_by_itself() -> None:
 
 
 def test_what_is_recorded_when_it_is_over_stood_in_the_past_only() -> None:
-    ask = Ask(store_of(spring(0, start=1100, end=1200)))
+    ask = Ask(store_of(spring(0, start=1100, end=1200)), Chance(1))
     assert ask.standing(Spring) == []
     assert len(ask.stood_in(Spring, 1100)) == 1
 
 
 def test_the_present_year_gives_what_stands_and_a_later_one_is_refused() -> None:
-    ask = Ask(store_of(spring(0), spring(1, end=1200)))
+    ask = Ask(store_of(spring(0), spring(1, end=1200)), Chance(1))
     assert ask.stood_in(Spring, 1200) == ask.standing(Spring)
     with pytest.raises(ValueError, match="what stands in 1201 is not known in 1200"):
         ask.stood_in(Spring, 1201)
@@ -190,7 +191,7 @@ def test_people_are_asked_for_as_things_are_and_kept_apart_from_them() -> None:
     parish = Group(id=0, start=1200, by=RAIN, cause=WET, name="The hill")
     source, travellers = spring(1), band(2, belongs_to=[0])
     store = store_of(parish, source, travellers)
-    ask = Ask(store)
+    ask = Ask(store, Chance(1))
     assert ask.standing(Group) == [parish, travellers]
     assert ask.standing(Record) == [source]
     assert [ask.find(Group, larger).name for larger in travellers.belongs_to] == ["The hill"]
@@ -214,7 +215,7 @@ def test_an_entry_that_history_forbids_is_refused(entry: Spring, message: str) -
     with pytest.raises(ValueError, match=message):
         store.add(entry)
     assert store.next_id == 1
-    assert len(Ask(store).ever(Record)) == 1
+    assert len(Ask(store, Chance(1)).ever(Record)) == 1
 
 
 def test_what_stands_is_found_without_looking_through_what_ended() -> None:

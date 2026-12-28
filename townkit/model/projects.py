@@ -70,11 +70,19 @@ class Options[Option]:
         what: Iterable[Option],
         places: Places | None = None,
         own: Mapping[str, ArrayLike] | None = None,
+        only_for: Sequence[Group] | None = None,
     ) -> None:
-        """`places` says where each one is, for the fields. `own` has a number for each, for each column."""
+        """`places` says where each one is, for the fields. `own` has a number for each, for each column.
+
+        `only_for` is for what a member of a cohort can do with what is its own, such as its plot: it says who
+        may choose each one. Without it, all may choose any.
+        """
         self.what: Sequence[Option] = tuple(what)
         self.places = places
         self.own: dict[str, Numbers] = {name: np.array(one, float) for name, one in (own or {}).items()}
+        self.only_for = None if only_for is None else np.array([one.id for one in only_for], int)
+        if self.only_for is not None and len(self.only_for) != len(self.what):
+            raise ValueError(f"{len(self.what)} options cannot be for {len(self.only_for)} members")
         if places is not None and len(places) != len(self.what):
             raise ValueError(f"{len(self.what)} options cannot have {len(places)} places")
         for name, numbers in self.own.items():

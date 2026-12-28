@@ -234,6 +234,25 @@ def test_members_may_weigh_the_same_fields_differently() -> None:
     assert max(one.option.middle[1] for one in poor) < max(one.option.middle[1] for one in rich)
 
 
+class PickOwn(Pick):
+    """Each may only take what is for him, and the last option is for nobody here."""
+
+    def options(self, case: Case) -> Options[str]:
+        table = super().options(case)
+        return Options(table.what, table.places, table.own, only_for=[*case.want.members, *self.others(case)])
+
+    def others(self, case: Case) -> list[Group]:
+        return [case.want.actor] * (len(self.what) - len(case.want.members))
+
+
+def test_an_option_may_be_for_one_member_only() -> None:
+    world, eyes, want = wanting(PickOwn(what=("a", "b"), prices=(0, 0), sizes=(1, 9)))
+    [done] = pursue(world, eyes, want)
+    assert (done.option, done.who) == ("b", want.actor)
+    with pytest.raises(ValueError, match="2 options cannot be for 1 members"):
+        Options(("a", "b"), only_for=[want.actor])
+
+
 class Muddled(TakePlace):
     def weights_for(self, who: Group) -> Weights:
         return Weights(str(self), {"water": 1.0})
@@ -258,7 +277,7 @@ def test_a_project_can_be_tried_with_no_town() -> None:
     what = [Lot((100.0 * number, 200), (100.0 * number, 200), 0) for number in (1, 2, 3)]
     options = Options(what, Places([lot.middle for lot in what]))
     table = Table(project, Case(eyes, want, world.rng("a test", "options")), options)
-    best = table.best(project.weights)
+    best = table.best(want.actor, project.weights)
     assert best is not None
     assert best.row == 1
     assert best.scores.total.tolist() == [2, 6, 4]
