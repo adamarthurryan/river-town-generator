@@ -104,6 +104,32 @@ The people object now comes before context. Contexts have to keep their own date
 
 *Done when* the rules run on all five scenarios, each has been seen to fail on a town broken on purpose, and one small town (say, a wall with gates) is the pattern for the rest.
 
+**Handover, task 1.**
+
+*Built.* `pytest` runs the quick set (94 tests, 31 s on 4 cores) and `pytest --full` everything (178 tests, 3 min 42 s). Both pass.
+
+- `tests/rules.py`: six rules, for a grown town (`from_town(T)`) or a saved one (`from_file(path)`). Also a script.
+- `tests/known.py`: faults in today's towns, by record id. A new fault fails, and so does a listed one that has gone.
+- `tests/towns.py`: `whole(name, seed)`, and `small(name, seed, events, houses, years, metres, changes)`.
+- `tests/test_rules.py` breaks a small walled town on purpose, for every rule, as grown and as saved. `tests/scenarios/test_wall.py` is the pattern for small towns. `tests/test_loader.py` holds the loader tests.
+- The full set grows seeds 1 to 3 of each file in `scenarios/`. A new scenario joins by itself.
+
+*Differs from the plan.*
+
+- Six viewer lanes cross walls, not five: Ras al-Qasab has one too (lane 385). Three of the six cross their wall twice, and have a gate at one crossing only. The cause of nearly all is one line: `raise_wall` opens no gate within 45 m of another. It is common, also in towns not in the viewer: 9 streets in `medina-harbour` 1, one of them a main road.
+- The rule for ways out found houses that lose their street: 13 plots in Stancester, one in Millcaster, the amphitheatre in Aldcaster, the kasbah in Ras al-Qasab. The three causes are in `known.py`. The generator was not touched.
+- `road` on a plot is not a pointer back but an address, rewritten when a street is replaced. So the rule asks only that the street stood at the same time.
+- A run in parallel needs `pytest-xdist`. The pins need Python 3.12.
+
+*The next tasks need to know.*
+
+- A changed town has new ids, so its entries in `known.py` will fail. Print the new list with `rules.py`, say why it changed, and then edit it. Mark tests that use one town with the same `xdist_group`, or it is grown twice.
+- **A crash, not fixed.** `cut_back` builds a house on a plot that stands empty. When somebody moves in, `resettle` fails with `KeyError: 'gaps'`. To see it: `towns.small('roman-grid', 1, events={'plan': 50, 'empty': 250, 'resettled': 450}, years=700)`. Any town of courtyard plots that has empty houses can meet it.
+- A few plots of strips never get a house: they are halves with no street front (plot 1916 in Copewade, 1462 in Ellerwick, 1267 in Stanbridge). They count as households. No rule covers them.
+- A house that stays when two plots are joined still names its old plot (`plot`), which has ended. This matters for task 3, where each house records its people.
+- Intersect shapes with `grid_size=.01`. Without it, harbour 3 seemed to have two plots on top of each other.
+- Today's code gives Copewade (seed 2) and Millford (seed 3) exactly as saved, record for record. The other viewer towns were not regrown.
+
 ### 2. A script to compare viewer towns, and a report page
 
 **Compare.** `tools/compare.py` regrows the viewer towns and says what differs from `web/`: how many records, of which kinds, from which year. It needs a list of what made each town. From the saved files:
