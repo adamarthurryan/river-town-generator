@@ -583,7 +583,7 @@ class Town:
 
     # ---- lanes: cut into the deepest land that has no way in
     def lane(self):
-        reach = 85 + 6.5 * np.sqrt(self.households); L = self.land; N = self.sc['lanes']
+        reach = 85 + 6.5 * np.sqrt(self.households); L = self.land; people = self.people; N = people.lanes
         v = np.minimum(self.road_d, N['deepest']) * np.exp(-self.road_far / reach) * (self.road_d > N['gap']) * (L.sl < .2) * ~L.flood * (L.away > N['bank'])
         v = v * (self.road_far < 2.1 * reach)
         if self.walled: v = v * np.where(self.inside, 1.7, .8)
@@ -591,24 +591,24 @@ class Town:
         v = v * self.lane_tabu * ~self.yards
         if self.remains and past.reopen(self, v): return True
         if v.max() < 9 * N['gap'] / 44: return False
-        return self.cut(*np.unravel_index(int(np.argmax(v)), v.shape), self.texts['lane'], bool(self.closed) and self.lane_rng.random() < self.closed['share'])
+        return self.cut(*np.unravel_index(int(np.argmax(v)), v.shape), people.word('lane'), bool(people.closed) and self.lane_rng.random() < people.closed['share'])
 
     def way(self, name, a):
         """A trade that is short of people opens a lane to ground nobody can reach yet, if that would suit it better than any free place by `lane`."""
         L = self.land; shape, part, at = fields.ground(self); gap = self.road_d[part]
         v = fields.weigh(self, a['needs'], at).reshape(shape)
-        N = self.sc['lanes']; ok = (gap > N['gap']) & (gap < N['farthest']) & (L.sl[part] < .2) & (L.to_water[part] > N['bank']) & (self.lane_tabu[part] > 0) & ~self.yards[part]
+        N = self.people.lanes; ok = (gap > N['gap']) & (gap < N['farthest']) & (L.sl[part] < .2) & (L.to_water[part] > N['bank']) & (self.lane_tabu[part] > 0) & ~self.yards[part]
         if self.hall: ok &= self.offhall[part] > 0
         if self.nobuild is not None: ok &= ~shapely.contains_xy(self.nobuild, at['c']).reshape(shape)
         v = np.where(ok, v, -np.inf); free = fields.score(self, a['needs'], self.free())
         if v.max() < (free.max() if len(free) else -np.inf) + a['lane'] or not ok.any(): return False
         r, c = np.unravel_index(int(np.argmax(v)), shape); k = part[0]
-        return self.cut(k.start + r * k.step, k.start + c * k.step, self.texts['lane_trade'].format(trade=a['title'].lower()))
+        return self.cut(k.start + r * k.step, k.start + c * k.step, self.people.word('lane_trade', trade=a['title'].lower()))
 
     def nook(self, want):
         """Newcomers may lay out a dead end together, on ground behind the streets, if a home there would suit them better by `bid`
         than the last of the free places they would otherwise take. Now and then (1 - `share`) they open a through street instead."""
-        L, N, D, C = self.land, self.sc['lanes'], self.closed, self.land.C; built = self.roadmask | self.yards | L.water_mask
+        L, people = self.land, self.people; N, D, C = people.lanes, people.closed, L.C; built = self.roadmask | self.yards | L.water_mask
         for p in self.plots.values(): built[p['ras']] = True
         room = distance_transform_edt(~built) * C
         ok = (self.road_d > N['gap']) & (self.road_d < N['deepest']) & (room > D['room']) & (L.sl < .2) & (L.to_water > N['bank']) & (self.lane_tabu > 0)
@@ -616,7 +616,7 @@ class Town:
         if self.nobuild is not None: ok &= ~shapely.contains_xy(self.nobuild, L.XX, L.YY)
         k = np.argwhere(ok)
         if not len(k): return False
-        k = k[np.argsort(self.road_far[tuple(k.T)])[:1200]]; needs = self.sc['agents']['household']['needs']; self.find_centres()
+        k = k[np.argsort(self.road_far[tuple(k.T)])[:1200]]; needs = people.agents['household']['needs']; self.find_centres()
         v = fields.weigh(self, needs, fields.behind(self, k)); free = np.sort(fields.score(self, needs, self.free()))[::-1]; i = int(np.argmax(v))
         if len(free) and v[i] < free[min(want, len(free)) - 1] + D['bid']: return False
         return self.cut(*k[i], None, self.lane_rng.random() < D['share'])
@@ -624,8 +624,8 @@ class Town:
     def cut(self, r, c, cause, closed=False):
         """A lane from the nearest street to a point on the map, and on to a street on the far side if there is one, unless the
         people who lay it out want it closed. A closed lane goes round houses, and belongs to those who live on it."""
-        L = self.land; N = self.sc['lanes']; p = ((c + .5) * L.C, (r + .5) * L.C); most = self.closed['longest'] if closed else 60
-        cost = L.base_cost.copy(); house = 60 if closed else 3 if self.form.yards else 12
+        L = self.land; people = self.people; N, D = people.lanes, people.closed; p = ((c + .5) * L.C, (r + .5) * L.C); most = D['longest'] if closed else 60
+        cost = L.base_cost.copy(); house = 60 if closed else 3 if people.form.yards else 12
         for q in self.plots.values(): cost[q['ras']] += 0 if q['empty'] and not closed else house
         if self.remains: past.going(self, cost)
         if self.hall: cost[~self.offhall.astype(bool)] = 300
@@ -646,16 +646,16 @@ class Town:
         a = R.smooth(pts, N['bend'])
         if self.remains and not closed: a = past.snap(self, a)
         line = LineString(a)
-        if line.length < N['shortest'] or line.intersects(L.water_poly) or any(line.distance(c['geom']) < (self.closed if closed else self.sc['streets'])['setback'] - .2 for c in self.compounds): return False
+        if line.length < N['shortest'] or line.intersects(L.water_poly) or any(line.distance(c['geom']) < (D if closed else people.streets)['setback'] - .2 for c in self.compounds): return False
         if closed:
-            q = line.buffer(self.closed['keep'])
+            q = line.buffer(D['keep'])
             if line.length > most or any(o['geom'].intersection(q).area > 5 for o in self.plots.values()): return False
             if self.nobuild is not None and self.nobuild.intersects(line) or self.market and self.market['geom'].distance(line) < 1 and self.market['geom'].intersection(line).length > 4: return False
-            off = min((r for r in self.roads if r.get('closed', 0) < self.closed['branches']), key=lambda r: r['geom'].distance(Point(a[0])))
-            self.clear(q, self.texts['lane_cut'])
-            self.add_road(LineString(a[::-1]), self.closed['maker'], self.closed['cause'], closed=1 + off.get('closed', 0), title=self.closed['title']); return True
-        self.clear(line.buffer(self.sc['streets']['cut']), self.texts['lane_cut'])
-        self.add_road(line, 'household' if len(self.plots) < 60 else 'ruler' if self.rng.random() < .25 else 'households together', cause or self.texts['lane'])
+            off = min((r for r in self.roads if r.get('closed', 0) < D['branches']), key=lambda r: r['geom'].distance(Point(a[0])))
+            self.clear(q, people.word('lane_cut'))
+            self.add_road(LineString(a[::-1]), D['maker'], D['cause'], closed=1 + off.get('closed', 0), title=D['title']); return True
+        self.clear(line.buffer(people.streets['cut']), people.word('lane_cut'))
+        self.add_road(line, 'household' if len(self.plots) < 60 else 'ruler' if self.rng.random() < .25 else 'households together', cause or people.word('lane'))
         return True
 
     def trim(self, cells, closed=False):
@@ -693,8 +693,8 @@ class Town:
 
     # ---- the loop
     def run(self):
-        T_, G_, rng = self.time, self.sc['growth'], self.rng; self.lane_tabu = np.ones((self.land.NY, self.land.NX)); self.survey(); self.traffic()
-        self.log.append(dict(year=self.t, title=self.texts['founded'], note=self.texts['founded_note'], id='found'))
+        T_, rng, word = self.time, self.rng, self.people.word; self.lane_tabu = np.ones((self.land.NY, self.land.NX)); self.survey(); self.traffic()
+        self.log.append(dict(year=self.t, title=word('founded'), note=word('founded_note'), id='found'))
         for t in range(T_['start'], T_['end'] + 1, T_['step']):
             self.t = t
             if 'sea' in self.land.offers: shore.tide(self)
@@ -703,13 +703,14 @@ class Town:
             if quiet:                                      # nobody lives here now, so only an event can change anything
                 self.events()
                 if not self.stale: continue
-                self.survey(); self.traffic(); G_ = self.sc['growth']
+                self.survey(); self.traffic()
             fields.appraise(self)
             if t > T_['start']: self.rebuild(); self.vacant(); self.age()
 
             if not quiet: self.events()
-            self.act(); G_ = self.sc['growth']                      # an event may have brought another people
-            goal = 5 + self.base / (1 + np.exp(-(t - G_['mid']) / G_['width']))
+            self.act()
+            people = self.people; grows = people.growth                    # asked after the events, since one may have brought another people
+            goal = 5 + people.base / (1 + np.exp(-(t - grows['mid']) / grows['width']))
             goal += sum(min(n, rate * (t - t0)) for t0, n, rate in self.booms)
             for t0, n, years, kept in self.slumps: x = min(1, (t - t0) / years); goal -= n * (1 - (1 - kept) * x * x * (3 - 2 * x))      # slow at first, then faster
             self.goal = goal
@@ -717,9 +718,9 @@ class Town:
             if self.stale: self.survey()
             want = int(round(goal - self.households + rng.uniform(-1, 1)))
             if want > 0:
-                if any(self.short(n, want) > 0 and self.way(n, a) for n, a in self.trades.items() if 'lane' in a): self.survey(); self.traffic()
+                if any(self.short(n, want) > 0 and self.way(n, a) for n, a in people.trades.items() if 'lane' in a): self.survey(); self.traffic()
                 for _ in range(3):                                                 # dead ends, where people want them
-                    if not self.closed or not self.nook(want): break
+                    if not people.closed or not self.nook(want): break
                     self.survey(); self.traffic()
                 got = self.settle(min(want, 22))
                 for _ in range(3):
@@ -729,7 +730,7 @@ class Town:
             if self.since % 10 == 0 or self.stale: self.survey()
             self.traffic()
             if self.since % 50 == 0 or t == T_['end']:
-                for m in self.sc.get('maps', []): self.charts[m['field']].append([t, fields.chart(self, m['field'], *m['range'])])
+                for m in people.maps: self.charts[m['field']].append([t, fields.chart(self, m['field'], *m['range'])])
         self.check()
         return self
 
