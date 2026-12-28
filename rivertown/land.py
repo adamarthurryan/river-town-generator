@@ -23,7 +23,7 @@ class Land:
 
     def __init__(self, seed, sc, shift=0, tilt=None):
         # map size in metres and cell size in metres, from the scenario's [map]
-        m = sc['map']; self.W, self.H, self.C = W, H, C = m['width'], m['height'], m['cell']; self.site = sc['site']
+        m = sc['map']; self.W, self.H, self.C = W, H, C = m['width'], m['height'], m['cell']; self.site = sc['site']; self.water = self.site['water']          # its name
         self.NX, self.NY = NX, NY = W // C, H // C
         self.XX, self.YY = XX, YY = np.meshgrid((np.arange(NX) + .5) * C, (np.arange(NY) + .5) * C)
         rng = self.rng = np.random.default_rng([seed, 1])

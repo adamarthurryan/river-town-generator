@@ -33,7 +33,7 @@ class Strips:
     detail = .08                              # metres an outline may be off by in the exported file
     ends, yards = False, True                 # whether a plot closes the end of a lane, and whether yards are built over
 
-    def __init__(self, sc): self.p = sc['plots']
+    def __init__(self, plots): self.p = plots
 
     union = staticmethod(lambda gs, by=None: unary_union(gs))
 
@@ -66,7 +66,7 @@ class Courtyards:
     ends, yards = True, False
     union = staticmethod(joined)
 
-    def __init__(self, sc): self.p = sc['plots']
+    def __init__(self, plots): self.p = plots
 
     def outline(self, T, q, g, fr, own=None, most=.5):
         """The plot, with the scraps beside it that are too narrow for anybody else: up to `fill` metres between it and the

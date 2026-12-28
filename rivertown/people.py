@@ -1,0 +1,40 @@
+"""A people: everything the scenario says about who builds, and how, with what is drawn for them in this town, and when they held the place. The town asks
+them; it does not look things up in the scenario itself. What belongs to the place (land, map, first and last year, what stands) is not here."""
+import numpy as np
+from .events import Fate
+from .layers import Layers
+from .plots import FORMS
+
+
+class People:
+    """The `n`-th people to hold the place, 0 for the first, from the tables of their scenario. Draws that go by name are made anew for each people, so that two
+    of them can use the same names."""
+    def __init__(self, sc, n, seed, start, town):
+        self.n, self.title = n, sc.get('people', sc.get('name', '')); more = [n] if n else []; step = sc['time']['step']
+        # ---- when they held the place, and what it was then
+        self.start, self.end, self.town = start, None, town          # `end` is None while they build; `town` is their name for it
+        self.dests = self.heart = None                                # the places outside and the middle of the town, as they were when these people were followed by others
+        self.asked = None                                             # what the reader is asked because these people came, if anything
+        # ---- their tables
+        self.plots, self.streets, self.lanes, self.agents, self.materials = (sc[k] for k in ('plots', 'streets', 'lanes', 'agents', 'materials'))
+        self.land_value, self.country, self.names, self.growth, self.events = (sc[k] for k in ('land_value', 'country', 'names', 'growth', 'events'))
+        self.maps, self.closing, self._texts = sc.get('maps', []), sc.get('closing', ''), sc['texts']          # `closing` is asked at the end, if no event has a question
+        self.through_weight = sc['traffic']['through_weight']         # what outside traffic counts for beside their own
+        # ---- what follows from them
+        self.form = FORMS[self.plots['form']](self.plots)
+        self.closed = self.lanes.get('closed')                        # how dead ends are laid out, where people do that on purpose
+        self.trades = {k: a for k, a in self.agents.items() if a.get('project') == 'plot' and 'share' in a}          # households with a craft
+        # ---- what is drawn for them
+        self.layers = Layers(sc['settings'], sc.get('layers', []), seed, step, more)
+        self.fates = {e['id']: Fate(e, seed, step, more) for e in self.events}; self.done = {}                      # and the year of each event that has happened
+        self.base = np.random.default_rng([seed, 10, *more]).uniform(*self.growth['max_houses'])                    # households the town heads for by its own luck
+
+    def word(self, key, **quotes):
+        """A text of theirs, with what it quotes filled in."""
+        return self._texts[key].format(**quotes)
+
+    def has_word(self, key): return key in self._texts
+
+    def setting(self, name, t):
+        """A setting at a date, as their layers change it. For the present, ask the town: `T.now(name)`."""
+        return self.layers.value(name, t)

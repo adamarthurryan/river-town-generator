@@ -38,9 +38,9 @@ class Fate:
         """Whether the event happens now, if the town has a place for it."""
         w = e['when']; t = T.t - self.by
         return (self.may and w.get('earliest', t) <= t <= w.get('latest', t) and T.households >= w.get('houses', 0)
-                and ('layer' not in w or T.layers.holds(w['layer'], T.t))
+                and ('layer' not in w or T.people.layers.holds(w['layer'], T.t))
                 and ('port_below' not in w or T.port < w['port_below'])
-                and ('after' not in w or T.t >= T.done.get(w['after'], np.inf) + w.get('gap', 0)) and self.rng.random() < w.get('chance', 1))
+                and ('after' not in w or T.t >= T.people.done.get(w['after'], np.inf) + w.get('gap', 0)) and self.rng.random() < w.get('chance', 1))
 
 
 def happen(T, e, rng):

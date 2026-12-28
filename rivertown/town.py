@@ -7,9 +7,10 @@ from shapely.ops import unary_union, substring, nearest_points
 from skimage.graph import MCP_Geometric
 from scipy.ndimage import distance_transform_edt
 from skimage.draw import polygon as fillpoly
-from .plots import FORMS, Frame
+from .people import People
+from .plots import Frame
 from .shapes import big, common, footprints, less, within
-from . import roads as R, events, fields, land, layers, past, plan, scenario, shore      # plan adds its verbs to those in events, as shore and past do
+from . import roads as R, events, fields, land, past, plan, scenario, shore      # plan adds its verbs to those in events, as shore and past do
 
 PARTS = 'house', 'rear', 'over'          # what may stand on a plot, or reach out from it over the lane
 
@@ -19,40 +20,36 @@ class Reject(Exception): pass
 
 class Town:
     def __init__(self, seed, river_shift=0, sc=None, tilt=None):
-        sc = sc or scenario.load(); self.sc = sc; self.names = sc['names']
-        self.seed, self.time = seed, sc['time']; self.cultures = [sc, *sc.get('then', [])]; self.periods = []         # who has held the place, and from when
+        sc = sc or scenario.load()
+        self.seed, self.time = seed, sc['time']; self.coming = [sc, *sc.get('then', [])]; self.peoples = []; self.people = None          # who is still to come, as the scenario gives them; who has held the place; and who holds it now
         self.rng = np.random.default_rng([seed, 5])
         self.agent_rng = np.random.default_rng([seed, 6])           # compounds draw apart from households, so adding an agent shifts less
         self.land = land.make(sc, seed, river_shift, tilt)
         r = np.random.default_rng([seed, 3])
-        self.name = str(r.choice(self.names['town_a'])) + str(r.choice(self.names['town_b']))
+        self.name = str(r.choice(sc['names']['town_a'])) + str(r.choice(sc['names']['town_b']))
         self.f, self.log = [], []
         self.t = self.time['start']
-        self.dests = R.destinations(self.land, r, self.names)
+        self.dests = R.destinations(self.land, r, sc['names'])
         self.plots, self.roads, self.slots = {}, [], []
         self.market = self.hall = self.bridge = self.wall = self.enclosure = self.gates = None
         self.means_rng = np.random.default_rng([seed, 12]); self.lane_rng = np.random.default_rng([seed, 13]); self.shops = []
         self.dead_ends = None; self.leaving = None; self.remains = []; self.luck = 1.          # the rules of the dead ends that stand; a town that is emptying; and what is left of older ones
-        self.charts = {m['field']: [] for c in self.cultures for m in c.get('maps', [])}
+        self.charts = {m['field']: [] for c in self.coming for m in c.get('maps', [])}
         self.compounds = []; self.yards = np.zeros((self.land.NY, self.land.NX), bool)
         self.nobuild = None; self.widened = {}
         self.ruins, self.goal = {}, 0            # plots to rebuild after damage
-        self.adopt(sc)
+        self.adopt()
         if 'sea' in self.land.offers: shore.begin(self)
         for line, w, sea in R.tracks(self.land, self.dests):
             self.add_road(LineString(line), 'travellers', self.texts['track'], w, **({'sea': sea} if sea else {}))
         self.pick_heart()
 
-    def adopt(self, sc):
-        """The people of a scenario take the town over, with their plots, agents, words, layers and events. Whatever stands stays. Draws that go by
-        name are made anew for each people, so that two of them can use the same names."""
-        n = len(self.periods); more = [n] if n else []; seed = self.seed; self.periods.append(dict(sc=sc, start=self.t, name=self.name))
-        self.sc = sc; self.form = FORMS[sc['plots']['form']](sc); self.texts = sc['texts']; self.names = sc['names']
-        self.layers = self.periods[-1]['layers'] = layers.Layers(sc, seed, more); self.done = {}
-        self.trades = {k: a for k, a in sc['agents'].items() if a.get('project') == 'plot' and 'share' in a}          # households with a craft
-        self.closed = sc['lanes'].get('closed'); self.dead_ends = self.closed or self.dead_ends                      # how dead ends are laid out, where people do that on purpose
-        self.fates = {e['id']: events.Fate(e, seed, self.time['step'], more) for e in sc['events']}
-        self.base = np.random.default_rng([seed, 10, *more]).uniform(*sc['growth']['max_houses']); self.size = self.base          # households the town heads for: by its own luck, and with what events add
+    def adopt(self):
+        """The next people to come take the town over: from now on they build, by their own rules, words, layers and events. Whatever stands stays."""
+        if self.people: self.people.end = self.t
+        sc = self.coming.pop(0); p = self.people = People(sc, len(self.peoples), self.seed, self.t, self.name); self.peoples.append(p)
+        self.sc = sc; self.form, self.texts, self.names, self.trades, self.closed, self.base = p.form, sc['texts'], p.names, p.trades, p.closed, p.base          # the old ways to ask, until every module asks the people
+        self.dead_ends = p.closed or self.dead_ends; self.size = p.base          # households the town heads for, with what events add
         self.booms, self.slumps = [], []         # what events add to the town's growth, and take from it
         self.waning = False                      # whether people have begun to leave for good
 
@@ -60,7 +57,7 @@ class Town:
     port = 1.                             # how well ships reach the town, 0 to 1; without a sea, trade never hangs on it
 
     since = property(lambda self: self.t - self.time['start'])          # years since the town began
-    def now(self, setting): return self.layers.value(setting, self.t)
+    def now(self, setting): return self.people.setting(setting, self.t)
 
     households = property(lambda self: sum(not p['empty'] for p in self.plots.values()))          # plots somebody lives on
 
@@ -672,13 +669,13 @@ class Town:
 
     def events(self):
         """The first event whose conditions hold and whose chance comes up; one at most in a turn."""
-        done = self.done
-        for e in self.sc['events']:
-            fate = self.fates[e['id']]
-            if e['id'] in done or not fate.ready(self, e): continue
+        p = self.people                          # an event may bring another people, and still happened to these
+        for e in p.events:
+            fate = p.fates[e['id']]
+            if e['id'] in p.done or not fate.ready(self, e): continue
             try: note = events.happen(self, e, fate.rng)
             except events.Impossible: continue
-            done[e['id']] = self.t; self.log.append(dict(year=self.t, title=e['title'], note=note, id=e['id'], short=e.get('short', ''))); return
+            p.done[e['id']] = self.t; self.log.append(dict(year=self.t, title=e['title'], note=note, id=e['id'], short=e.get('short', ''))); return
 
     old_circuit = lambda self: past.old_circuit(self) if self.remains else None
     def mend(self):
@@ -738,10 +735,10 @@ class Town:
 
     @property
     def closing(self):
-        """What the reader is asked at the end: from the last event in the list that happened and has something to ask, or the scenario's own."""
-        for p in self.periods[1:]:                 # one people after another is the first thing to ask about
-            if 'closing' in p: return p['closing']
-        return next((e['closing'] for e in reversed(self.sc['events']) if e['id'] in self.done and 'closing' in e), self.sc.get('closing', ''))
+        """What the reader is asked at the end: from the last event in the list that happened and has something to ask, or the people's own."""
+        for p in self.peoples:                     # one people after another is the first thing to ask about
+            if p.asked: return p.asked
+        return next((e['closing'] for e in reversed(p.events) if e['id'] in p.done and 'closing' in e), p.closing)
 
     def check(self):
         """Any history will do, as long as it leaves a town that can be read. Say why if not, and let the caller reroll."""

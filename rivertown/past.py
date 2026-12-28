@@ -262,12 +262,12 @@ def old_circuit(T):
 def succeed(T, e, v, rng):
     """The next people of the scenario's [[then]] list take the place over, with a name of their own for it and for the places outside. If fewer than `settled`
     households are left, they choose their own centre, by the same rules as a new town, and may weigh fields of their own there (`centre`). Facts: name, old (the name before), left (households still there)"""
-    n = len(T.periods)
-    if n >= len(T.cultures): raise Impossible('nobody comes after these')
-    old, left = T.name, T.households; r = np.random.default_rng([T.seed, 3, n]); sc = T.cultures[n]; N = sc['names']
-    T.name = str(r.choice(N['town_a'])) + str(r.choice(N['town_b'])); T.leaving = None; T.periods[-1].update(dests=T.dests, heart=T.heart)
+    n = len(T.peoples)
+    if not T.coming: raise Impossible('nobody comes after these')
+    old, left = T.name, T.households; r = np.random.default_rng([T.seed, 3, n]); N = T.coming[0]['names']; gone = T.people
+    T.name = str(r.choice(N['town_a'])) + str(r.choice(N['town_b'])); T.leaving = None; gone.dests, gone.heart = T.dests, T.heart
     land, sea = list(r.permutation(N['place'])), list(r.permutation(N.get('sea', [])))
-    T.dests = [{**d, 'name': str((sea if 'sea' in d else land).pop())} for d in T.dests]; T.adopt(sc); T.periods[-1].update({'closing': e['closing']} if 'closing' in e else {})
+    T.dests = [{**d, 'name': str((sea if 'sea' in d else land).pop())} for d in T.dests]; T.adopt(); T.people.asked = e.get('closing')
     for p in T.plots.values():
         if p['trade'] not in T.trades: p['trade'] = None
     T.lane_tabu[:] = 1
