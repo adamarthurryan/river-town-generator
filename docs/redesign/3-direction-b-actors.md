@@ -145,6 +145,8 @@ So there is one rule, and not a list of great works. A house and a cathedral are
 
 **The founding act** commits the land and the plan. It makes a record, the works: the ground that is taken, the parts that are planned, and the bodies of people who carry it. Others see that the ground is taken.
 
+**The plan may be open.** Then the founding act says what is wanted and where it begins, and each step picks the next from what it finds. A miner follows the seam. The builders of a cathedral change its plan halfway, when taste or money has changed. A works with a full plan can become an open one. In both, a step is chosen as any project chooses: options, scored, and the reason on the record. An open works takes only the ground it has reached, or asks for more with each step.
+
 **Each step is an act of its own**, and builds one or more parts: a choir, a nave, a stretch of wall with its gates. It also brings the works up to date, so the history of the works is the list of its steps.
 
 **Each step leaves a town that holds together.** "Whole or not at all" is the rule for the step, not for the works. A street still passes where the wall has not closed. What can be known before the start, such as whether a line has two gates, is checked before any ground is taken.
