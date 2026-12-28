@@ -127,6 +127,15 @@ Nothing here knows what a town is.
 | 1.8 | Capabilities: provide, require, and the refusal by name with the nearest match | S | 1.7 |
 | 1.9 | Export: the saved file from the record classes, with `version`; a JSON schema; checks after each act in a debug run | M | 1.4 |
 
+> **Handover, 1.1.** Made: the packages of `townkit/` and `packs/`, each with a docstring only; `pyproject.toml`; `tests/kernel/test_structure.py`, with the three rules and planted faults for each.
+>
+> - `ruff format`, `ruff check` and `pyright` read `townkit/`, `packs/` and every folder in `tests/` but `tests/scenarios/`. A new test folder joins by itself.
+> - Pyright is strict, but for four rules that only say a library has no types. scipy and scikit-image have none, so state the type of what comes from them.
+> - pytest now imports by path (`importlib`). Test files in different folders may share a name. Give test folders no `__init__.py`: with one, `tests/towns/` would hide `tests/towns.py`, and `tests/packs/` could hide `packs/`.
+> - The kernel and the ground may hold none of the words in `TOWN_WORDS`, in names or in texts. So the kinds of 1.2 (plot, road, building) cannot be classes in `townkit/kernel/`. The base class can; the kinds need another home, such as `townkit/model/`. Settle this in 1.2.
+> - The ground may import the kernel, but not the other way round. A pack may import `typing` and `__future__` besides the vocabulary.
+> - The third rule sees only classes that name `Process` or `Context` as a base. It does not see the two base classes themselves, nor a subclass of a subclass. Look at it again when they are written.
+
 **1.2 Records.** The kinds of today, from `export.py` and `how-it-works.md`, section 10: road, plot, building, compound, landmark (hall, market), wall, gate, bridge, quay, ground, lost, sea, damage, trace, ruin, old wall. Each with `id`, `start`, `end`, `by` (a source: actor, process or the times), `cause` and `why` (reasons), `replaces`, `geom`, `was`. Working data (map cells, frames) is on the class too, marked not saved.
 
 **1.4 Change.** `with world.act(by=..., why=...) as tx:` gives `tx.add`, `tx.end`, `tx.reshape`, `tx.replace`, `tx.give_up(text)`. Giving up leaves the world as it was: changes are held in the transaction and applied on commit. An act may be marked as *told*, with a title and a note; those are the town's log.

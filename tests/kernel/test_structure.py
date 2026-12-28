@@ -1,0 +1,340 @@
+"""Three rules about who may know what, read from the syntax tree of every module in townkit/ and packs/.
+
+1. The kernel and the ground know nothing of towns: not by import, and not by word.
+2. A pack imports the vocabulary in townkit.author, and other packs.
+3. A process and the times are never handed the world.
+
+The packages are nearly empty at first, so each rule is also tried on planted code, some of it at fault.
+"""
+
+import ast
+import re
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).parents[2]
+
+
+def modules_in(*folders: str) -> list[str]:
+    """Every module in these folders, as a path from the root of the project."""
+    return sorted(
+        path.relative_to(ROOT).as_posix() for folder in folders for path in (ROOT / folder).rglob("*.py")
+    )
+
+
+def source(module: str) -> str:
+    return (ROOT / module).read_text(encoding="utf-8")
+
+
+def is_within(name: str, packages: tuple[str, ...]) -> bool:
+    """Whether a dotted name is one of these packages, or something inside one."""
+    return any(name == package or name.startswith(package + ".") for package in packages)
+
+
+def imported_names(code: str, module: str) -> Iterator[tuple[int, str]]:
+    """Every name a module imports, in full, and its line. `from townkit import model` is `townkit.model`."""
+    package = module.split("/")[:-1]
+    for node in ast.walk(ast.parse(code)):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                yield node.lineno, alias.name
+        elif isinstance(node, ast.ImportFrom):
+            # One dot is the package of the module itself, and each further dot is one package up.
+            above = package[: len(package) - node.level + 1] if node.level else []
+            origin = [*above, node.module] if node.module else above
+            for alias in node.names:
+                yield node.lineno, ".".join([*origin, alias.name])
+
+
+def test_every_package_is_read() -> None:
+    folders = {module.rpartition("/")[0] for module in modules_in("townkit", "packs")}
+    assert {"townkit/kernel", "townkit/ground", "packs/cultures", "packs/contexts"} <= folders
+
+
+# ---- 1. The kernel and the ground know nothing of towns
+
+OUR_PACKAGES = ("townkit", "packs", "rivertown")
+
+# What each may import of our own code. A bare `import townkit` is refused too, since it reaches everything.
+OWN_IMPORTS = {
+    "townkit/kernel": ("townkit.kernel",),
+    "townkit/ground": ("townkit.ground", "townkit.kernel"),
+}
+
+# Words for what is in a town. Plurals are found too. Left out are words that code, geometry or the land need
+# in another sense: block, court, damage, field, home, landing, lot, path, port, quarter, row, square, trace,
+# way, well. A reviewer must watch for those. River, sea, shore and ford are left out because they are ground.
+TOWN_WORDS = frozenset(
+    """
+    town city village hamlet suburb
+    plot road street lane alley marketplace courtyard compound
+    house building hall shop workshop warehouse inn mill barn cottage palace
+    market wall gate tower castle moat rampart bridge quay wharf
+    church chapel mosque temple monastery cemetery school bath hospital
+    household inhabitant resident citizen merchant craftsman ruler
+    parish commune guild
+    """.split()
+)
+
+
+def words_in(text: str) -> list[str]:
+    """The words of a name or a text, in lower case. `cutLane`, `cut_lane` and `cut lane` give the same."""
+    return [word.lower() for word in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+", text)]
+
+
+def is_town_word(word: str) -> bool:
+    singulars = {word, word.removesuffix("s"), word.removesuffix("es"), re.sub("ies$", "y", word)}
+    return not TOWN_WORDS.isdisjoint(singulars)
+
+
+def texts_of(node: ast.AST) -> Iterator[str]:
+    """Every name and text a node of the syntax tree holds itself. Comments are not in the tree."""
+    for _, value in ast.iter_fields(node):
+        for part in value if isinstance(value, list) else [value]:
+            if isinstance(part, str):
+                yield part
+
+
+def town_words(code: str, module: str) -> list[str]:
+    """Every town word in the name of a module, in its names and in its texts, but for docstrings."""
+    tree = ast.parse(code)
+    # A text that stands alone as a statement is a docstring, or does the work of one.
+    docstrings = {id(node.value) for node in ast.walk(tree) if isinstance(node, ast.Expr)}
+    found = [f"{module}: {word}" for word in words_in(module) if is_town_word(word)]
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and id(node) in docstrings:
+            continue
+        for text in texts_of(node):
+            line = getattr(node, "lineno", "?")
+            found += [f"{module}, line {line}: {word}" for word in words_in(text) if is_town_word(word)]
+    return found
+
+
+def imports_beyond(code: str, module: str) -> list[str]:
+    """Every import of our own code that the kernel or the ground may not make."""
+    allowed = next(names for folder, names in OWN_IMPORTS.items() if module.startswith(folder + "/"))
+    return [
+        f"{module}, line {line}: {name}"
+        for line, name in imported_names(code, module)
+        if is_within(name, OUR_PACKAGES) and not is_within(name, allowed)
+    ]
+
+
+@pytest.mark.parametrize("module", modules_in(*OWN_IMPORTS))
+def test_the_kernel_and_the_ground_import_nothing_above_them(module: str) -> None:
+    assert not imports_beyond(source(module), module)
+
+
+@pytest.mark.parametrize("module", modules_in(*OWN_IMPORTS))
+def test_the_kernel_and_the_ground_have_no_word_for_a_town(module: str) -> None:
+    assert not town_words(source(module), module)
+
+
+@pytest.mark.parametrize(
+    ("module", "code"),
+    [
+        ("townkit/kernel/world.py", "import townkit.model.actors"),
+        ("townkit/kernel/world.py", "import townkit"),
+        ("townkit/kernel/world.py", "from townkit import model"),
+        ("townkit/kernel/world.py", "from townkit import *"),
+        ("townkit/kernel/world.py", "from townkit.common import wear"),
+        ("townkit/kernel/world.py", "from ..author import param"),
+        ("townkit/kernel/world.py", "from .. import model"),
+        ("townkit/kernel/__init__.py", "from ..model import actors"),
+        ("townkit/kernel/deep/world.py", "from ...model import actors"),
+        ("townkit/kernel/world.py", "from packs.sites import river"),
+        ("townkit/kernel/world.py", "from rivertown import land"),
+        ("townkit/kernel/world.py", "from townkit.ground import features"),
+        ("townkit/kernel/world.py", "def late():\n    from townkit import model"),
+        ("townkit/ground/features.py", "from townkit import kernel, model"),
+    ],
+)
+def test_a_planted_import_is_caught(module: str, code: str) -> None:
+    assert imports_beyond(code, module)
+
+
+@pytest.mark.parametrize(
+    ("module", "code"),
+    [
+        ("townkit/kernel/world.py", "import numpy as np\nfrom shapely import Polygon"),
+        ("townkit/kernel/world.py", "from . import clock\nfrom .records import Record"),
+        ("townkit/kernel/world.py", "from townkit.kernel.clock import Clock"),
+        ("townkit/kernel/__init__.py", "from .clock import Clock"),
+        ("townkit/ground/features.py", "from townkit.kernel import world\nfrom ..kernel import clock"),
+    ],
+)
+def test_an_import_from_below_passes(module: str, code: str) -> None:
+    assert not imports_beyond(code, module)
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "road = 1",
+        "ROAD_WIDTH = 4.0",
+        "class StreetView: ...",
+        "class HTTPGate: ...",
+        "def cut_lane(): ...",
+        "def find(plots): ...",
+        "find(near_market=True)",
+        "thing.walls",
+        "from shapely import something as house",
+        "KINDS = ['thing', 'building']",
+        "title = f'the {name} by the gate'",
+        "kinds = {'churches': 1, 'cities': 2}",
+        "def find():\n    global market",
+    ],
+)
+def test_a_planted_town_word_is_caught(code: str) -> None:
+    assert town_words(code, "townkit/kernel/world.py")
+
+
+def test_a_town_word_as_the_name_of_a_module_is_caught() -> None:
+    assert town_words("", "townkit/ground/roads.py")
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "class Thing:\n    actor: str\n    process: str\n    condition: float\n    centre: int",
+        "from townkit.kernel import world",
+        "'''Not a word about a road.'''\n# nor of a street\nclass Thing:\n    '''No house.'''",
+        "class Thing:\n    end: int\n    '''The year a house ends.'''",
+        "broadcast = aggregate = waller = 'delegate'",
+        "from dataclasses import field",
+    ],
+)
+def test_code_without_town_words_passes(code: str) -> None:
+    assert not town_words(code, "townkit/kernel/world.py")
+
+
+# ---- 2. A pack imports the vocabulary, and other packs
+
+# From the standard library only what serves type hints. Whatever else a pack needs belongs in the vocabulary.
+PACK_IMPORTS = ("townkit.author", "packs", "__future__", "typing")
+
+
+def imports_outside_vocabulary(code: str, module: str) -> list[str]:
+    return [
+        f"{module}, line {line}: {name}"
+        for line, name in imported_names(code, module)
+        if not is_within(name, PACK_IMPORTS)
+    ]
+
+
+@pytest.mark.parametrize("module", modules_in("packs"))
+def test_a_pack_imports_only_the_vocabulary_and_packs(module: str) -> None:
+    assert not imports_outside_vocabulary(source(module), module)
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "import numpy as np",
+        "import os",
+        "import random",
+        "import townkit",
+        "from townkit import *",
+        "from townkit import author, model",
+        "from townkit.kernel.world import World",
+        "from townkit.authority import Culture",
+        "from rivertown import people",
+        "from ...townkit import kernel",
+        "def late():\n    from shapely import Point",
+    ],
+)
+def test_a_planted_import_in_a_pack_is_caught(code: str) -> None:
+    assert imports_outside_vocabulary(code, "packs/cultures/roman.py")
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "from __future__ import annotations\nfrom typing import Final",
+        "from townkit import author",
+        "from townkit.author import Culture, Households",
+        "import townkit.author as author",
+        "from packs.traditions import waterside",
+        "from . import projects",
+        "from ..traditions.waterside import quays",
+    ],
+)
+def test_what_a_pack_may_import_passes(code: str) -> None:
+    assert not imports_outside_vocabulary(code, "packs/cultures/roman.py")
+
+
+# ---- 3. A process and the times are never handed the world
+
+BLIND_BASES = {"Process", "Context"}
+
+
+def last_name(node: ast.expr) -> str:
+    """The name of a base class. `Process`, `model.Process` and `Process[Rain]` are all Process."""
+    if isinstance(node, ast.Subscript):
+        return last_name(node.value)
+    if isinstance(node, ast.Attribute):
+        return node.attr
+    return node.id if isinstance(node, ast.Name) else ""
+
+
+def names_world(annotation: ast.expr | None) -> bool:
+    """Whether a type hint has World in it anywhere, also as part of another type or as a text."""
+    if annotation is None:
+        return False
+    texts = [text for node in ast.walk(annotation) for text in texts_of(node)]
+    return any(re.search(r"\bWorld\b", text) for text in texts)
+
+
+def handed_the_world(code: str, module: str) -> list[str]:
+    """Every parameter by which a method of a process or a context would get the world."""
+    found: list[str] = []
+    for owner in ast.walk(ast.parse(code)):
+        if not isinstance(owner, ast.ClassDef) or BLIND_BASES.isdisjoint(map(last_name, owner.bases)):
+            continue
+        for method in owner.body:
+            if not isinstance(method, ast.FunctionDef | ast.AsyncFunctionDef):
+                continue
+            for parameter in ast.walk(method.args):
+                if not isinstance(parameter, ast.arg):
+                    continue
+                if parameter.arg == "world" or names_world(parameter.annotation):
+                    found.append(f"{module}, line {parameter.lineno}: {owner.name}.{method.name}")
+    return found
+
+
+@pytest.mark.parametrize("module", modules_in("townkit", "packs"))
+def test_no_process_or_context_is_handed_the_world(module: str) -> None:
+    assert not handed_the_world(source(module), module)
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "class Flood(Process):\n    def step(self, world): ...",
+        "class Flood(Process):\n    def step(self, ground, clock, stream, *, world=None): ...",
+        "class Flood(Process):\n    def step(self, land: World): ...",
+        "class Flood(model.Process):\n    def step(self, land: kernel.World): ...",
+        "class Flood(Process[Rain]):\n    def step(self, land: 'World | None'): ...",
+        "class Flood(Process):\n    def __init__(self, *lands: list[World]): ...",
+        "class Europe(Named, Context):\n    def shocks(self, measures, year, **world): ...",
+        "class Europe(Context):\n    async def shocks(self, world, /): ...",
+    ],
+)
+def test_a_planted_world_is_caught(code: str) -> None:
+    assert handed_the_world(code, "packs/contexts/planted.py")
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "class Flood(Process):\n    def step(self, ground: Ground, clock: Clock, stream: Generator): ...",
+        "class Europe(Context):\n    def shocks(self, measures: Measures, year: int): ...",
+        "class Europe(Context):\n    def shocks(self, measures: WorldMeasures): ...",
+        "class Ruler(Actor):\n    def wants(self, world: World): ...",
+        "def turn(world: World, process: Process): ...",
+    ],
+)
+def test_what_does_not_get_the_world_that_way_passes(code: str) -> None:
+    assert not handed_the_world(code, "packs/contexts/planted.py")

@@ -15,6 +15,7 @@ A town takes from half a minute to two minutes.
     pip install -r requirements-dev.txt
     pytest                                                       # quick set: small towns, the loader, one whole town, the saved towns
     pytest --full                                                # three towns of every scenario as well
+    ruff format && ruff check && pyright                         # layout, faults and types, of the new generator only (townkit/, packs/ and their tests)
     python tests/rules.py web/town-3.json                        # the town rules on one saved town
     python tests/sense.py harbour 1-8                            # do agents stand where they want to, better than chance? --dull for the control
     python tools/compare.py                                      # regrow the viewer towns, say how they differ from web/ (under 3 min)
@@ -29,6 +30,8 @@ A town takes from half a minute to two minutes.
 | `docs/how-it-works.md` | How the generator works, in full: "Start here" for a new developer, the algorithms, how to change it (section 12), and a critical review of the design (section 13). Read before changing code |
 | `docs/redesign/` | The architecture designed again from a blank page: a foundation, three directions, the language, and the format of a pack when a language model writes it. Nothing is built. Start with its `README.md`. The plan of work is `planning/redesign-plan.md` |
 | `rivertown/` | The code. `town.py` runs the loop, `scenario.py` loads and checks the data, `events.py` holds the verbs. `docs/how-it-works.md` lists every file, in "Modules" |
+| `townkit/` | The new generator, being built: the kernel, the ground, the model, what is common to every town, and the vocabulary for packs. Still empty packages. `tests/kernel/test_structure.py` holds who may import what |
+| `packs/` | The new generator's sites, cultures, traditions, contexts and scenarios, in Python. Still empty packages. A pack imports only `townkit.author` and other packs |
 | `scenarios/` | A scenario is a site, a culture and a context (the years, and what comes from outside), with changes on top. A culture has forms for different lands (`[on.sea]`) and may use `traditions/`. The files hold comments only on what is particular to them |
 | `tests/` | `rules.py` (what every town must obey), `known.py` (faults in today's towns, and agents that do no better than chance, by name), `sense.py` (agents against chance), `towns.py` (grows whole and small towns), `test_guide.py` (the guide against the loader), `scenarios/` (small towns, one file for each new behaviour; `test_wall.py` is the pattern) |
 | `tools/` | `compare.py` (what a change did to the viewer towns), `viewer-towns.toml` (what made each of them), `report.py` (maps, timelines and chains of a batch of towns on one page) |
@@ -41,7 +44,7 @@ A town takes from half a minute to two minutes.
 
 Working: three cultures (north-west Europe, the Maghreb, Rome), three contexts (medieval Europe, medieval Maghreb, the Roman west), three sites (river, dry valley, harbour), two traditions (Islamic town, waterside), five scenarios, one people after another.
 
-**A redesign is approved and about to begin** (`planning/redesign-plan.md`; start with its section "For whoever starts"). A new generator is built beside this one, in `townkit/` and `packs/`: a kernel, a model of actors, processes and the times, and packs written in Python by a language model. Nothing of it is built yet. Tasks are done one by one, and work stops at the design reviews marked in phases 1 and 3. `rivertown/` is not changed meanwhile; it is the measure until the last phase. The principles below hold for the new generator too, but "data says what, code says how" now reads: a pack describes, and logic is a class in the pack that owns it.
+**A redesign is under way** (`planning/redesign-plan.md`; start with its section "For whoever starts"). A new generator is built beside this one, in `townkit/` and `packs/`: a kernel, a model of actors, processes and the times, and packs written in Python by a language model. Done so far: task 1.1 (tooling, empty packages, structure tests). Tasks are done one by one, and work stops at the design reviews marked in phases 1 and 3. `rivertown/` is not changed meanwhile; it is the measure until the last phase. The principles below hold for the new generator too, but "data says what, code says how" now reads: a pack describes, and logic is a class in the pack that owns it.
 
 Sprint 1a is done. Its towns will be replaced, so the user's review of them is skipped. Sprints 1b and 1c are not done as planned: they are phases 7 and 8 of the redesign, and the oasis site of 1c is phase 5b. Their plans stay as the source for those phases.
 
