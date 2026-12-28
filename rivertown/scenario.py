@@ -18,6 +18,7 @@ AGENTS = {'household': ({'needs', 'lean', 'few_rich', 'bidders'}, set()),
 # words the town uses for things that are not one agent's or one event's; the last two only where rooms are built over lanes
 TEXTS = {'founded', 'founded_note', 'track', 'plot_first', 'plot_market', 'plot_busy', 'plot_outside', 'plot_ring', 'plot_closed', 'split',
          'lane', 'lane_trade', 'lane_cut', 'gate', 'gate_cause', 'postern', 'postern_cause', 'cover', 'cover_use', 'gate_later', 'lane_old'}                     # without `gate_later` no gate is opened in a wall that stands; `lane_old` is for a scenario where one people follows another
+QUOTES = {'gate': 'place', 'lane_trade': 'trade'}                   # what the town fills in, in the only texts that quote anything
 COUNTRY = {'ground': {'green', 'dry'}, 'fields': {'strips', 'trees'}}
 
 MATERIAL = {'rich', 'rock', 'carry', 'imported', 'after_loss', 'life'}
@@ -55,8 +56,9 @@ def check(sc):
     if odd := set(x) - TEXTS: raise ValueError(f'[texts] has an unknown key "{sorted(odd)[0]}"; the keys are: {", ".join(sorted(TEXTS))}')
     if missing := TEXTS - {'gate_later', 'lane_old'} - set(x): raise ValueError(f'[texts] has no {", ".join(sorted(missing))}')
     if bad := [k for k, v in x.items() if not isinstance(v, str)]: raise ValueError(f'[texts] needs a text for "{bad[0]}", not {x[bad[0]]!r}')
-    for k, f in (('gate', 'place'), ('lane_trade', 'trade')):
-        if set(n for _, n, _, _ in string.Formatter().parse(x[k]) if n is not None) - {f}: raise ValueError(f'[texts] may use only {{{f}}} in "{k}"')
+    for k, v in x.items():
+        f = QUOTES.get(k)
+        if set(n for _, n, _, _ in string.Formatter().parse(v) if n is not None) - {f}: raise ValueError(f'[texts] may use ' + (f'only {{{f}}}' if f else 'no {}') + f' in "{k}"')
     c = sc.get('country', {}); keys = set(COUNTRY) | {'dry_title', 'wet_title'}
     if set(c) != keys: raise ValueError(f'[country] must have {", ".join(sorted(keys))}, and nothing else; it has: {", ".join(sorted(c)) or "nothing"}')
     for k, ok in COUNTRY.items():

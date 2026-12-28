@@ -54,7 +54,7 @@ def traffic(T, at):
 @field
 def privacy(T, at):
     """1 far down a dead end where only the people who live there pass; 0 on a street. Where nobody lays out dead ends it is 0 everywhere."""
-    if not T.closed: return np.zeros(len(at['c']))
+    if not T.people.closed: return np.zeros(len(at['c']))
     if 'new' in at: return 1 - np.exp(-T.road_d[cells(T, at['c'])] / 15)
     return (1 - np.exp(-T.open_d[cells(T, at['front'])] / 15)) * np.exp(-np.array([T.f[i].get('flow', 0) for i in at['road']]) / 8)
 
@@ -186,7 +186,7 @@ def behind(T, k):
 def appraise(T):
     """Land value over the whole map: the weighted fields of [land_value] at each point, read from the nearest street and fading
     away from it, then smoothed, because a street shares its name. Measured against the plots people live on."""
-    T.find_centres(); R = T.sc['land_value']; shape, part, at = ground(T)
+    T.find_centres(); R = T.people.land_value; shape, part, at = ground(T)
     v = weigh(T, R['needs'], at) * np.exp(-np.maximum(0, T.road_d[part].ravel() - 40) / 60)
     v = gaussian_filter(v.reshape(shape), R['smooth'] / (max(1, round(GRID / T.land.C)) * T.land.C))
     here = sample(T, v, [p['c'] for p in T.plots.values() if not p['empty']] or [T.heart]); T.value = (v - here.mean()) / max(here.std(), .1)

@@ -20,7 +20,8 @@ def test_scenario_loads(name): assert scenario.load(towns.path(name))['events']
     ('rivertown', {'events': [{'id': 'wall', 'note': '{ships}'}]}, 'unknown fact "{ships}"'),
     ('rivertown', {'layers': [{'id': 'trade', 'sets': {'trade': {'volum': 2.0}}}]}, 'unknown setting "trade.volum"'),
     ('rivertown', {'texts': {'hello': 'x'}}, r'\[texts\] has an unknown key "hello"'),
-], ids=['key', 'field', 'project', 'field of the sea', 'field of a river', 'verb', 'event', 'fact', 'setting', 'word'])
+    ('rivertown', {'texts': {'track': 'To {place}'}}, r'\[texts\] may use no {} in "track"'),
+], ids=['key', 'field', 'project', 'field of the sea', 'field of a river', 'verb', 'event', 'fact', 'setting', 'word', 'quote in a word'])
 def test_refused_by_name(name, changes, says):
     with pytest.raises(ValueError, match=says): scenario.checked(scenario.lay(copy.deepcopy(scenario.load(towns.path(name))), changes))
 
