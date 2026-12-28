@@ -55,7 +55,8 @@ class Road(Record[LineString]):
     traffic: Saved[list[TrafficCount]] = field(default_factory=list[TrafficCount], metadata={"key": "hist"})
     """Its traffic in some of the years, for the saved file. That of today is a view: `walking.traffic`."""
     through: Saved[float] = 0.0
-    """Travellers between places outside who come this way. 0 for a street of the town only."""
+    """Travellers between places outside who came this way when they last wore it. 0 for a street of the town
+    only. How many come today follows from `passing`: see `comers.travellers_on`."""
     closed: Saved[int] = 0
     """How many dead ends deep. 0 for a street that is open at both ends."""
     ring: Saved[bool] = False
@@ -64,6 +65,10 @@ class Road(Record[LineString]):
     """Laid out as part of a plan."""
     old: Saved[bool] = False
     """On the line of a street of an earlier people."""
+
+    passing: Working[dict[tuple[int, int], float]] = field(default_factory=dict[tuple[int, int], float])
+    """Who among the travellers comes this way: the ids of the two `Comers` between whose places they go, and
+    the pull between these."""
 
 
 @record("plot", detail=OUTLINE)

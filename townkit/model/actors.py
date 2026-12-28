@@ -10,7 +10,8 @@
 may be two parishes at once, or no ruler yet. There are three sorts:
 
 - a `Body` does things as one: a commune, a parish, a ruler. It may have members and a seat.
-- `Travellers` pass through. They have neither.
+- `Travellers` pass through, and have no seat. The one sort there is, `Wayfarers`, is in `townkit.common`, and
+  its members are those who come from each place outside.
 - a cohort stands for many who each want something for themselves. The one there is, `Households`, is in
   `townkit.common`.
 
@@ -136,6 +137,9 @@ class ActorSorts:
             if sort.name in self._by_name:
                 raise ValueError(f"{whose}: there are two sorts of actor with the name '{sort.name}'")
             self._by_name[sort.name] = sort
+
+    def __iter__(self) -> Iterator[ActorSort]:
+        return iter(self._by_name.values())
 
     def find(self, name: str) -> ActorSort:
         if name not in self._by_name:

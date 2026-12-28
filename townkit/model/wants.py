@@ -35,10 +35,14 @@ class Want:
     members: tuple[Group, ...] = ()
     """The members who lack it, by when they came. Empty if the actor wants it as one."""
 
+    lacking: int = 1
+    """Without members: how many things the actor lacks. See `Lack.times`."""
+
     @property
     def count(self) -> int:
-        """How many it is for: so many places are to be filled. A body wants one thing at a time."""
-        return len(self.members) or 1
+        """How many it is for: so many places are to be filled, or so many things done. A body wants one thing
+        at a time."""
+        return len(self.members) or self.lacking
 
     def __str__(self) -> str:
         return (
@@ -65,7 +69,7 @@ def want_of(actor: Actor, aim: Aim, eyes: Eyes) -> Want | None:
         raise ValueError(f"{actor.sort}, the aim '{aim.name}': a lack of {lack.size} is no size ({aim.when})")
     if lack.size == 0:
         return None
-    return Want(actor, aim, lack.size / aim.patience, lack.members)
+    return Want(actor, aim, lack.size / aim.patience, lack.members, lack.times)
 
 
 def gather(eyes: Eyes) -> list[Want]:

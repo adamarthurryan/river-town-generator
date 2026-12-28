@@ -86,6 +86,8 @@ The code is `townkit/model/turn.py`. The order is one rule: **all that nobody wa
 
 **Each want draws how many years pass until somebody gets round to it**, by its urgency. What falls within the turn is done. So it does not matter how long a turn is, and of two who want the same, the one who would wait three times as long is first in one case of four.
 
+**What was there before the town is done before the first turn**, by `run.before_the_town(travellers)`: tracks, and the place where they stop. Urgency cannot put the road first, since each want draws its years, and nobody sees what others did in the same turn. (`townkit/common/beginning.py`)
+
 There is no "one event in a turn". Nature does not queue behind a market charter. What limits a body of people is that it does one large thing at a time, which is true of rulers.
 
 ## A project
@@ -120,6 +122,7 @@ This is the question B has to answer well, because it replaces the dates in toda
 The code is `townkit/model/`: `causes.py`, `actors.py`, `wants.py`. What building it showed:
 
 - **A want is not kept.** It follows anew each turn from its cause, so every cause must say when it ends: a wall is wanted while the threat is high *and none stands*. A given date says from when, and never until when.
+- **A lack may be of many things.** A cohort lacks one for each member. A body has one crew, and lacks one thing at a time. Travellers have no crew: each two places outside with no way between them are one more lack, and all are met at once.
 - **One scale, in years.** Urgency is one over the years they would still wait: 1 can wait a year, 0.1 ten. A pack gives each aim its `patience`, the years they would go on without it if it were only just lacking, and the size of the lack does the rest. This takes the place of `standing` below.
 
 **The rule (the user, Dec 28, 2026):** what people do comes out of the town, with the times as pressures on it; what nature does is chance. A given date is the exception.

@@ -1,5 +1,6 @@
 """Projects are weighed, chosen, carried out and given a reason, with no town but a few hand-made places."""
 
+from dataclasses import replace
 from typing import Any, ClassVar
 
 import pytest
@@ -111,6 +112,15 @@ def test_if_one_gives_up_the_next_is_tried_and_only_that_is_recorded() -> None:
     assert len(world.history.acts) == before + 1
     # A body wants one, and has it. It is not tried for more.
     assert world.history.acts[-1].by.name == "the commune"
+
+
+def test_who_lacks_two_things_at_once_does_both_the_better_first() -> None:
+    """As travellers do, who are no single crew. Each is an act of its own."""
+    world, eyes, want = wanting(Pick(what=("a", "b", "c"), prices=(0, 0, 0), sizes=(7, 9, 8)))
+    before = len(world.history.acts)
+    done = pursue(world, eyes, replace(want, lacking=2))
+    assert [one.option for one in done] == ["b", "c"]
+    assert len(world.history.acts) == before + 2
 
 
 # ---- The reason

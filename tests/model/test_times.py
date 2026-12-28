@@ -11,7 +11,7 @@ from tests.model.test_process import in_the_year
 from tests.model.toy_times import ARRIVALS, PLAGUE, SICKLY, TRADE, Plague
 from townkit.kernel.ask import Ask
 from townkit.kernel.clock import Clock
-from townkit.kernel.views import View
+from townkit.kernel.views import EVERY_CONDITION, View
 from townkit.model.times import Context, Dated, Era, Measures, Route, Shift, Times, Toll
 
 CANNON = Era(title="Cannon", start=1040, to=5)
@@ -121,6 +121,22 @@ def test_a_view_that_reads_a_condition_is_new_when_that_changes() -> None:
         world.set_conditions({"trade": trade, "threat": len(asked)})
         assert world.ask.view(view) == 2 * trade
     assert asked == [1, 3]
+
+
+def test_a_view_may_read_whatever_condition_it_finds_in_the_world() -> None:
+    """As traffic does: each place outside has a condition, and a context names it."""
+    asked: list[float] = []
+
+    def all_together(ask: Ask) -> float:
+        asked.append(ask.condition("trade") + ask.condition("threat"))
+        return asked[-1]
+
+    world = new_world()
+    view = View("all together", all_together, [], conditions=[EVERY_CONDITION])
+    for trade, threat in ((1, 2), (1, 2), (3, 2), (3, 4)):
+        world.set_conditions({"trade": trade, "threat": threat})
+        assert world.ask.view(view) == trade + threat
+    assert len(asked) == 3, "worked out again only when one of them has changed"
 
 
 def test_a_view_must_name_the_condition_that_it_reads() -> None:

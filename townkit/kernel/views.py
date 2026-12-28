@@ -32,6 +32,11 @@ if TYPE_CHECKING:
     from .ask import Ask
 
 
+EVERY_CONDITION = "every condition"
+"""In the `conditions` of a view that finds the names of those it reads in the world, such as on a group. So
+they cannot be written in the code. A change of any condition makes it old."""
+
+
 class View[Answer]:
     """Something that can be worked out from the world. `ask.view` gives the answer."""
 
@@ -96,7 +101,7 @@ class View[Answer]:
             raise ValueError(f"{self!r} reads the ground, and does not say so with ground=True")
 
     def check_condition(self, name: str) -> None:
-        if name not in self.conditions:
+        if name not in self.conditions and EVERY_CONDITION not in self.conditions:
             raise ValueError(
                 f"{self!r} reads the condition '{name}', and does not name it in its `conditions`"
             )

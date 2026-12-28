@@ -10,7 +10,8 @@
 
 A want of a cohort is for many. The options are listed and read once, and the members choose one after the
 other. After each act the live fields are read again, so the next one sees who has settled where. What is held
-for the turn is not read again, and nor are the columns.
+for the turn is not read again, and nor are the columns. An actor without members who lacks several things at
+once chooses as often, from the same table.
 
 **What takes longer than a turn** is founded, and nothing more is done in that turn. In each later turn in
 which it is still wanted, the years since the turn before are worked on it: as many parts are built as fit in
@@ -165,9 +166,10 @@ def choice_of[Option](
 def pursue(world: World, eyes: Eyes, want: Want) -> list[Chosen[Any]]:
     """Does what can be done for a want in this turn, and says what that was."""
     project = want.aim.project
-    seekers = project.in_order(want.members) if want.members else [want.actor]
+    seekers = project.in_order(want.members) if want.members else [want.actor] * want.count
     done: list[Chosen[Any]] = []
     if isinstance(project, LongProject):
+        seekers = list(dict.fromkeys(seekers))  # one crew each, however much there is to do
         builders = Builders(world, eyes, want, project)
         seekers = [who for who in seekers if not builders.go_on(who, done)]
     if seekers:

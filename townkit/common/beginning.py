@@ -1,0 +1,49 @@
+"""How a town begins: with a road that others made, and a place on it where they stop.
+
+    run = Run(world, context=context, sorts=sorts, ...)
+    begin(run, land)
+    run.to_the_end()
+
+Travellers were here before the town. What they did took centuries, and is no part of the first turn, in which
+each want draws how long it waits. If it were, some households would come before the road. And whoever chooses
+in a turn sees the town as it was when all looked round. So who settles in the same turn in which the heart is
+found would not know where it is.
+
+So all this is done before the first turn, and it is all that is done before it. Its records have the first
+year. Travellers go on wanting ways as the town grows, and then they wait like all others.
+"""
+
+from townkit.ground.site import Land
+from townkit.kernel.reasons import Reason
+from townkit.kernel.records import Mover, Source
+from townkit.model.actors import Actor, bring_in
+from townkit.model.turn import Run
+
+from .comers import bring_comers, who_comes
+from .kinds import Heart
+from .wear_road import Wayfarers
+
+
+class NoTownError(Exception):
+    """No town can begin on this land: travellers find no place where they could stop."""
+
+
+def begin(run: Run, land: Land) -> None:
+    """Travellers come, wear their tracks, and stop somewhere. Refuses, before anything is made, a route that
+    no way in can take. `land` is what the site made, and its ground is that of the world."""
+    world = run.world
+    sorts = [sort for sort in run.sorts if isinstance(sort, Wayfarers)]
+    if len(sorts) != 1:
+        raise ValueError(f"{run.sorts.whose}: a town begins with one sort of wayfarers, not {len(sorts)}")
+    [sort] = sorts
+    if land.ground is not world.ground or world.clock.turns:
+        raise ValueError("a town begins in the first year, on the land that its world was made with")
+    arrivals = who_comes(world, land, run.context, sort.nearby)
+    with world.act(by=Source(Mover.TIMES, run.context.name), why=Reason("comers.came")) as tx:
+        bring_comers(tx, bring_in(world, tx, sort), land, arrivals)
+    [travellers] = [actor for actor in world.ask.standing(Actor) if actor.sort is sort]
+    run.before_the_town(travellers)
+    if not world.ask.standing(Heart):
+        raise NoTownError(
+            f"seed {world.seed}: no road passes a dry place near {land.start}, where people would stop"
+        )

@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.5 are done, and reviews R3.a and R3.b are held. Task 3.6 is under way. The next stop is R3.c, after tasks 3.9 and 3.11.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.6 are done, and reviews R3.a and R3.b are held. Task 3.7 is next. The next stop is R3.c, after tasks 3.9 and 3.11.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -776,6 +776,25 @@ The first phase in which something grows. It is also the trial of the design: if
 > **Rule 3** of `test_structure.py` now follows sub-classes of sub-classes over all modules, holds `Shock` and `Course` too, and refuses an object that holds the world, such as `Eyes`.
 >
 > **Not caught:** a process that asks the clock when the run ends; a world that is reached through a global name; a process that is typed `Process[Ground]` and gives `Falls` by guessing ids. Two harms of one process in one turn draw from the same stream of each house, one after the other.
+
+> **Handover, 3.6.** Made in `townkit/common/`: `comers.py` (who comes by which way in), `wear_road.py` (`Wayfarers`, `WearRoad`), `find_heart.py` (`FindHeart`), `road_net.py` (which roads join, and how a new one is joined on), `beginning.py` (`begin`). Old roads beside new ones: `planning/reviews/phase-3/roads.png`. `draw_roads.py --numbers 8` there gives the numbers.
+>
+> **To begin a town** (3.7, 3.9, 3.11): `run = Run(...)`, `begin(run, land)`, `run.to_the_end()`. One sort of the culture is `Wayfarers`, with sentences, and at least as many names for places nearby as the land has ways in. `begin` refuses a route that no way in can take, by name, before anything is made. It raises `NoTownError` if no road passes a dry place near the start.
+>
+> - **What was there before the town is set up openly, and not left to the draws.** Each want draws its years, so a house could come before the road. And all who act in a turn see the town as it was when it began. So `run.before_the_town(actor)` answers each want of the travellers once, and they look round again after each. That the heart comes after the roads follows from this: it is sought on them.
+> - **For 3.7:** a road is some 110 m long, or shorter between two forks, and the heart lies anywhere along one. Travellers go round plots, buildings, yards, halls and walls, and by road through whatever a road leads through. If something is built over a road, they do not go round it: 3.7 must keep off roads.
+> - **A road that something faces is not cut in two** when a track joins it later, so that addresses hold. The track ends beside its middle. `RoadNet` knows such joints. Whoever cuts a street copies `passing` too, as `the_same_along` does.
+> - **For 3.11:** `one.place` and `one.begins` of each `Comers` are the `places` of the saved file. The keys of the reasons are `comers.came`, and `travellers.way` and `travellers.halt` with the name of the sort. The weights of today's contexts go into `Route`, and `nearby` of `Context` is what the rest weigh. By sea they weighed 1.2 to 2.4: that waits for a site with a sea.
+> - **For 5.9, traffic:** `travellers_on(ask, road)` is what comes today, from who goes by there (`Road.passing`) and the times. `Road.through` is what came when it was last worn, for the file. The view `Walking.traffic` reads the first.
+> - **For 4.1 and 4.11:** a road that is cut leaves its travellers without a way, so they wear another round the gap, by a crossing. If there is none they go on wanting it, at the cost of a search in each turn for each two places (some 10 ms). When more come than before, they may wear a second road. Left out: a road that nobody uses any more stays. A shorter way that opens later, such as a bridge, is not taken by those who have a way (4.10).
+>
+> **The contract was mended** in one place. An actor without members wanted one thing at a time, which holds for a crew, but travellers do not wait for one another. A `Lack` can now say how many `times` something is lacking. **The kernel was opened** in one: a view may name `EVERY_CONDITION`, for the condition of a route is a name in a context and cannot stand in the code of a view.
+>
+> **Tracks begin on the edge of the map**, and not 8 m inside it, where the ways in lie. `tests/rules.py` asks that a street comes nearer than 8 m, and the old roads met that only by how cells fall.
+>
+> **Measured:** 0.2 to 0.45 s for all first roads and the heart, on 55,000 to 66,000 cells. **Against the old roads**, eight seeds of each valley, with the same travellers: 93 to 100% of the new ones lie within 15 m of an old one, and the length is within 2%. Hearts are mostly under 15 m apart, twice more (33 and 55 m), where two places are nearly as good.
+>
+> **Not caught:** a bend may cut the bank by up to 4 m beside a ford. A track is as sharp as its cells where a smoothed one would touch water or a house. `few`, under which no track is worn, is a guess that no land has tried yet.
 
 **3.3 Households as a cohort.** One actor stands for all households of a people. Its members are the households, each with its means and its craft. Its want "a home" has as many places to fill as there are members without one. So options are scored once for all, as today.
 

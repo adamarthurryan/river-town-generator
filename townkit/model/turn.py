@@ -16,6 +16,8 @@ wait has no memory, so two turns of 5 years are the same as one of 10. The earli
 - A want of many, such as homes, draws once for all of them. In the turn in which somebody gets round to it,
   each who has none looks for one.
 - A works that is begun draws nothing, and waits for nobody. It goes on before anything new is begun.
+- What was there before the town, such as the tracks of those who pass by, is no part of the first turn. It is
+  done before it: see `Run.before_the_town`.
 - The first date stands for the years in which the town began. People have a whole turn in it, or the map
   would be empty. Nature and shocks have none, for nothing has passed.
 """
@@ -30,17 +32,17 @@ from townkit.kernel.clock import Clock
 from townkit.kernel.names import not_known
 from townkit.kernel.reasons import Reason
 from townkit.kernel.records import Mover, Source
-from townkit.kernel.views import View
+from townkit.kernel.views import EVERY_CONDITION, View
 from townkit.kernel.world import World
 
-from .actors import ActorSorts
+from .actors import Actor, ActorSorts
 from .causes import Eyes
 from .fabric import Fabric, Piece
 from .fields import Fields
 from .outlook import Outlook
 from .pursue import go_on_with_works, pursue
 from .times import Blow, Context, Measures, Newcomers, Shift, Shock, Times, Toll, refuse_twice
-from .wants import Want, gather
+from .wants import Want, gather, want_of
 
 
 class Consequences(Protocol):
@@ -119,8 +121,25 @@ class Run:
         ]
         for whose, view in [*of_fields, *(("a project", view) for view in self.sorts.reads())]:
             for name in view.all_conditions:
-                if name not in known:
+                if name not in (*known, EVERY_CONDITION):
                     raise LookupError(not_known(f"{whose}: {view!r} reads the condition", name, known))
+
+    # ---- Before the town
+
+    def before_the_town(self, actor: Actor) -> None:
+        """What somebody did who was here before anybody lived here, such as those who pass through.
+
+        It took them as long as it took, so nobody draws how long he waits. Each of their wants is answered
+        once. They look round again after each, so what can only be done after something else comes after it.
+        """
+        aims = list(actor.sort.every_aim())
+        while True:
+            eyes = self.look_round()
+            wants = [want for aim in aims if (want := want_of(actor, aim, eyes))]
+            met = next((want.aim for want in wants if pursue(self.world, eyes, want)), None)
+            if met is None:
+                return
+            aims.remove(met)
 
     # ---- The turn
 
@@ -145,7 +164,7 @@ class Run:
             for blow in self.times.strikes(world, shock, world.ask.view(self.consequences.measures)):
                 self.strike(shock, blow)
 
-        eyes = Eyes(world.ask, Outlook(world, self.weighed, also=self.sorts.reads()))  # people look round
+        eyes = self.look_round()  # once for all who act in this turn
         wants = gather(eyes)
         for want in wants:  # what they have begun goes on, the most pressing first
             if now := want.as_it_is(eyes):
@@ -155,6 +174,10 @@ class Run:
                 pursue(world, eyes, now)
 
     # ---- Its parts
+
+    def look_round(self) -> Eyes:
+        """The town as people find it now."""
+        return Eyes(self.world.ask, Outlook(self.world, self.weighed, also=self.sorts.reads()))
 
     def fabric(self) -> Fabric:
         return Fabric(self.world.ask.ground(Ground), self.world.ask.view(self.consequences.built))

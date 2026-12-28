@@ -1,0 +1,84 @@
+"""Travellers stop where their ways meet, and that becomes the heart of the town.
+
+They look along the roads, near what drew them here, such as a ford. The best place is busy, level, dry and
+not far from there. It keeps off the water. It is a place on a road, so it is there before any house is.
+"""
+
+import numpy as np
+import shapely
+from shapely import Point
+
+from townkit.ground.features import Bluff
+from townkit.ground.field import Places
+from townkit.ground.ground import Ground
+from townkit.ground.maps import Place
+from townkit.kernel.capabilities import Capability
+from townkit.kernel.change import Transaction
+from townkit.kernel.params import guess, param
+from townkit.model.actors import members_of
+from townkit.model.projects import Case, Chosen, Column, Options, Project
+
+from .centres import HEART
+from .comers import Comers, travellers_on
+from .kinds import Heart, Road
+
+
+class FindHeart(Project[Place]):
+    """The numbers are those of the old generator. It has no source for them."""
+
+    name: str = "find_heart"
+    own = (
+        Column("passing", guess(0.35), "travellers who come by", runs=(0, 8)),
+        Column("away", guess(-1 / 90), "metres from what draws people here", runs=(0, 260)),
+        Column("slope", guess(-14.0), "metres up for each metre along", runs=(0, 0.3)),
+        Column("wet", guess(-2.2), "1 if it floods now and then"),
+        Column("bluff", guess(1.2), "1 if a height that stands out is near"),
+    )
+
+    within: float = param(guess(260.0), "m", "how far from what draws people here they stop", least=0)
+    dry: float = param(guess(33.0), "m", "how far from open water, or more", least=0)
+    in_sight: float = param(guess(260.0), "m", "how near a height must be to count", least=0)
+    step: float = param(guess(10.0), "m", "how far apart the places are that are looked at", least=1)
+
+    @property
+    def provides(self) -> tuple[Capability, ...]:
+        return (HEART,)
+
+    def options(self, case: Case) -> Options[Place]:
+        ground = case.ask.ground(Ground)
+        draws = {one.draw for one in members_of(case.ask, case.want.actor, Comers)}
+        spots: list[Place] = []
+        facing: list[int] = []
+        passing: list[float] = []
+        away: list[float] = []
+        for road in case.ask.standing(Road):
+            travellers = travellers_on(case.ask, road)
+            for metres in np.arange(0, road.geom.length, self.step).tolist():
+                spot = road.geom.interpolate(metres)
+                place = (spot.x, spot.y)
+                far = min((spot.distance(Point(draw)) for draw in draws), default=np.inf)
+                if far > self.within or ground.distance_to_water[ground.cell_at(place)] < self.dry:
+                    continue
+                spots.append(place)
+                facing.append(road.id)
+                passing.append(travellers)
+                away.append(far)
+        cells = ground.cells_at(spots)
+        bluffs = [bluff.place for bluff in ground.features_of(Bluff)]
+        in_sight = shapely.dwithin(
+            shapely.points(np.reshape(spots, (-1, 2))), shapely.MultiPoint(bluffs), self.in_sight
+        )
+        own = {
+            "passing": passing,
+            "away": away,
+            "slope": ground.slope[cells],
+            "wet": ground.wet[cells],
+            "bluff": in_sight,
+        }
+        return Options(spots, Places(spots, facing=facing), own)
+
+    def years(self, option: Place) -> float:
+        return 0
+
+    def carry_out(self, tx: Transaction, chosen: Chosen[Place]) -> None:
+        tx.add(Heart, geom=Point(chosen.option))

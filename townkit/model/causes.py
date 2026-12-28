@@ -52,6 +52,9 @@ class Lack(NamedTuple):
     size: float
     members: tuple[Group, ...] = ()
     """Empty if it is no matter of single members."""
+    times: int = 1
+    """Without members: how many things are lacking, each to be done by itself, such as ways to be worn. It is
+    for those who do not wait for one another. Who builds has one crew, and so one thing to do at a time."""
 
 
 class Cause(Parameters, ABC):

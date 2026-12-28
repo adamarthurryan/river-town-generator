@@ -7,7 +7,7 @@ from shapely.geometry.base import BaseGeometry
 from .ground import AnyGround
 from .records import Record
 from .store import Entry, Store, stands_in
-from .views import View, index_of, protect
+from .views import EVERY_CONDITION, View, index_of, protect
 
 
 class Kept(NamedTuple):
@@ -103,7 +103,10 @@ class Ask:
         self._store.mark_changes()
         marks: tuple[float, ...] = tuple(self._store.mark(kind) for kind in view.all_kinds)
         # The numbers themselves: what is worked out from them is as old as they are.
-        marks += tuple(self._store.condition(name) for name in view.all_conditions)
+        names = view.all_conditions
+        if EVERY_CONDITION in names:
+            names = tuple(self._store.conditions)
+        marks += tuple(self._store.condition(name) for name in names)
         if view.ages:
             marks = (*marks, self._store.year)
         if view.on_ground:

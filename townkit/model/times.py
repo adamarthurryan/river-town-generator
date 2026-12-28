@@ -32,7 +32,7 @@ import numpy as np
 
 from townkit.kernel.clock import Clock
 from townkit.kernel.names import not_known
-from townkit.kernel.params import Parameters, param
+from townkit.kernel.params import Parameters, guess, param
 from townkit.kernel.world import World
 
 from .fields import Weights
@@ -104,15 +104,18 @@ class Dated(Course):
 
 
 class Route(Parameters):
-    """A way that people from far off come by. Which way in to the map it takes follows from its side."""
+    """A way that people from far off come by. Which way in to the map it takes follows from its side: see
+    `townkit.common.comers`."""
 
     name: str
+    places: tuple[str, ...] = ()
+    """What the place it comes from may be called. The town knows one of them. Without any it is `name`."""
     side: Literal["north", "east", "south", "west", "any"]
     weight: float = param(
         1.0, "share", "how much comes this way, next to a road from a place nearby", least=0
     )
     condition: str = ""
-    """The condition that its weight goes up and down with. If there is none, it stays as it is."""
+    """The condition that its weight is multiplied by, each turn anew. If there is none, it stays as it is."""
 
 
 # ---- Shocks
@@ -226,6 +229,12 @@ class Context(Parameters):
     conditions: tuple[Course, ...] = ()
     routes: tuple[Route, ...] = ()
     shocks: tuple[Shock, ...] = ()
+    nearby: tuple[float, float] = param(
+        guess((0.5, 1.6)),
+        "share",
+        "what each way in weighs that no route takes, as the weight of a route: the least and the most",
+        least=0,
+    )
 
     def __post_init__(self) -> None:
         super().__post_init__()

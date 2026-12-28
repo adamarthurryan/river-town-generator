@@ -33,9 +33,10 @@ from townkit.ground.raster import Ways, nearest_marked, ways_from
 from townkit.kernel.ask import Ask
 from townkit.kernel.params import Parameters, guess, param
 from townkit.kernel.records import Record
-from townkit.kernel.views import View, view
+from townkit.kernel.views import EVERY_CONDITION, View, view
 
 from .centres import HEART, CentreKind
+from .comers import Comers, travellers_on
 from .kinds import Compound, Heart, Landmark, Plot, Road
 
 # ---- Streets
@@ -157,13 +158,11 @@ class Walking(Parameters):
         return View(f"the ways to '{centre.name}'", ways, depends, ground=True, overlay=True)
 
     @cached_property
-    def traffic(self) -> View[Traffic]:
-        """Every household goes to the heart, and travellers go where they made their tracks. Without a heart
-        there are only the travellers.
-        """
+    def walkers(self) -> View[Traffic]:
+        """The households alone: each goes to the heart. Without a heart nobody does."""
         to_heart = self.ways_to(HEART)
 
-        def traffic(ask: Ask) -> Traffic:
+        def walkers(ask: Ask) -> Traffic:
             ground = ask.ground(Ground)
             homes = [plot for plot in ask.standing(Plot) if plot.is_lived_on]
             if not len(ask.view(centres_of(HEART))):
@@ -173,11 +172,24 @@ class Walking(Parameters):
             flow: dict[int, float] = {}
             for road in ask.standing(Road):
                 on_most = float(np.median(walkers[ground.cells_along(road.geom)]))
-                flow[road.id] = self.household * on_most + road.through
+                flow[road.id] = self.household * on_most
             return Traffic(walkers, MappingProxyType(flow))
 
         depends = [Plot, Road, centres_of(HEART), to_heart]
-        return View("the traffic", traffic, depends, ground=True, overlay=True)
+        return View("the walkers", walkers, depends, ground=True, overlay=True)
+
+    @cached_property
+    def traffic(self) -> View[Traffic]:
+        """The households, and the travellers on the roads they have worn, as many as come in these times."""
+
+        def traffic(ask: Ask) -> Traffic:
+            of_town = ask.view(self.walkers)
+            flow = {road.id: of_town.flow[road.id] + travellers_on(ask, road) for road in ask.standing(Road)}
+            return Traffic(of_town.walkers, MappingProxyType(flow))
+
+        # Each place outside has a condition of its own, whose name the context gave.
+        depends = [self.walkers, Road, Comers]
+        return View("the traffic", traffic, depends, overlay=True, conditions=[EVERY_CONDITION])
 
 
 ON_FOOT = Walking()
