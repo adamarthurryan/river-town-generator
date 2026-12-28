@@ -23,9 +23,7 @@ def countryside(T):
     def near(x, y, spell, longer):                                           # whether the fields reach so far, year by year, from where the heart was then; `longer` is what the land adds to the way
         return spell['reach'] - longer * np.hypot(x - spell['heart'][:, 0], y - spell['heart'][:, 1])
     def when(x, y, longer, spell):
-        d = near(x, y, spell, longer); k = np.flatnonzero(d >= 0)
-        if (spell['heart'] == spell['heart'][0]).all(): k = np.arange(np.searchsorted(d, 0), len(d))          # a known fault: this may miss the first year if the reach once shrank. Mending it changes the Roman towns
-        return int(spell['years'][k[0]]) if len(k) else None
+        k = np.flatnonzero(near(x, y, spell, longer) >= 0); return int(spell['years'][k[0]]) if len(k) else None
     def until(x, y, longer, spell):                                          # the year the fields there were given up
         k = np.flatnonzero(near(x, y, spell, longer) > 0); return None if spell is spells[-1] else int(spell['years'][k[-1]]) + 10 if len(k) else None
     solid = [e for e in T.f if e['kind'] in ('plot', 'road', 'hall', 'market', 'wall', 'compound')]; tree = STRtree([e['geom'] for e in solid])
