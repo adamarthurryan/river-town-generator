@@ -64,7 +64,9 @@ This is the question B has to answer well, because it replaces the dates in toda
 | **The times** | Raids are common and the town is rich, so the ruler wants a wall. Cannon come, and the wall is worth nothing | A condition from the context, which has a date and a spread, as layers have today |
 | **Given** | The plague comes about 1348. A scenario wants a great fire | A date, a spread, odds and a chance. This is today's event, unchanged |
 
-So nothing is lost: every event of today can be written as a *given* want with its verb as the project. One at a time, those with a cause in the town or the times can be moved to it, and each move is a small step towards "cause and effect, not steering". Where the cause is not known, or is history's, the date stays, and says so.
+**The rule (the user, Dec 28, 2026):** what people do comes out of the town, with the times as pressures on it; what nature does is chance. A given date is the exception.
+
+Nothing is lost on the way: every event of today can be written as a *given* want with its verb as the project. One at a time, those with a cause in the town or the times can be moved to it, and each move is a small step towards "cause and effect, not steering". Where the cause is not known, or is history's, the date stays, and says so.
 
 ## Wants that are always there
 

@@ -83,20 +83,18 @@ From the review, the things that work:
 ## Questions, and the user's answers (Dec 28, 2026)
 
 1. **Is losing today's towns acceptable?** Under B the same seed gives another town. *Yes.*
-2. **How much may a date come from history, and how much from the town?** Not answered yet: the question was not clear. It is put again below.
+2. **How much may a date come from history, and how much from the town?** *A storm is essentially a random event. A new market should come out of the town, though it may be connected to pressures from outside.* So the town is the rule, as set out below.
 3. **Should a non-programmer be able to write a whole culture?** *No.* So C is not ruled out, and the strongest point against it falls away. What still speaks against it stands: parts that overlap are no longer refused, and a function cannot be shown in a report or the viewer. The recommendation holds, but the line moves: where it is in doubt whether something is a table or code, it is code, in the pack that owns it.
 4. **Is growing a town in the browser a goal?** *No.* So there is no reason left for TypeScript, and Python stays.
 
-### Question 2, put again
+### Where dates come from: the rule
 
-Take the town wall. Today its date is **history's**: the file says "between 1220 and 1450, give or take 80 years, in 78% of towns". The town has little say, beyond having 90 households.
+From the answer to question 2. It goes by who acts:
 
-Under B the date could be **the town's**: the ruler builds a wall when raids are common (a condition of the times) and the town is rich enough to pay for one. No year is written anywhere. A poor town never gets a wall; a rich one gets it early.
+| Who acts | When | Example |
+| --- | --- | --- |
+| **Nature** | By chance, at a rate that follows from the land's own state. No year is written | A storm, an earthquake, the sea taking a shore |
+| **People** | When the town's state calls for it. Pressures from outside count, as conditions that the wants read | A market, when enough trade passes and enough people live there. A wall, when raids are common and the town can pay |
+| **Outside** | As the context says. Its conditions have dates, for they are history: how much trade there is, how safe the times are. *This row is the coordinator's reading; the user spoke of the first two* | Cannon come about 1590. The plague |
 
-- History's dates are safe: towns look right for their period. But they are steering, which the project's own principle is against, and every town of a culture does the same things at about the same time.
-- The town's dates are cause and effect, and towns differ more. But they have to be balanced, and some will come out wrong for a while: a wall in every town, or in none.
-
-B allows both, event by event. The question is which is the **rule** and which the exception:
-
-- **(a) History by default.** Every event keeps its date. One is moved to a cause only when there is research for the cause.
-- **(b) The town by default.** Every event is given a cause, and a date is kept only for what truly comes from outside, such as the plague.
+A *given* date for something people do is then the exception. It is how today's events are carried over at first ([6-getting-there.md](6-getting-there.md), step 10), and each one left is a cause still to be found.

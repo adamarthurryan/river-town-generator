@@ -35,7 +35,7 @@ It comes last in this half so that steps 1 to 6 can be proved against today's to
 | 11 | Standing wants: a way out, a gate, a home, a landing. `losses.py` shrinks to "the ground is gone" | The known faults close as a class | M |
 | 12 | Growth as a want: livings and newcomers in place of the curve | Sprint 1b, task 2 | L |
 | 13 | Centres in place of the heart. Peoples as sets of actors | Quarters, and two peoples in one town | L |
-| 14 | Wants with a cause in place of given ones, one at a time, where the cause is known | Cause and effect, as far as research carries it | Open |
+| 14 | Wants with a cause in place of given ones, one at a time: what people do comes out of the town and the pressures on it. Nature's acts lose their years and keep a rate | The rule for dates ([README](README.md#where-dates-come-from-the-rule)). A given date that is left is a cause still to be found | L |
 
 ## Where the planned sprints fit
 
