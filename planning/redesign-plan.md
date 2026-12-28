@@ -58,7 +58,7 @@ The user has agreed to the first (row 359). The other two follow from rows 350 a
 
 ```
 townkit/
-    kernel/      world, records, change (transactions, history), views, chance, clock, params, reasons, capabilities, check, export
+    kernel/      world, store, ask, people, records, change (transactions, history), views, chance, clock, params, reasons, capabilities, check, export
     ground/      Ground, features (crossing, flow, shore, channel), raster helpers (cost distance, distance transform)
     model/       actors, wants, projects, processes, the times, centres, fields, the turn
     common/      what every town needs: the projects take_plot, build_house, cut_lane, found_compound, wear_road, way_out;
@@ -148,6 +148,21 @@ Nothing here knows what a town is.
 > - Left for 1.9: a record made and unmade in one turn is not written, and what replaced it points through to what it replaced (`before` in `rivertown/export.py`). Left for 4.8: outlines of courtyards may be off by 0.15 m, not 0.08.
 > - Working data is there only where it is sure to be needed (`frame`, `cells`, `flow`, `life`, `lasts_until`). The task that needs more adds it. `means` is left out, for it belongs to a household.
 > - shapely says that `intersection` and its like give a `BaseGeometry`, so pyright asks a port to narrow the type before it goes on a record. That is the place to drop slivers and pick a piece.
+
+> **Handover, 1.3.** Made in `townkit/kernel/`: `world.py` (`World`, and `Ground` as a stub), `ask.py` (`Ask`, the questions), `store.py` (`Store`, where all is kept and changed), `people.py` (`Group`), with tests in `tests/kernel/test_world.py`.
+>
+> - **Asking.** `world.ask` has `standing(Kind)`, `stood_in(Kind, year)`, `ever(Kind)` and `find(Kind, id)`, and the present `year`. A class finds its subclasses too, and the answer has the type that was asked for. `Record` finds all things, `Group` all people. Answers run from the lowest id up.
+> - **Years.** A thing stands from its start until before its end. What starts and ends in one year stood never; only `ever` and `find` give it. An end may be set beforehand (the scar of a fire) and comes by itself. A thing may be recorded when it is over (ground that was lost). `stood_in` refuses a year to come.
+> - **`stood_in` gives today's record, not its shape in that year.** The earlier shapes are in `was`.
+> - **How 1.4 changes the world.** An act keeps one dict of drafts, by id. To make something, put in the whole new record; its id is `store.next_id` plus the number of new ones in the dict. To change something, put in `draft_of(record)`, once, and set its attributes: `end` and `why`; or `was`, `geom` and then `check_shape()`; or any other, such as the street a plot faces. To commit, call `store.apply(drafts)`. To give up, drop the dict: no id was used and nothing was touched.
+> - **How an act sees its own work.** `Ask(store, drafts)` answers over the world and the drafts, with the same code. The world's own `Ask` has no drafts. The dict is read at each question, so one `Ask` serves the whole act.
+> - `apply` checks all drafts before it changes anything. It refuses an id that is not the next, so of two acts open at once only one can add. It refuses to change what has ended, to move a start, and to set an end in the past.
+> - `World._store` is private. `World.act` (1.4) should hand it to the transaction, so no other module needs it.
+> - **For review R1.b: within an act there are two objects for one changed thing.** The draft has the new shape, and the record that a project held from before has the old one until the commit. Then the record takes the values of the draft, and the draft is of no more use. So `tx.reshape` should return the draft, `tx` should go by id when it is handed either, and code should compare ids. The other way is to change the world at once and undo it when the act is given up. Then there is one object, but the world is seen half changed while an act is open.
+> - `draft_of` copies lists, dicts and sets, not arrays. Replace an array such as `cells`; do not write into it.
+> - **People.** `Group` is few or many people who act as one: a name, `belongs_to` (ids of larger groups), start, end, source and reasons. A household and a parish will be subclasses, outside the kernel. Things and people share one count of ids, so an id says without doubt what it means. Not every id in the file will be a thing's. A `Group` is not a `Record`: it has no shape, no marks and is not saved. What of it is saved is for 3.3 and 1.9.
+> - **For 1.6:** `world.advance(year)` goes to a later year, and does nothing else.
+> - **For 2.1:** the `Ground` of the kernel is a protocol with a width and a height, for the saved file. Any class that has them will do. The type checker lets `world.ground` be used for those two only, so 2.1 must settle how the model gets the full type: the protocol grows, or `World` takes the ground as a type parameter.
 
 **1.2 Records.** The kinds of today, from `export.py` and `how-it-works.md`, section 10: road, plot, building, compound, landmark (hall, market), wall, gate, bridge, quay, ground, lost, sea, damage, trace, ruin, old wall. Each with `id`, `start`, `end`, `by` (a source: actor, process or the times), `cause` and `why` (reasons), `replaces`, `geom`, `was`. Working data (map cells, frames) is on the class too, marked not saved.
 

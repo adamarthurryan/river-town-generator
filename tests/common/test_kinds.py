@@ -21,6 +21,7 @@ from townkit.common.kinds import (
     Gate,
     GradeChange,
     Hall,
+    Landmark,
     LostGround,
     Market,
     NewGround,
@@ -36,8 +37,10 @@ from townkit.common.kinds import (
     Vacancy,
     Wall,
 )
+from townkit.kernel.ask import Ask
 from townkit.kernel.reasons import Reason
 from townkit.kernel.records import Earlier, Mover, Record, Source, saved_keys, to_saved
+from townkit.kernel.store import Store
 
 ROOT = Path(__file__).parents[2]
 RULES: Any = importlib.import_module("rules")
@@ -230,3 +233,18 @@ def test_a_row_of_today_comes_back_the_same() -> None:
                 k: v for k, v in row.items() if k not in shapes
             }
             assert again.keys() == row.keys()
+
+
+# ---- In a world
+
+
+def test_whoever_asks_for_gates_gets_posterns_too() -> None:
+    store = Store(1200)
+    gate = Gate(id=0, **FIRST, geom=SPOT, title="North gate")
+    postern = Postern(id=1, **FIRST, geom=SPOT, title="Water gate")
+    hall = Hall(id=2, **FIRST, geom=OUTLINE, title="Hall")
+    store.apply({0: gate, 1: postern, 2: hall})
+    ask = Ask(store)
+    assert ask.standing(Gate) == [gate, postern]
+    assert ask.standing(Postern) == [postern]
+    assert ask.standing(Landmark) == [hall]
