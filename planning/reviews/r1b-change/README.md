@@ -5,6 +5,8 @@ The code is `townkit/kernel/change.py`. The three acts below are `examples.py`, 
 
 ## For you to decide
 
+**Held on Dec 28, 2026: the user agreed to all six recommendations** (rows 371 to 373 of `DECISIONS.md`).
+
 | # | Question | Recommended |
 | --- | --- | --- |
 | 1 | How is a thing made? | `tx.add(Wall, title=..., geom=line)`: the class, then its attributes. The act supplies id, year, source and cause. Pyright checks the rest |

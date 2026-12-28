@@ -1,12 +1,12 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Tasks 1.1 to 1.4 are done, and review R1.a is held. Work stops at review R1.b.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Tasks 1.1 to 1.4 are done, and reviews R1.a and R1.b are held.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
 1. Read, in this order: `CLAUDE.md`; this plan; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md` and `7-authoring-format.md`; then `docs/how-it-works.md`, "Start here" and section 13, for the generator that exists.
 2. The tasks of a phase are done one by one, each by a subagent with the task, its "done when" and the standards below as its brief. A task is not begun before those it needs are done and checked.
-3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R1.b, after task 1.4; its material is in `planning/reviews/r1b-change/`.
+3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R1.c, after task 1.9.
 4. The design in `docs/redesign/` is a sketch. Where building shows it to be wrong, change it there, say so, and add a row to `DECISIONS.md`. Do not bend the code to fit the sketch.
 5. The old generator in `rivertown/` is not changed. It is the measure until phase 9.
 6. Nothing in this plan is to be tuned towards a story or a picture. See the principles in `CLAUDE.md`.
@@ -29,6 +29,7 @@ A new generator, beside the old one, that grows the five scenarios of today at l
 | What people do comes out of the town, with pressures from outside. What nature does is chance | user | 352 |
 | Nature and the context are not actors | user | 353 |
 | Records are plain dataclasses, whole when made; the kernel has the base class, `townkit/common/` the kinds; wear is a process | user | 367 to 370 |
+| An act changes the world at once and is undone if it gives up; one act is one decision; the history keeps no old values | user | 371 to 373 |
 | What comes from outside keeps the dates of history: the plague, the coming of cannon | user | 359 |
 | The new generator is built beside the old one. `townkit` and `packs` will do as names for now | user | 359 |
 | The review of the towns of sprint 1a is skipped | user | 359 |
@@ -164,9 +165,9 @@ Nothing here knows what a town is.
 > - **For 1.6:** `world.advance(year)` goes to a later year, and does nothing else.
 > - **For 2.1:** the `Ground` of the kernel is a protocol with a width and a height, for the saved file. Any class that has them will do. The type checker lets `world.ground` be used for those two only, so 2.1 must settle how the model gets the full type: the protocol grows, or `World` takes the ground as a type parameter.
 
-> **Handover, 1.4.** Made in `townkit/kernel/change.py`: `Transaction` (what `world.act` gives), `Act`, `Told` and `History` (`world.history`), with tests in `tests/kernel/test_change.py`. The material for R1.b is in `planning/reviews/r1b-change/`. **Work stops there until the user has looked.**
+> **Handover, 1.4.** Made in `townkit/kernel/change.py`: `Transaction` (what `world.act` gives), `Act`, `Told` and `History` (`world.history`), with tests in `tests/kernel/test_change.py`. The material for R1.b is in `planning/reviews/r1b-change/`. R1.b is held: the user agreed to all six recommendations (rows 371 to 373).
 >
-> - **The world is changed at once, and put back if the act is given up or fails.** This is not what the plan and the note of 1.3 say. With drafts, a project that held a plot from before saw its old shape inside the act. The drafts of 1.3 are gone: `Ask` takes only the store, and `Store.apply` is now `add`, `sort_out` and `forget_from`. If the user prefers drafts at R1.b, they are in the commit of 1.3.
+> - **The world is changed at once, and put back if the act is given up or fails.** This is not what the plan and the note of 1.3 say. With drafts, a project that held a plot from before saw its old shape inside the act. The drafts of 1.3 are gone: `Ask` takes only the store, and `Store.apply` is now `add`, `sort_out` and `forget_from`.
 > - **Making.** `tx.add(Wall, title=..., geom=line)`. Pyright checks the attributes. The act gives `id` and `by`, which cannot be given by hand, and `start` and `cause`, which can. For this the four are marked `field(default=SUPPLIED)`: optional for pyright, still refused when run. A subclass of `Group` works the same way.
 > - **Changing.** `tx.end(thing, why)`, `tx.replace([old], Kind, ...)`, `tx.reshape(thing, outline)` for outlines only, and `tx.change(thing).attribute = value` for the rest. `change` returns the thing itself. What has its own way (`NOT_BY_HAND`) is refused when the act ends.
 > - **What replaces something that ended long ago** (a house on an empty plot) is made with `tx.add(Building, replaces=[old.id], ...)`. `tx.replace` ends the old one, so it refuses one that an earlier act ended.
@@ -181,7 +182,7 @@ Nothing here knows what a town is.
 
 **1.2 Records.** The kinds of today, from `export.py` and `how-it-works.md`, section 10: road, plot, building, compound, landmark (hall, market), wall, gate, bridge, quay, ground, lost, sea, damage, trace, ruin, old wall. Each with `id`, `start`, `end`, `by` (a source: actor, process or the times), `cause` and `why` (reasons), `replaces`, `geom`, `was`. Working data (map cells, frames) is on the class too, marked not saved.
 
-**1.4 Change.** `with world.act(by=..., why=...) as tx:` gives `tx.add`, `tx.end`, `tx.reshape`, `tx.replace`, `tx.give_up(text)`. Giving up leaves the world as it was: changes are made at once, and undone if the act is given up (for the user at R1.b; first planned was to hold them back until the commit). An act may be marked as *told*, with a title and a note; those are the town's log.
+**1.4 Change.** `with world.act(by=..., why=...) as tx:` gives `tx.add`, `tx.end`, `tx.reshape`, `tx.replace`, `tx.give_up(text)`. Giving up leaves the world as it was: changes are made at once, and undone if the act is given up (row 371; first planned was to hold them back until the commit). An act may be marked as *told*, with a title and a note; those are the town's log.
 
 **1.5 Views.** Dependence is by kind of record ("roads", "plots"), which is coarse and enough. A view may depend on other views.
 

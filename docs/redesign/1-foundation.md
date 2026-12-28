@@ -71,7 +71,7 @@ if not tx.done:
     ...                                                                      # the next option; tx.given_up says why
 ```
 
-The code is `townkit/kernel/change.py`. Its form is for review R1.b (`planning/reviews/r1b-change/`).
+The code is `townkit/kernel/change.py`. Its form was agreed at review R1.b (`planning/reviews/r1b-change/`).
 
 - **Changes are made at once**, so the code inside an act sees its own work. They are undone if the act gives up, or fails with an error.
 - **The other changes** are `tx.replace([lane], Road, ...)`, `tx.reshape(plot, outline)` for outlines only, and `tx.change(plot).road = lane.id` for any other attribute.
