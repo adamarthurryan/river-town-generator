@@ -1,5 +1,7 @@
 # 6. Getting there
 
+**Overtaken (Dec 28, 2026) by [`planning/redesign-plan.md`](../../planning/redesign-plan.md).** This note planned to refactor today's code in place, keeping today's towns through the first half. Since then the user has said that today's towns may be lost and that packs are written by a language model. The plan builds a new generator beside the old one, with packs in Python. The note is kept for its reasoning on the order of steps.
+
 How to reach the recommended design (the foundation, then B, written down in packs, in Python) from today's code. In steps, each of which leaves a generator that runs and towns that can be looked at. No step is "write it all again".
 
 The steps fall in two halves. In the first, **the towns do not change**, and `tools/compare.py` is the proof of each step. In the second they do, and batches of towns (`tools/report.py`) are the judge.

@@ -21,7 +21,9 @@ Today the rule is "data says what, code says how". Data is modular: a culture is
 | [3-direction-b-actors.md](3-direction-b-actors.md) | **B. Actors and projects.** One model for what people do: somebody wants something, weighs the options, and acts. Nature and the times are kept apart, as what people respond to |
 | [4-direction-c-programs.md](4-direction-c-programs.md) | **C. Cultures as programs.** No data files. A culture is a module written in a small vocabulary |
 | [5-language.md](5-language.md) | Python or TypeScript |
-| [6-getting-there.md](6-getting-there.md) | How to reach the recommended design from today's code, in steps, and how the planned sprints fit |
+| [6-getting-there.md](6-getting-there.md) | A first idea of the steps, by refactoring in place. Overtaken by the plan |
+| [7-authoring-format.md](7-authoring-format.md) | The format of a pack, given that a language model writes it: Python that describes, not TOML |
+| [`planning/redesign-plan.md`](../../planning/redesign-plan.md) | **The plan of work**, in nine phases |
 
 Each direction is shown on the same five cases, so they can be laid side by side:
 
@@ -54,7 +56,7 @@ They are not three answers to one question. They answer two questions:
 
 ## Recommendation
 
-**The foundation, then B, written down as in A, in Python.**
+**The foundation, then B, in Python.** How a pack is written down changed after this was first written: the user said that a language model will write cultures and scenarios, and so a pack is Python that describes, not TOML with code beside it ([7-authoring-format.md](7-authoring-format.md)). The points below on data and on C are as first written, and are overtaken where they differ.
 
 - The **foundation** is worth doing whatever else is decided. It changes no behaviour, and it turns the blackboard into an interface.
 - **B's model** is the one with an underlying logic. And it is already there, half hidden: every record has a *maker* and a *cause*, and the makers of today (`household`, `ruler`, `the parish`, `travellers`) are B's actors, and the others (`accident`, `the sea`, `time`) are its processes. The redesign makes the engine say what the records already say. Sprint 1b (people come for a living and leave when it ends) and sprint 1c (quarters, two peoples in one town) both pull this way, and would otherwise be built against the grain of the growth curve and the single heart.

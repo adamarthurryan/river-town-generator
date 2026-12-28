@@ -1,0 +1,320 @@
+# The redesign: plan of work
+
+Dec 28, 2026. Status: planned, nothing built. Ask before starting. The design is in `docs/redesign/`; read its `README.md`, `1-foundation.md`, `3-direction-b-actors.md` and `7-authoring-format.md` first. This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+
+## Goal
+
+A new generator, beside the old one, that grows the five scenarios of today at least as well, and then the oasis without its kernel being opened.
+
+- **A kernel** that holds state, time, chance, questions and changes, and no rule about towns.
+- **A model** with three kinds of mover: actors (people, who want, weigh and act), processes (nature, which sees the ground only) and the times (the context: conditions, routes, shocks).
+- **Packs** for sites, cultures and contexts, written as Python that describes, by a language model, with tools that tell it quickly and exactly what is wrong.
+
+## What is settled
+
+| Decided | By | Row in `DECISIONS.md` |
+| --- | --- | --- |
+| Today's towns may be lost | user | 350 |
+| Python. Growing a town in the browser is not a goal | user | 350, 351 |
+| Cultures and scenarios are written by an LLM, not by non-programmers. The format is what serves that | user | 354 |
+| What people do comes out of the town, with pressures from outside. What nature does is chance | user | 352 |
+| Nature and the context are not actors | user | 353 |
+
+## Three choices this plan makes
+
+They follow from the above, but they are the coordinator's, and the user may turn any of them.
+
+**1. Build beside, do not refactor in place.** `6-getting-there.md` planned six steps that kept today's towns, proved by `compare.py`. That guard is worth little now that the towns may be lost, and its price is high: the `Town` class would be rebuilt as an interface in step 3 and then taken apart again when the model changes. So the new code goes in new packages (`townkit/`, `packs/`), and `rivertown/` stays, runs, and is the measure until the last phase. Algorithms are **ported**, not thought up again: the land, the tracks, the plot forms, the lane cut, the line of a wall. They are the tested part of what exists.
+
+**2. Packs are Python.** See `docs/redesign/7-authoring-format.md`.
+
+**3. The saved file stays the boundary.** It gets a version, and new keys where the model has new things, but a town of the new generator opens in today's viewer from phase 1 on. `tests/rules.py` reads only that file, so it judges both generators with no change.
+
+## What is kept, ported, written new, and dropped
+
+| | What |
+| --- | --- |
+| **Kept as it is** | `web/` (the viewers), `tests/rules.py` (it reads saved files only), `ideas/`, `DECISIONS.md`, the research in the sprint plans |
+| **Kept, with a small change** | `tools/report.py` and `tools/compare.py`: they read saved files, but grow towns by way of `tools/grow.py`, which gets a switch for the new generator; the report's table of events reads the scenario, and reads the pack instead |
+| **Ported** (same algorithm, clear code, typed) | `land.py`, `roads.py`, `plots.py`, `shapes.py`, `fields.py`, the geometry of `Town.cut`, `claim`, `ground`, `fit`, `booths`, of `events.stronghold`, `open_square`, `market_street`, `wall_round`, of `shore.quay`, `plan.lay_grid`, `export.countryside` |
+| **Written new** | The kernel; actors, wants, projects, processes, the times; the authoring vocabulary and its tools; standing wants; centres; livelihoods |
+| **Dropped** | `scenario.py` (the loader), `mechanisms.py`, `roles.py`, `losses.py` as an orchestrator, `Town`, the TOML files, `docs/scenario-format.md` and `tests/test_guide.py` (the vocabulary is the guide) |
+
+## Layout
+
+```
+townkit/
+    kernel/      world, records, change (transactions, history), views, chance, clock, params, reasons, capabilities, check, export
+    ground/      Ground, features (crossing, flow, shore, channel), raster helpers (cost distance, distance transform)
+    model/       actors, wants, projects, processes, the times, centres, fields, the turn
+    common/      what every town needs: the projects take_plot, build_house, cut_lane, found_compound, wear_road, way_out;
+                 the process wear; the plot forms strips and courtyards
+    author/      the vocabulary a pack may import, and the commands check, describe, try, look, explain
+packs/
+    sites/       river, harbour, oasis
+    cultures/    northwest_europe, maghreb, roman, central_asia
+    traditions/  islamic_town, waterside
+    contexts/    medieval_europe, medieval_maghreb, roman_west, silk_road
+    scenarios/   rivertown, harbour, medina, medina_harbour, roman_grid, caravan_city
+tests/
+    kernel/, model/, common/     small and fast: one thing each
+    packs/                       each pack checks, and grows a small town
+    towns/                       whole towns against rules.py; batches
+```
+
+Three rules, each held by a test that reads the syntax tree:
+
+- `townkit/kernel` and `townkit/ground` import nothing from `model`, `common` or `packs`, and hold no word for anything in a town but ground, thing, actor, process, condition and centre.
+- A pack imports `townkit.author` and other packs. Nothing else.
+- A process's `step` is handed the ground, the clock and a random stream. A context is handed the measures of the town. Neither is handed the world.
+
+## Standards, for every task
+
+- One statement to a line; full names; type hints everywhere. `ruff format`, `ruff check` and `pyright` are clean. Lines of 110 characters at most.
+- Every number that is a judgement is a named parameter with a unit and a line of meaning; a guess is marked.
+- No sentence that reaches a record is in `townkit/`, but for the defaults a pack may replace.
+- Tests of the thing itself, in milliseconds, before any town is grown.
+- A row in `DECISIONS.md` for each decision. Short, plain sentences.
+- At the end of each phase: towns are **looked at** (`townkit look`, and the viewer), a batch report of eight seeds is laid beside the old generator's, and this plan gets a handover note under the phase, as the sprint plans have.
+- A town takes no longer than today: 60 s for the river town of seed 2.
+
+## The phases
+
+| # | Phase | Ends with | Size |
+| --- | --- | --- | --- |
+| 1 | The kernel | A hand-made world, changed through transactions, saved, shown in the viewer | L |
+| 2 | Ground and the river site | The land of any seed, the same as the old generator's to the cell | M |
+| 3 | The model, and a hamlet | A river village of 150 households, grown by actors, with tools that say what happened | L |
+| 4 | The fabric of a town | The river town and the medina, without their great events | L |
+| 5 | Great works, nature and the times | Four scenarios whole; the known faults gone as a class | L |
+| 6 | One people after another | The Roman town that empties and is settled again | M |
+| 7 | Cause in place of dates | Towns whose size and great works follow from what they live on (sprint 1b) | L |
+| 8 | New ground | The caravan city, with no change to the kernel (sprint 1c) | L |
+| 9 | The old generator goes | One generator, new viewer towns, the documents written again | M |
+
+Phases 1 to 3 must go in order. After phase 3, the packs of phases 4 to 6 can be worked on side by side, a pack to a session.
+
+---
+
+### Phase 1: the kernel
+
+Nothing here knows what a town is.
+
+| # | Task | Size | Needs |
+| --- | --- | --- | --- |
+| 1.1 | Tooling: `ruff`, `pyright`, the layout, the three structure tests (empty packages pass them) | S | |
+| 1.2 | Records: a base class, the kinds as typed classes, saved attributes told from working ones | M | 1.1 |
+| 1.3 | The world: ground (as a stub), things by kind, people; `ask` for what stands, at a year | M | 1.2 |
+| 1.4 | Change: transactions that commit or give up; the history of acts, each with its source and reason | M | 1.3 |
+| 1.5 | Views: declared with what they depend on, made old by changes, worked out when asked. A spatial index as the first | M | 1.4 |
+| 1.6 | Chance and time: streams by owner and purpose; a clock with `every(years)` | S | 1.3 |
+| 1.7 | Parameters and reasons: `param(...)` with unit, meaning and `guess`; `Reason(key, facts)`, and words looked up in the pack | S | 1.3 |
+| 1.8 | Capabilities: provide, require, and the refusal by name with the nearest match | S | 1.7 |
+| 1.9 | Export: the saved file from the record classes, with `version`; a JSON schema; checks after each act in a debug run | M | 1.4 |
+
+**1.2 Records.** The kinds of today, from `export.py` and `how-it-works.md`, section 10: road, plot, building, compound, landmark (hall, market), wall, gate, bridge, quay, ground, lost, sea, damage, trace, ruin, old wall. Each with `id`, `start`, `end`, `by` (a source: actor, process or the times), `cause` and `why` (reasons), `replaces`, `geom`, `was`. Working data (map cells, frames) is on the class too, marked not saved.
+
+**1.4 Change.** `with world.act(by=..., why=...) as tx:` gives `tx.add`, `tx.end`, `tx.reshape`, `tx.replace`, `tx.give_up(text)`. Giving up leaves the world as it was: changes are held in the transaction and applied on commit. An act may be marked as *told*, with a title and a note; those are the town's log.
+
+**1.5 Views.** Dependence is by kind of record ("roads", "plots"), which is coarse and enough. A view may depend on other views.
+
+*Done when* a test builds a world of three streets and twenty plots by hand, ends some and reshapes others through transactions, gives one act up halfway and finds nothing changed, saves the world, `tests/rules.py` passes on the file, and the old viewer shows it. Every module has tests of its own, and `pyright` is clean.
+
+---
+
+### Phase 2: ground and the river site
+
+| # | Task | Size | Needs |
+| --- | --- | --- | --- |
+| 2.1 | `Ground`: the maps every site must give (height, slope, wet, water, distance to water, cost, rock and haul), the questions, and `sink` and `raise_` with the report of what changed | M | 1 |
+| 2.2 | Features: `Crossing`, `Flow`, `Shore`, each a typed thing the ground holds a list of, and a capability | S | 2.1 |
+| 2.3 | Raster helpers: cost distance with the way back, distance transform, sampling. Thin and typed, over `scikit-image` and `scipy` | S | |
+| 2.4 | The site contract: `Site` makes a ground, lists its features, ways in, processes and fields, and where a town may start | S | 2.1, 2.2 |
+| 2.5 | Port `River` as `packs/sites/river`: the valley, the ford as a `Crossing`, the river as a `Flow` | M | 2.4 |
+
+**2.1.** Two sides of a river become **regions**: connected pieces of dry ground, numbered. "The same side" is "the same region", which a coast, an island and an oasis all have an answer to.
+
+**2.5.** The land draws from streams 1, 2 and 11 only, and they are kept for this port. So the new land can be held against the old one exactly.
+
+*Done when* for seeds 1 to 8, with and without `--river` and `--tilt`, the height, water, flood and rock of the new river site equal those of `rivertown.land.River`, cell for cell; and the base class of a site lists every attribute and question the model may use.
+
+---
+
+### Phase 3: the model, and a hamlet
+
+The first phase in which something grows. It is also the trial of the design: if actors, wants and projects do not fit here, the design is changed here, and `docs/redesign/` with it.
+
+| # | Task | Size | Needs |
+| --- | --- | --- | --- |
+| 3.1 | Fields: a function of places, registered with what it requires; `score`; emitted fields | S | 2 |
+| 3.2 | Centres and the walking view: cost of walking, distance to each kind of centre, distance to the nearest street | M | 1.5, 2.3 |
+| 3.3 | Actors and wants: households as a cohort, bodies, travellers; a want with its urgency, its source (the town, the times, given) and its project | M | 1 |
+| 3.4 | Projects: the contract (`options` as a table, `carry_out` in a transaction); the reason taken from the field that did most for the winner | M | 3.1, 3.3 |
+| 3.5 | Processes and the times: the contracts, and the turn that runs conditions, processes, shocks, wants, wear | M | 3.3 |
+| 3.6 | `wear_road`: travellers wear tracks between the places outside (port of `roads.py`); the first centre (port of `find_heart`) | M | 3.2, 3.4 |
+| 3.7 | `take_plot` and `build_house`, with the plot form `strips` (port of `make_slots`, `claim`, `Strips`) | L | 3.4 |
+| 3.8 | The process `wear`: houses age and fall in; their holders want a house again | S | 3.5, 3.7 |
+| 3.9 | The vocabulary, first cut (`townkit.author`), and `check` with errors that name the line of the pack | M | 3.3, 1.8 |
+| 3.10 | `try`, `look` and `explain` | M | 3.9 |
+| 3.11 | A first culture, context and scenario: north-west Europe with households only, on the river | S | 3.7, 3.9 |
+
+**3.3 Households as a cohort.** One actor stands for all households of a people. Its members are the households, each with its means and its craft. Its want "a home" has as many places to fill as there are members without one. So options are scored once for all, as today.
+
+**3.11 Where newcomers come from, for now.** Until phase 7 there are no livelihoods. The context gives a condition, `arrivals`, which follows today's growth curve, and newcomers are that many households without a home. This is steering, kept on purpose and in one place, so that phases 3 to 6 change the model before they change the behaviour. It is in the context, where what comes from outside belongs, and phase 7 takes it out.
+
+**3.9 Errors.** A constructor notes the file and line it was called from. Every refusal says what, where, what is valid, and the nearest match (`docs/redesign/7-authoring-format.md`).
+
+*Done when* `python -m townkit try rivertown --seeds 1-3` grows three villages of about 150 households in under 30 s each, the rules find nothing, `look` writes PNGs in which houses line the roads near the ford, `explain` says for any house which want and which options led to it, and a misspelt field in the pack is refused with its line and the nearest match. Growing the same seed twice gives the same file.
+
+---
+
+### Phase 4: the fabric of a town
+
+Everything that fills a town in, short of its great events. Ported from `Town` piece by piece, each as a project, a want or a view. Tasks 4.1 to 4.7 can go side by side.
+
+| # | Task | Size | Needs |
+| --- | --- | --- | --- |
+| 4.1 | `cut_lane`, answering the want `frontage`, held by the commune and the ruler; a craft's own lane (`way`) | L | 3 |
+| 4.2 | Crafts: a share of the households, their own needs, what they emit, buying out a household (`buys`) | M | 3 |
+| 4.3 | Compounds: `found_compound`, answering "so many households unserved"; with and without a yard | L | 3 |
+| 4.4 | Materials and the conditions that change their pull; floors; rooms over lanes; yards built over | M | 3 |
+| 4.5 | Land value as a view; the lean of rich and poor; a plot changing hands | M | 3 |
+| 4.6 | Plots split and joined; empty plots; lanes nobody built on | M | 3 |
+| 4.7 | Shops, and the trades that bid for them | M | 4.3 |
+| 4.8 | The plot form `courtyards`, and the project `dead_end` in the Maghreb pack: the first logic that belongs to one culture | L | 4.1 |
+| 4.9 | The packs: north-west Europe and the Maghreb in full but for great works; the traditions; the dry valley; both contexts' conditions | M | 4.1 to 4.8 |
+| 4.10 | `tests/sense.py` for the new generator: do actors stand where their needs want them | M | 4.9 |
+| 4.11 | The first standing want: a house with no street in reach wants a **way out** | M | 4.1 |
+
+**4.8** is the proof of the first aim. The Maghreb's dead ends are today a table, `[lanes.closed]`, with switches all through `town.py`. Here they are one file in one pack. If the kernel or `common/` must change to let it in, that is a finding to write down.
+
+**4.11** comes here, not in phase 5, because lanes that are given up (4.6) already need it.
+
+*Done when* batches of eight river towns and eight medinas, with no great events, are laid beside the old generator's reports with events switched off: plots, streets, materials over time and the sorting of rich and poor are alike in kind; `sense` gives no agent a worse verdict than today; and the rule `ways_out` finds nothing in any of them.
+
+---
+
+### Phase 5: great works, nature and the times
+
+| # | Task | Size | Needs |
+| --- | --- | --- | --- |
+| 5.1 | Works of a body of people, as *given* wants at first: a stronghold, an open square, a market street, a bridge at a `Crossing` | L | 4 |
+| 5.2 | The wall: `enclose`, gates, the wall coming down and the ring street. The standing want: a street that people use and that meets a wall wants a **gate** | L | 4 |
+| 5.3 | Told acts: titles and notes with facts, the words when nothing was hit, the closing question | S | 5.1 |
+| 5.4 | Processes of harm: fire (a process that starts and spreads; holders who want to rebuild), storm, earthquake | M | 4 |
+| 5.5 | Shocks from the times: plague (who is hit goes by exposure); households that leave | M | 4 |
+| 5.6 | The harbour site: the coast, shelter, the sea bed, `Shore` and landings; silting and the sea taking land, as processes | L | 2 |
+| 5.7 | Ground gained and lost, in the kernel: what stood there ends, and nothing more | M | 5.6 |
+| 5.8 | Standing wants after a loss: a home, a way round, a landing, a centre. They take the place of `losses.py` | L | 5.7, 4.11 |
+| 5.9 | The quay; trade by sea; access by each way in | M | 5.6 |
+| 5.10 | The packs whole: the four scenarios `rivertown`, `harbour`, `medina`, `medina_harbour` | M | 5.1 to 5.9 |
+
+**5.1.** Each event of today becomes a want of the body that made it, with its date given, and its verb a project. No date is moved to a cause yet; that is phase 7. So the towns of this phase can be laid beside the old ones event for event.
+
+**5.4 and 5.6.** A process is handed the ground only. Fire is the one that sits on the line: it spreads through what is built. It is handed the *fabric* (what stands, and of what), as `wear` is, and still no people and no values. The decision is written down when it is made.
+
+**5.8.** The measure of this task is what it removes. Today's faults `gate`, `emptied`, `rerouted` and `abandoned` (`tests/known.py`) should not be mended one by one: they should have no place left to come from.
+
+*Done when* the four scenarios grow whole for seeds 1 to 8; `tests/rules.py` finds nothing in any of them, with **no list of known faults**; a town that loses its market place to the sea moves its centre, joins its streets and houses its people with no code that says "after the sea"; and batch reports are laid beside the old generator's.
+
+---
+
+### Phase 6: one people after another
+
+| # | Task | Size | Needs |
+| --- | --- | --- | --- |
+| 6.1 | Peoples as sets of actors: several may be in a town; each thing knows whose it is | M | 5 |
+| 6.2 | The Roman pack: the grid laid out in one act (`lay_grid`), its wall, the forum | L | 5 |
+| 6.3 | A town that empties: households leave, what they held decays; remains as things (trace, ruin, old wall) with their own wear | L | 6.1 |
+| 6.4 | What remains do to those who come after: old streets that are easy going, ruins as quarries, an old wall to mend | M | 6.3 |
+| 6.5 | The scenario `roman_grid`: a people that leaves, and one that arrives | M | 6.2 to 6.4 |
+
+**6.3.** For now the leaving is a shock of the context, dated, as `dwindle` is today. Phase 7 gives it its cause.
+
+*Done when* `roman_grid` grows for seeds 1 to 8, the rules find nothing, and the plan of the Roman town can be seen in the later one in some of them, without any code that names Romans.
+
+---
+
+### Phase 7: cause in place of dates
+
+This is `planning/sprint-1b-livelihoods.md`, on the new model. Its research task, its questions and its order of dropping stand; read it with this.
+
+| # | Task | Size | Needs |
+| --- | --- | --- | --- |
+| 7.1 | The research note on towns that shrank or failed (1b, task 1) | M | |
+| 7.2 | Livelihoods: things offer livings; the context says how many people look for one; `arrivals` goes | L | 6, 7.1 |
+| 7.3 | People leave when a livelihood ends; a town may fail | M | 7.2 |
+| 7.4 | Rebuild, move or give up: a want lasts while its cause does, and needs someone who can pay | L | 7.2 |
+| 7.5 | Upkeep of what is public | M | 7.4 |
+| 7.6 | Wants with a cause, one at a time, each with its research: a market from trade that passes; a wall from threat and wealth; a bridge from traffic at the crossing | L | 7.2 |
+| 7.7 | Nature's dates go: each process has a rate that follows from its own state | M | 5.4, 5.6 |
+| 7.8 | How a town ended, in the record and the viewer | M | 7.3 |
+| 7.9 | Balance, on batches. No number is changed to get a story | M | 7.2 to 7.8 |
+
+**7.6.** A date that stays is listed in the pack as `given`, and `townkit describe --given` prints them all: the causes still to be found.
+
+*Done when* no scenario has the condition `arrivals`; a town with no trade stays a village; a harbour that silts up shrinks or dies, and which of the two depends on what else it lives on; and the report of a batch shows towns of one scenario that differ in whether and when they were walled.
+
+---
+
+### Phase 8: new ground
+
+This is `planning/sprint-1c-caravan-city.md`, on the new model. Its research is done; its tasks stand.
+
+| # | Task | Size | Needs |
+| --- | --- | --- | --- |
+| 8.1 | The oasis site: the plain, outlets, channels as `Flow` features and a new `Channel`, gardens; water that weakens, sand | L | 5 |
+| 8.2 | The Silk Road context: routes whose weight changes | M | 7 |
+| 8.3 | The Central Asian culture, from the Islamic tradition and its own projects | L | 7 |
+| 8.4 | Quarters: mosques and pools as centres of their own kind | M | 8.3 |
+| 8.5 | The scenarios: the caravan city, and the Saharan ksar | M | 8.1 to 8.4 |
+| 8.6 | Two peoples in one town (1c's stretch) | M | 6.1 |
+
+*Done when* the caravan city grows, and **the diff of `townkit/kernel`, `townkit/ground` and `townkit/model` for this phase is empty**, or every line of it is written down as a place where the design was wrong. This is the test of the whole redesign.
+
+---
+
+### Phase 9: the old generator goes
+
+| # | Task | Size | Needs |
+| --- | --- | --- | --- |
+| 9.1 | The viewer towns chosen anew, with the user | M | 8 |
+| 9.2 | The viewers read what is new: centres, peoples side by side, how a town ended | M | 9.1 |
+| 9.3 | `rivertown/`, `scenarios/`, `generate.py`, `docs/scenario-format.md` and their tests are removed | S | 9.1 |
+| 9.4 | `docs/how-it-works.md` written again for the new generator; `docs/authoring.md` for whoever writes a pack; `CLAUDE.md` | M | 9.3 |
+
+---
+
+## Writing a pack: the loop, for a model
+
+From phase 3 on, this is how every pack in this plan is written, and how later ones will be.
+
+1. A research note in `ideas/`, with sources marked. No pack before its note.
+2. `python -m townkit describe` for what there is: fields, projects, capabilities. Read the small example culture.
+3. Write the description. Numbers without a source are `guess()`.
+4. `python -m townkit check <pack>`, until it is clean.
+5. `python -m townkit try <scenario> --small --seeds 1-3`. Read the logs, the rules and the verdicts.
+6. `python -m townkit look`, and open the pictures. A town that ran is not a town that makes sense.
+7. Logic the vocabulary lacks: a class in the pack. If two packs need it, it moves to `common/`. If the kernel must change, stop and write down why.
+8. A batch of eight with `tools/report.py`; a row in `DECISIONS.md`.
+
+## Risks, and what guards against each
+
+| Risk | Guard |
+| --- | --- |
+| The second system: a rewrite that grows and never ends | Each phase ends with towns that can be looked at. Algorithms are ported, not invented. The old generator runs until phase 9 |
+| The design is wrong somewhere | Phase 3 is its trial, and small. What it teaches is written into `docs/redesign/` before phase 4 |
+| The kernel grows opinions | The three structure tests, from the first task |
+| Towns get worse and nobody sees | Batch reports beside the old generator's at the end of every phase; `sense` from phase 4 |
+| Balance cannot be found in phase 7 | Phases 3 to 6 keep every date. Phase 7 moves them one at a time, each with research, and a date may stay `given` |
+| Ordering of wants turns out arbitrary | Start with the order of today's turn (trades before households, the richest first), written as urgencies. Change it only for a reason that is written down |
+| It is slower | A budget of 60 s for a town, measured at the end of each phase; the spatial index is in phase 1 |
+| A pack reaches round the vocabulary | The test on imports; `check` runs it |
+
+## Open decisions
+
+1. **Build beside, or refactor in place?** This plan builds beside (choice 1 above).
+2. **Names.** `townkit` and `packs` are working names.
+3. **Plain dataclasses with checks of our own, or a library** (such as pydantic) for records and the vocabulary? The plan assumes dataclasses, so that errors can be worded as wanted. To be settled in task 1.2 by trying both on three records.
+4. **Sprint 1a waits for the user to look at its towns.** With this plan those towns will be replaced. Is that review still wanted?
+5. **When the oasis comes.** Its site (8.1) needs only phase 5. It could be brought forward as an early test of the site contract, with the culture after phase 7.

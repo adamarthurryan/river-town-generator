@@ -1,0 +1,138 @@
+# 7. The format, when the author is a language model
+
+Dec 28, 2026. The user: *it is not a goal that non-programmers can write cultures or scenarios. It will be the LLM that writes them. The format should be what is clearest and most efficient for an LLM to work with.*
+
+This changes one part of the recommendation. The model stays (the foundation; actors, processes and the times). **How a pack is written down changes: it is Python, not TOML.** Not free-form Python, as direction C feared, but Python used to *describe*: typed constructors with names, checked the moment they are called.
+
+## Why Python and not TOML, for this author
+
+| | TOML | Described in Python |
+| --- | --- | --- |
+| Getting the syntax right | Deep nesting is easy to get wrong: `[[events.do]]` inside `[[events]]`, dotted keys, inline tables that may not span lines | The language a model writes most surely |
+| Finding out what may be written | A guide of 1,200 lines, held to the loader by a test | The constructor's own signature and docstring, one `grep` away. The code is the reference |
+| Being told what is wrong | Only at load, by hand-written checks | Three times: the type checker (before running), the constructor (with the line of the pack file), the composer (capabilities, words) |
+| Keeping one thing in one place | A tanner is spread over `[agents.tanner]`, `[agents.tanner.needs]`, `[on.river.agents.tanner]` and `[texts]` | One call holds its numbers, its words and its reasons |
+| Putting parts together | Rules to hold in the head: what lies over what, `before =`, `[on.sea]`, `[[then]]` with `changes` | `import`, `if site.has('shore')`, the order of the lines |
+| Needing logic | Not possible; a new key and a change to the loader | A class in the same pack |
+| Reading it back | Good | As good, if the style below is kept |
+
+A model does not tire of syntax and does not need a format that is kind to the eye. It needs to be **told exactly, and at once, when it is wrong**, and to **find the truth in one place**. Both are easier in typed code.
+
+## What direction C got wrong, and how this avoids it
+
+| Fear | Answer |
+| --- | --- |
+| A program can do anything | A pack may import `townkit.author` and other packs, and nothing else. A test reads the syntax tree and holds it, as `test_structure.py` does today |
+| The second line silently wins | `Culture.add()` refuses a name that is there. To change something, say so: `culture.change('tanner', share=0.02)` |
+| A function cannot be shown in a report | Conditions are small objects that print: `above('threat', 0.5) & at_least('households', 90)`. A plain function is allowed, with a line of text that says what it asks |
+| Weaker checks than the loader's | The checks are the same ones, moved into the constructors, and they name the line in the pack |
+| It invites tuning a town by code | The description is still plain numbers, and `townkit describe` prints a pack as a table. Logic is in classes with names, not in the description |
+
+## What the format must do for a model
+
+1. **One place for the truth.** `townkit/author/` holds every word of the vocabulary, each with its types, units, range and one line of meaning. No second list is kept by hand. `python -m townkit describe` prints it: fields, projects with their parameters, capabilities.
+2. **Errors that can be acted on without reading anything else.** Each says what is wrong, where (file and line of the pack), what is valid, and the nearest match:
+
+   ```
+   packs/cultures/northwest_europe/culture.py:41: Craft 'tanner' needs the field 'flow.bellow', which is not known.
+   Did you mean 'flow.below'? It needs the capability 'feature.flow', which the site 'harbour' does not provide.
+   Fields this site provides: density, exposed, flood, land_value, landing, near.<centre>, ...
+   ```
+3. **Locality.** A thing's numbers, words and reasons are in the call that makes it. Nothing about a tanner is anywhere but in `Craft('tanner', ...)`.
+4. **Little to read.** A culture fits in a few hundred lines, with no table repeated. Defaults are stated in the vocabulary, so a pack writes only what differs.
+5. **A loop that is fast and speaks in text.** A model cannot glance at a map. So:
+
+   | Command | Gives | Takes |
+   | --- | --- | --- |
+   | `python -m townkit check <pack>` | Types, capabilities, words, composition | Under 2 s |
+   | `python -m townkit try <scenario> --small --seeds 1-3` | The log of each town, what the rules found, which agents do no better than chance, a few numbers | Under 30 s |
+   | `python -m townkit look <scenario> <seed> --years 1100,1400,1750` | PNG files of the town in those years, which a model can open and read | A town's time |
+   | `python -m townkit explain <file> <record>` | Why this thing is here: the want, the options, the scores | At once |
+6. **Guesses and sources are part of the format.** `guess(0.035)` marks a number with no source. `source('ideas/medina-research.md', 'tanneries')` ties one to its note. `townkit describe --guesses` lists them. "Research first; mark guesses as guesses" becomes something the tools can see.
+7. **A pattern to copy.** One small culture, complete and commented, that the tests grow. A model writes better from a good example than from a specification.
+8. **The same seed, the same town**, so that a change to a pack can be judged with `tools/compare.py`.
+
+## What a culture looks like
+
+A sketch. The names will move; the shape is the point.
+
+```python
+"""North-west Europe: timber towns on long plots along the street.
+Research: ideas/settlement-generator.md."""
+from townkit.author import (Body, Craft, Culture, CutLane, Emits, Enclose, Given, Households, Material,
+                            Strips, Streets, TakePlot, Told, above, at_least, guess)
+from packs.traditions import waterside
+from . import projects                                   # what only this culture does
+
+
+def culture(site):
+    c = Culture(
+        name='North-west Europe',
+        plots=Strips(width=(7, 12.5), depth=(28, 44), split_over=11),
+        streets=Streets(setback=4.2, widths=(2.6, 4, 6, 8)),
+        materials=[
+            Material('timber', life=(60, 110), burns=True),
+            Material('stone', rock='stone', carry=900, rich=1.5, life=(250, 500)),
+        ],
+    )
+
+    c.add(Households(
+        home=TakePlot(
+            needs={'near.market': 4.0, 'steepness': -9.0, 'flood': -3.0, 'traffic': 0.4},
+            lean={'land_value': 1.2, 'nuisance': -2.0},          # the rich add these, the poor take them away
+            because={'traffic': 'Frontage on a busy street', 'near.market': 'Close to the market'},
+        ),
+    ))
+
+    tanner = c.add(Craft(
+        'tanner', title='Tanner', share=guess(0.035),
+        emits={'nuisance': Emits(strength=0.6, reach=45)},
+        workplace=TakePlot(
+            needs={'water': 2.4, 'near.market': 1.5, 'steepness': -9.0},
+            because='Hides need water, and the smell keeps other people away',
+        ),
+    ))
+    if site.has('flow'):                                  # a form for the land is an `if`
+        tanner.workplace.needs['flow.below'] = 1.2
+    if site.has('shore'):
+        tanner.workplace.needs['landing'] = -1.2
+        waterside.add_to(c)                               # a tradition is a function
+
+    commune = c.add(Body('commune', title='households together'))
+    commune.wants('frontage', CutLane(gap=44, because='A lane into the backland'))
+
+    ruler = c.add(Body('ruler', title='ruler'))
+    ruler.wants('frontage', CutLane(gap=44), standing=0.33)          # against the commune's 1
+    ruler.wants(
+        'safety', Enclose(takes_in=0.9, material='stone', title='Town wall'),
+        when=above('threat', 0.5) & at_least('households', 90),
+        told=Told('The town is walled', 'It has {gates} gates. {inside}% of the houses are inside.'),
+    )
+    ruler.wants('seat', projects.Stronghold(away=(120, 260)), given=Given(earliest=1040, spread=60))
+    return c
+```
+
+And a scenario:
+
+```python
+from townkit.author import Map, Scenario
+from packs.contexts import medieval_europe
+from packs.cultures import northwest_europe
+from packs.sites import river
+
+scenario = Scenario(
+    name='River town',
+    map=Map(width=1500, height=1100, cell=5),
+    site=river.site(climate='green'),
+    context=medieval_europe.context,
+    peoples=[northwest_europe.culture],
+)
+```
+
+## Rules of style, for packs
+
+- A pack *describes*. Its top-level function builds and returns one object, and does nothing else: no reading of files, no clock, no random draws.
+- Logic goes in a class (a project, a process, a field), in its own file in the pack, with a docstring that says what it does and what it needs.
+- One statement to a line. Full names. Keyword arguments for every number.
+- A number has a unit in the vocabulary, not in a comment. A number without a source is a `guess()`.
+- Words that go on records are written where the thing is described.
