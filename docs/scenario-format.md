@@ -622,8 +622,8 @@ Not checked.
 
 | Key | Needed | Value | Meaning |
 | --- | --- | --- | --- |
-| `most` | yes | whole number | How many plots it may buy at most |
-| `price` | yes | score | What each plot with people on it takes off the score of the site |
+| `most` | no: 0 | whole number | How many plots it may buy at most. Empty ones count too |
+| `price` | no: 0 | score | What each plot with people on it takes off the score of the site |
 | `why` | yes | text | Written on what is cleared |
 
 ### `shops` of a public building
