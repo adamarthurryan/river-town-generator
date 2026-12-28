@@ -163,11 +163,13 @@ class Record[Shape: BaseGeometry]:
         return f"{self.kind} {self.id}"
 
     def check_shape(self, geom: BaseGeometry) -> None:
-        """Refuses several pieces, or nothing, which is what cutting and joining may give."""
+        """Refuses several pieces, or nothing, which is what cutting and joining may give, and heights."""
         if not isinstance(geom, self.shape):
             raise TypeError(f"{self!r} needs a {self.shape.__name__}, not a {type(geom).__name__}")
         if geom.is_empty:
             raise ValueError(f"{self!r} has an empty shape")
+        if geom.has_z:
+            raise ValueError(f"{self!r} has a shape with heights, and the saved file holds flat ones only")
 
 
 # ---- Saving

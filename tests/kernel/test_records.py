@@ -170,6 +170,12 @@ def test_an_empty_shape_is_refused() -> None:
         spring(geom=Polygon())
 
 
+def test_a_shape_with_heights_is_refused() -> None:
+    sloping = Polygon([(0, 0, 1), (10, 0, 1), (10, 10, 2)])
+    with pytest.raises(ValueError, match="spring 7 has a shape with heights"):
+        spring(geom=sloping)
+
+
 def test_a_value_the_file_cannot_hold_is_refused_by_name() -> None:
     with pytest.raises(TypeError, match="spring 7, title: the saved file cannot hold a set"):
         to_saved(spring(title={"a"}), words)

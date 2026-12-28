@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and reviews R1.a and R1.b are held. Work stops at review R1.c, whose material is in `planning/reviews/r1c-kernel/`.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and reviews R1.a and R1.b are held. Of review R1.c (`planning/reviews/r1c-kernel/`) one question is open, number 4, on views.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -252,7 +252,7 @@ Nothing here knows what a town is.
 > - **For 3.1, fields:** packs write field names as texts (`'flow.below'`), so the table of fields refuses a misspelt one with `not_known("the field", ...)`. A field that is used becomes a `Contract` with what it requires. Name the user too: "the field 'flow.below', for the craft 'tanner'". `near.<centre>` is a family of fields: look the centre up by its name among the centres that are declared, and require the capability of that centre. A condition can do the same. Nothing in the kernel is needed for it.
 > - **Row 190, a land that a culture does not know:** the warning is not built. It can compare the lands a culture lists with what the site's contract provides. It has nothing to do with `requires`, which always refuses.
 
-> **Handover, 1.9.** Made in `townkit/kernel/`: `export.py` (`save`), `schema.py` (`schema_of`), checks in `change.py` and `world.py`, and the mark `Link` in `records.py`, with tests beside those of the rest. The hand-made town is `tests/common/hand_made_world.py`. The material for R1.c is in `planning/reviews/r1c-kernel/`.
+> **Handover, 1.9.** Made in `townkit/kernel/`: `export.py` (`save`), `schema.py` (`schema_of`), checks in `change.py` and `world.py`, and the mark `Link` in `records.py`, with tests beside those of the rest. The hand-made town is `tests/common/hand_made_world.py`. The material for R1.c is in `planning/reviews/r1c-kernel/`. The user agreed to all its recommendations but number 4, which is open. After the review a shape with heights is refused, in `Record.check_shape`.
 >
 > - **`save(world, path, words, meta, rows)`** writes `meta`, then `rows`, then the records. The kernel gives version, seed, size, dates, step and log. The caller gives the rest: more keys of `meta`, and rows with a `kind` and no `id`. A key that the kernel writes cannot be given. Nothing is written if anything fails. The end in `meta` is the present date, so a run that was stopped can be saved too.
 > - **What today's viewer needs from outside, or it fails:** in `meta` `heart`, `places`, `layers` (may be empty), `rock`, `closing`; the rows `grid`, `trees`, and one `contour` or more; `river` for the 3D view; one plot, one road and one building. **An event must be told in the first year.** `META` and `land_rows` in the hand-made town show the least that will do. Settle in 2.4 and 3.11 who gives them.

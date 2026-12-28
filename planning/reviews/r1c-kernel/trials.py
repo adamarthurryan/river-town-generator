@@ -91,14 +91,18 @@ def below_the_ground() -> None:
         upper = tx.add(Void, geom=hall, level=-1)
         lower = tx.add(Void, geom=hall, level=-2)
         tx.add(Stair, geom=Point(5, 5), upper=upper.id, lower=lower.id)
-        tx.add(Void, geom=Polygon([(20, 0, -4), (30, 0, -4), (30, 9, -6), (20, 9, -6)]), level=-1)
     print("near the upper void, 0 metres:", world.ask.near(Void, hall, 0))
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "world.json"
         save(world, path, lambda reason: reason.key)
         rows = json.loads(path.read_text(encoding="utf-8"))
     print("the stair:", {key: rows[3][key] for key in ("upper", "lower", "g")})
-    print("a sloping floor of 4 corners:", rows[4]["g"])
+    sloping = Polygon([(20, 0, -4), (30, 0, -4), (30, 9, -6), (20, 9, -6)])
+    try:
+        with world.act(by=SOMEBODY, why=DUG) as tx:
+            tx.add(Void, geom=sloping, level=-1)
+    except ValueError as refusal:
+        print("a sloping floor:", refusal)
 
 
 # ---- Views, checks and people

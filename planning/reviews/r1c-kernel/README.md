@@ -5,6 +5,8 @@ The code is `townkit/kernel/`. Phase 2 and all after it use what is listed here,
 
 ## For you to decide
 
+**Dec 28, 2026: the user agreed to all but number 4**, which is being explained. The check of number 7 is built since.
+
 | # | Question | Recommended |
 | --- | --- | --- |
 | 1 | Is the kernel good enough to build phase 2 on? | **Yes.** Four things are missing for phase 3. Each is built by the task that needs it first, not now: see [below](#is-anything-missing-that-phase-3-will-have-to-reach-behind-for) |
@@ -13,7 +15,7 @@ The code is `townkit/kernel/`. Phase 2 and all after it use what is listed here,
 | 4 | Do views stay old "by kind of record"? | **Yes.** Task 3.2 works the walking distance out once in a turn, and does not let it depend on plots |
 | 5 | Does a pack import a constant for each capability, `if site.has(FLOW)`? | **Yes.** A misspelt one is found before anything runs |
 | 6 | Is nothing about people in the saved file for now? | **Yes, nothing.** `tests/rules.py`, and a click on the map, fail on a row that has an id and no shape. Task 3.3 may add a row of another form |
-| 7 | A shape with heights is taken in silence today, and then saved so that every reader gets it wrong. Refuse it? | **Yes**, one check in `Record.check_shape`. It keeps the door open and shuts it on accidents. Not built, since this was to be knowledge only |
+| 7 | A shape with heights is taken in silence today, and then saved so that every reader gets it wrong. Refuse it? | **Yes**, one check in `Record.check_shape`. It keeps the door open and shuts it on accidents. Built after the review |
 
 ## The hand-made world
 
@@ -132,7 +134,7 @@ These places take a shape to be flat:
 
 | File | Function | What it assumes |
 | --- | --- | --- |
-| `records.py` | `coordinates` | "x and y in turn". **It writes a third number if there is one**: a sloping floor of 4 corners became 12 numbers, which any reader takes for 6 corners |
+| `records.py` | `coordinates` | "x and y in turn". It would write a third number if there were one, and a reader would take 4 corners for 6. `check_shape` now refuses such a shape |
 | `records.py` | `Record.check_shape`, `to_saved` | A point, a line or an outline, with holes in the plan |
 | `views.py` | `index_of`, `Index.near` (so `ask.near`) | Distance in the plan. The void above and the void below are 0 metres apart |
 | `change.py` | `Transaction.reshape` | Only an outline has earlier shapes |
