@@ -112,7 +112,7 @@ def test_only_water_can_be_filled_in():
 def test_marsh_that_the_sea_takes_does_not_dry_out():
     """The sea leaves some ground, takes it back before it is dry, and keeps it."""
     L = copy.deepcopy(coast().land); L.silt(2000, 3, 20, maker='x', cause='x', title='x', stranded='x', note='x', part='x'); new = L.turn(2020)[0]
-    L.sink(shapely.union_all([new.area]).buffer(1), 1.6, 2040); under = (L.lost == 2040); assert under.sum() > 20 and L.water_mask[under].all()
+    L.sink(shapely.union_all([new.area]).buffer(1), 2040, maker='x', cause='x', title='x', why='x', left='x', way='x'); under = (L.lost == 2040); assert under.sum() > 20 and L.water_mask[under].all()
     cost, height = L.base_cost[under].copy(), L.h[under].copy(); L.turn(2020 + L.drains); assert (L.base_cost[under] == cost).all() and (L.h[under] == height).all() and cost.min() > 100
 
 

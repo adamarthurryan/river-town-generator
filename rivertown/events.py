@@ -1,4 +1,4 @@
-"""Events: things that happen to the whole town, each at most once. The scenario says when an event may happen
+"""Events: things that happen to the whole town, each once; only what people come to trade at may be founded again (`again`). The scenario says when an event may happen
 and which verbs it uses; the verbs are here, and none of them knows which event called it.
 
 A verb takes the town, the event, the verb's own parameters and a random stream, and returns the facts the event's note may
@@ -42,10 +42,7 @@ def condition(only=None):
 @condition()
 def walled_for(T, years):
     """A wall has been standing for so many years or more. What is left of one that was cut is as old as the whole."""
-    if not T.walled: return False
-    w = T.wall
-    while older := [T.f[i] for i in w.get('replaces', []) if T.f[i]['kind'] == 'wall']: w = older[0]
-    return T.t - w['start'] >= years
+    return T.walled and T.t - T.wall['start'] >= years
 
 
 @condition()
@@ -84,10 +81,20 @@ class Fate:
                 and ('after' not in w or T.t >= owner.done.get(w['after'], np.inf) + w.get('gap', 0)) and self.rng.random() < w.get('chance', 1))
 
 
-def happen(T, e, rng):
-    """Carry out the event's verbs in order. If the first cannot be done the event does not happen; a later one is left out."""
+AGAIN = 10          # years a place is without its market before people think of another, at least (a guess)
+
+
+def again(T, e, owner):
+    """Those verbs of an event that has happened which may be carried out once more: they put up what people came to trade at, and that has been lost. A ruler's seat was one ruler's choice, and stays lost.
+    Whoever came for the first one is still here, so nothing else the event did is done again."""
+    lost = lambda f: f is not None and f['end'] is not None and 'trade' in f['roles'] and T.t - f['end'] >= AGAIN
+    return [] if T.waning else [v for v in e['do'] if lost(T.founded.get((owner, e['id'], v.get('title'))))]
+
+
+def happen(T, e, rng, do=None):
+    """Carry out the event's verbs in order, or only those in `do`. If the first cannot be done the event does not happen; a later one is left out."""
     facts = {}
-    for i, v in enumerate(e['do']):
+    for i, v in enumerate(do or e['do']):
         try: facts.update(VERBS[v['verb']]['run'](T, e, v, rng) or {})
         except Impossible:
             if i == 0: raise
@@ -105,7 +112,8 @@ def rivals(T, v):
 
 def put_up(T, e, v, g, at, margin, open=True):
     """Records a landmark on the ground g, laid out round the point `at`. Nobody else builds within `margin` metres of it, and lanes may cross it if it is `open`."""
-    f = T.add(VERBS[v['verb']]['makes'], g, e['maker'], e['cause'], title=v['title'], roles=tuple(v.get('roles', ())), c=np.array(at), margin=margin, open=open); T.landmarks.append(f); return f
+    k = T.owner(e), e['id'], v['title']; old = T.founded.get(k)
+    f = T.founded[k] = T.add(VERBS[v['verb']]['makes'], g, e['maker'], e['cause'], title=v['title'], roles=tuple(v.get('roles', ())), c=np.array(at), margin=margin, open=open, replaces=[old['id']] if old else []); T.landmarks.append(f); return f
 
 
 # ---- the verbs
@@ -242,13 +250,15 @@ def enclose(T, e, v, rng):
         mended = work(was[0], was[1].length * (1 - (1 - v['repair']) * was[2])) < work(area, line.length)
         if mended: area, line = was[:2]
     raise_wall(T, e, v, area, line)
-    if mended: T.wall['replaces'] = T.mend()
+    if mended:
+        old = T.mend()
+        for p in T.wall['parts']: p['replaces'] = old
     if 'sea_gate' in v: T.name_gate(v['sea_gate'])
     return dict(gates=sum(g['kind'] == 'gate' for g in T.gates), inside=round(100 * (1 - T.outside())), mended=v.get('mended', '') if mended else '')
 
 
 def raise_wall(T, e, v, area, line):
-    """Builds a wall on a line round some ground, with a gate wherever a road goes through."""
+    """Builds a wall on a line round some ground, with a gate wherever a road goes through. The line may have gaps, where one that is mended was cut."""
     L = T.land; ways = []
     for r in sorted(T.roads, key=lambda r: -r.get('flow', 0)):
         x = r['geom'].intersection(line)
@@ -258,7 +268,7 @@ def raise_wall(T, e, v, area, line):
     if len(ways) < 2: raise Impossible('fewer than two gates')
     T.enclosure = area; T.clear(line.buffer(7), v['why'], .5)
     T.nobuild = line.buffer(9).union(line.buffer(17).difference(area))
-    T.wall = T.add('wall', line, e['maker'], e['cause'], title=v['title'], material=v['material'], area=area)
+    T.set_wall([T.add('wall', g, e['maker'], e['cause'], title=v['title'], material=v['material'], area=area) for g in getattr(line, 'geoms', [line])])
     T.gates = []; free = {d['name']: d for d in T.dests}; word = T.people.word
     for i, (q, r) in enumerate(ways):
         main = r['through'] > 0 and r['grade'][-1][1] > 0 or i < 2; nm = None
@@ -266,13 +276,13 @@ def raise_wall(T, e, v, area, line):
             u = np.array([q.x, q.y]) - T.heart; u /= np.hypot(*u)
             nm = max(free, key=lambda k: np.dot(u, (np.array(free[k]['at']) - T.heart) / np.hypot(*(np.array(free[k]['at']) - T.heart)))); del free[nm]
         T.gates.append(T.add('gate' if main else 'postern', q, e['maker'], word('gate_cause' if main else 'postern_cause'), title=word('gate', place=nm) if nm else word('postern')))
-    mask_wall(T, line)
     T.inside = shapely.contains_xy(area, L.XX, L.YY); T.stale = True
 
 
 def mask_wall(T, line):
     L = T.land; T.wallmask = np.zeros((L.NY, L.NX), bool)
-    for s in np.arange(0, line.length, 1.5): T.wallmask[L.cell(*line.interpolate(s).coords[0])] = True
+    for g in getattr(line, 'geoms', [line]):
+        for s in np.arange(0, g.length, 1.5): T.wallmask[L.cell(*g.interpolate(s).coords[0])] = True
 
 
 def round_houses(T, houses, shut):
@@ -316,20 +326,22 @@ def wall_round(L, g, keep=None):
 def unenclose(T, e, v, rng):
     """The wall and its gates are pulled down, and the ground along them can be built on."""
     if not T.walled: raise Impossible('no wall stands')
-    out = T.outside(); T.close(T.wall, e['cause'])
-    for g in T.gates: T.close(g, v['why'])
-    T.nobuild = None; T.lane_tabu[:] = 1; T.stale = True
+    out = T.outside(); T.unwall(e['cause'], v['why']); T.lane_tabu[:] = 1
     return dict(outside=round(100 * out))
 
 
 @verb(stands=('plot_ring',), cause='text', why='text')
 def wall_street(T, e, v, rng):
-    """A street is laid on the line of a wall that is gone."""
+    """A street is laid on the line of a wall that is gone. One that stood in pieces gives a street on each piece that meets another street and stays clear of the water."""
     if not T.wall or T.walled: raise Impossible('no wall has been pulled down')
-    for s in (2.5, 1, .1):                                             # a smoother street, unless it would clip a yard or the river
-        g = LineString(R.smooth(np.array(T.wall['geom'].coords), s))
-        if not g.intersects(T.land.water_poly) and all(g.distance(c['geom']) > 4 for c in T.compounds): break
-    T.clear(g.buffer(3.6), v['why']); T.add_road(g, e['maker'], v['cause'], kind='ring')
+    lines = []; parts = T.wall['parts']; water = T.land.water_poly
+    for p in parts:
+        for s in (2.5, 1, .1):                                         # a smoother street, unless it would clip a yard or the river
+            g = LineString(R.smooth(np.array(p['geom'].coords), s))
+            if not g.intersects(water) and all(g.distance(c['geom']) > 4 for c in T.compounds): break
+        if len(parts) == 1 or not g.intersects(water) and g.distance(T.road_union) < 1: lines.append(g)
+    if not lines: raise Impossible('no street meets what was left of the wall')
+    for g in lines: T.clear(g.buffer(3.6), v['why']); T.add_road(g, e['maker'], v['cause'], kind='ring')
 
 
 @verb(houses='number', per_year='number')

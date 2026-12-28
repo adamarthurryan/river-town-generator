@@ -6,7 +6,7 @@ river     a valley with one river. The town starts at the best place to cross it
 harbour   a coast with bays and headlands. The town starts at the best place to land. The shore can move: the sea may silt up,
           and people may fill it in
 
-The land moves its own ground, once a turn (`turn`), and never touches the town or its records. It gives a list of reports, each with the words it was given for the
+The land moves its own ground, once a turn (`turn`) or because people ask, and never touches the town or its records. It gives a list of reports, each with the words it was given for the
 record, and the town deals with the result without knowing why. Most kinds do nothing.
 
 `offers` says what a kind has that others lack; a field or a verb that needs it is refused on any other site. With the climate, which [site] gives, it also
@@ -20,9 +20,11 @@ from skimage.graph import route_through_array, MCP_Geometric
 from skimage.measure import find_contours
 from .shapes import areas
 
-# ---- what the land may report. `Town.nature` hands each to the one method that deals with its kind; ground lost will be a third
+# ---- what the land may report. `Town.nature` hands each to the one method that deals with its kind
 Gained = namedtuple('Gained', 'area dry maker cause title')          # ground there was not before. It is marsh till the year `dry` (None: dry already). `title` names it in the record (None: it gets no record of its own)
 Access = namedtuple('Access', 'way stranded note part', defaults=(None,) * 3)          # people come by a `way` in better or worse than before. If that strands what was built for it: the words for that, a note for the log, and whose doing it is
+
+Lost = namedtuple('Lost', 'area maker cause title why left way note part', defaults=(None, None))          # ground that is no more, whose doing it is and by what `cause`. `title` names it in the record, `why` is written on all that went with it, `left` on what remains of a street or a wall, `way` on streets laid round it. With a `note` it is told in the log; an event that asked for it has one of its own
 
 
 class Refused(Exception):
@@ -78,8 +80,9 @@ class Land:
             at = np.argwhere((self.rock == i) & bare)
             self.haul.append(MCP_Geometric(self.base_cost, fully_connected=True).find_costs(at)[0] * self.C if len(at) else np.full_like(self.h, np.inf))
 
-    gone = None                      # ground that has gone under water since the town began, and in `lost` the year for each cell of it
-    lost = None
+    gone = None                      # ground that has gone under water since the town began, in `lost` the year for each cell of it, and in `before` the water as it was till then
+    lost = before = None
+    crossing = Polygon()             # water that a street may run through
 
     # ---- questions agents may ask. Maps they may read: h, sl, flood, water_mask, and two of the distance to the water in metres:
     # to_water, and `away`, a rougher one for keeping clear of it. water_poly is the outline of the open water
@@ -108,6 +111,18 @@ class Land:
     def turn(self, t):
         """What nature does in the turn that ends in the year t, as a list of reports."""
         return []
+    def sink(self, g, t, metres=1.6, **words):
+        """The ground inside g goes under water for good, from the year t, and so many metres deep where that means anything. It comes as a report, with these `words`: maker, cause, title, why, left,
+        way, and perhaps note and part. The maps are right again afterwards on any kind of site. Only the height stays that of the ground that went: the saved file has one map of it for all years."""
+        was, old = self.water_poly, self.water_mask; self._flood(g, metres); new = self.water_mask & ~old
+        if self.lost is None: self.lost, self.before = np.zeros(old.shape, int), was
+        self.lost[new & (self.lost == 0)] = t
+        self.flood[new] = False; self.base_cost[new] = 500 * self.rough[new]; gone = self.water_poly.difference(was).buffer(-.6).buffer(.6)
+        self.gone = gone if self.gone is None else unary_union([self.gone, gone]); return Lost(gone, **words)
+    def _flood(self, g, metres):
+        """The maps of the water, once it covers g as well."""
+        k = shapely.contains_xy(g, self.XX, self.YY); self.water_poly = unary_union([self.water_poly, g]); self.water_mask = self.water_mask | k
+        if k.any(): d = distance_transform_edt(~k) * self.C; self.to_water, self.away = np.minimum(self.to_water, d), np.minimum(self.away, d)
     def route(self, a, b, cost):
         return route_through_array(cost, self.cell(*a), self.cell(*b), fully_connected=True, geometric=True)
     def xy(self, cells): return np.array([[(c + .5) * self.C, (r + .5) * self.C] for r, c in cells])
@@ -173,8 +188,20 @@ class River(Land):
             if best is None or s < best[0]: best = (s, p, n, w)
         _, p, n, w = best
         self.start = self.ford = p; self.ford_n, self.ford_w = n, w; self.wait = self.ford_wait / w
-        for u in np.linspace(-1, 1, 60):
-            self.base_cost[self.cell(*(p + n * u * (w / 2 + 9)))] = 4
+        self._ford()
+
+    def _ford(self):
+        """The way through the water is easy going."""
+        e = self.ford_n * (self.ford_w / 2 + 9); self.crossing = LineString([self.ford - e, self.ford + e]).buffer(10)
+        for u in np.linspace(-1, 1, 60): self.base_cost[self.cell(*(self.ford + e * u))] = 4
+
+    def sink(self, g, t, metres=1.6, **words):
+        """Where the river takes its bank beside the ford, the ford grows as wide as the water."""
+        beside = g.intersects(self.crossing); r = super().sink(g, t, metres, **words)
+        if beside:
+            a, b = (next((k for k in np.arange(self.ford_w / 2, self.W + self.H, 2) if not self.water_poly.intersects(Point(self.ford + s * self.ford_n * k))), self.ford_w / 2) for s in (-1, 1))
+            self.ford, self.ford_w = self.ford + self.ford_n * (b - a) / 2, a + b; self.wait = self.ford_wait / self.ford_w; self._ford()
+        return r
 
     def ways_in(self): return [(self.ford + s * self.ford_n * (self.ford_w / 2 + 9), s * self.ford_n) for s in (1, -1)]
     def promise(self, x, y): return 1.2 * (np.hypot(x - self.bluff[0], y - self.bluff[1]) < 260)
@@ -303,13 +330,10 @@ class Harbour(Land):
         """The ground where water `was` and is no more."""
         return areas(shapely.union_all(list(was.geoms)).difference(self.water_poly).buffer(-.6).buffer(.6))
 
-    def sink(self, g, metres, t):
-        """The sea takes the ground inside g, and stands so many metres deep there. Returns what was land before."""
-        was, old = self.water_poly, self.water_mask; k = shapely.contains_xy(g, self.XX, self.YY) & ~old
-        self.fill[k] = np.minimum(self.fill[k], -self.level[k] - metres); self.made = self.made.difference(g.buffer(1)); self._waters()
-        new = self.water_mask & ~old; self.lost = np.zeros(old.shape, int) if self.lost is None else self.lost; self.lost[new & (self.lost == 0)] = t
-        self.flood[new] = False; self.born[new] = -np.inf; self.base_cost[new] = 500 * self.rough[new]; gone = self.water_poly.difference(was).buffer(-.6).buffer(.6)
-        self.gone = gone if self.gone is None else unary_union([self.gone, gone]); return gone
+    def _flood(self, g, metres):
+        """The bed lies lower inside g, and what was filled in there is washed out. Marsh that goes under does not dry out later."""
+        k = shapely.contains_xy(g, self.XX, self.YY) & ~self.water_mask
+        self.fill[k] = np.minimum(self.fill[k], -self.level[k] - metres); self.made = self.made.difference(g.buffer(1)); self._waters(); self.born[self.water_mask] = -np.inf
 
     def _rise(self, t, height, made=None):
         """The maps, after the bed rose or people filled some of it in. Returns whether any cell of the map is ground now that was water."""

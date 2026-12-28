@@ -89,9 +89,10 @@ def finish(T, w):
     if T.households >= 12: return
     for c in list(T.compounds): close_compound(T, c, w['public'])
     if T.walled:
-        line = T.wall['geom']; n = max(1, round(line.length / 24)); T.close(T.wall, 'Nobody was left to man it'); T.circuit = T.wall['area'], line
-        for i in range(n): leave(T, 'oldwall', substring(line, i / n, (i + 1) / n, normalized=True), 'Nobody keeps it up', T.means_rng.uniform(*w['walls']) * T.luck, title='Old town wall', material=T.wall['material'], stock=70, replaces=[T.wall['id']])
-        for g in T.gates: T.close(g, why)
+        T.unwall('Nobody was left to man it', why); T.circuit = T.wall['area'], T.wall['geom']
+        for p in T.wall['parts']:
+            line = p['geom']; n = max(1, round(line.length / 24))
+            for i in range(n): leave(T, 'oldwall', substring(line, i / n, (i + 1) / n, normalized=True), 'Nobody keeps it up', T.means_rng.uniform(*w['walls']) * T.luck, title='Old town wall', material=p['material'], stock=70, replaces=[p['id']])
     T.nobuild = None
     if T.bridge: T.close(T.bridge, why); T.bridge = None
     for f in T.with_role('trade'): T.lose(f, 'Nobody came to trade')

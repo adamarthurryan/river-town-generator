@@ -11,7 +11,7 @@ from .outside import Outside
 from .people import People
 from .plots import Frame
 from .shapes import big, common, footprints, less, within
-from . import roads as R, events, fields, land, layers, past, plan, scenario, shore      # plan adds its verbs to those in events, as shore and past do
+from . import roads as R, events, fields, land, layers, losses, past, plan, scenario, shore      # plan adds its verbs to those in events, as shore and past do
 
 PARTS = 'house', 'rear', 'over'          # what may stand on a plot, or reach out from it over the lane
 APART = 52                               # how far lanes keep from the middle of what stands apart, metres
@@ -35,6 +35,8 @@ class Town:
         self.means_rng = np.random.default_rng([seed, 12]); self.lane_rng = np.random.default_rng([seed, 13]); self.shops = []
         self.dead_ends = None; self.leaving = None; self.remains = []; self.luck = 1.          # the rules of the dead ends that stand; a town that is emptying; and what is left of older ones
         self.charts = {}                         # the maps drawn of each field, for the viewer
+        self.founded = {}                        # the last landmark that each event put up, with whose event it is
+        self.moved = []                          # where the heart was before, each as [until, place]
         self.landmarks = []; self.kept = (), None                   # what events have put up that stands, such as a market or a hall; and the last answer of `lane_ground`
         self.compounds = []; self.yards = np.zeros((self.land.NY, self.land.NX), bool)
         self.nobuild = None; self.widened = {}
@@ -84,8 +86,11 @@ class Town:
         stood = [b for b in self.f if b['kind'] == 'building' and b.get('plot') == f['id'] and b['end'] is None]
         for e in (*stood, f): self.close(e, why)
         self.landmarks, self.compounds = ([o for o in fs if o is not f] for fs in (self.landmarks, self.compounds)); self.shops = [s for s in self.shops if s['of'] is not f]
-        self.yards = shapely.contains_xy(unary_union([c['geom'].buffer(c['margin']) for c in self.compounds]), self.land.XX, self.land.YY); self.stale = True
-        return stood
+        self.fence(); return stood
+
+    def fence(self):
+        """The maps of the ground that landmarks and compounds hold, after one was lost or cut."""
+        self.yards = shapely.contains_xy(unary_union([c['geom'].buffer(c['margin']) for c in self.compounds]), self.land.XX, self.land.YY); self.kept = (), None; self.stale = True
 
     def lane_ground(self):
         """The cells of the map where lanes may run: off every landmark that is not open, and far enough from everything that stands `apart`. None if that is all of them."""
@@ -155,23 +160,49 @@ class Town:
 
     def pick_heart(self, draw=None):
         """The busiest dry ground close to where the town starts; `draw` is weights on fields that count as well."""
-        best = None; L = self.land; k = self.against()
+        if not self.find_heart(self.land.start, draw): raise Reject('no dry ground where the town would start')
+
+    def move_heart(self):
+        """The heart lost its ground, and moves to the best place left. It is measured as the first one was, but from where people trade, if that still stands, or else from the old heart; and homes nearby count,
+        a full quarter as much as 180 m less to go. If there is nothing dry within 260 m the next best will do."""
+        old = self.heart; near = next((f['c'] for f in self.with_role('trade')), old); self.find_centres()
+        for far, clear in ((260, self.land.clear), (np.inf, self.land.clear), (np.inf, -np.inf)):
+            if self.find_heart(near, dict(density=2.), far, clear): break
+        if self.heart is not old: self.moved.append([self.t, old]); self.lane_tabu[:] = 1
+
+    def find_heart(self, near, draw=None, far=260, clear=None):
+        """Puts the heart at the best point of the streets within `far` metres of `near` and `clear` of the water. Returns whether there is one."""
+        best = None; L = self.land; k = self.against(); clear = L.clear if clear is None else clear
         for r in self.roads:
             through, _ = self.passing(r, k)
             for s in np.arange(5, r['geom'].length, 10):
-                p = np.array(r['geom'].interpolate(s).coords[0]); d = np.hypot(*(p - L.start))
-                if d > 260 or L.away[L.cell(*p)] < L.clear: continue
+                p = np.array(r['geom'].interpolate(s).coords[0]); d = np.hypot(*(p - near))
+                if d > far or L.away[L.cell(*p)] < clear: continue
                 v = through * .35 - 14 * L.slope(*p) - 2.2 * L.wet(*p) - d / 90
                 v += L.promise(*p)
                 if draw: v += fields.score(self, draw, [dict(front=p, c=p, road=r['id'], slope=0, wet=0, taste=0)])[0]
                 if best is None or v > best[0]: best = (v, p, r, s)
-        if best is None: raise Reject('no dry ground where the town would start')
+        if best is None: return False
         _, self.heart, self.heart_road, s = best
         g = self.heart_road['geom']; a, b = g.interpolate(max(0, s - 6)), g.interpolate(s + 6)
         self.heart_dir = np.array([b.x - a.x, b.y - a.y]); self.heart_dir /= np.hypot(*self.heart_dir)
-        self.side = L.side(*self.heart)
+        self.side = L.side(*self.heart); return True
 
+    # ---- the wall: the one these people built last, whole or in pieces. `wall` is not a record itself but holds those of its `parts`, with their line together (`geom`; what stood last, once it is gone), the ground
+    # it was built round (`area`), how long it was when new (`built`), and its years. A wall with gaps still stands, and is as old as when it was whole; `losses.holds` says when too little is left
     walled = property(lambda self: self.wall is not None and self.wall['end'] is None)
+
+    def set_wall(self, parts):
+        """These records are the wall now."""
+        gs = [p['geom'] for p in parts]; line = gs[0] if len(gs) == 1 else shapely.MultiLineString(gs)
+        if parts and not self.walled: self.wall = dict(start=self.t, end=None, built=line.length, **{k: parts[0][k] for k in ('maker', 'title', 'material', 'area')})
+        self.wall.update(parts=parts, geom=line); events.mask_wall(self, line)
+
+    def unwall(self, why, gates):
+        """The wall stands no more, nor do its gates (`gates` is why), and the ground along it can be built on."""
+        for p in self.wall['parts']: self.close(p, why)
+        for g in self.gates: self.close(g, gates)
+        self.wall['end'] = self.t; self.nobuild = None; self.stale = True
 
     # ---- flows: how far is everything, on foot, from the heart
     def survey(self):
@@ -180,7 +211,7 @@ class Town:
         for p in self.plots.values():
             rr, cc = p['ras']; c[rr, cc] += 25
         c[self.yards] += 25
-        if self.wall and self.wall['end'] is None: c[self.wallmask] = 4000
+        if self.walled: c[self.wallmask] = 4000
         if self.remains: past.going(self, c, 5, 4)
         for r in self.roads:
             k = r['cells']; c[k[:, 0], k[:, 1]] = 1 if self.bridge else np.where(L.water_mask[k[:, 0], k[:, 1]], 1 + L.wait, 1); self.roadmask[k[:, 0], k[:, 1]] = True; self.roadid[k[:, 0], k[:, 1]] = r['id']
@@ -242,7 +273,8 @@ class Town:
         """Lanes nobody settled go back under the plough."""
         used = {p['road'] for p in [*self.plots.values(), *self.compounds]}
         for r in list(self.roads):
-            if r['through'] or r['ring'] or r['id'] in used or self.t - r['start'] < 55 or r.get('walkers', 0) > 0 or r.get('kept'): continue
+            if r['through'] or r['ring'] or r['id'] in used or self.t - r.get('laid', r['start']) < 55 or r.get('walkers', 0) > 0 or r.get('kept'): continue
+            if self.land.before is not None and losses.needed(self, r, used): continue          # where streets were cut, others may hang on it
             self.close(r, 'Nobody built here, and it went back to field'); self.roads.remove(r); self.stale = True
         if self.stale: self.join_roads()
 
@@ -708,7 +740,7 @@ class Town:
         if self.remains: past.going(self, cost)
         if (far := self.lane_ground()) is not None: cost[~far] = 300
         cost[self.yards] = 300
-        if self.wall and self.wall['end'] is None: cost[self.wallmask] = 4000
+        if self.walled: cost[self.wallmask] = 4000
         m = MCP_Geometric(cost, fully_connected=True); d, _ = m.find_costs([(r, c)])
         k = np.argwhere(self.branch if closed else self.roadmask); dd = d[k[:, 0], k[:, 1]]; vec = (k - [r, c]) / np.maximum(1, np.hypot(*(k - [r, c]).T))[:, None]
         i = int(np.argmin(dd)); away = vec @ vec[i] < -.35
@@ -736,6 +768,22 @@ class Town:
         self.add_road(line, 'household' if len(self.plots) < 60 else 'ruler' if self.rng.random() < .25 else 'households together', cause or people.word('lane'))
         return True
 
+    def link(self, p, must, to=None):
+        """The easiest way from a place to the nearest street (or the nearest of those in `to`), going round houses if it can. What is in the way is cleared. None if there is none on dry ground. One there `must`
+        be may go through a wall or a yard, and if the easiest way clips the water it is sought again a little further off, and at last not made smooth."""
+        L = self.land; q = nearest_points(to or self.road_union, Point(p))[0]; q = np.array([q.x, q.y]); water = L.water_poly.difference(L.crossing); g = LineString([p, q])
+        if np.hypot(*(q - p)) < 4: return None
+        if np.hypot(*(q - p)) > 14:
+            cost = L.base_cost.copy()
+            for o in self.plots.values(): cost[o['ras']] += 12 if must else 40
+            cost[self.yards] = 300
+            if self.walled: cost[self.wallmask] = 300
+            def way(cost, s): pts = L.xy(L.route(p, q, cost)[0]); pts[0], pts[-1] = p, q; return LineString(R.smooth(pts, s) if s else pts)
+            g = way(cost, 3)
+            if must and g.intersects(water): off = np.where((L.to_water < 9) & (cost < 200), cost + 200, cost); g = next((g for s in (3, 1, 0) if not (g := way(off, s)).intersects(water)), g)
+        if g.intersects(water) or any(c['geom'].distance(g) < 3 for c in self.compounds) and not must: return None
+        self.clear(g.buffer(self.people.streets['cut']), self.people.word('lane_cut')); return g
+
     def trim(self, cells, closed=False):
         C = self.land.C; out = [((c + .5) * C, (r + .5) * C) for r, c in cells]
         q = nearest_points(self.branch_union if closed else self.road_union, Point(out[-1]))[0]
@@ -746,13 +794,14 @@ class Town:
         return sum(not self.enclosure.contains(Point(p['c'])) for p in self.plots.values() if not p['empty']) / max(1, self.households)
 
     def events(self):
-        """The first event whose conditions hold and whose chance comes up; one at most in a turn."""
+        """The first event whose conditions hold and whose chance comes up; one at most in a turn. Each happens once, but for what may be founded again (`events.again`)."""
         for e in self.people.events:
             owner = self.owner(e); fate = owner.fates[e['id']]          # asked before it happens, since it may bring another people or context
-            if e['id'] in owner.done or not fate.ready(self, e, owner): continue
-            try: note = events.happen(self, e, fate.rng)
+            do = events.again(self, e, owner) if e['id'] in owner.done else e['do']; told = len(self.log)
+            if not do or not fate.ready(self, e, owner): continue
+            try: note = events.happen(self, e, fate.rng, do)
             except events.Impossible: continue
-            owner.done[e['id']] = self.t; self.log.append(dict(year=self.t, title=e['title'], note=note, id=e['id'], short=e.get('short', ''), part=e['part'])); return
+            owner.done.setdefault(e['id'], self.t); self.log.insert(told, dict(year=self.t, title=e['title'], note=note, id=e['id'], short=e.get('short', ''), part=e['part'])); return
 
     name_gate = lambda self, name: shore.name_gate(self, name)
     old_circuit = lambda self: past.old_circuit(self) if self.remains else None
@@ -769,12 +818,12 @@ class Town:
             if p is None or p['house']: del self.ruins[k]; continue
             if self.rng.random() < r['chance']: del self.ruins[k]; self.build(p, r['cause'], p.get('last'), r['shun'])
 
-    # ---- what the land does by itself, and new ground
+    # ---- what the land does by itself, and ground that comes and goes
     def nature(self):
         """The land has its turn. Each kind of report from it goes to one method, which does not know what kind of land it is."""
         reports = self.land.turn(self.t)
         if any(y <= self.t for y in self.marsh): self.marsh = [y for y in self.marsh if y > self.t]; self.soak()
-        for r in reports: {land.Gained: self.gained, land.Access: self.reached}[type(r)](r)
+        for r in reports: {land.Gained: self.gained, land.Lost: self.lost_ground, land.Access: self.reached}[type(r)](r)
 
     def gained(self, r):
         """There is new ground, from nature or because people asked for it. It is recorded, and can be built on once it is dry."""
@@ -783,6 +832,10 @@ class Town:
             if g.area > 120: self.add('ground', g, r.maker, r.cause, title=r.title, dry=r.dry)
         if r.dry is not None: self.marsh.append(r.dry)
         self.soak()
+
+    def lost_ground(self, r, leave=0.):
+        """Ground is gone, with whatever stood on it. An event that asked for it says which share of those who lose their home will `leave` for good; when the land did it by itself, nobody does."""
+        return losses.take(self, r, leave)
 
     def reached(self, r):
         """People come in better or worse than before by one way."""
@@ -801,8 +854,8 @@ class Town:
             self.t = t
             self.nature()
             if self.leaving or self.remains: past.turn(self)
-            quiet = not self.plots and t > T_['start'] and not self.stale
-            if quiet:                                      # nobody lives here now, so only an event can change anything
+            quiet = self.waning and not self.plots and not self.stale
+            if quiet:                                      # all have left for good, so only an event can change anything
                 self.events()
                 if not self.stale: continue
                 self.survey(); self.traffic()
@@ -857,4 +910,4 @@ class Town:
         if self.households < self.least: raise Reject(f'only {self.households} houses')
         L = self.land; water = L.water_poly if L.gone is None else L.water_poly.difference(L.gone.buffer(1))          # old lanes may lie under water that came later
         for q in self.f:
-            if q['kind'] == 'road' and not q['through'] and q['geom'].intersects(water if q['end'] else L.water_poly): raise Reject('a lane crosses open water')
+            if q['kind'] == 'road' and not q['through'] and q['geom'].intersects((water if q['end'] else L.water_poly).difference(L.crossing)): raise Reject('a lane crosses open water')

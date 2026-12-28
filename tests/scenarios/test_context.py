@@ -169,9 +169,9 @@ def asked(condition, value, **town): return bool(events.CONDITIONS[condition]['r
 
 
 def test_a_wall_that_was_cut_is_as_old_as_it_was():
-    f = [dict(kind='oldwall', start=100, end=300), dict(kind='wall', start=300, end=400, replaces=[0]), dict(kind='wall', start=400, end=None, replaces=[1])]
-    assert [asked('walled_for', n, f=f, wall=f[2], walled=True, t=410) for n in (0, 110, 111)] == [True, True, False]
-    assert not asked('walled_for', 0, f=f, wall=None, walled=False, t=410)
+    wall = dict(start=300, end=None, parts=[dict(kind='wall', start=400, end=None)])
+    assert [asked('walled_for', n, wall=wall, walled=True, t=410) for n in (0, 110, 111)] == [True, True, False]
+    assert not asked('walled_for', 0, wall=None, walled=False, t=410)
 
 
 def test_a_wall_of_people_long_gone_is_no_loss():

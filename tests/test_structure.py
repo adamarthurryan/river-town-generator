@@ -110,7 +110,7 @@ def by_water(code):
     return [f'line {n.lineno}: {ast.unparse(n)}' for n in ast.walk(tree) if isinstance(n, ast.Attribute) and n.attr in WATER or isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value in WATER and id(n) not in said]
 
 
-@pytest.mark.parametrize('module', ['town', 'events'])
+@pytest.mark.parametrize('module', ['town', 'events', 'losses'])
 def test_the_town_does_not_ask_what_water_there_is(module): assert not by_water((CODE / f'{module}.py').read_text())
 
 
