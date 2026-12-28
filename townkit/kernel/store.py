@@ -9,6 +9,7 @@ from copy import copy
 from dataclasses import fields
 from typing import Any, cast
 
+from .ground import AnyGround
 from .people import Group
 from .records import Record
 
@@ -56,11 +57,13 @@ class Store:
 
     Each class has a mark, a number that goes up whenever an entry of that class or of a subclass changes. It
     never goes down, also not when an act is undone. So what was worked out under one mark holds as long as
-    the mark is the same.
+    the mark is the same. The ground has a mark too.
     """
 
-    def __init__(self, year: int) -> None:
+    def __init__(self, year: int, ground: AnyGround) -> None:
         self.year = year
+        self.ground = ground
+        self.ground_mark = 0
         self.in_act = False
         """Whether an act is open."""
         self._entries: list[Entry] = []
@@ -125,6 +128,11 @@ class Store:
             if not stands_in(entry, year):
                 self.sort_out(entry)
                 self._raise_marks(entry)
+
+    def move_ground(self, ground: AnyGround) -> None:
+        """Puts another ground in place of the present one."""
+        self.ground = ground
+        self.ground_mark += 1
 
     def touch(self, before: Entry) -> None:
         """The open act is about to change an entry, or has made it. This is a copy of how it is now."""

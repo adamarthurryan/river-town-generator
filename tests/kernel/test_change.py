@@ -403,8 +403,8 @@ def test_the_history_says_what_made_a_thing_and_what_ended_it() -> None:
         tx.add(Brook, geom=LINE)
         tx.change(second).title = "Only"
     assert world.history.acts == [
-        Act(1200, RAIN, WET, (0, 1), (), (), (), None),
-        Act(1210, RAIN, DRY, (2,), (0,), (1,), (1,), None),
+        Act(1200, RAIN, WET, (0, 1), (), (), (), False, None),
+        Act(1210, RAIN, DRY, (2,), (0,), (1,), (1,), False, None),
     ]
     made, ended = world.history.of(first.id)
     assert (made.why, ended.why) == (WET, DRY)

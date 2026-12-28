@@ -36,7 +36,12 @@ The one rule: **a pack reads the world only through `ask`, and changes it only t
 
 Three things, kept apart.
 
-**Ground.** The slow maps, as today: height, slope, water, wetness, rock, the cost of crossing. Owned by the site. It also holds *features* (1.6).
+**Ground.** The slow maps, as today: elevation, slope, water, wetness, rock, the cost of crossing. Made by the site. It also holds *features* (1.6). The code is `townkit/ground/ground.py`.
+
+- **The site gives some maps, and the rest follow from them**: slope, distance to water, regions, cost and haul.
+- **Regions** are the connected pieces of ground. "The same side of the river" is "the same region", on any site.
+- **A ground never changes.** `ground.sink(area, depth=...)` and `ground.raise_(area, to=..., wet=...)` give a change: the ground before, another ground after, and the shapes of what was lost and gained. Only an act puts the new one in the world. So no map can be old, and undoing an act puts back the very same ground.
+- **The kernel knows only that there is a ground.** Whoever needs its maps asks with the class: `ask.ground(Ground).slope`.
 
 **Things.** Everything that stands: roads, plots, buildings, compounds, walls, gates, quays, remains. Each kind is a class with typed attributes, not a dict.
 
@@ -76,6 +81,7 @@ if not tx.done:
 The code is `townkit/kernel/change.py`. Its form was agreed at review R1.b (`planning/reviews/r1b-change/`).
 
 - **Changes are made at once**, so the code inside an act sees its own work. They are undone if the act gives up, or fails with an error.
+- **The ground moves in an act too**: `change = tx.move_ground(ground.sink(area, depth=1.6))`. What stood on `change.lost` is ended by code outside the kernel, in the same act.
 - **The other changes** are `tx.replace([lane], Road, ...)`, `tx.reshape(plot, outline)` for outlines only, and `tx.change(plot).road = lane.id` for any other attribute.
 - **One act is one decision of one mover**: what must be done whole or not at all. There is no act inside an act.
 
@@ -103,7 +109,7 @@ The code is `townkit/kernel/views.py`.
 - **Inside an act a view sees the work done so far**, and is worked out again only if something it reads has changed since. When the act ends, done or undone, every view of a kind it touched is old.
 - **The year** makes a view old if it reads the year, or if an end that was set beforehand has come.
 - **An answer is shared**, so it must be something that cannot be changed. Its arrays are locked.
-- **The ground** cannot be read by a view yet. That comes with task 2.1.
+- **The ground** is read by a view that says so: `@view(depends=(Road,), ground=True)`. It is old when the ground moves.
 
 There is no `stale` flag, no `find_centres()` to remember, no `survey(); traffic()` in five places. A spatial index is a view too: `ask.near(Plot, shape, 75)` in place of a loop over every plot. That loop is a quarter of the running time today.
 

@@ -1,7 +1,6 @@
 """The world: the time, the ground, the things and the people."""
 
 from collections.abc import Sequence
-from typing import Protocol
 
 import numpy as np
 
@@ -9,23 +8,10 @@ from .ask import Ask
 from .chance import Chance
 from .change import Check, History, Transaction
 from .clock import Clock
+from .ground import AnyGround
 from .reasons import Reason
 from .records import Source
 from .store import Entry, Store
-
-
-class Ground(Protocol):
-    """What the kernel needs of the ground. The ground itself is made elsewhere, and has much more."""
-
-    @property
-    def width(self) -> float:
-        """Metres from west to east."""
-        ...
-
-    @property
-    def height(self) -> float:
-        """Metres from north to south. A shape counts its second number the same way: 0 is the north edge."""
-        ...
 
 
 class World:
@@ -34,16 +20,20 @@ class World:
     `ask` stays the same object, and always answers for now. `clock` is another one in each turn.
     """
 
-    def __init__(self, ground: Ground, clock: Clock, seed: int, checks: Sequence[Check] = ()) -> None:
+    def __init__(self, ground: AnyGround, clock: Clock, seed: int, checks: Sequence[Check] = ()) -> None:
         """`checks` are for a debug run: each looks at the world after every act, and may refuse the act."""
-        self.ground = ground
         self.clock = clock
         self.seed = seed
         self._checks = checks
         self._chance = Chance(seed)
-        self._store = Store(clock.now)
+        self._store = Store(clock.now, ground)
         self.ask = Ask(self._store)
         self.history = History()
+
+    @property
+    def ground(self) -> AnyGround:
+        """The present ground, as the kernel knows it. `ask.ground(Kind)` gives it with all it has."""
+        return self._store.ground
 
     @property
     def year(self) -> int:

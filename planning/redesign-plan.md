@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is under way.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is under way: task 2.1 is done.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -310,6 +310,67 @@ Tasks 1.3 and 1.5 to 1.8 need no stop of their own; they are seen at R1.c.
 | 2.4 | The site contract: `Site` makes a ground, lists its features, ways in, processes and fields, and where a town may start | S | 2.1, 2.2 |
 | 2.5 | Port `River` as `packs/sites/river`: the valley, the ford as a `Crossing`, the river as a `Flow` | M | 2.4 |
 
+> **Handover, 2.1.** Made in `townkit/ground/`: `ground.py` (`Ground`, `GroundChange`, `Going`, `Layer`, `Supply`), `maps.py` (places, cells, the types of maps), `shapes.py` (areas); in `townkit/kernel/`: `ground.py` (`AnyGround`, `GroundMove`), and the opening for it in `ask.py`, `views.py`, `change.py` and `store.py`. Tests are in `tests/ground/` and `tests/kernel/test_ground.py`.
+>
+> - **A ground never changes.** `sink` and `raise_` give a `GroundChange`, which has the ground before and another ground after. The world has the new one only when an act takes it: `change = tx.move_ground(ground.sink(area, depth=1.6))`. Giving up puts the old object back. A map that was worked out belongs to one ground, so none can be old.
+> - **So a process may be handed the ground as it is** (3.5). It can try a move, look at the result, and give back the change. It cannot carry it out. If it makes two, the second starts from `first.after`. An act refuses a move that does not start from the present ground.
+> - **The full type comes by asking with the class**, as for things: `ask.ground(Ground)`. This is neither of the two ways that 1.3 named. A type parameter on `World` would also be needed on `Ask`, `View`, `Transaction` and `Check`, and in every hint that names them. A wider protocol would put heights and water in the kernel. A class that is not that of the ground is refused when run, as in `ask.find`. `world.ground` has only a width and a height, for the saved file.
+> - **A view says `ground=True`**, as it says `year=True`. `Act.ground_moved` says that an act moved the ground, but not where: that is in the records it made (`lost`, `ground`).
+>
+> **The maps.** All have one shape, [row, column], with north and west at 0. A place is (east, south). Cells are 5 m in the large scenarios and 4 m in the medinas.
+>
+> | Map | What it is | From |
+> | --- | --- | --- |
+> | `elevation` | Metres. Under open water, the height of the bed. Not `height`, which is the length of the map from north to south | The site |
+> | `water`, `water_outline` | Open water, by cell and as a shape. Refused if the two are more than a cell apart, which finds a swap of east and south | The site |
+> | `wet` | Low ground that floods. The site may mark water too, as the old river does | The site |
+> | `rock` | The number of the layer at the surface; `layers` says what each gives. `NO_ROCK` where something was laid on it | The site |
+> | `roughness` | A factor on the cost of going | The site |
+> | `slope` | Metres for each metre. Open water counts as level, at `water_level` | Worked out |
+> | `distance_to_water` | Metres, from middle to middle. Infinite if there is no water. Water off the map is not seen | Worked out |
+> | `regions` | 1 is the largest piece of ground, 0 is water. Flood land is ground | Worked out |
+> | `cost` | Metres of level going for each metre. Its numbers are in `Going`, all marked as guesses | Worked out |
+> | `hauls` | One for each layer: the cost of carting from its nearest dry outcrop | Worked out |
+>
+> - **A region's number may mean another piece after a move.** Keep a place, and ask `is_same_region(place, other)`. A place in the water is in no region; the old `side` gave it one.
+> - **The questions**: `cell_at`, `cells_at`, `cells_along`, `cells_in`, `places_of`, `elevation_at`, `slope_at`, `is_wet`, `is_same_region`, `meets_water`, `supplies`. Any map is read with `some_map[ground.cell_at(place)]`. A place off the map is in the nearest cell at the edge, as before.
+> - **The report**: `lost` (was ground, is water), `gained` (the other way), `area` (all that was asked for, which is what matters when marsh is drained), `before` and `after`. The code in `common/` ends what is near `lost`. Neither side has a margin, and small pieces are not dropped: the old 5 m round the loss and 40 square metres are for that code.
+> - An area that reaches off the map is refused. Cut it with `ground.outline`.
+>
+> **Held against `rivertown.land`** for seeds 1 to 8 of `rivertown`, `medina` and `harbour`, by giving a `Ground` the old maps (`water_level` 2 for a river, 1 for the sea): `slope`, `cost` and `hauls` are equal to the last bit, with the ford left out of the old one. Same region and same side agree at every place that was tried (400 on each map of `rivertown` and `harbour`).
+>
+> | Old | New |
+> | --- | --- |
+> | `W`, `H`, `C`, `NX`, `NY` | `width`, `height`, `cell`, `columns`, `rows` |
+> | `XX`, `YY` | `cell_centres(rows, columns, cell)`, for the site; `cells_in(shape)` for the rest |
+> | `h`, `bare` | `elevation`, and nothing: `bare` is the higher of `h` and `water_level` |
+> | `flood`, `rock`, `layers`, `rough` | `wet`, `rock`, `layers`, `roughness`. The tops of the layers (`rock_top`) stay in the site |
+> | `water_mask`, `water_poly` | `water`, `water_outline` |
+> | `sl`, `base_cost`, `haul`, `sources` | `slope`, `cost`, `hauls`, `supplies` |
+> | `to_water` | `distance_to_water`. The same on a coast. On a river the old one went by the middle line: up to 7 m off as a rule, 45 m at worst, near the edge of the map where water lies just outside it |
+> | `away`, `clear` | `distance_to_water`. On a river `away` was the distance to the middle line less 23 m, so the limits that go with it change a little |
+> | `side`, `sides` | `is_same_region`. Which banks the places outside lie on is for 2.4 |
+> | `cell`, `xy`, `route` | `cell_at`, `places_of`; the route is for 2.3 |
+> | `sink`, `make_ground` | `sink`, `raise_` |
+> | `ford`, `ford_n`, `ford_w`, `wait`, `crossing` | A `Crossing` (2.2) |
+> | `river`, `river_s`, `flow`, `current` | A `Flow` (2.2) |
+> | `start`, `bluff`, `promise`, `ways`, `ways_in`, `reach`, `offing`, `climate`, the name of the water, `offers` | The site (2.4) |
+> | `level`, `fill`, `made`, `born`, `tides`, `shelter`, `deep`, `depth` | The sea's process and `Shore` (5.6) |
+> | `gone`, `lost`, `before` | **No home, and none needed**: the years and the outlines are in the records `lost`, and the first ground is an object that can be kept |
+> | `wood` | **No home yet.** The site makes it (from noise, `slope`, and the distance to the middle line). The first tracks and the trees of the file read it: 2.4 |
+>
+> **What the next tasks should know:**
+>
+> - **2.2:** give `Ground` a field for its features. A crossing makes going easy (4 a cell, in place of 500), so `cost` must read the crossings; `hauls` then follows. Until then rock beyond a river costs 500 a metre of water to fetch. A crossing also changes when the bank beside it sinks, so `sink` must carry the features along.
+> - **2.3:** four calls to scipy and scikit-image are in `ground.py`: smoothing, distance, pieces, and the cost distance in `_haul_from`. `Cells` here is a pair of arrays, rows and columns, which reads a map as it is. `Road.cells` in `kinds.py` still has a line for each cell; 3.6 should take the pair.
+> - **2.4:** the saved file has one grid for all years, that of the first ground. The world does not keep the first ground, so whoever saves must.
+> - **2.5:** give `flood` as it is, water and all. The cells of the river are a metre wider than its outline; that is allowed.
+> - **5.6 and 5.7:** a bed that rises by different amounts, and stays under water, is the state of the process, which calls `raise_` when ground comes up. `raise_` with no water under it is no error: look at `gained`, and give the act up. Sunk ground now has a cliff behind it, and filled ground a steep edge (a slope of 0.12 beside water 2.1 m lower); the old maps kept the old slope, and 0.
+>
+> **Measured** on 220 by 300 cells, in ms, old in brackets: making a ground 3 to 5 (the old one is 800 to 1,900, but draws its land too); slope 2, distance 2 to 3, regions 1, cost under 1, once each; `hauls` 200 to 270, once, when first asked for after a move. Sinking a round of 60 m 1.2, its report 0.7, and all its maps but haul 5 (river 4, coast 237). An act that takes a move and undoes it 0.003. `slope_at`, `is_wet` and the like 0.0007 (0.0066); `is_same_region` 0.0013 (`side` 0.021); 500 places at once 0.027 (0.026); 100 m of a line 0.027 (0.4); the cells in a round of 60 m 0.06 (1.5). A ground with all its maps takes 3 MB.
+>
+> **Not caught:** an area narrower than a cell may change the outline and no cell, so a narrow channel does not part a region. A misspelt name in `supplies("stnoe", ...)` gives an empty list. Whoever unlocks an array on purpose can write in it.
+
 **2.1.** Two sides of a river become **regions**: connected pieces of dry ground, numbered. "The same side" is "the same region", which a coast, an island and an oasis all have an answer to.
 
 **2.5.** The land draws from streams 1, 2 and 11 only, and they are kept for this port. So the new land can be held against the old one exactly.
@@ -325,7 +386,7 @@ The first phase in which something grows. It is also the trial of the design: if
 | # | Task | Size | Needs |
 | --- | --- | --- | --- |
 | 3.1 | Fields: a function of places, registered with what it requires; `score`; emitted fields. **A map laid over the town is worked out once in a turn, unless it says otherwise** (row 377). A field says so if it must see what others did this turn, such as who lives next door. What ground is free is no overlay, and is always asked as it is now | S | 2 |
-| 3.2 | Centres and the walking view: cost of walking, distance to each kind of centre, distance to the nearest street. **It does not depend on plots, and is worked out at most once in a turn** (R1.c, row 376): a street made this turn shortens walks from the next one. Measure it on a real town | M | 1.5, 2.3 |
+| 3.2 | Centres and the walking view: cost of walking, distance to each kind of centre, distance to the nearest street. **It does not depend on plots, and is worked out at most once in a turn** (R1.c, row 376): a street made this turn shortens walks from the next one. Measure it on a real town. If it must follow changes within a turn, it can be updated in place: `ideas/walking-kept-up-to-date.md` | M | 1.5, 2.3 |
 | 3.3 | Actors and wants: households as a cohort, bodies, travellers; a want with its urgency, its source (the town, the times, given) and its project | M | 1 |
 | 3.4 | Projects: the contract (`options` as a table, `carry_out` in a transaction); the reason taken from the field that did most for the winner; a duration, and the works of a project that takes longer than a turn | L | 3.1, 3.3 |
 | 3.5 | Processes and the times: the contracts, and the turn that runs conditions, processes, shocks, wants, wear | M | 3.3 |

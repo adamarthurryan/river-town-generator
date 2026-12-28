@@ -3,6 +3,7 @@
 import importlib
 import json
 from collections import defaultdict
+from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -238,8 +239,14 @@ def test_a_row_of_today_comes_back_the_same() -> None:
 # ---- In a world
 
 
+@dataclass
+class Plain:
+    width: float = 800.0
+    height: float = 600.0
+
+
 def test_whoever_asks_for_gates_gets_posterns_too() -> None:
-    store = Store(1200)
+    store = Store(1200, Plain())
     gate = Gate(id=0, **FIRST, geom=SPOT, title="North gate")
     postern = Postern(id=1, **FIRST, geom=SPOT, title="Water gate")
     hall = Hall(id=2, **FIRST, geom=OUTLINE, title="Hall")

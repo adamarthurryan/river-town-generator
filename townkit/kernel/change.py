@@ -23,6 +23,7 @@ from typing import Any, NoReturn, Protocol, Self
 from shapely import Polygon
 
 from .ask import Ask
+from .ground import GroundMove
 from .reasons import Reason
 from .records import Earlier, Record, Source
 from .store import Entry, Store, copy_of, stands_in
@@ -52,6 +53,8 @@ class Act:
     reshaped: tuple[int, ...]
     changed: tuple[int, ...]
     """What was there already, and had another saved attribute set, such as an address."""
+    ground_moved: bool
+    """Whether it changed the ground. Where, is known by the things it made or ended."""
     told: Told | None
 
 
@@ -132,6 +135,7 @@ class Transaction:
         self._begun = False
         self._open = False
         self._first_new = 0
+        self._ground = store.ground
         self._before: dict[int, Entry] = {}
         """What it has touched, by id, each as it was."""
         self._ended: list[int] = []
@@ -199,6 +203,18 @@ class Transaction:
         self._touch(entry)
         return entry
 
+    def move_ground[Move: GroundMove](self, move: Move) -> Move:
+        """Carries out a move of the ground, and gives it back.
+
+        It must start from the present ground. Of two moves in one act, the second starts from what the first
+        one leaves.
+        """
+        self._check_open()
+        if move.before is not self._store.ground:
+            raise ValueError("this move starts from a ground that is not the present one: ask for it again")
+        self._store.move_ground(move.after)
+        return move
+
     def tell(self, title: Reason, note: Reason | None = None, *, short: Reason | None = None) -> None:
         """Puts the act in the log. An act is told once. With `short` it is marked on the time line too."""
         self._check_open()
@@ -223,6 +239,7 @@ class Transaction:
         self._begun = True
         self._open = True
         self._first_new = self._store.next_id
+        self._ground = self._store.ground
         return self
 
     def __exit__(
@@ -247,6 +264,7 @@ class Transaction:
             ended=tuple(self._ended),
             reshaped=tuple(dict.fromkeys(self._reshaped)),
             changed=tuple(self._changed()),
+            ground_moved=self._store.ground is not self._ground,
             told=self._told,
         )
         # Up to here an error undoes all. What comes after this is not undone, so it must not fail.
@@ -254,7 +272,7 @@ class Transaction:
         for entry_id in self._ended:
             self._store.sort_out(self._store.find(entry_id))
         # An act that changed nothing, or working data only, leaves no trace.
-        if act.added or act.ended or act.reshaped or act.changed or act.told:
+        if act.added or act.ended or act.reshaped or act.changed or act.ground_moved or act.told:
             self._history.keep(act)
         self.done = True
 
@@ -269,6 +287,8 @@ class Transaction:
             for one in fields(before):
                 setattr(entry, one.name, getattr(before, one.name))
         self._store.forget_from(self._first_new)
+        if self._store.ground is not self._ground:
+            self._store.move_ground(self._ground)
 
     def _changed(self) -> Iterator[int]:
         """The ids of those that had an attribute set through `change`. Refuses what is not to be set so."""

@@ -4,6 +4,7 @@ from typing import Any, NamedTuple
 
 from shapely.geometry.base import BaseGeometry
 
+from .ground import AnyGround
 from .records import Record
 from .store import Entry, Store, stands_in
 from .views import View, index_of, protect
@@ -35,6 +36,15 @@ class Ask:
         if self._reader:
             self._reader.check_year()
         return self._store.year
+
+    def ground[Kind: AnyGround](self, kind: type[Kind]) -> Kind:
+        """The present ground. The class says what it is, as it does for things, so its maps have types."""
+        if self._reader:
+            self._reader.check_ground()
+        ground = self._store.ground
+        if not isinstance(ground, kind):
+            raise TypeError(f"the ground is a {type(ground).__name__}, not a {kind.__name__}")
+        return ground
 
     def find[Kind: Entry](self, kind: type[Kind], entry_id: int) -> Kind:
         """The one with this id, whether it still stands or not."""
@@ -80,6 +90,8 @@ class Ask:
         marks = tuple(self._store.mark(kind) for kind in view.all_kinds)
         if view.ages:
             marks = (*marks, self._store.year)
+        if view.on_ground:
+            marks = (*marks, self._store.ground_mark)
         kept = self._kept.get(view)
         if kept is None or kept.marks != marks:
             answer = view.work_out(self._for(view))

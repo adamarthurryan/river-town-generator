@@ -62,7 +62,7 @@ def band(entry_id: int, **others: Any) -> Band:  # noqa: ANN401
 
 
 def store_of(*entries: Entry, year: int = 1200) -> Store:
-    store = Store(year)
+    store = Store(year, Plain())
     for entry in entries:
         store.add(entry)
     return store

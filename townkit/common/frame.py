@@ -3,8 +3,7 @@
 import math
 from dataclasses import dataclass
 
-type Place = tuple[float, float]
-"""Metres to the east and to the south, from the north-west corner of the map."""
+from townkit.ground.maps import Place
 
 
 def between(first: Place, second: Place, share: float) -> Place:

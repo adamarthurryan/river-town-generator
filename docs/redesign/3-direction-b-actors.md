@@ -40,7 +40,7 @@ Kept apart, each can have what is its own:
 
 Two gains come from the split that the single abstraction did not give:
 
-- **"Nature does not know the town" becomes a fact of the code.** A process is handed the ground and nothing else. It cannot pick the shore with the most houses, because it cannot see houses. Today that rule is kept by care (`Harbour.weak_shore`), and as an actor it would have been kept by care again.
+- **"Nature does not know the town" becomes a fact of the code.** A process is handed the ground and nothing else. The ground cannot be changed: a process gives back the change it would make, and an act carries it out. It cannot pick the shore with the most houses, because it cannot see houses. Today that rule is kept by care (`Harbour.weak_shore`), and as an actor it would have been kept by care again.
 - **Each can grow in its own direction.** Processes want things actors never will: states that move slowly, rates that depend on each other (a bay that fills grows more sheltered, and silts faster), and time scales of their own. The times want series, routes and flows. Neither is bent to fit "want, options, choice".
 
 **Wear is a process** (review R1.a). It makes the ruins, the traces and the old walls, which today are the work of `time`. It has to see what is built, and so breaks the rule in the table that a process sees the ground only. What it is handed is settled at review R3.b, with fire.
@@ -63,7 +63,8 @@ def turn(world):
     world.advance()                                                  # the clock goes on by its step
     world.conditions = context.conditions(world.year)                # the times: what is so this year
     for process in site.processes:                                   # nature moves the ground, and asks nobody
-        world.apply(process.step(world.ground, world.clock, rng))    #   and what stood there is ended, by code in common/
+        for change in process.step(world.ask.ground(Ground), world.clock, rng):
+            move_the_ground(world, process, change)                  #   an act: what stood there is ended, by code in common/
     world.apply(context.shocks(world.measures(), world.year, rng))   # and what comes from outside
     for want in sorted(world.wants(), key=urgency, reverse=True):    # then people respond, the most pressing first
         want.actor.pursue(world, want)

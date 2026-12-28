@@ -6,9 +6,9 @@
 
     wet = ask.view(wet_ground)
 
-A view depends on kinds of record or of people, on other views, and on the year if it says so. Its function
-is handed an `Ask` that refuses all else, so a view cannot read what it did not declare. It is worked out when
-it is first asked for, and again only after a change to what it depends on.
+A view depends on kinds of record or of people, on other views, and on the year and the ground if it says so.
+Its function is handed an `Ask` that refuses all else, so a view cannot read what it did not declare. It is
+worked out when it is first asked for, and again only after a change to what it depends on.
 """
 
 from collections.abc import Callable, Iterator, Sequence
@@ -37,6 +37,7 @@ class View[Answer]:
         work_out: "Callable[[Ask], Answer]",
         depends: Sequence[object],
         year: bool = False,
+        ground: bool = False,
     ) -> None:
         self.name = name
         self.work_out = work_out
@@ -45,6 +46,7 @@ class View[Answer]:
         self.views: list[View[Any]] = []
         """The views it may ask."""
         self.reads_year = year
+        self.reads_ground = ground
         for one in depends:
             if isinstance(one, View):
                 self.views.append(one)
@@ -57,6 +59,8 @@ class View[Answer]:
         """The kinds that make it old: its own, and those of the views it asks."""
         self.ages = year or any(other.ages for other in self.views)
         """Whether a new year makes it old."""
+        self.on_ground = ground or any(other.on_ground for other in self.views)
+        """Whether it is old when the ground moves."""
 
     def __repr__(self) -> str:
         return f"the view {self.name}"
@@ -74,18 +78,23 @@ class View[Answer]:
         if not self.reads_year:
             raise ValueError(f"{self!r} reads the year, and does not say so with year=True")
 
+    def check_ground(self) -> None:
+        if not self.reads_ground:
+            raise ValueError(f"{self!r} reads the ground, and does not say so with ground=True")
+
 
 def view[Answer](
-    *, depends: Sequence[type[Entry] | View[Any]], year: bool = False
+    *, depends: Sequence[type[Entry] | View[Any]], year: bool = False, ground: bool = False
 ) -> "Callable[[Callable[[Ask], Answer]], View[Answer]]":
-    """Makes a function a view. `year=True` is for one that reads the present year.
+    """Makes a function a view. `year=True` is for one that reads the present year, and `ground=True` for one
+    that reads the ground. What reads the ground alone has no kinds: `depends=()`.
 
     What stands may change with the year too, when an end comes that was set beforehand. That is a change to
     its kind, and needs no `year=True`.
     """
 
     def define(work_out: "Callable[[Ask], Answer]") -> View[Answer]:
-        return View(work_out.__name__, work_out, depends, year)
+        return View(work_out.__name__, work_out, depends, year, ground)
 
     return define
 
