@@ -51,7 +51,7 @@ class Plot:
     id: int; start: int; end: int | None
     by: Source; cause: Reason; replaces: list[int]          # an actor, a process of nature, or the times
     geom: Polygon; was: list[Outline]
-    road: int; frame: Frame; form: str; holder: ActorRef | None
+    road: int; frame: Frame; form: str                      # who lives here is written on the household
 ```
 
 The base class is the kernel's. The kinds, such as this one, are in `townkit/common/`, for the kernel has no word for anything in a town. Records are plain dataclasses, and one is whole when it is made: id, year, source and cause (review R1.a; the code is `townkit/kernel/records.py`).
@@ -60,7 +60,7 @@ What is saved and what is only worked with are told apart **in the class**, not 
 
 The saved file is written by `townkit/kernel/export.py`, and `schema.py` makes its JSON schema from the classes. What the kernel does not know, such as the land and the places outside, is given by whoever saves.
 
-**People.** Households and the bodies they form (a parish, a commune, a ruler's house). Today a household is three keys on a plot (`means`, `trade`, `empty`). As a thing of its own it can move, be without a home, belong to a people and to a quarter, and leave. The kernel has only `Group`, people who act as one; a household is a subclass outside it.
+**People.** Households and the bodies they form (a parish, a commune, a ruler's house). Today a household is three keys on a plot (`means`, `trade`, `empty`). As a thing of its own it can move, be without a home, belong to a people and to a quarter, and leave. The kernel has only `Group`, people who act as one; a household is a subclass outside it. It is written on the household where it lives, and nowhere else (`townkit/common/households.py`).
 
 ## 1.2 Change
 

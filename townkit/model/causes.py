@@ -1,0 +1,179 @@
+"""What makes people want something: a lack in the town, a call of the times, or both.
+
+    above("threat", guess(0.5)) & at_least(households, 90) & none_stands(Wall)
+
+A cause looks at the world as people see it, and says how much is lacking. **0 is nothing, and 1 is one whole
+lack**: all that it takes to be a want. 2 is twice that, such as a threat twice as high as what calls for a
+wall. A cause is asked anew each turn and remembers nothing, so a want lasts as long as its cause.
+
+A pack can bring a cause of its own: a class that builds on `Condition`, or on `Cause` if it is about members.
+"""
+
+from abc import ABC, abstractmethod
+from collections.abc import Mapping
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Any, NamedTuple
+
+from townkit.kernel.ask import Ask
+from townkit.kernel.names import not_known
+from townkit.kernel.params import Parameters, param
+from townkit.kernel.people import Group
+from townkit.kernel.records import Record
+from townkit.kernel.views import View
+
+from .outlook import Outlook
+
+
+class Origin(StrEnum):
+    """Where a want comes from."""
+
+    TOWN = "the town"
+    TIMES = "the times"
+    GIVEN = "given"
+    """A pack gives a date for it, since its cause is not known or is history's."""
+
+
+@dataclass(frozen=True, eq=False)
+class Eyes:
+    """All that people are handed when they ask themselves what they want.
+
+    They are not handed the world, so they cannot change anything here, nor draw, nor see how a run will end.
+    """
+
+    ask: Ask
+    """What stands, and who is there, as it is now."""
+    outlook: Outlook
+    """The maps over the town, as they were when people looked round this turn."""
+    conditions: Mapping[str, float]
+    """How the times are: the threat, the trade that passes."""
+
+    def condition(self, name: str) -> float:
+        if name not in self.conditions:
+            raise LookupError(not_known("the condition", name, self.conditions))
+        return self.conditions[name]
+
+
+class Lack(NamedTuple):
+    """How much is lacking, and which members lack it."""
+
+    size: float
+    members: tuple[Group, ...] = ()
+    """Empty if it is no matter of single members."""
+
+
+class Cause(Parameters, ABC):
+    """The base of all causes."""
+
+    @property
+    def origin(self) -> Origin:
+        return Origin.TOWN
+
+    @property
+    def conditions(self) -> tuple[str, ...]:
+        """The conditions of the times that it reads."""
+        return ()
+
+    @abstractmethod
+    def look(self, eyes: Eyes, actor: Group) -> Lack:
+        """How much this actor lacks now."""
+
+    @abstractmethod
+    def __str__(self) -> str:
+        """The cause in words, for whoever reads a pack or a run."""
+
+
+class Condition(Cause):
+    """A cause that holds for an actor as a whole. Several are joined with `&`."""
+
+    @abstractmethod
+    def size(self, eyes: Eyes, actor: Group) -> float:
+        """0 if it does not hold, and 1 or more if it does."""
+
+    def look(self, eyes: Eyes, actor: Group) -> Lack:
+        return Lack(self.size(eyes, actor))
+
+    def __and__(self, other: "Condition") -> "Condition":
+        return Both(first=self, second=other)
+
+
+class Both(Condition):
+    """Two conditions that must both hold. Together they call as loudly as the weaker one."""
+
+    first: Condition
+    second: Condition
+
+    @property
+    def origin(self) -> Origin:
+        return Origin.TIMES if Origin.TIMES in (self.first.origin, self.second.origin) else Origin.TOWN
+
+    @property
+    def conditions(self) -> tuple[str, ...]:
+        return self.first.conditions + self.second.conditions
+
+    def size(self, eyes: Eyes, actor: Group) -> float:
+        return min(self.first.size(eyes, actor), self.second.size(eyes, actor))
+
+    def __str__(self) -> str:
+        return f"{self.first}, and {self.second}"
+
+
+class Above(Condition):
+    """A condition of the times is higher than a limit. Twice the limit is twice the lack."""
+
+    name: str
+    limit: float = param(1.0, "as the condition", "what it must be above to call for something", least=1e-6)
+
+    @property
+    def origin(self) -> Origin:
+        return Origin.TIMES
+
+    @property
+    def conditions(self) -> tuple[str, ...]:
+        return (self.name,)
+
+    def size(self, eyes: Eyes, actor: Group) -> float:
+        value = eyes.condition(self.name)
+        return value / self.limit if value > self.limit else 0
+
+    def __str__(self) -> str:
+        return f"{self.name} is above {self.limit}"
+
+
+class AtLeast(Condition):
+    """A measure of the town is a limit or more. Twice the limit is twice the lack."""
+
+    measure: View[Any]
+    limit: float = param(1.0, "as the measure", "what it must be at least to call for something", least=1e-6)
+
+    def size(self, eyes: Eyes, actor: Group) -> float:
+        value = float(eyes.ask.view(self.measure))
+        return value / self.limit if value >= self.limit else 0
+
+    def __str__(self) -> str:
+        return f"{self.measure.name} is at least {self.limit}"
+
+
+class NoneStands(Condition):
+    """There is nothing of a kind in the town. Without this, who has a wall goes on wanting one."""
+
+    kind: type[Record[Any]]
+
+    def size(self, eyes: Eyes, actor: Group) -> float:
+        return 0 if eyes.ask.standing(self.kind) else 1
+
+    def __str__(self) -> str:
+        return f"no {self.kind.kind} stands"
+
+
+def above(name: str, limit: float) -> Condition:
+    return Above(name=name, limit=limit)
+
+
+def at_least(measure: View[Any], limit: float) -> Condition:
+    """The measure is a view that answers with one number, such as how many households there are."""
+    return AtLeast(measure=measure, limit=limit)
+
+
+def none_stands(kind: type[Record[Any]]) -> Condition:
+    return NoneStands(kind=kind)

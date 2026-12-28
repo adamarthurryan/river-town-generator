@@ -12,7 +12,7 @@ actor  →  want  →  options  →  choice  →  act  →  records, with the re
 
 | Word | Meaning | Today |
 | --- | --- | --- |
-| **Actor** | People who can change the town: a household, a craft, a body of people (parish, commune, ruler), travellers | `maker`, a text on the record |
+| **Actor** | People who can change the town: all households of a people as one, a body of people (parish, commune, ruler), travellers. A craft is no actor, but something a household has | `maker`, a text on the record |
 | **Want** | What an actor is short of, with how badly: a home, a place to pray, frontage, safety, a way out | Split over the growth goal, `short()`, `when.serves`, and the `when` of events |
 | **Project** | One way to answer a want. Code: it lists the options, and carries one out | Split over `settle`, `found`, `lane`, `nook`, `way`, and the verbs |
 | **Option** | One place and form the project could take, with its score and what it costs | The free places; the candidate sites |
@@ -67,8 +67,10 @@ def turn(world):
             move_the_ground(world, process, change)                  #   an act: what stood there is ended, by code in common/
     world.apply(context.shocks(world.measures(), world.year, rng))   # and what comes from outside
     outlook = Outlook(world, fields)                                 # people look round, once for all of them
-    for want in sorted(world.wants(), key=urgency, reverse=True):    # then people respond, the most pressing first
-        want.actor.pursue(world, outlook, want)
+    eyes = Eyes(world.ask, outlook, world.conditions)                # all that people are handed when they ask what they want
+    for want in gather(eyes):                                        # then people respond, the most pressing first
+        if want := want.as_it_is(eyes):                              #   unless another has met it meanwhile
+            pursue(world, outlook, want)                             #   its project acts (task 3.4)
     world.apply(wear.step(world.fabric, world.clock, rng))           # houses wear out: a process on what is built
 ```
 
@@ -102,6 +104,11 @@ This is the question B has to answer well, because it replaces the dates in toda
 | **The town** | 420 households have no church within reach. Free places have run out. A house has no street | A measure on the world. No date at all |
 | **The times** | Raids are common and the town is rich, so the ruler wants a wall. Cannon come, and the wall is worth nothing | A condition from the context, which the want reads. The condition has a date and a spread, as layers have today |
 | **Given** | A scenario wants its hall built about 1065 | A date, a spread, odds and a chance. This is today's event, unchanged |
+
+The code is `townkit/model/`: `causes.py`, `actors.py`, `wants.py`. What building it showed:
+
+- **A want is not kept.** It follows anew each turn from its cause, so every cause must say when it ends: a wall is wanted while the threat is high *and none stands*. A given date says from when, and never until when.
+- **One scale, in years.** Urgency is one over the years they would still wait: 1 can wait a year, 0.1 ten. A pack gives each aim its `patience`, the years they would go on without it if it were only just lacking, and the size of the lack does the rest. This takes the place of `standing` below.
 
 **The rule (the user, Dec 28, 2026):** what people do comes out of the town, with the times as pressures on it; what nature does is chance. A given date is the exception.
 
@@ -153,7 +160,7 @@ So there is one rule, and not a list of great works. A house and a cathedral are
 
 **Each step leaves a town that holds together.** "Whole or not at all" is the rule for the step, not for the works. A street still passes where the wall has not closed. What can be known before the start, such as whether a line has two gates, is checked before any ground is taken.
 
-**Going on is a want like any other.** Every turn it is weighed against what else its holders want, at the cost of what is left. They can go on, wait, make the plan smaller, or give it up. Another body can take it over.
+**Going on is a want like any other.** It is the same want as at the start, which lasts because the wall is not there yet. Every turn it is weighed against what else its holders want, at the cost of what is left. They can go on, wait, make the plan smaller, or give it up. Another body can take it over.
 
 **What drives them to finish is mostly real.** The ground is cleared already, less is left to pay with every step, and a wall protects little until it closes. A vow, or a founder's pride, can be a named number that fades. There is no general bonus for going on.
 
@@ -188,7 +195,7 @@ project = "cut_lane"
 
 [actors.ruler.wants.frontage]
 project = "cut_lane"
-standing = 0.33                              # against the commune's 1: one lane in four is the ruler's
+patience = 9                                 # against the commune's 3: he can wait longer
 
 # in the Maghreb pack
 [actors.neighbours.wants.frontage]
@@ -203,7 +210,7 @@ A people with no ruler has no such actor. Nothing in the kernel knows what a rul
 ```toml
 [actors.ruler.wants.safety]
 project = "enclose"
-when = { threat = 0.5, households = 90 }     # from the context's conditions, and the town
+when = { threat = 0.5, households = 90, none = "wall" }     # from the context's conditions, and the town
 takes_in = 0.9
 material = "stone"
 
@@ -234,4 +241,4 @@ Taking it down is the same want turned round: upkeep costs, and `wall.worth` has
 - **Some things sit on the line.** A fire starts by chance but spreads through what people built. The wear of a house is nature's, and its rebuilding is people's. Such things are split in two: a process that does the harm, and wants that answer it. Where to cut is a judgement each time.
 - **Today's towns are gone.** The same seed grows another town. `known.py` and the viewer towns start again.
 - **More to read before the first house appears.** A new developer must hold four ideas before any code makes sense. Today they can follow `Town.run` line by line.
-- **Speed must be kept in mind.** A want for each household each turn would be slow. Households act as a cohort, and options are tables, as scores are today.
+- **Speed must be kept in mind.** A want for each household each turn would be slow. Households act as a cohort, and options are tables, as scores are today. Measured: a thousand households over 30 turns take 0.2 s.

@@ -72,6 +72,7 @@ class Plot(Record[Polygon]):
     """The street it faces. This is an address, and changes when that street is replaced."""
     trade: Saved[str | None] = None
     empty: Saved[list[Vacancy]] = field(default_factory=list[Vacancy])
+    """Do not set this or `trade` by hand: `households.move_in` and `leave` do."""
     people: Saved[int] = 0
     """Which people laid it out. 0 is the first."""
 
@@ -81,7 +82,7 @@ class Plot(Record[Polygon]):
 
     @property
     def is_lived_on(self) -> bool:
-        """Whether somebody lives there now, or works there."""
+        """Whether somebody lives there now, or works there. Who it is, `households.dweller_of` knows."""
         return not self.empty or self.empty[-1].until is not None
 
 

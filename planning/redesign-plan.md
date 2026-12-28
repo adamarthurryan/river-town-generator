@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 and 3.2 are done. It stops at review R3.a, after 3.4.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.3 are done. It stops at review R3.a, after 3.4.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -62,8 +62,8 @@ The user has agreed to the first (row 359). The other two follow from rows 350 a
 townkit/
     kernel/      world, store, ask, people, records, change (transactions, history), views, chance, clock, params, reasons, names, capabilities, export, schema
     ground/      Ground, features (crossing, flow, shore, bluff), the contract of a site, raster helpers (cost distance, distance transform)
-    model/       actors, wants, projects, processes, the times, fields, the turn
-    common/      what every town needs: the kinds of record, centres, walking and traffic; the projects take_plot, build_house, cut_lane, found_compound, wear_road, way_out;
+    model/       actors, causes, wants, projects, processes, the times, fields, the turn
+    common/      what every town needs: the kinds of record, households, centres, walking and traffic; the projects take_plot, build_house, cut_lane, found_compound, wear_road, way_out;
                  the process wear; the plot forms strips and courtyards
     author/      the vocabulary a pack may import, and the commands check, describe, try, look, explain
 packs/
@@ -677,6 +677,52 @@ The first phase in which something grows. It is also the trial of the design: if
 > **For 3.7 and 4.1, a lane that was cut this turn** is still a field on the held map. So the places on it seem far, at 9 a metre to the next street, and few will take them before the next turn. The old town looked again after each lane. If towns grow too slowly by this, measure it there first. A project that cuts several lanes in one turn must see the first when it plans the second: `ask.view(streets, now=True)` costs 7 ms.
 >
 > **Not caught:** a landmark that is made without `centre_of` is no centre, and nobody is told, also if its project promises one; two hearts; two `Walking` with other numbers in one table of fields; a pass through hills whose crossing has a wait, for the wait is on water only.
+
+> **Handover, 3.3.** Made: `townkit/model/causes.py` (`Eyes`, `Cause`, `Condition`, `above`, `at_least`, `none_stands`), `townkit/model/actors.py` (`Aim`, `Given`, `Body`, `Travellers`, `ActorSorts`, `Actor`, `bring_in`, `join`, `members_of`), `townkit/model/wants.py` (`Want`, `gather`) and `townkit/common/households.py` (`Households`, `Craft`, `Household`, `come`, `move_in`, `move_out`, `leave`, `homes_agree`). Tests are in `tests/model/`: `test_actors.py`, `test_wants.py`, `test_households.py`. The kernel was not opened.
+>
+> **Actors.** What a pack writes is a *sort* of actor. An `Actor` is one of that sort in the town, with a start and an end. So there may be two parishes, or no ruler yet.
+>
+> | Sort | Knows of itself | Who needs it |
+> | --- | --- | --- |
+> | All | Name, title (the maker on a record), aims, and the years drawn for dates that are given | 3.4, 5.1 |
+> | `Households` | How a home is come by, for each craft and for the rest; how rare the rich are | 3.7, 4.2 |
+> | `Body` | Its seat; its members are those who joined | Seat: 4.3, 5.1. Members: 4.3, 8.4 |
+> | `Travellers` | Nothing more, and may have neither seat nor members | 3.6 |
+> | A `Household` | Means, craft, home, and what it belongs to | 3.7, 4.2, 4.5, 6.1 |
+>
+> - **Each household is a `Group` of its own**, and not a line in arrays on the cohort. The cohort still acts for all: one want for those without a craft, and one for each craft, so places are scored once for many. But nothing of a single household is hidden, and undoing, chance, history and leaving all come from the kernel as it is. The marks on a `Group` that R1.c asked for are not needed.
+> - **No act for a change of number.** All who come in a turn come in one act. The act that takes a plot also sets the home. `history.of(household.id)` is its life: it came, it was housed, it left.
+> - **Where somebody lives is on the household only** (`home`, the id of a plot). `home_of` gives the plot if that still stands. So a plot that ends, for whatever cause, leaves people who want a home, and has nobody to tell. If only the house falls, the plot is still theirs; wanting a house again is another aim (3.8).
+> - **`Plot.empty` and `Plot.trade` stay**, for the saved file and for the maps of 3.1 and 3.2. They say whether, and not who. `move_in`, `move_out` and `leave` write them in the same act. `homes_agree` is a check for a debug run. **For 3.7:** give it to every `World` in a test. It refuses a plot that nobody moved into.
+> - **For 4.6, joining plots:** whoever joins two moves the household into the new one with `move_in`. If that is forgotten it wants a home. **For 3.7 and 4.6:** the gaps of a house (`Building.empty`) are not written yet.
+> - **Names for chance.** `household tanner 1200.2` is the second tanner of 1200. One more tanner, or one more without a craft, moves no draw of the others. An heir (4.5) should be named after whom he follows, with a plain `tx.add(Household, name=...)`.
+> - **Who belongs to whom** is on the member (`belongs_to`). When a body is dissolved nothing is cleaned up: only what stands counts.
+> - The source of an act is `actor.source`, with the title of the sort. A craft is no actor: a tannery is made by `household`, as today.
+>
+> **Wants.** An `Aim` is what a pack writes: name, project, cause (`when`), patience, and maybe a date. While the cause holds it gives rise to a `Want`: actor, aim, urgency, members and `count`.
+>
+> - **A want is not kept.** `gather(eyes)` makes them anew each turn from what is so. A want is gone when its cause is, and nobody drops it. Before each is answered, `want.as_it_is(eyes)` asks again, with the urgency of the start of the turn.
+> - **Urgency is one over the years they would still wait**: 0 is no want, 0.1 can wait ten years, 1 one year, 2 half a year. It is the size of the lack over the `patience` of the aim. A lack of 1 is just enough to be a want; a threat twice the limit is a lack of 2. A pack's author asks of each want alone how long these people would go on without it, and never what comes before what. Whether that is kept to, no code can check.
+> - **Ties:** the want for fewer goes first, then by name. So tanners choose before the many, as today, without a number that says so. The order in a pack never counts. Who is richest choosing first is within one want, and for the project.
+> - **Causes** are objects that print. `above("threat", 0.5) & none_stands(Wall)` calls as loudly as the weaker of the two. `at_least(households, 90)` takes a view, so a misspelt measure is found by pyright.
+> - **A date that is given** (`Given`) says from when, and why it is given. The cause is still required, and says until when. Odds, a latest year and a chance for each turn are for 5.1.
+> - **Going on with a works needs nothing of its own** (row 374). As long as no wall stands and the threat lasts, the ruler wants a wall, and the project finds its works. If the threat falls, the want is gone and the works stands still. **For 3.4:** a half-built thing must not count as the thing, and what is left to pay has to reach the urgency or the score.
+> - **What people are handed** is `Eyes`: `ask`, the outlook, and the conditions of the times. Not the world, so a cause cannot act, draw, or see how the run ends.
+>
+> **Refused:** a craft, an actor or a condition that is not known, with the nearest name; a project given as a text; two aims, crafts or sorts of one name; a second actor of a name that is there. `ActorSorts.check_conditions` finds a condition the times do not have before a town is grown. **For 3.5 and 3.9:** nothing calls it yet.
+>
+> **Projects** (`Project` in `actors.py`) have only a name so far. **For 3.4:** fill that protocol. `Want.members` has the type `Group`, for the model does not know households, so `take_plot` must narrow it.
+>
+> **For R3.a:**
+>
+> 1. **The order says who goes first, and not how often.** All wants are answered every turn, so a church that can wait 30 years is tried for in the same turn as a roof. Today a chance in each turn sees to that. Urgency is a rate for one year, so the turn could take `1 - exp(-urgency * years)` as the chance that a want is acted on. Then one number gives both, and a ruler with three times the patience of the commune cuts one lane in four. Not built.
+> 2. **Homes now come before great works.** Today events and compounds take their ground first in each turn, and homes what is left. By urgency it is the other way round. In one turn that is some twenty plots. Look at it in 3.7 and 4.3.
+> 3. **Is it a hidden list?** Each number has a meaning by itself, and sizes move it. But the size of a lack is not on one scale by nature: a threat at twice its limit, and twice as many without a church, are both 2 because we say so.
+> 4. A household that finds no home wants one for ever. When it gives up and leaves is for 3.7 or phase 7.
+>
+> **Measured**, for a cohort with ten crafts over 30 turns, for the whole run: with 1,000 households 50 ms to come, 45 ms to gather wants and ask again, 0.12 ms for each that takes a plot. With 4,000 (3,200 at once): 0.2 s, 0.15 s, and 0.26 ms each. The history has one act for each turn's newcomers and one for each plot taken or left.
+>
+> **Not caught:** a home that is set by hand, or a household ended with `tx.end`, outside a debug run; a cause that never ends, such as a wall wanted without `none_stands(Wall)`; working data that people should not know, such as `Building.life`, which `ask` shows; one large work at a time for a body, which is for 3.4.
 
 **3.3 Households as a cohort.** One actor stands for all households of a people. Its members are the households, each with its means and its craft. Its want "a home" has as many places to fill as there are members without one. So options are scored once for all, as today.
 

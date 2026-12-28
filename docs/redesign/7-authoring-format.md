@@ -24,7 +24,7 @@ A model does not tire of syntax and does not need a format that is kind to the e
 | --- | --- |
 | A program can do anything | A pack may import `townkit.author` and other packs, and nothing else. Only a site, which makes a land out of maps and shapes, may import numpy and shapely as well. A test reads the syntax tree and holds it, as `test_structure.py` does today |
 | The second line silently wins | `Culture.add()` refuses a name that is there. To change something, say so: `culture.change('tanner', share=0.02)` |
-| A function cannot be shown in a report | Conditions are small objects that print: `above('threat', 0.5) & at_least('households', 90)`. A plain function is allowed, with a line of text that says what it asks |
+| A function cannot be shown in a report | Conditions are small objects that print: `above('threat', 0.5) & at_least(households, 90)`. A plain function is allowed, with a line of text that says what it asks |
 | Weaker checks than the loader's | The checks are the same ones, moved into the constructors, and they name the line in the pack |
 | It invites tuning a town by code | The description is still plain numbers, and `townkit describe` prints a pack as a table. Logic is in classes with names, not in the description |
 
@@ -54,13 +54,14 @@ A model does not tire of syntax and does not need a format that is kind to the e
 
 ## What a culture looks like
 
-A sketch. The names will move; the shape is the point.
+A sketch. The names will move; the shape is the point. Actors, aims, crafts and causes are as built in task 3.3: each is whole when it is made, by keyword, and does not change after that.
 
 ```python
 """North-west Europe: timber towns on long plots along the street.
 Research: ideas/settlement-generator.md."""
-from townkit.author import (FLOW, SHORE, Body, Craft, Culture, CutLane, Emits, Enclose, Given, Households, Material,
-                            Strips, Streets, TakePlot, Told, above, at_least, guess)
+from townkit.author import (FLOW, SHORE, Aim, Body, Craft, Culture, CutLane, Emits, Enclose, Given, Hall, Households,
+                            Material, Strips, Streets, TakePlot, Told, Wall, above, at_least, few_free_places, guess,
+                            households, none_stands)
 from packs.traditions import waterside
 from . import projects                                   # what only this culture does
 
@@ -76,7 +77,20 @@ def culture(site):
         ],
     )
 
+    of_tanner = {'water': 2.4, 'near.trade': 1.5, 'steepness': -9.0}
+    if site.has(FLOW):                                  # a form for the land is an `if`
+        of_tanner['flow.below'] = 1.2
+    if site.has(SHORE):
+        of_tanner['landing'] = -1.2
+        waterside.add_to(c)                               # a tradition is a function
+    tanner = Craft(
+        name='tanner', title='Tanner', share=guess(0.035),
+        emits={'nuisance': Emits(strength=0.6, reach=45)},
+        home=TakePlot(needs=of_tanner, because='Hides need water, and the smell keeps other people away'),
+    )
+
     c.add(Households(
+        name='household', title='household', crafts=(tanner,),
         home=TakePlot(
             needs={'near.heart': 4.0, 'steepness': -9.0, 'flood': -3.0, 'traffic': 0.4},
             lean={'land_value': 1.2, 'nuisance': -2.0},          # the rich add these, the poor take them away
@@ -84,31 +98,24 @@ def culture(site):
         ),
     ))
 
-    tanner = c.add(Craft(
-        'tanner', title='Tanner', share=guess(0.035),
-        emits={'nuisance': Emits(strength=0.6, reach=45)},
-        workplace=TakePlot(
-            needs={'water': 2.4, 'near.trade': 1.5, 'steepness': -9.0},
-            because='Hides need water, and the smell keeps other people away',
+    lane = CutLane(gap=44, because='A lane into the backland')
+    c.add(Body(name='commune', title='households together', aims=(
+        Aim(name='frontage', project=lane, when=few_free_places(), patience=guess(3)),
+    )))
+
+    c.add(Body(name='ruler', title='ruler', aims=(
+        Aim(name='frontage', project=lane, when=few_free_places(), patience=guess(9)),
+        Aim(
+            name='safety', patience=guess(3),                     # years they would go on without it
+            project=Enclose(takes_in=0.9, material='stone', title='Town wall', told=Told(
+                'The town is walled', 'It has {gates} gates. {inside}% of the houses are inside.')),
+            when=above('threat', 0.5) & at_least(households, 90) & none_stands(Wall),
         ),
-    ))
-    if site.has(FLOW):                                  # a form for the land is an `if`
-        tanner.workplace.needs['flow.below'] = 1.2
-    if site.has(SHORE):
-        tanner.workplace.needs['landing'] = -1.2
-        waterside.add_to(c)                               # a tradition is a function
-
-    commune = c.add(Body('commune', title='households together'))
-    commune.wants('frontage', CutLane(gap=44, because='A lane into the backland'))
-
-    ruler = c.add(Body('ruler', title='ruler'))
-    ruler.wants('frontage', CutLane(gap=44), standing=0.33)          # against the commune's 1
-    ruler.wants(
-        'safety', Enclose(takes_in=0.9, material='stone', title='Town wall'),
-        when=above('threat', 0.5) & at_least('households', 90),
-        told=Told('The town is walled', 'It has {gates} gates. {inside}% of the houses are inside.'),
-    )
-    ruler.wants('seat', projects.Stronghold(away=(120, 260)), given=Given(earliest=1040, spread=60))
+        Aim(
+            name='seat', project=projects.Stronghold(away=(120, 260)), when=none_stands(Hall),
+            given=Given(earliest=1040, spread=60, because='When lords built here is not known'),
+        ),
+    )))
     return c
 ```
 
