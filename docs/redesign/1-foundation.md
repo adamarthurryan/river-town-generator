@@ -145,15 +145,20 @@ A site is then: the ground, its features, its ways in, and what nature does ther
 
 ## 1.7 Words and numbers
 
-**No sentence in code.** An act gives a *reason*: a key and some facts, `Reason('plot.busy_street')`, `Reason('lost.to_sea', lost='12 houses and the quay')`. The pack that owns the key owns the sentence. A town in another language, or with other words for the same act, is a change of data only.
+**No sentence in code.** An act gives a *reason*: a key and some facts, `Reason('plot.busy_street')`, `Reason('lost.to_sea', {'lost': '12 houses and the quay'})`. The pack that owns the key owns the sentence. A town in another language, or with other words for the same act, is a change of data only.
+
+The sentences of all packs are put together in one `Sentences` (`townkit/kernel/reasons.py`). A sentence that another pack has given is refused, unless the pack says that it changes it. The defaults that come with `townkit` are kept apart: a pack's own sentence goes before a default without a word about it. A sentence holds facts by name, `'It has {gates} gates'`. A fact that is missing is refused by name, and a fact that is not used is allowed.
 
 **No number without a name.** Whatever reads a number declares it, with a default, a unit, a line of explanation, and whether it is a guess:
 
 ```python
-REST = param('slot.rest', 40, 'years', 'how long a place that could not be built on is left alone', guess=True)
+class Slots(Parameters):
+    rest: float = param(guess(40), 'years', 'how long a place that could not be built on is left alone', least=0)
+
+Slots(rest=source(25, 'ideas/a-note.md, leases'))        # a pack sets it, and says where it is from
 ```
 
-A pack's data may set it. The guide to the format is generated from these, so it cannot fall behind. This is what `mechanisms.py` does today for settings, widened to every number.
+In code `slots.rest` is a plain number. A parameter always belongs to a class, such as a project, and never stands alone in a module: a pack could not set that for one people and not for another. The code is `townkit/kernel/params.py`. `parameters_of` lists all that a class has, with unit, meaning, and whether each number is a guess or has a source. The guide to the format is generated from these, so it cannot fall behind. This is what `mechanisms.py` does today for settings, widened to every number.
 
 ## 1.8 What the foundation mends
 

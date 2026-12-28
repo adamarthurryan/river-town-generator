@@ -76,8 +76,8 @@ There is no "one event in a turn". Nature does not queue behind a market charter
 
 ```python
 @project('cut_lane', answers='frontage', requires=['ground'])
-class CutLane:
-    gap = param(44, 'm', 'ground further than this from any street is unreached')
+class CutLane(Parameters):
+    gap: float = param(44, 'm', 'ground further than this from any street is unreached')
 
     def options(self, world, actor, want):
         """Places a lane could lead to, each with a score. A table, so a thousand cost no more than one."""

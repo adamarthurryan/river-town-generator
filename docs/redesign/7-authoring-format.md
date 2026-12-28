@@ -48,7 +48,7 @@ A model does not tire of syntax and does not need a format that is kind to the e
    | `python -m townkit try <scenario> --small --seeds 1-3` | The log of each town, what the rules found, which agents do no better than chance, a few numbers | Under 30 s |
    | `python -m townkit look <scenario> <seed> --years 1100,1400,1750` | PNG files of the town in those years, which a model can open and read | A town's time |
    | `python -m townkit explain <file> <record>` | Why this thing is here: the want, the options, the scores | At once |
-6. **Guesses and sources are part of the format.** `guess(0.035)` marks a number with no source. `source('ideas/medina-research.md', 'tanneries')` ties one to its note. `townkit describe --guesses` lists them. "Research first; mark guesses as guesses" becomes something the tools can see.
+6. **Guesses and sources are part of the format.** `guess(0.035)` marks a number with no source. `source(0.035, 'ideas/medina-research.md, tanneries')` ties one to its note. `townkit describe --guesses` lists them. "Research first; mark guesses as guesses" becomes something the tools can see.
 7. **A pattern to copy.** One small culture, complete and commented, that the tests grow. A model writes better from a good example than from a specification.
 8. **The same seed, the same town**, so that a change to a pack can be judged with `tools/compare.py`.
 

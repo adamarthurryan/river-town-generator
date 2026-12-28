@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Tasks 1.1 to 1.6 are done, and reviews R1.a and R1.b are held.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Tasks 1.1 to 1.7 are done, and reviews R1.a and R1.b are held.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -210,6 +210,20 @@ Nothing here knows what a town is.
 > - **Measured:** a new stream takes 20 microseconds and some 1.2 kB, and asking again 0.6 microseconds. Ten thousand plots with two purposes each take 0.4 s and 25 MB.
 > - The same draws on every machine hold for one version of numpy, which `requirements.txt` fixes.
 > - The scripts of review R1.b were changed to make and move a world in the new way.
+
+> **Handover, 1.7.** Made in `townkit/kernel/`: `params.py` (`Parameters`, `param`, `guess`, `source`, `parameters_of`), `Sentences` in `reasons.py`, and `names.py` (`not_known`), with tests beside those of the rest.
+>
+> - **One form for a number.** `gap: float = param(guess(44), "m", "...", least=5)` in a class that builds on `Parameters`. The class is a frozen dataclass without a decorator, and a pack sets the number by keyword, `CutLane(gap=30)`. A constant of a module has no form: a pack could not set it for one people only. Numbers that belong to no project get a small class of their own, and whoever reads them is handed an object of it.
+> - **The type must be written**, `gap: float`. The sketch without it does not work: pyright then does not see a keyword. It is refused when the class is defined, as are a bare number, an empty unit and an empty meaning. What has no unit says "share" or "count".
+> - **A number is an int, a float, or a tuple of these**, such as a width from 7 to 12.5. `least` and `most` hold for each number in it. That the first of a pair is the smaller is not checked. There is no form for a choice: use `Literal` for a word. Pyright checks it, but nothing does at run time yet.
+> - **Guesses.** `guess(...)` and `source(..., "note, part")` go round a default and round a value that a pack sets, in the same way. So `guess=True` is gone. They are in the kernel because the class takes the mark off. They work only on a whole parameter: inside a tuple the mark is refused, and in a plain table such as `needs={...}` nothing takes it off. That is for 3.1 or 3.9.
+> - **A value that is set without a mark has no origin**, also if the default was a guess. `dataclasses.replace` loses the marks of all values. `culture.change(...)` must not use it as it is.
+> - **For 3.9:** `parameters_of(CutLane)` and `parameters_of(CutLane(gap=30))` give name, type, value, default, unit, meaning, guess, source and range. Other attributes, such as a title, are allowed and are not listed. `townkit.author` has to pass on `Parameters`, `param`, `guess` and `source`. Refusals do not name the file and line yet.
+> - **Sentences.** `add(pack, {...})`, `change(pack, {...})` and `add_defaults({...})`. An object of `Sentences` is the `words` that `to_saved` wants. Defaults are kept in a table of their own, so the order does not matter. A key that is misspelt is found by `change`, but not by `add`, which takes it for a new one.
+> - **Facts** are put in as they are; a number is rounded to 0.1, and 3.0 is written as 3. So give a share as per cent. In braces stands a name and nothing else. There are no plural forms: a fact brings its own word, "2 houses". Then that word is in code, which the standards do not want. Settle it when the first such sentence is ported.
+> - **For 3.4 and 3.9, missing words.** A missing key is found only when the sentence is asked for. To find it before a town is grown, a project must list the reasons it can give, with example facts. `check` then calls `words(reason)` for each, and compares the keys to find sentences that nobody reads. Nothing lists them yet.
+> - **For phase 6, and R1.c: two peoples with other words for one key.** There is one sentence to a key in a whole run. If two cultures each replace the default for one key, the second is refused, and with `change` its words go on the first one's records too. Either a pack's keys begin with its name, or the words are chosen by who made the record.
+> - **For 1.8:** `not_known("the capability", name, known)` gives the text of a refusal, with the nearest match.
 
 **1.2 Records.** The kinds of today, from `export.py` and `how-it-works.md`, section 10: road, plot, building, compound, landmark (hall, market), wall, gate, bridge, quay, ground, lost, sea, damage, trace, ruin, old wall. Each with `id`, `start`, `end`, `by` (a source: actor, process or the times), `cause` and `why` (reasons), `replaces`, `geom`, `was`. Working data (map cells, frames) is on the class too, marked not saved.
 
