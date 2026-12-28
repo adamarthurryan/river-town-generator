@@ -47,7 +47,7 @@ To show a new town in the viewers, add its file name to `TOWNS` near the top of 
 | `scenarios/contexts/` | `medieval-europe`, `medieval-maghreb` and `roman-west`: the first and last year, and what comes from outside: trade, conquest, plague, the end of an empire |
 | `scenarios/cultures/` | `northwest-europe`, `maghreb` and `roman`: growth, plots, what each agent looks for, eras, materials, names and events, and at the end what these people do at a river or on a coast. Change them without touching code |
 | `scenarios/traditions/` | What several cultures share: `islamic-town` (mosques, bathhouses, funduqs) and `waterside` (merchants, fishers, shipwrights) |
-| `tests/` | Rules every town must obey, small towns that take seconds, tests of the loader, and a check on which code may read the scenario. `pip install -r requirements-dev.txt`, then `pytest`, or `pytest --full` |
+| `tests/` | Rules every town must obey, small towns that take seconds, tests of the loader, a check on which code may read the scenario, and a measure of whether agents stand where they want to (`tests/sense.py`). `pip install -r requirements-dev.txt`, then `pytest`, or `pytest --full` |
 | `rivertown/scenario.py` | Puts a scenario together from its parts, and stops on names it does not know |
 
 A scenario's own lines go on top of its parts, a site, a culture and a context (the years, and what comes from outside); no two parts may set the same thing. The rules are at the top of `scenarios/rivertown.toml`. A culture can be tried on any site.

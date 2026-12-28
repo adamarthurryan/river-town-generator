@@ -621,6 +621,64 @@ For each agent with a strong need, over a batch of seeds: compare the field at i
 
 *Done when* it passes for real towns and fails for dull ones.
 
+**Handover, task 10.**
+
+*Built.* Nothing in the generator changed, and all 17 viewer towns are the same.
+
+- `tests/sense.py`: the measure, and a command: `python tests/sense.py harbour 1-8`, with `--dull` for the control. What is compared with what is at the top of the file.
+- `tests/test_sense.py`: the measure on made-up plots in the quick set. In `pytest --full`, one verdict for each scenario over its seeds 1 to 3, and three dull towns.
+- `SENSELESS` in `tests/known.py`: the agents that do no better than chance in those three towns, each with a reason.
+- `grow.town` in `tools/grow.py` gives the grown `Town` itself, from a scenario that may be changed first.
+- `pytest --full` takes 4 min 12 s, 24 s more than without. That is nearly all for growing the three dull towns; reading a town takes under a second. No other town is grown twice.
+
+*The before picture.* Seeds 1 to 8 of all five scenarios; none was thrown away. Scores are in spreads of the draws. Strong needs only:
+
+| Scenario | Clearly better than chance | Not |
+| --- | --- | --- |
+| `rivertown` | tanner (downstream +12), dyer (water +21, nearness +19, distance +7, downstream +4), smith (traffic +11) | church: unclear |
+| `harbour` | merchant (landing +57, distance +15, traffic +12), fisher (water +43, cheap land +21, distance +4), tanner (water +34, distance +5), shipwright (water +24, distance +4), dyer (water +17, nearness +15, distance +8), smith (traffic +13) | church: no |
+| `medina` | tanner (water +42, nearness +19, downstream +5), dyer (water +28, nearness +18), smith (traffic +15), cloth seller, coppersmith and bookseller (the great mosque +8, +7, +5), mosque (density +6), funduq (traffic +6, privacy +3), shoemaker (traffic +5) | great mosque and hammam: no. Perfumer: unclear |
+| `medina-harbour` | all 18: the trades and shops as above, customs house and foreign funduq (landing +9, +5), arsenal (water +9), great mosque (nearness +6), hammam (density +4) | |
+| `roman-grid` | dyer (water +24, nearness +19, distance +7, downstream +4), tanner (downstream +11), smith (traffic +9) | church: unclear |
+| dull river town, 7 towns (seed 5 has too few houses) | none | dyer, smith, church: no. Tanner: unclear (downstream +2.6) |
+
+*Strong needs that do not clearly beat chance.* `Chance` is how often luck does as well. The reasons are readings of the numbers, not tests, unless one is given.
+
+| Agent and need | Where | Pull | Score | Chance | Likely reason |
+| --- | --- | --- | --- | --- | --- |
+| dyer, away from nuisance | all five | 0.17 to 0.48 | -4 to -19 | 1.0 | Overridden by water: tanners want it too. In the medina dyers sit in five times the nuisance of a free place |
+| merchant, away from nuisance | medina-harbour | 0.33 | -8.0 | 1.0 | Overridden by the landing |
+| tanner, cheap land | river town, harbour, Roman | 0.47 to 0.48 | -3.6 to +0.2 | 0.42 to 1.0 | Overridden by nearness and distance: land near the heart is dear |
+| dyer, cheap land | harbour | 0.19 | -8.7 | 1.0 | The same |
+| church, apart from churches | river town, harbour, Roman | 1.5 to 1.9 | -0.2 to +0.7 | 0.25 to 0.62 | Overridden by nearness and density. Free places taken at random lie far apart anyway |
+| mosque, apart from holy places | both medinas | 1.7, 1.8 | -2.6, -1.8 | 0.96 to 0.99 | The same |
+| hammam, apart from bathhouses | both medinas | 1.2 | -3.1, -1.9 | 0.96 to 0.99 | The same. Two in one town stand 90 to 230 m apart, mostly closer than two plots taken at random |
+| foreign funduq, funduq, apart from inns | medina-harbour | 0.5, 0.6 | -1.2, +1.5 | 0.89, 0.06 | Overridden by the landing, and by nearness |
+| great mosque, off flood land | medina | 1.5 | -0.5 | 0.73 | Goes to the heart, wet or dry: on flood land in 4 of 8 towns |
+| church, mosque, funduq, smith, off flood land | the river scenarios | 0.7 to 1.3 | 0 to +2.6 | 0.001 to 0.54 | Leans the right way, or is lost to traffic (smith in the river town) |
+| perfumer, near the great mosque | medina | 0.44 | +2.2 | 0.014 | Booksellers and cloth sellers bid for the same shops |
+| coppersmith, traffic | medina-harbour | 0.16 | -10.6 | 1.0 | Overridden by keeping away from the great mosque |
+| shipwright, arsenal, away from houses | the harbours | 0.3 to 0.7 | -0.2 to +1.5 | 0.06 to 0.57 | Overridden by water and distance |
+| customs house, no dead ends | medina-harbour | 0.44 | -1.8 | 0.94 | Overridden by the landing |
+| dyer, level ground; fisher, few houses; great mosque, no dead ends | harbour; medina-harbour twice | 0.2 to 0.4 | +1.2 to +2.9 | 0.0004 to 0.003 | Leans the right way. Not clear after counting how many were asked |
+
+*Differs from the design.*
+
+- **Chance is not other plots of the town.** Against those, dull trades passed: tanners on cheap land (+7.8), and weaker needs of smiths for few houses (+8.6). Other plots are nearly all households, who want to be near the heart, so an agent that takes any free place looks as if it sought the cheap, empty edge. Plots of about the same date did not help (+9.9 and +10.0), and plots as far from the heart helped only in part. Chance is now the places that were free when the agent chose, for real and dull towns alike. There the same two needs score +0.6 and -0.2.
+- To know what was free, `sense.watch()` wraps methods of `Town` while it grows. It draws nothing.
+- An agent's own nuisance, holiness and households are taken out of what it is judged by.
+- Verdicts are `yes`, `no` or `unclear`, and only `no` goes on the list.
+- Households are left out: they are nearly the whole town.
+
+*The next tasks need to know.*
+
+- **What it does not show.** That an agent does no better than chance does not mean that its need does nothing. The need to stand apart may well keep churches from standing closer still. To know, grow the towns without it.
+- **It is an easy test for a wish to be near the heart**, because most free places lie far out.
+- **The dull control is not perfectly random.** It has some odd scores (tanners: steepness -4.0, downstream +2.6; dyers: traffic -3.7). With a new `taste` for every place each turn they were gone: nothing beyond 2.2 for any trade in 20 towns. The likely reason is that the taste of a place is fixed, so the best go early, and later choices fall more often on new lanes.
+- **`tests/sense.py` wraps** `Town.claim`, `resettle`, `offers`, `buy_out` and `found`. A new way to take a place needs a line there, or its places are left out without a word.
+- **Task 11.** After nature stops choosing, run seeds 1 to 8 of both harbours and compare with the tables above. The harbour's `SENSELESS` may change. Fields are read at the end, so a landing that moves late lowers the merchants' score.
+- **Sprint 1b.** The dyers beside the tanners, and the bathhouses close together, are worth a look when livelihoods are built.
+
 ### 11. The site moves its own ground
 
 Harbour towns will change in this task, on purpose. The sea is the test case; `parts-and-interfaces.md` has the design.

@@ -464,6 +464,8 @@ A *place* is a small table: a point on the street (`front`), a point in the plot
 
 Any name an agent `emits` is a field too: each source gives `strength * exp(-distance / reach)`, and sources add up. Tanners emit `nuisance`, smiths `fire_risk`, churches `sanctity`, the great mosque `congregation`. A negative weight on one's own emission keeps the next church, mosque or bathhouse in another part of town.
 
+`tests/sense.py` asks of grown towns whether agents stand where their needs want them, better than chance.
+
 ### 7.3 Slots and plot forms
 
 `make_slots()` walks along each side of a road, setback metres from its middle, and cuts the edge into frontages of random width from `[plots] width`. Each slot is a `Frame` (front corners a, b; back corners d, c) of a random depth from `[plots] depth`. Rows break now and then, leaving a gap. Slots are candidates only: a slot becomes a plot when someone claims it and enough of it is free.

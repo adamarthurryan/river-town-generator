@@ -16,6 +16,7 @@ A town takes from half a minute to two minutes.
     pytest                                                       # quick set: small towns, the loader, one whole town, the saved towns
     pytest --full                                                # three towns of every scenario as well
     python tests/rules.py web/town-3.json                        # the town rules on one saved town
+    python tests/sense.py harbour 1-8                            # do agents stand where they want to, better than chance? --dull for the control
     python tools/compare.py                                      # regrow the viewer towns, say how they differ from web/ (under 3 min)
     python tools/compare.py medina millford --write              # only these, and save them once the change is explained
     python tools/report.py harbour 1-8                           # one page about eight towns, to planning/reports/now/
@@ -27,7 +28,7 @@ A town takes from half a minute to two minutes.
 | `docs/how-it-works.md` | How the generator works, in full. Read before changing code |
 | `rivertown/` | The code. `town.py` runs the loop, `scenario.py` loads and checks the data, `events.py` holds the verbs. `README.md` lists every file |
 | `scenarios/` | A scenario is a site, a culture and a context (the years, and what comes from outside), with changes on top. A culture has forms for different lands (`[on.sea]`) and may use `traditions/`. How they combine is at the top of `rivertown.toml`; the keys are explained in `cultures/northwest-europe.toml` |
-| `tests/` | `rules.py` (what every town must obey), `known.py` (faults in today's towns, by name), `towns.py` (grows whole and small towns), `scenarios/` (small towns, one file for each new behaviour; `test_wall.py` is the pattern) |
+| `tests/` | `rules.py` (what every town must obey), `known.py` (faults in today's towns, and agents that do no better than chance, by name), `sense.py` (agents against chance), `towns.py` (grows whole and small towns), `scenarios/` (small towns, one file for each new behaviour; `test_wall.py` is the pattern) |
 | `tools/` | `compare.py` (what a change did to the viewer towns), `viewer-towns.toml` (what made each of them), `report.py` (maps, timelines and chains of a batch of towns on one page) |
 | `web/` | The viewers and 17 chosen towns |
 | `DECISIONS.md` | Every decision, with who made it and why. Read the last 20 rows first |
@@ -40,7 +41,7 @@ Working: three cultures (north-west Europe, the Maghreb, Rome), three contexts (
 
 Under way: sprint 1a. Handover notes stand under each finished task. The later sprints are planned; ask before starting them:
 
-1. `planning/sprint-1a-cultures-as-parts.md`: tests, compare and report (tasks 1 and 2, done), a people as one object that code asks, so that only the loader and `people.py` read scenario data (task 3, done; `tests/test_structure.py` checks it), words and settings declared by the mechanism that reads them (task 4, done; `rivertown/mechanisms.py`), roles in place of the market and the hall by name (task 5, done; `rivertown/roles.py`), what happens from outside (**context**) split from who builds (**culture**), with events that ask about the town (tasks 6 and 7, done; `rivertown/outside.py`, `scenarios/contexts/`), and cultures with traditions they share and forms for different lands (task 8, done; `scenario.read_people`, `scenarios/traditions/`), and trade routes whose weight changes (task 9, done; `roads.lead`, `Town.passing`; no context has any yet). Next, sense against chance, and sites that move their own ground.
+1. `planning/sprint-1a-cultures-as-parts.md`: tests, compare and report (tasks 1 and 2, done), a people as one object that code asks, so that only the loader and `people.py` read scenario data (task 3, done; `tests/test_structure.py` checks it), words and settings declared by the mechanism that reads them (task 4, done; `rivertown/mechanisms.py`), roles in place of the market and the hall by name (task 5, done; `rivertown/roles.py`), what happens from outside (**context**) split from who builds (**culture**), with events that ask about the town (tasks 6 and 7, done; `rivertown/outside.py`, `scenarios/contexts/`), and cultures with traditions they share and forms for different lands (task 8, done; `scenario.read_people`, `scenarios/traditions/`), and trade routes whose weight changes (task 9, done; `roads.lead`, `Town.passing`; no context has any yet), and sense against chance (task 10, done; `tests/sense.py`). Next, sites that move their own ground, and a guide to the format.
 2. `planning/sprint-1b-livelihoods.md`: a town's size follows from what it lives on, losses are rebuilt only for a reason, and towns may fail.
 3. `planning/sprint-1c-caravan-city.md`: an oasis, the Silk Road, a Central Asian culture, a caravan city. The research for it is done.
 
