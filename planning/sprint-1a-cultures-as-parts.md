@@ -750,6 +750,7 @@ Harbour towns will change in this task, on purpose. The sea is the test case; `p
 - **`leave`** is an argument of `lost_ground`. With a report from `turn` it is 0, so everybody looks for a new home in the town.
 - **Shelter** (`L.shelter`) is worked out once, at the start. A coast that has been bitten does not change what is open to the sea. That counts once the most exposed stretch is what goes, for it might go again and again.
 - **Known limits.** A bridge that is lost is not built again, and the trade it drew is not taken back. If the whole map goes under, the rule `heart_stands` complains, as there is nowhere to go. If a planned wall goes up after its street was lost, travellers may be led through the water to its gate. Stretches of wall near an old crossing without a gate carry the known fault of `gates_in_walls` on.
+- **A fault found, left alone.** `export.countryside` looks for the year a field was laid out with `searchsorted`, which wants a reach that only grows. That of a people who were followed by another may shrink, so some fields and trees get a wrong year. The line that is right stands above it in `when`. Using it for all changes the fields and trees of Stancester, Aldcaster and Millcaster, and nothing else.
 - **Guesses**: `STUB`, `HOLDS`, `GRAZED` and `REACH` in `losses.py`, `AGAIN` in `events.py`, the weight of the homes in `move_heart`.
 
 ### 12. A guide to the format
