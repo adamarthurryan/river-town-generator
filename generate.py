@@ -26,6 +26,7 @@ while True:
         seed += 1
 os.makedirs('web', exist_ok=True)
 out = a.out or f'web/town-{seed}' + (f'-river{a.river:+.0f}' if a.river else '') + (f'-tilt{a.tilt:.0f}' if a.tilt is not None else '') + '.json'
-n = export(T, out, a.note)
+options = {k: v for k, v in (('river', a.river or None), ('tilt', a.tilt)) if v is not None}
+n = export(T, out, a.note, dict(scenario=os.path.splitext(os.path.basename(a.scenario))[0], options=options))
 print(f'{T.name} (seed {seed}): {len(T.plots)} plots, {n} records -> {out}')
 for l in T.log: print(f"  {l['year']}  {l['title']}. {l['note']}")

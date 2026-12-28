@@ -1,0 +1,93 @@
+# What made each town in web/. `python tools/compare.py` grows them again and says what differs.
+#
+#   name       the file in web/, without .json
+#   scenario   the file in scenarios/, without .toml
+#   seed
+#   options    what generate.py was given besides: river (metres), tilt (degrees)
+#   note       what generate.py was given as --note
+
+[[towns]]
+name = "millford"
+scenario = "rivertown"
+seed = 3
+
+[[towns]]                        # the same hills as millford, with the river moved
+name = "millford-moved"
+scenario = "rivertown"
+seed = 3
+options = { river = 150 }
+
+[[towns]]
+name = "harrowbridge"
+scenario = "rivertown"
+seed = 10
+
+[[towns]]
+name = "stanbridge"
+scenario = "rivertown"
+seed = 15
+
+[[towns]]
+name = "copewade"
+scenario = "rivertown"
+seed = 2
+
+[[towns]]
+name = "harrowhythe"
+scenario = "rivertown"
+seed = 11
+
+[[towns]]
+name = "ellerhythe"
+scenario = "rivertown"
+seed = 7
+
+[[towns]]
+name = "ayn-al-qasab"
+scenario = "medina"
+seed = 9
+
+[[towns]]
+name = "wadi-al-kharrub"
+scenario = "medina"
+seed = 8
+
+[[towns]]
+name = "ellerwick"
+scenario = "harbour"
+seed = 7
+
+[[towns]]
+name = "harrowwick"
+scenario = "harbour"
+seed = 11
+
+[[towns]]
+name = "marlhaven"
+scenario = "harbour"
+seed = 19
+
+[[towns]]
+name = "ras-al-qasab"
+scenario = "medina-harbour"
+seed = 9
+
+[[towns]]
+name = "marsa-as-sarw"
+scenario = "medina-harbour"
+seed = 23
+
+[[towns]]
+name = "stancester"
+scenario = "roman-grid"
+seed = 47
+
+[[towns]]
+name = "aldcaster"
+scenario = "roman-grid"
+seed = 38
+
+[[towns]]
+name = "millcaster"
+scenario = "roman-grid"
+seed = 33
