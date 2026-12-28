@@ -19,6 +19,7 @@ from townkit.common.frame import Frame
 from townkit.common.kinds import Building, Gate, Plot, Road, Wall
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import Transaction, copy_of
+from townkit.kernel.clock import Clock
 from townkit.kernel.reasons import Reason
 from townkit.kernel.records import Mover, Record, Source
 from townkit.kernel.store import Entry
@@ -76,7 +77,7 @@ class Drafts:
 
 
 def one_plot() -> tuple[World, Plot]:
-    world = World(Flat(), 1200)
+    world = World(Flat(), Clock(first=1200, last=1300, step=100), seed=1)
     with world.act(by=RULER, why=RAIDS) as tx:
         street = tx.add(Road, geom=LineString([(0, 0), (90, 0)]))
         frame = Frame((0, 0), (20, 0), (0, 20), (20, 20))
@@ -116,7 +117,7 @@ def compare_ways() -> None:
 
 def large_world() -> World:
     """50 streets with 32 plots and houses each, and some sheds: 3,500 records that stand."""
-    world = World(Flat(), 1200)
+    world = World(Flat(), Clock(first=1200, last=1300, step=100), seed=1)
     with world.act(by=RULER, why=RAIDS) as tx:
         for row in range(50):
             south = row * 30.0
@@ -130,7 +131,7 @@ def large_world() -> World:
                 for shed in range(2 if row * 32 + number < 250 else 1):
                     walls = box(west + 1, south + 3 + 12 * shed, west + 11, south + 13 + 12 * shed)
                     tx.add(Building, geom=walls, plot=plot.id, material="timber", use="house", floors=1)
-    world.advance(1300)
+    world.advance()
     return world
 
 

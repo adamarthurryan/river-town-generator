@@ -107,13 +107,19 @@ There is no `stale` flag, no `find_centres()` to remember, no `survey(); traffic
 
 ## 1.4 Chance
 
-A stream belongs to a thing and a purpose: `world.rng(plot, 'material')`, `world.rng(event, 'date')`. It is made from the seed and those names, as events and layers are drawn today.
+A stream belongs to an owner and a purpose: `world.rng(plot, 'material')`, `world.rng('flood', 'date')`. It is made from the seed and those names. The code is `townkit/kernel/chance.py`.
 
-Then every house draws for itself. One more slot on a street changes that street, and nothing else. Two versions of the generator can be compared house by house, which today is not possible: one extra draw moves every draw after it.
+Then every house draws for itself. One more slot on a street changes that street, and whatever responds to it, but no draw elsewhere. Two versions of the generator can be compared house by house, which today is not possible: one extra draw moves every draw after it.
+
+- **A thing is named by how it was born**: its kind, its year and its place. Its id will not do, for an id counts all that was made before. A group has no place, and is named by its class, its year and its own name.
+- **A stream goes on where it was left** when it is asked for again. So a chance that is taken every turn is a new one every turn. An act that is given up does not give its draws back.
+- **What does not exist yet has no stream.** What is drawn before a plot is made is drawn from the street it will lie on.
 
 ## 1.5 Time
 
-A clock with a step. Whatever recurs says so in years: `clock.every(50, chart)`, not `since % 50 == 0`. The step can then be 5 or 10 or 1, and the loader refuses nothing because the code assumes nothing.
+A clock with a first and a last date and a step. Whatever recurs says so in years: `if clock.every(50):`, not `if since % 50 == 0`. The step can then be 5 or 10 or 1, and the loader refuses nothing because the code assumes nothing.
+
+The code is `townkit/kernel/clock.py`. `world.clock` is how the time stands in this turn, and cannot be changed by whoever is handed it. Only `world.advance()` goes on to the next turn. A date is a whole number, and the clock knows how many make a year: `clock.dates(2.5)` is how many dates it takes until two and a half years are over.
 
 Settings and layers stay as they are: a named number, changed by dated layers, asked for at the present. They are the right way for history to reach a town. They are called **conditions** below, to keep them apart from a pack's own parameters.
 

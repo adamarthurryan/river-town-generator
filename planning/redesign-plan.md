@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Tasks 1.1 to 1.5 are done, and reviews R1.a and R1.b are held.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Tasks 1.1 to 1.6 are done, and reviews R1.a and R1.b are held.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -194,6 +194,22 @@ Nothing here knows what a town is.
 > - **Not caught:** a view that reads something by another way than its `Ask`, such as a global; and a record that is changed without `tx`.
 > - **For 2.1, the ground.** A view cannot read the ground yet, for `Ask` does not have it. Give `Ask` the ground, let a view declare `ground=True` as it does `year=True`, and add a count of the ground's changes to the marks in `Ask._answer`, as the year is. If an act can move the ground, undoing it must raise that count as well.
 > - **For 3.2 and R1.c: for a costly view, by kind may be too coarse.** In the old generator, river town of seed 3, one survey takes 35 ms. It runs 166 times, and plots are claimed 2,847 times. A walking view that depends on plots would be old after each plot. Asked for between any two, it would take some 100 s in a town. So ask once for a turn and hold the answer while the households choose, or leave plots out of what walking depends on. The index is cheap enough either way.
+
+> **Handover, 1.6.** Made in `townkit/kernel/`: `chance.py` (`Chance`) and `clock.py` (`Clock`), with tests beside those of the rest. A world is now made as `World(ground, Clock(first=1200, last=1500, step=5), seed)`. It has `world.rng(owner, purpose)` and `world.clock`, and `world.advance()` takes no year: it goes on by the step.
+>
+> - **An owner** is a thing, a group, or the name of something in a pack. A name is a plain text, so an event and a layer of one name and one purpose share a stream. Whoever hands out names in phase 3 must keep them apart.
+> - **An id is not used as a name.** It counts all that was made before, so one more thing early in a run would change the draws of all later ones. An id is also used again after an act is given up. A thing is named by its kind, its start and the box around its first shape, to 0.1 m; a group by its class, its start and its name. Those that were born alike get a number, in the order in which they first ask. So no two ever share a stream.
+> - **What this does not achieve.** A thing that ends up at another place or in another year has other draws. Groups of one class and one name that come in one year are told apart only by the order of asking: one more of them shifts the later ones. So 3.3 should give households names of their own, or draw from the plot. A thing that is reshaped in the year it was made, before it first draws, is named by the later shape.
+> - **What is drawn before a thing is made** must come from something that exists: a plot's width from its street. All slots of a street then share one stream, and one more shifts those after it on that street.
+> - **A stream goes on** when it is asked for again; it does not start anew. This keeps a chance taken every turn from being the same one every turn. It also means that asking one time more shifts the later draws of that owner and purpose. An act that is given up does not give draws back, so a second try is a new one. A thing that is made again in the same place after such an act has draws of its own too.
+> - **For 2.5, the old streams** need nothing from the kernel. The seed is enough: `np.random.default_rng([seed, 1])` in the site, which makes its ground before there is a world.
+> - **For 3.5:** a process and the times get a stream by their name, such as `world.rng(process.name, "step")`, and the clock, which holds only numbers. A process cannot move it, for a clock is never changed: each turn has another one.
+> - **`clock.every(years)`** is a question, true or false. It is true on the first date, and in the turn that reaches or passes each full span since then. If the step is longer than the span it is true once in a turn, not several times. For a rate, use `clock.passed`, the dates since the turn before. It is 0 on the first date.
+> - **The last turn is short** if the step does not fit, so the last date is always reached. Loop with `while world.clock.now < world.clock.last`. The first date is a turn too, before any `advance`, as in the old generator.
+> - **For 3.4, durations.** `clock.dates(years)` rounds up: a house of half a year is over by the next date, so it gives 1. It does not say that the house takes a year. Two houses of half a year, one after the other, are 1 if their years are added first and 2 if they are not. What fits in a turn is for 3.4 to say.
+> - **Measured:** a new stream takes 20 microseconds and some 1.2 kB, and asking again 0.6 microseconds. Ten thousand plots with two purposes each take 0.4 s and 25 MB.
+> - The same draws on every machine hold for one version of numpy, which `requirements.txt` fixes.
+> - The scripts of review R1.b were changed to make and move a world in the new way.
 
 **1.2 Records.** The kinds of today, from `export.py` and `how-it-works.md`, section 10: road, plot, building, compound, landmark (hall, market), wall, gate, bridge, quay, ground, lost, sea, damage, trace, ruin, old wall. Each with `id`, `start`, `end`, `by` (a source: actor, process or the times), `cause` and `why` (reasons), `replaces`, `geom`, `was`. Working data (map cells, frames) is on the class too, marked not saved.
 

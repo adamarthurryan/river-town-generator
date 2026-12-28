@@ -11,6 +11,7 @@ from typing import Any, TypedDict
 from shapely import LineString, box
 
 from townkit.common.kinds import Wall
+from townkit.kernel.clock import Clock
 from townkit.kernel.reasons import Reason
 from townkit.kernel.records import Mover, Record, Saved, Source, record
 from townkit.kernel.world import World
@@ -65,7 +66,7 @@ class Flat:
     height: float = 100.0
 
 
-tx = World(Flat(), 1200).act(by=RULER, why=RAIDS)
+tx = World(Flat(), Clock(first=1200, last=1300, step=10), seed=1).act(by=RULER, why=RAIDS)
 other = StandIn()
 
 type Planted = dict[str, Callable[[], object]]

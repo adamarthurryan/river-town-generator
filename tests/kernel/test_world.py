@@ -7,6 +7,7 @@ import pytest
 from shapely import Point, Polygon, box
 
 from townkit.kernel.ask import Ask
+from townkit.kernel.clock import Clock
 from townkit.kernel.people import Group
 from townkit.kernel.reasons import Reason
 from townkit.kernel.records import Mover, Record, Saved, Source, record
@@ -77,17 +78,20 @@ def end(store: Store, entry: Entry) -> None:
 
 def test_a_world_holds_the_year_and_the_ground() -> None:
     ground = Plain()
-    world = World(ground, 1200)
+    world = World(ground, Clock(first=1200, last=1208, step=5), seed=3)
     assert world.ground is ground
     assert world.ask.standing(Record) == []
-    world.advance(1205)
-    assert (world.year, world.ask.year) == (1205, 1205)
+    world.advance()
+    assert (world.year, world.ask.year, world.clock.now) == (1205, 1205, 1205)
 
 
-@pytest.mark.parametrize("year", [1200, 1195])
-def test_a_world_does_not_go_back(year: int) -> None:
-    with pytest.raises(ValueError, match="the world is in 1200"):
-        World(Plain(), 1200).advance(year)
+def test_a_world_stops_at_the_last_date() -> None:
+    world = World(Plain(), Clock(first=1200, last=1208, step=5), seed=3)
+    world.advance()
+    world.advance()
+    with pytest.raises(ValueError, match="the clock ends in 1208"):
+        world.advance()
+    assert (world.year, world.ask.year) == (1208, 1208)
 
 
 # ---- Asking by class and by id

@@ -1,12 +1,16 @@
-"""The world: the year, the ground, the things and the people."""
+"""The world: the time, the ground, the things and the people."""
 
 from typing import Protocol
 
+import numpy as np
+
 from .ask import Ask
+from .chance import Chance
 from .change import History, Transaction
+from .clock import Clock
 from .reasons import Reason
 from .records import Source
-from .store import Store
+from .store import Entry, Store
 
 
 class Ground(Protocol):
@@ -26,27 +30,33 @@ class Ground(Protocol):
 class World:
     """Things and people are read through `ask`, and changed through `act`. `history` holds what was done.
 
-    `ask` stays the same object, and always answers for now.
+    `ask` stays the same object, and always answers for now. `clock` is another one in each turn.
     """
 
-    def __init__(self, ground: Ground, year: int) -> None:
+    def __init__(self, ground: Ground, clock: Clock, seed: int) -> None:
         self.ground = ground
-        self._store = Store(year)
+        self.clock = clock
+        self._chance = Chance(seed)
+        self._store = Store(clock.now)
         self.ask = Ask(self._store)
         self.history = History()
 
     @property
     def year(self) -> int:
-        return self._store.year
+        """The present date, which is a year if the clock counts years."""
+        return self.clock.now
+
+    def rng(self, owner: Entry | str, purpose: str) -> np.random.Generator:
+        """The random draws of one owner for one purpose. They go on where they were left: see `chance.py`."""
+        return self._chance.rng(owner, purpose)
 
     def act(self, *, by: Source, why: Reason) -> Transaction:
         """An act, for one `with`. `why` is the cause of what it makes, and the reason why it ends things."""
         return Transaction(self._store, self.ask, self.history, by, why)
 
-    def advance(self, year: int) -> None:
-        """Goes on to a later year."""
+    def advance(self) -> None:
+        """Goes on to the next turn. This is the only thing that moves the time."""
         if self._store.in_act:
             raise RuntimeError(f"the world cannot leave {self.year} while an act is open")
-        if year <= self.year:
-            raise ValueError(f"the world is in {self.year}, and cannot go on to {year}")
-        self._store.advance(year)
+        self.clock = self.clock.next()
+        self._store.advance(self.clock.now)

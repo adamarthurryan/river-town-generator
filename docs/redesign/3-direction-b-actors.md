@@ -60,7 +60,7 @@ class Context:                                   # the times
 
 ```python
 def turn(world):
-    world.clock.advance()
+    world.advance()                                                  # the clock goes on by its step
     world.conditions = context.conditions(world.year)                # the times: what is so this year
     for process in site.processes:                                   # nature moves the ground, and asks nobody
         world.apply(process.step(world.ground, world.clock, rng))    #   the kernel ends what stood there

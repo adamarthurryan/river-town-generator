@@ -12,6 +12,7 @@ from townkit.common.frame import Frame, Place
 from townkit.common.kinds import Building, Gate, GradeChange, Plot, Road, Wall
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import Act, Transaction
+from townkit.kernel.clock import Clock
 from townkit.kernel.reasons import Reason
 from townkit.kernel.records import Mover, Record, Source
 from townkit.kernel.world import World
@@ -141,7 +142,7 @@ class Flat:
 
 def small_town() -> World:
     """Two streets, and three plots with a house each."""
-    world = World(Flat(), 1200)
+    world = World(Flat(), Clock(first=1200, last=1300, step=10), seed=1)
     with world.act(by=TRAVELLERS, why=Reason("street.trodden")) as tx:
         tx.add(Road, title="South Street", geom=LineString([(0, 0), (200, 0)]))
         tx.add(Road, title="North Street", geom=LineString([(0, 90), (200, 90)]))
@@ -200,14 +201,19 @@ def print_life(world: World, entry_id: int) -> None:
         print(f"  why it ended: {words(thing.why)}")
 
 
+def go_on_to(world: World, year: int) -> None:
+    while world.year < year:
+        world.advance()
+
+
 def main() -> None:
     world = small_town()
-    world.advance(1250)
+    go_on_to(world, 1250)
     cut_lane(world, LineString([(100, 0), (100, 60)]))
-    world.advance(1280)
+    go_on_to(world, 1280)
     lane = world.ask.standing(Road)[-1]
     carry_through(world, lane, LineString([(100, 0), (100, 90)]))
-    world.advance(1300)
+    go_on_to(world, 1300)
     print("The wall")
     build_wall(world, [LineString([(150, -40), (150, 60)]), LineString([(150, -40), (150, 130)])])
 

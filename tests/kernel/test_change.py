@@ -10,6 +10,7 @@ from numpy.typing import NDArray
 from shapely import LineString, MultiPolygon, Polygon, box
 
 from townkit.kernel.change import Act, Told, Transaction
+from townkit.kernel.clock import Clock
 from townkit.kernel.people import Group
 from townkit.kernel.reasons import Reason
 from townkit.kernel.records import Earlier, Mover, Record, Saved, Source, Working, record
@@ -50,11 +51,11 @@ class Plain:
 
 def world_with(*titles: str) -> World:
     """A world in 1210, with a spring for each title, made in 1200 by one act."""
-    world = World(Plain(), 1200)
+    world = World(Plain(), Clock(first=1200, last=1300, step=10), seed=3)
     with world.act(by=RAIN, why=WET) as tx:
         for title in titles:
             tx.add(Spring, title=title, geom=SQUARE)
-    world.advance(1210)
+    world.advance()
     return world
 
 
@@ -362,9 +363,9 @@ def test_an_act_inside_an_act_is_refused_and_so_is_a_new_year() -> None:
         with act(world, WET):
             pass
     with pytest.raises(RuntimeError, match="cannot leave 1210 while an act is open"), act(world):
-        world.advance(1215)
+        world.advance()
     assert contents(world) == before
-    world.advance(1215)
+    world.advance()
 
 
 def test_an_act_is_of_no_use_before_and_after_its_with() -> None:

@@ -12,6 +12,7 @@ from shapely import LineString, Point, Polygon, box
 
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import Transaction
+from townkit.kernel.clock import Clock
 from townkit.kernel.people import Group
 from townkit.kernel.reasons import Reason
 from townkit.kernel.records import Mover, Record, Saved, Source, Working, record
@@ -64,9 +65,9 @@ def act(world: World) -> Transaction:
     return world.act(by=RAIN, why=WET)
 
 
-def world_with(*places: float) -> World:
+def world_with(*places: float, step: int = 10) -> World:
     """A world in 1200, with a spring at each of these places. Each is 10 m wide."""
-    world = World(Plain(), 1200)
+    world = World(Plain(), Clock(first=1200, last=1300, step=step), seed=3)
     with act(world) as tx:
         for x in places:
             tx.add(Spring, geom=square(x))
@@ -257,15 +258,15 @@ def test_what_was_worked_out_in_an_act_that_is_undone_is_not_kept(
 
 
 def test_an_end_that_was_set_beforehand_makes_a_view_old_when_it_comes() -> None:
-    world = world_with(0)
+    world = world_with(0, step=9)
     with act(world) as tx:
         tx.add(Geyser, geom=square(50), end=1210)
     count, times = counted(lambda ask: len(ask.standing(Spring)), Spring)
     assert world.ask.view(count) == 2
-    world.advance(1209)
+    world.advance()
     assert world.ask.view(count) == 2
     assert len(times) == 1
-    world.advance(1215)
+    world.advance()
     assert world.ask.view(count) == 1
     assert world.ask.near(Spring, square(50), 0) == []
 
@@ -275,7 +276,7 @@ def test_a_view_that_reads_the_year_is_worked_out_each_year() -> None:
     age, times = counted(lambda ask: ask.year - ask.find(Spring, 0).start, Spring, year=True)
     twice, _ = counted(lambda ask: 2 * ask.view(age), age)
     assert (world.ask.view(age), world.ask.view(twice)) == (0, 0)
-    world.advance(1210)
+    world.advance()
     assert (world.ask.view(age), world.ask.view(twice)) == (10, 20)
     assert len(times) == 2
 
