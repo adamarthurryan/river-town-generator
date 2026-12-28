@@ -16,9 +16,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-import numpy as np
 import shapely
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 from shapely import LineString, Point
 from shapely.ops import substring
 
@@ -31,7 +30,9 @@ from rivertown import land as old_land  # noqa: E402
 from rivertown import roads as old_roads  # noqa: E402
 from rivertown import scenario  # noqa: E402
 from rivertown.town import Town  # noqa: E402
-from townkit.author import Bluff, Crossing, MapSize  # noqa: E402
+from townkit.author import MapSize  # noqa: E402
+from townkit.author.picture import Scene, save_sheet  # noqa: E402
+from townkit.author.picture import draw as panel  # noqa: E402
 from townkit.common.beginning import begin  # noqa: E402
 from townkit.common.comers import Comers, coming, travellers_on  # noqa: E402
 from townkit.common.consequences import InATown  # noqa: E402
@@ -60,12 +61,6 @@ TRAVELLERS = Wayfarers(
     way=WearRoad(because="Worn by those who go between {one} and {other}"),
     halt=FindHeart(because="Where the ways meet"),
 )
-
-WATER = (62, 116, 168)
-INK = (25, 25, 25)
-RED = (200, 30, 40)
-HEIGHTS = [(178, 200, 160), (222, 222, 184), (236, 220, 188), (208, 184, 160), (244, 240, 236)]
-
 
 @dataclass(frozen=True)
 class Drawn:
@@ -131,75 +126,32 @@ def old_roads_of(valley: str, seed: int, run: Run) -> Drawn:
 # ---- Pictures
 
 
-def draw_panel(land: Land, run: Run, drawn: Drawn, words: str, width: int, font: Any) -> Image.Image:
-    ground = land.ground
-    scale = width / ground.width
-    stops = np.linspace(0, 60, len(HEIGHTS))
-    relief = np.stack(
-        [np.interp(ground.elevation, stops, [stop[band] for stop in HEIGHTS]) for band in range(3)], axis=-1
+def scene_of(land: Land, run: Run, drawn: Drawn, title: str) -> Scene:
+    comers = run.world.ask.standing(Comers)
+    return Scene(
+        title,
+        land.ground,
+        drawn.heart,
+        roads=[(line, 4 + 1.5 * travellers) for line, travellers in drawn.roads],
+        names=[(f"{one.place} {one.weight:.1f}", one.begins) for one in comers],
     )
-    level = np.floor(ground.elevation / 4)
-    relief[1:][level[1:] != level[:-1]] *= 0.9
-    relief[:, 1:][level[:, 1:] != level[:, :-1]] *= 0.9
-    relief[ground.wood > 0.6] *= (0.88, 0.95, 0.86)
-    relief[ground.wet] = relief[ground.wet] * 0.6 + np.array((150, 190, 215)) * 0.4
-    relief[ground.water] = WATER
-    picture = Image.fromarray(relief.clip(0, 255).astype(np.uint8))
-    picture = picture.resize((width, round(ground.height * scale)), Image.Resampling.NEAREST)
-    pen = ImageDraw.Draw(picture)
-
-    def on_paper(line: LineString) -> list[tuple[float, float]]:
-        return [(east * scale, south * scale) for east, south in line.coords]
-
-    def dot(place: Point, size: float, fill: tuple[int, int, int]) -> None:
-        east, south = place.x * scale, place.y * scale
-        pen.ellipse((east - size, south - size, east + size, south + size), fill=fill, outline=INK)
-
-    for bluff in ground.features_of(Bluff):
-        east, south = bluff.place[0] * scale, bluff.place[1] * scale
-        pen.polygon([(east, south - 7), (east - 6, south + 5), (east + 6, south + 5)], fill="white", outline=INK)
-    for line, travellers in drawn.roads:
-        pen.line(on_paper(line), fill=(110, 62, 30), width=max(1, round(1 + 0.5 * travellers)), joint="curve")
-    for line, _ in drawn.roads:
-        for end in (line.coords[0], line.coords[-1]):
-            east, south = end[0] * scale, end[1] * scale
-            pen.ellipse((east - 1.5, south - 1.5, east + 1.5, south + 1.5), fill="white")
-    for crossing in ground.features_of(Crossing):
-        pen.line(on_paper(crossing.area.exterior), fill=RED)
-    for one in run.world.ask.standing(Comers):
-        east, south = one.begins[0] * scale, one.begins[1] * scale
-        pen.ellipse((east - 5, south - 5, east + 5, south + 5), fill=(255, 220, 60), outline=INK)
-        text = f"{one.place} {one.weight:.1f}"
-        left = min(max(east - 20, 2), width - 70)
-        pen.text((left, south - 20 if south > 30 else south + 7), text, fill=INK, font=font)
-    if drawn.heart:
-        dot(drawn.heart, 6, RED)
-    framed = Image.new("RGB", (width + 6, picture.height + 24), "white")
-    framed.paste(picture, (3, 21))
-    ImageDraw.Draw(framed).text((4, 3), words, fill=INK, font=font)
-    return framed
 
 
 def draw(path: Path, lands: list[tuple[str, int]], width: int) -> None:
-    font = ImageFont.load_default(12)
     panels: list[Image.Image] = []
     for valley, seed in lands:
         land, run, old, new, _ = both(valley, seed)
         panels += [
-            draw_panel(
-                land, run, one, f"{valley} {seed}, {one.title}: {one.length / 1000:.1f} km of road", width, font
+            panel(
+                scene_of(land, run, one, f"{valley} {seed}, {one.title}: {one.length / 1000:.1f} km of road"),
+                width,
+                with_key=False,
             )
             for one in (old, new)
         ]
     wide = min(4, len(panels))
     rows = [panels[first : first + wide] for first in range(0, len(panels), wide)]
-    heights = [max(panel.height for panel in row) for row in rows]
-    sheet = Image.new("RGB", (wide * (width + 6), sum(heights)), "white")
-    for number, row in enumerate(rows):
-        for column, panel in enumerate(row):
-            sheet.paste(panel, (column * (width + 6), sum(heights[:number])))
-    sheet.quantize(200, Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(path, optimize=True)
-    print(f"{path}: {path.stat().st_size / 1000:.0f} kB")
+    save_sheet(path, rows)
 
 
 # ---- Numbers

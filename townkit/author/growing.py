@@ -1,0 +1,97 @@
+"""What `try`, `look` and `explain` share: a scenario that is sound, and a town grown from it to some year.
+
+The same seed gives the same town, to whatever year it is grown. So a command grows the town anew each time,
+and no file has to be kept in step with a pack that changes.
+"""
+
+from contextlib import suppress
+from typing import Any
+
+from townkit.common.beginning import SENTENCES
+from townkit.kernel.names import not_known
+from townkit.kernel.params import spot_of
+from townkit.kernel.refusals import gathering
+from townkit.model.pursue import NOBODY, Attempt, Watcher
+from townkit.model.turn import Run
+from townkit.model.wants import Want
+
+from .check import Findings, StoppedError, check, load, module_of, refused_with_its_line
+from .scenario import Scenario, begin_town
+
+
+class WrongAskError(Exception):
+    """What was typed asks for something that is not there, such as a year before the town."""
+
+
+class NotGrownError(Exception):
+    """Something is wrong with the scenario, or with this seed of it. The text is as from `check`."""
+
+
+def sound_scenario(name: str) -> Scenario:
+    """The scenario, if `check` finds nothing wrong with it."""
+    findings = check(name)
+    if findings.refusals:
+        raise NotGrownError(str(findings))
+    return load(module_of(name))
+
+
+def year_in(scenario: Scenario, year: int | None) -> int:
+    """A year of the town. If none is asked for it is the last."""
+    if year is None:
+        return scenario.last
+    if not scenario.first <= year <= scenario.last:
+        raise WrongAskError(f"{scenario} runs from {scenario.first} to {scenario.last}, so not to {year}")
+    return year
+
+
+def grow(scenario: Scenario, seed: int, year: int, watcher: Watcher = NOBODY) -> Run:
+    """The town as it is in that year, or at the last turn before it. `check` tries the lands of three seeds.
+    On that of another seed there may be too few ways in, or no place to begin, and that is said here."""
+    run: Run | None = None
+    with gathering() as found, suppress(StoppedError), refused_with_its_line(spot_of(scenario)):
+        run = begin_town(scenario, seed, watcher)
+    if run is None or found:
+        raise NotGrownError(f"Seed {seed}: no town can begin.\n{Findings(tuple(found), run is None)}")
+    run.until(year)
+    return run
+
+
+# ---- In words
+
+
+def field_name(run: Run, name: str) -> str:
+    """The name of a field that is there."""
+    known = [field.name for field in run.fields]
+    if name not in known:
+        raise WrongAskError(not_known("the field", name, known))
+    return name
+
+
+def aim_of(want: Want) -> str:
+    """Whose want it is and what for, without the name of the culture: `household.home`."""
+    return without_pack(want.actor.sort.reason_key(want.aim))
+
+
+def without_pack(key: str) -> str:
+    """A key without the name of its culture, context or site, which stands before all of theirs. What the
+    vocabulary says by itself has none."""
+    return key if key in SENTENCES else key.partition(".")[2]
+
+
+def why_nothing(attempt: Attempt) -> str:
+    """Why there was nothing to choose."""
+    table: Any = attempt.table
+    if not len(table.options):
+        return "there was no option at all"
+    if not table.open.any():
+        return "every option was taken, or had failed, this turn"
+    if table.options.only_for is not None and attempt.who.id not in table.options.only_for:
+        return "none of the options was for them"
+    return f"none of the options left scores {table.project.least:g}, the `least` of the project"
+
+
+def number(value: float) -> str:
+    """As short as it can be read: 0.61, -12.3, 1040."""
+    size = abs(value)
+    text = f"{value:.0f}" if size >= 100 else f"{value:.1f}" if size >= 10 else f"{value:.2f}"
+    return "0" if float(text) == 0 else text

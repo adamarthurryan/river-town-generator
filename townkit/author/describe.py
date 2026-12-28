@@ -40,7 +40,9 @@ All is given by keyword. What has no default must be given. `guess(3)` marks a n
 `source(3, "ideas/note.md, part")` says where one is from. Round a pair it is `guess((7, 12))`.
 A sentence is a plain fact, and is only used where it is true. In braces it may name what is listed under
 `sentences may name`, and nothing else.
-Then run `python -m townkit check <scenario>`. A pattern to copy: `tests/author/hamlet.py`.
+Then run `python -m townkit check <scenario>`, and when it is clean `try` (what came of a few towns, as text),
+`look` (a picture to open) and `explain` (why a thing stands where it does): each has `--help`.
+A pattern to copy: `tests/author/hamlet.py`.
 """
 
 PARTS: dict[str, tuple[object, ...]] = {

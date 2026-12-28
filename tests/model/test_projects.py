@@ -26,7 +26,7 @@ from townkit.model.causes import Eyes, none_stands
 from townkit.model.fields import Fields, Weights
 from townkit.model.outlook import Outlook
 from townkit.model.projects import Case, Chosen, Column, Options, Project
-from townkit.model.pursue import Table, list_options, pursue
+from townkit.model.pursue import Attempt, Table, Watcher, list_options, pursue
 from townkit.model.wants import Want, gather
 
 
@@ -112,6 +112,25 @@ def test_if_one_gives_up_the_next_is_tried_and_only_that_is_recorded() -> None:
     assert len(world.history.acts) == before + 1
     # A body wants one, and has it. It is not tried for more.
     assert world.history.acts[-1].by.name == "the commune"
+
+
+def test_whoever_looks_on_is_told_of_each_attempt() -> None:
+    told: list[tuple[str | None, str | None]] = []
+
+    class Notes(Watcher):
+        def tried(self, attempt: Attempt) -> None:
+            told.append((attempt.reason.key if attempt.reason else None, attempt.given_up))
+            if attempt.best:
+                # What it was weighed with stays as it was, and its lines still lead to those of the table.
+                assert attempt.best.rows[attempt.best.place] == attempt.best.row
+
+    project = Pick(what=("a", "b"), prices=(0, 0), sizes=(9, 8), impossible=("a",))
+    world, eyes, want = wanting(project)
+    pursue(world, eyes, replace(want, lacking=2), Notes())
+    [(_, first), (_, second), nothing] = told
+    assert first
+    assert second is None
+    assert nothing == (None, None)
 
 
 def test_who_lacks_two_things_at_once_does_both_the_better_first() -> None:

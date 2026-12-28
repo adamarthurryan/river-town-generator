@@ -11,7 +11,7 @@ run = begin_town(scenario, seed=3)          # not for packs: for the commands an
 run.to_the_end()
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 
 from townkit.common.beginning import SENTENCES, begin, bring_people
@@ -27,6 +27,7 @@ from townkit.kernel.refusals import Spot
 from townkit.kernel.world import World
 from townkit.model.actors import ActorSorts
 from townkit.model.fields import Fields
+from townkit.model.pursue import NOBODY, Watcher
 from townkit.model.times import Context
 from townkit.model.turn import Run
 
@@ -87,15 +88,20 @@ class Parts:
         """The sentence for every reason that can be given in such a town."""
         words = Sentences()
         words.add_defaults(SENTENCES)
-        for sentences in (self.culture.words, self.sorts.sentences(), self.wear.sentences()):
-            words.add(str(self.culture), sentences)
-        for shock in self.context.shocks:
-            words.add(str(self.context), shock.sentences())
-        for process in self.site.processes:
-            words.add(str(self.site), process.sentences())
+        for pack, sentences in self.sentences():
+            words.add(pack, sentences)
         return words
 
-    def run(self, land: Land, seed: int) -> Run:
+    def sentences(self) -> Iterator[tuple[str, Mapping[str, str]]]:
+        """All that the packs have written, by the key of the reason, with whose it is."""
+        for sentences in (self.culture.words, self.sorts.sentences(), self.wear.sentences()):
+            yield str(self.culture), sentences
+        for shock in self.context.shocks:
+            yield str(self.context), shock.sentences()
+        for process in self.site.processes:
+            yield str(self.site), process.sentences()
+
+    def run(self, land: Land, seed: int, watcher: Watcher = NOBODY) -> Run:
         """A run on a land of the site, in which nothing has happened yet."""
         return Run(
             World(land.ground, self.scenario.clock, seed),
@@ -105,6 +111,7 @@ class Parts:
             sorts=self.sorts,
             fields=self.fields,
             consequences=InATown(),
+            watcher=watcher,
         )
 
 
@@ -138,11 +145,11 @@ def put_together(scenario: Scenario) -> Parts:
     )
 
 
-def begin_town(scenario: Scenario, seed: int) -> Run:
+def begin_town(scenario: Scenario, seed: int, watcher: Watcher = NOBODY) -> Run:
     """The roads and the heart are there, and nobody lives here yet."""
     parts = put_together(scenario)
     land = scenario.site.make(seed, scenario.size)
-    run = parts.run(land, seed)
+    run = parts.run(land, seed, watcher)
     begin(run, land)
     bring_people(run)
     return run

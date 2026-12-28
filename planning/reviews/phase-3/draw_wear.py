@@ -7,13 +7,15 @@ the stand-in of the tests (`tests/common/river_people.py`). The bars are the hou
 """
 
 import collections
+from dataclasses import replace
 from pathlib import Path
 
-from draw_homes import HERE, INK, VALLEYS, Drawn, draw_panel, save_sheet
+from draw_homes import HERE, VALLEYS
 from PIL import Image, ImageDraw, ImageFont
 
 from tests.common.river_people import WEAR, river_town
-from townkit.common.kinds import Building, Heart, Plot, Road
+from townkit.author.picture import INK, Scene, draw, save_sheet, town_scene
+from townkit.common.kinds import Building
 from townkit.kernel.store import stands_in
 from townkit.kernel.world import World
 
@@ -25,25 +27,18 @@ AGAIN = [(244, 190, 140), (222, 130, 80), (176, 70, 44), (116, 32, 34), (52, 14,
 """The colour of a house by how many stood on its plot before it: none, one, and so on."""
 
 
-def town_in(world: World, year: int) -> Drawn:
-    ask = world.ask
+def town_in(world: World, year: int) -> Scene:
     before: collections.Counter[int] = collections.Counter()
     houses: list[tuple[int, Building]] = []
-    for house in ask.ever(Building):
+    for house in world.ask.ever(Building):
         if stands_in(house, year):
             houses.append((before[house.plot], house))
         before[house.plot] += 1
     ages = [year - house.start for _, house in houses]
-    [heart] = ask.standing(Heart)
-    return Drawn(
-        f"{year}: {len(houses)} houses, on average {sum(ages) / len(ages):.0f} years old, the oldest {max(ages)}",
-        VALLEY,
-        SEED,
-        heart.geom,
-        [road.geom for road in ask.ever(Road) if stands_in(road, year)],
-        [plot.geom for plot in ask.ever(Plot) if stands_in(plot, year)],
-        [(house.geom, AGAIN[min(times, len(AGAIN) - 1)]) for times, house in houses],
-    )
+    average = sum(ages) / len(ages)
+    title = f"{year}: {len(houses)} houses, on average {average:.0f} years old, the oldest {max(ages)}"
+    colours = [(house.geom, AGAIN[min(times, len(AGAIN) - 1)]) for times, house in houses]
+    return replace(town_scene(world, title, year), houses=colours, names=(), numbers=())
 
 
 def bars(fell: list[int], wide: int, font: ImageFont.FreeTypeFont | ImageFont.ImageFont) -> Image.Image:
@@ -77,7 +72,7 @@ def main(folder: Path) -> None:
     fell = [ended[year] for year in range(1000, DATES[-1] + 1, 5)]
     print("houses that fell in each turn:", *fell)
     font = ImageFont.load_default(12)
-    panels = [draw_panel(town_in(run.world, year), PIXELS, METRES, font) for year in DATES]
+    panels = [draw(town_in(run.world, year), PIXELS, METRES, with_key=False) for year in DATES]
     wide = 2 * panels[0].width
     save_sheet(folder / "wear.png", [panels[:2], panels[2:], [bars(fell, wide, font)]])
 

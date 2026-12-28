@@ -40,7 +40,7 @@ from .causes import Eyes
 from .fabric import Fabric, Piece
 from .fields import Fields
 from .outlook import Outlook
-from .pursue import go_on_with_works, pursue
+from .pursue import NOBODY, Watcher, go_on_with_works, pursue
 from .times import Blow, Context, Measures, Newcomers, Shift, Shock, Times, Toll, refuse_twice
 from .wants import Want, gather, want_of
 
@@ -89,10 +89,13 @@ class Run:
         consequences: Consequences,
         nature: Sequence[Process[Ground]] = (),
         on_fabric: Sequence[Process[Fabric]] = (),
+        watcher: Watcher = NOBODY,
     ) -> None:
         """Refuses, before anything has grown, names that are there twice, and conditions and fields that are
-        not there. `nature` is `site.processes`, and `on_fabric` is fire and wear."""
+        not there. `nature` is `site.processes`, and `on_fabric` is fire and wear. `watcher` is told what
+        people want and try, and changes nothing."""
         self.world = world
+        self.watcher = watcher
         self.context = context
         self.sorts = sorts
         self.nature = tuple(nature)
@@ -136,7 +139,7 @@ class Run:
         while True:
             eyes = self.look_round()
             wants = [want for aim in aims if (want := want_of(actor, aim, eyes))]
-            met = next((want.aim for want in wants if pursue(self.world, eyes, want)), None)
+            met = next((one.aim for one in wants if pursue(self.world, eyes, one, self.watcher)), None)
             if met is None:
                 return
             aims.remove(met)
@@ -144,8 +147,13 @@ class Run:
     # ---- The turn
 
     def to_the_end(self) -> None:
+        self.until(self.world.clock.last)
+
+    def until(self, year: int) -> None:
+        """From the first turn to the last one that is not after this year. The town is then as it was in that
+        year of a longer run."""
         self.turn()
-        while self.world.clock.now < self.world.clock.last:
+        while self.world.clock.now < self.world.clock.last and self.world.clock.next().now <= year:
             self.world.advance()
             self.turn()
 
@@ -166,12 +174,14 @@ class Run:
 
         eyes = self.look_round()  # once for all who act in this turn
         wants = gather(eyes)
+        for want in wants:
+            self.watcher.wanted(want)
         for want in wants:  # what they have begun goes on, the most pressing first
             if now := want.as_it_is(eyes):
-                go_on_with_works(world, eyes, now)
+                go_on_with_works(world, eyes, now, self.watcher)
         for want in in_time(world, wants):  # and what somebody gets round to, the earliest first
             if now := want.as_it_is(eyes):
-                pursue(world, eyes, now)
+                pursue(world, eyes, now, self.watcher)
 
     # ---- Its parts
 

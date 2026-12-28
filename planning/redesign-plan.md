@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.9 are done, and reviews R3.a and R3.b are held. Task 3.10 is next. The next stop is R3.c, together with R3.d, after task 3.11.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.10 are done, and reviews R3.a and R3.b are held. Task 3.11 is next. The next stop is R3.c, together with R3.d, after task 3.11.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -845,6 +845,19 @@ The first phase in which something grows. It is also the trial of the design: if
 >
 > **Not caught:** a number that is allowed and makes no sense; a sentence that is not true; a cause that never holds; a route that finds no way in only on a seed after the third, which `begin` then refuses.
 
+> **Handover, 3.10.** Made in `townkit/author/`: `trial.py` (`try`), `look.py`, `picture.py` (all drawing), `explain.py`, `growing.py` (what they share). Each has `--help`. The scripts in `planning/reviews/phase-3/` draw by `picture.py` now, so their pictures also show the crossing; those that are saved there are from before.
+>
+> - **What `explain` reads: it looks on while the town grows again.** Of each choice it keeps three lines of the table (taken, next best, average), under a megabyte for a town. Whole tables would be over a hundred in a large one, and to keep only the one that is asked for the town would have to be grown twice. Scores in the saved file would serve no reader.
+> - **The model has one hook**, `Watcher` in `pursue.py`: `wanted(want)` and `tried(attempt)`. `Run` and `begin_town` take one, and without it nothing is told. A test holds that a town is the same with it. `Run.until(year)` stops early, and the town is then as a longer run had it in that year. `Best.rows` and `Table.runs` can be read. In `choose_in_turn`, all who are still seeking are now asked when nothing is left, so that each is told of. The kernel was not opened.
+> - **`--small` is gone**: `--until` gives a small town, and it is a part of the whole one.
+> - **For 3.11:** `grow` is not a command yet, for the file has no land. It is `grow(scenario, seed, year)` in `growing.py`, and `save`. `try` does not ask the rules, for `tests/rules.py` reads a saved file.
+> - **For whoever adds a kind of thing:** `town_scene` in `picture.py` draws roads, plots, houses and the heart. Yards, halls and walls (4.3, 5.2) need a line there and in the key. `found_at` in `explain.py` knows yards and halls already. **4.2:** crafts have one colour. **4.10:** sense against chance belongs in `try`.
+> - **What `try` warns of** holds for any town: nobody came, or none found a home; a craft that nobody has; a condition that nobody reads; a want that was never answered, or an aim in `aims` that was never wanted. The rest is fact without a mark.
+>
+> **Measured** on the hamlet: a town in 1.1 s, `try` with three seeds in 4.5 s, `look` and `explain` in 2.4 s, of which `check` is 1.2. A town of 400 homes over 300 years takes 3.5 s, and 1.5% more with `Choices`.
+>
+> **Not caught:** a watcher that changes the world, which only its docstring forbids; a weight that never made a difference; whether a sentence is true in more than its one number.
+
 **3.3 Households as a cohort.** One actor stands for all households of a people. Its members are the households, each with its means and its craft. Its want "a home" has as many places to fill as there are members without one. So options are scored once for all, as today.
 
 **3.4 Long works.** Every project says how long it takes, in years. One that takes no longer than a turn is one act. A longer one is a works: a founding act that takes the ground and sets the plan, then an act for each step, weighed anew each time. The plan may be open, so that each step picks the next. The design is in `docs/redesign/3-direction-b-actors.md`, "Long works" (row 374). Here only the contract is made, and one toy project of three steps, which is stopped after two. Real works come in 5.1 and 5.2. No duration is ever counted in turns.
@@ -1018,8 +1031,8 @@ From phase 3 on, this is how every pack in this plan is written, and how later o
 2. `python -m townkit describe` for what there is: fields, projects, capabilities. Read the small example culture.
 3. Write the description. Numbers without a source are `guess()`.
 4. `python -m townkit check <pack>`, until it is clean.
-5. `python -m townkit try <scenario> --small --seeds 1-3`. Read the logs, the rules and the verdicts.
-6. `python -m townkit look`, and open the pictures. A town that ran is not a town that makes sense.
+5. `python -m townkit try <scenario> --seeds 1-3`. Read the warnings, what came to nothing, and the sentences that were never given. `--until` gives a small town.
+6. `python -m townkit look`, and open the pictures. A town that ran is not a town that makes sense. Ask `explain` about whatever looks odd.
 7. Logic the vocabulary lacks: a class in the pack. If two packs need it, it moves to `common/`. If the kernel must change, stop and write down why.
 8. A batch of eight with `tools/report.py`; a row in `DECISIONS.md`.
 

@@ -20,6 +20,9 @@ them, each in an act of its own, and what is left of the years is kept in hand.
 **Who builds has one crew.** Whoever wants two works at once goes on with the one that has the higher urgency
 for each year of work left. With one crew that order makes them wait least in all, and it is the reason why a
 works that is nearly done is finished first. It is no bonus: it follows from what is left to do.
+
+**A `Watcher` can look on.** Scores are not kept, so whoever wants to know them must see them as they are
+made.
 """
 
 from dataclasses import dataclass
@@ -27,7 +30,7 @@ from typing import Any
 
 import numpy as np
 
-from townkit.ground.maps import Marks, Numbers
+from townkit.ground.maps import Counts, Marks, Numbers
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import Transaction
 from townkit.kernel.clock import Clock
@@ -59,6 +62,8 @@ class Best:
     place: int
     """Its line in `scores`, which leaves out what was closed."""
     scores: Scores
+    rows: Counts
+    """For each line of `scores`, its line in the table."""
 
 
 class Table[Option]:
@@ -74,7 +79,8 @@ class Table[Option]:
         self.open: Marks = np.ones(len(options), bool)
         """Which can still be chosen."""
         self._live: list[int] = []
-        self._runs: list[tuple[float, float]] = []
+        self.runs: list[tuple[float, float]] = []
+        """For each name, from where to where its numbers run, as a rule."""
         own = {one.name: one for one in project.own}
         if own.keys() != options.own.keys():
             raise ValueError(
@@ -83,10 +89,10 @@ class Table[Option]:
         for column, name in enumerate(self.names):
             if name in own:
                 self.values[:, column] = options.own[name]
-                self._runs.append(own[name].runs)
+                self.runs.append(own[name].runs)
                 continue
             field = case.outlook.fields.find(name, str(project))
-            self._runs.append(field.runs)
+            self.runs.append(field.runs)
             if field.live:
                 self._live.append(column)
             self._read(column)
@@ -118,7 +124,7 @@ class Table[Option]:
         place = int(np.argmax(scores.total))
         if self.project.least is not None and scores.total[place] < self.project.least:
             return None
-        return Best(int(left[place]), place, scores)
+        return Best(int(left[place]), place, scores, left)
 
     def what_decided(self, best: Best) -> str | None:
         """The field or column that set this option apart, if it has a sentence and the sentence is true.
@@ -135,7 +141,7 @@ class Table[Option]:
         return name if name in self.project.because_of and self._is_good(best, column) else None
 
     def _is_good(self, best: Best, column: int) -> bool:
-        low, high = self._runs[column]
+        low, high = self.runs[column]
         worst, finest = (low, high) if best.scores.weights[column] > 0 else (high, low)
         way_up = (self.values[best.row, column] - worst) / (finest - worst)
         return bool(way_up > self.project.good)
@@ -161,30 +167,64 @@ def choice_of[Option](
     return best, Chosen(table.case, option, who, float(best.scores.total[best.place]), reason, rng)
 
 
+# ---- Whoever looks on
+
+
+@dataclass(frozen=True, eq=False)
+class Attempt:
+    """Somebody looked for an answer to a want: it was done, or it gave up, or there was nothing to choose."""
+
+    want: Want
+    who: Group
+    table: Table[Any]
+    """As it is at this moment. It changes with the next attempt, and `best.scores` does not."""
+    best: Best | None = None
+    """None if nothing was left that would do."""
+    reason: Reason | None = None
+    given_up: str | None = None
+    """Why it was undone, if it was."""
+
+
+class Watcher:
+    """Is told what goes on while a town grows, and does nothing with it. A command has one that takes notes.
+
+    It must change nothing and draw nothing. Then a town is the same with it and without.
+    """
+
+    def wanted(self, want: Want) -> None:
+        """Somebody wants this in this turn, whether anybody gets round to it or not."""
+
+    def tried(self, attempt: Attempt) -> None:
+        """It is told after the act, so what was done is the last in the history."""
+
+
+NOBODY = Watcher()
+
+
 # ---- Doing
 
 
-def pursue(world: World, eyes: Eyes, want: Want) -> list[Chosen[Any]]:
+def pursue(world: World, eyes: Eyes, want: Want, watcher: Watcher = NOBODY) -> list[Chosen[Any]]:
     """Does what can be done for a want in this turn, and says what that was."""
     project = want.aim.project
     seekers = project.in_order(want.members) if want.members else [want.actor] * want.count
     done: list[Chosen[Any]] = []
     if isinstance(project, LongProject):
         seekers = list(dict.fromkeys(seekers))  # one crew each, however much there is to do
-        builders = Builders(world, eyes, want, project)
+        builders = Builders(world, eyes, want, project, watcher)
         seekers = [who for who in seekers if not builders.go_on(who, done)]
     if seekers:
-        choose_in_turn(world, eyes, want, seekers, done)
+        choose_in_turn(world, eyes, want, seekers, done, watcher)
     return done
 
 
-def go_on_with_works(world: World, eyes: Eyes, want: Want) -> list[Chosen[Any]]:
+def go_on_with_works(world: World, eyes: Eyes, want: Want, watcher: Watcher = NOBODY) -> list[Chosen[Any]]:
     """Goes on with what they have begun for the sake of a want, and begins nothing. `pursue`, if it comes
     later in the same turn, finds their years spent."""
     project = want.aim.project
     done: list[Chosen[Any]] = []
     if isinstance(project, LongProject):
-        builders = Builders(world, eyes, want, project)
+        builders = Builders(world, eyes, want, project, watcher)
         for who in want.members or (want.actor,):
             if own_works(world.ask, who, want.aim.name):
                 builders.go_on(who, done)
@@ -192,7 +232,7 @@ def go_on_with_works(world: World, eyes: Eyes, want: Want) -> list[Chosen[Any]]:
 
 
 def choose_in_turn(
-    world: World, eyes: Eyes, want: Want, seekers: list[Group], done: list[Chosen[Any]]
+    world: World, eyes: Eyes, want: Want, seekers: list[Group], done: list[Chosen[Any]], watcher: Watcher
 ) -> None:
     """One after the other, each takes the best that is left for him."""
     project = want.aim.project
@@ -217,12 +257,13 @@ def choose_in_turn(
                         put_down(tx, works, project, who, world.clock, 0)
                     else:
                         build_whole(world, tx, chosen, project, works)
+            watcher.tried(Attempt(want, who, table, best, chosen.reason, tx.given_up))
             if tx.done:
                 done.append(chosen)
                 table.look_again()
                 break
-        if not table.open.any():
-            break
+        else:  # nothing is left that would do
+            watcher.tried(Attempt(want, who, table))
 
 
 def longer_than_a_turn(years: float, clock: Clock) -> bool:
@@ -324,6 +365,7 @@ class Builders:
     eyes: Eyes
     want: Want
     project: LongProject[Any]
+    watcher: Watcher
 
     def go_on(self, who: Group, done: list[Chosen[Any]]) -> bool:
         """Works on what there is. No if there is nothing to go on with, so that he may begin anew."""
@@ -364,9 +406,13 @@ class Builders:
                     step.carry_out(tx, chosen)
                     put_down(tx, works, self.project, who, self.world.clock, max(left, 0))
                     finish_if_done(tx, step, works, Reason(f"{key}.done"))
+            if left < -SOON:
+                return None
+            self.watcher.tried(Attempt(self.want, who, table, best, chosen.reason, tx.given_up))
             if tx.done:
-                return None if left < -SOON else chosen
+                return chosen
             table.close(best.row)
+        self.watcher.tried(Attempt(self.want, who, table))
         return None
 
     def give_up(self, works: Works) -> None:
