@@ -1,12 +1,12 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and reviews R1.a and R1.b are held. Of review R1.c (`planning/reviews/r1c-kernel/`) one question is open, number 4, on views.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is under way.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
 1. Read, in this order: `CLAUDE.md`; this plan; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md` and `7-authoring-format.md`; then `docs/how-it-works.md`, "Start here" and section 13, for the generator that exists.
 2. The tasks of a phase are done one by one, each by a subagent with the task, its "done when" and the standards below as its brief. A task is not begun before those it needs are done and checked.
-3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R1.c, which is ready to be held.
+3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R3.a, in phase 3. Phase 2 has none.
 4. The design in `docs/redesign/` is a sketch. Where building shows it to be wrong, change it there, say so, and add a row to `DECISIONS.md`. Do not bend the code to fit the sketch.
 5. The old generator in `rivertown/` is not changed. It is the measure until phase 9.
 6. Nothing in this plan is to be tuned towards a story or a picture. See the principles in `CLAUDE.md`.
@@ -252,7 +252,7 @@ Nothing here knows what a town is.
 > - **For 3.1, fields:** packs write field names as texts (`'flow.below'`), so the table of fields refuses a misspelt one with `not_known("the field", ...)`. A field that is used becomes a `Contract` with what it requires. Name the user too: "the field 'flow.below', for the craft 'tanner'". `near.<centre>` is a family of fields: look the centre up by its name among the centres that are declared, and require the capability of that centre. A condition can do the same. Nothing in the kernel is needed for it.
 > - **Row 190, a land that a culture does not know:** the warning is not built. It can compare the lands a culture lists with what the site's contract provides. It has nothing to do with `requires`, which always refuses.
 
-> **Handover, 1.9.** Made in `townkit/kernel/`: `export.py` (`save`), `schema.py` (`schema_of`), checks in `change.py` and `world.py`, and the mark `Link` in `records.py`, with tests beside those of the rest. The hand-made town is `tests/common/hand_made_world.py`. The material for R1.c is in `planning/reviews/r1c-kernel/`. The user agreed to all its recommendations but number 4, which is open. After the review a shape with heights is refused, in `Record.check_shape`.
+> **Handover, 1.9.** Made in `townkit/kernel/`: `export.py` (`save`), `schema.py` (`schema_of`), checks in `change.py` and `world.py`, and the mark `Link` in `records.py`, with tests beside those of the rest. The hand-made town is `tests/common/hand_made_world.py`. The material for R1.c is in `planning/reviews/r1c-kernel/`. R1.c is held: the user agreed to all seven recommendations (rows 375 and 376). After the review a shape with heights is refused, in `Record.check_shape`.
 >
 > - **`save(world, path, words, meta, rows)`** writes `meta`, then `rows`, then the records. The kernel gives version, seed, size, dates, step and log. The caller gives the rest: more keys of `meta`, and rows with a `kind` and no `id`. A key that the kernel writes cannot be given. Nothing is written if anything fails. The end in `meta` is the present date, so a run that was stopped can be saved too.
 > - **What today's viewer needs from outside, or it fails:** in `meta` `heart`, `places`, `layers` (may be empty), `rock`, `closing`; the rows `grid`, `trees`, and one `contour` or more; `river` for the 3D view; one plot, one road and one building. **An event must be told in the first year.** `META` and `land_rows` in the hand-made town show the least that will do. Settle in 2.4 and 3.11 who gives them.
@@ -325,7 +325,7 @@ The first phase in which something grows. It is also the trial of the design: if
 | # | Task | Size | Needs |
 | --- | --- | --- | --- |
 | 3.1 | Fields: a function of places, registered with what it requires; `score`; emitted fields | S | 2 |
-| 3.2 | Centres and the walking view: cost of walking, distance to each kind of centre, distance to the nearest street | M | 1.5, 2.3 |
+| 3.2 | Centres and the walking view: cost of walking, distance to each kind of centre, distance to the nearest street. **It does not depend on plots, and is worked out at most once in a turn** (R1.c, row 376): a street made this turn shortens walks from the next one. Measure it on a real town | M | 1.5, 2.3 |
 | 3.3 | Actors and wants: households as a cohort, bodies, travellers; a want with its urgency, its source (the town, the times, given) and its project | M | 1 |
 | 3.4 | Projects: the contract (`options` as a table, `carry_out` in a transaction); the reason taken from the field that did most for the winner; a duration, and the works of a project that takes longer than a turn | L | 3.1, 3.3 |
 | 3.5 | Processes and the times: the contracts, and the turn that runs conditions, processes, shocks, wants, wear | M | 3.3 |

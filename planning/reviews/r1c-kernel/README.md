@@ -1,11 +1,11 @@
 # R1.c: the kernel's face
 
-For the design review after task 1.9 of `planning/redesign-plan.md`, the end of phase 1. Work stops here until you have looked.
+For the design review after task 1.9 of `planning/redesign-plan.md`, the end of phase 1. It was held on Dec 28, 2026.
 The code is `townkit/kernel/`. Phase 2 and all after it use what is listed here, and nothing behind it.
 
 ## For you to decide
 
-**Dec 28, 2026: the user agreed to all but number 4**, which is being explained. The check of number 7 is built since.
+**Held on Dec 28, 2026: the user agreed to all seven recommendations** (rows 375 and 376 of `DECISIONS.md`). The check of number 7 is built since.
 
 | # | Question | Recommended |
 | --- | --- | --- |
