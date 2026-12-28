@@ -1,6 +1,6 @@
 # How the parts talk to each other
 
-Dec 27, 2026. A design note for sprint 1a. Built so far: contexts, events that ask about the town, and cultures with forms and traditions (tasks 6 to 8); all three reports, ground gained, ground lost and access changed, and nature that does not choose (task 11).
+Dec 27, 2026. A design note for sprint 1a. Built: contexts, events that ask about the town, cultures with forms and traditions (tasks 6 to 8), trade routes (task 9), all three reports, ground gained, ground lost and access changed, and nature that does not choose (task 11). Not built: channels, how many people are looking for a place, the weight of rule and safety (sprints 1b and 1c), and any site that changes a ford or a road. How to write the files is in `docs/scenario-format.md`.
 
 ## The idea
 
@@ -24,13 +24,13 @@ An answer asks about the **state of the town**, never for an event in another fi
 | **Given off** | By whatever a culture's agents have built | Nuisance, sanctity |
 | **Offered** | Only some sites have it; anything that uses it says so, and is refused elsewhere | Sea and landing, river and ford, channels |
 
-So travel distance belongs to the town and nuisance to the culture; neither is the site's. This is close to today's code: `FIELDS`, `emits`, `offers` and `only=` already make three of these four levels. What is missing is the same order for *changes*.
+So travel distance belongs to the town and nuisance to the culture; neither is the site's. In the code these are `FIELDS`, `emits`, `offers` and `only=`. The same order for *changes* came with task 11, below.
 
 ## The worked example: the sea moves
 
-**Before task 11.** `harbour.toml` holds the events, but the code is in `shore.py`. `drown` does everything: it picks the ground, moves the water, closes streets and houses, cuts the wall, finds a new landing and mends the roads. `Town.run` asks every turn whether there is a sea, and `events.py` has a condition, `port_below`, that only a coast can use.
+**Before task 11.** `harbour.toml` held the events, but the code was in `shore.py`. `drown` did everything: it picked the ground, moved the water, closed streets and houses, cut the wall, found a new landing and mended the roads. `Town.run` asked every turn whether there was a sea, and `events.py` had a condition, `port_below`, that only a coast could use.
 
-**After.** The site changes itself and reports what changed. The town deals with the result without knowing why.
+**Now.** The site changes itself and reports what changed. The town deals with the result without knowing why.
 
 | Report | What it holds | What the town does |
 | --- | --- | --- |

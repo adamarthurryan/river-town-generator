@@ -48,10 +48,11 @@ To show a new town in the viewers, add its file name to `TOWNS` near the top of 
 | `scenarios/contexts/` | `medieval-europe`, `medieval-maghreb` and `roman-west`: the first and last year, and what comes from outside: trade, conquest, plague, the end of an empire |
 | `scenarios/cultures/` | `northwest-europe`, `maghreb` and `roman`: growth, plots, what each agent looks for, eras, materials, names and events, and at the end what these people do at a river or on a coast. Change them without touching code |
 | `scenarios/traditions/` | What several cultures share: `islamic-town` (mosques, bathhouses, funduqs) and `waterside` (merchants, fishers, shipwrights) |
-| `tests/` | Rules every town must obey, small towns that take seconds, tests of the loader, a check on which code may read the scenario, and a measure of whether agents stand where they want to (`tests/sense.py`). `pip install -r requirements-dev.txt`, then `pytest`, or `pytest --full` |
+| `tests/` | Rules every town must obey, small towns that take seconds, tests of the loader and of the guide to the format, a check on which code may read the scenario, and a measure of whether agents stand where they want to (`tests/sense.py`). `pip install -r requirements-dev.txt`, then `pytest`, or `pytest --full` |
 | `rivertown/scenario.py` | Puts a scenario together from its parts, and stops on names it does not know |
 
-A scenario's own lines go on top of its parts, a site, a culture and a context (the years, and what comes from outside); no two parts may set the same thing. The rules are at the top of `scenarios/rivertown.toml`. A culture can be tried on any site.
+A scenario's own lines go on top of its parts, a site, a culture and a context (the years, and what comes from outside); no two parts may set the same thing. A culture can be tried on any site.
+**To write a culture, a context, a site or a scenario of your own, read [the scenario format](docs/scenario-format.md)**: how the parts combine, a small culture to start from, and every key, word, field and verb. How the generator works is in [docs/how-it-works.md](docs/how-it-works.md).
 Its forms, `[on.river]` or `[on.sea]`, apply where the land offers that. On land it was not written for, you get a warning and a town. What a site does not have is refused by name: `downstream` in a scenario on a coast stops the run and says that it needs a river.
 
 Houses are timber, stone or brick, in shares set by the rock nearby and how far it must be carted, the date, and what the household can pay.
@@ -85,7 +86,7 @@ and reaches a town up to `spread` years early or late, depending on the seed. Ye
 
 Events are `[[events]]` in the scenario: conditions under `when`, and under `do` the verbs that carry it out, such as `enclose` or `damage`.
 None has to happen, so one town keeps its wall, another never had one, and some lose a third of their people to plague. `odds` is the share of towns an event can reach at all,
-`chance` how likely it is each turn, and `spread` how far its years move from town to town. To add a flood or a raid, add a table; the verbs and their parameters are listed above the first event.
+`chance` how likely it is each turn, and `spread` how far its years move from town to town. To add a flood or a raid, add a table; the verbs and their parameters are in [the guide](docs/scenario-format.md#verbs).
 
 One people can follow another in the same place. A scenario lists those who come later under `[[then]]`, each a scenario or culture of its own with `changes` on top, and an event with the verb `succeed` hands the town over.
 Land, streets, plots and ruins stay; everything about how people live changes. In `roman-grid`, a planned town empties after 400 and is settled again about 950 by the people of the river town.

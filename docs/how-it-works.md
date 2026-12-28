@@ -2,7 +2,7 @@
 
 The generator grows one invented town over several centuries. It takes a **seed** (a whole number) and a **scenario** (a set of TOML files that say what kind of land and what kind of people), runs the town turn by turn, and writes every road, plot, building and event it ever made to one JSON file. Each record in that file has a start year and an end year, so the town in any year is just the records alive in that year.
 
-This document covers the Python generator in `rivertown/`, the scenario files in `scenarios/`, and the file it writes. The viewers in `web/` are not described here.
+This document covers the Python generator in `rivertown/`, the scenario files in `scenarios/`, and the file it writes. The viewers in `web/` are not described here. What a scenario file may hold, every key, verb, field, word and setting, is in [the scenario format](scenario-format.md): this document says what the code does with them.
 
 **Contents**
 
@@ -101,28 +101,9 @@ Only the loader (`scenario.py`, `mechanisms.py` and each module's `check`), `peo
 
 ### Mechanisms
 
-A **mechanism** is a part of the generator that reads words (`[texts]`) or settings. It says which, gives each setting a neutral value, and says when it is on. Every verb is one, and declares its words where it is registered. The others are in the table `OTHERS` in `mechanisms.py`:
+A **mechanism** is a part of the generator that reads words (`[texts]`) or settings. It says which, gives each setting a neutral value, and says when it is on. Every verb is one, and declares its words where it is registered. The others are in the table `OTHERS` in `mechanisms.py`. The guide lists [what each asks for](scenario-format.md#what-each-mechanism-asks-for).
 
-| Mechanism | On when | Words | Settings, with the neutral value |
-| --- | --- | --- | --- |
-| trade routes | the context has them | | `route.<id>.weight` 1 |
-| every town | always | `plot_first`, `plot_busy`, `lane`, `lane_cut` | `trade.volume` 1, `building.max_floors` 1 |
-| building houses | always | | `material.<name>.pull` 0 |
-| the founding of a town | these are the first people | `founded`, `founded_note`, `track` | |
-| splitting plots | `[plots] split_over` is given | `split` | |
-| joining plots | the setting, or a layer that sets it, is not neutral | | `plot.merge_rate` 0 |
-| rooms over lanes | the same | `cover`, `cover_use` | `lane.cover_rate` 0 |
-| dead ends | there is a `[lanes.closed]` | `plot_closed` * | |
-| a place to trade | an event or a compound gives the role `trade` | `plot_market` * | |
-| trades that open a lane | an agent has `lane` | `lane_trade` | |
-| gates opened later | the word `gate_later` is given | `gate_later`, `postern` | |
-| old streets used again | the word `lane_old` is given | `lane_old` | |
-| the verbs `enclose` and `wall_grid` | an event uses them | `gate`, `gate_cause`, `postern`, `postern_cause`, `plot_outside` * | `wall.worth` 1 |
-| the verb `wall_street` | an event uses it | `plot_ring` * | |
-
-The loader refuses a scenario without a word that something needs, and names what needs it. A word nobody reads is refused as unknown. A word for something that is off may stay. A setting that is left out has its neutral value.
-
-Words with a * are read for as long as the thing stands, by whoever holds the place then. So a later people needs them if any people before them had the mechanism.
+The loader refuses a scenario without a word that something needs, and names what needs it. A word nobody reads is refused as unknown. A word for something that is off may stay. Words are of two sorts: `words` are read when something is made, and `stands` for as long as it stands, by whoever holds the place then.
 
 `tests/scenarios/test_mechanisms.py` listens to every question while small towns grow, and fails if a word or a setting is read that nothing declares.
 
@@ -130,14 +111,16 @@ Words with a * are read for as long as the thing stands, by whoever holds the pl
 
 What stands on ground of its own is of two sorts. **Compounds** (`Town.compounds`) are founded by agents or laid out with a planned town. **Landmarks** (`Town.landmarks`) are put up by events: today a hall or a market. Code never asks for a hall or a market. It asks `T.with_role(role)`, which gives the landmarks and compounds that stand and have the role, oldest first. The data gives the roles, in `roles` on the verb or the compound's agent, and they are written on the record, so they outlive a change of people.
 
-| Role | Meaning | Who asks |
-| --- | --- | --- |
-| `apart` | Lanes keep 52 m from the point it was laid out round | `lane_ground`, for `lane`, `way`, `nook` and `cut` |
-| `enclosed` | A new wall takes it in, if it is within 130 m of the houses to be walled | `events.round_houses` |
-| `shops` | It holds cells that shop trades rent. Each cell knows whose it is (`of`) | `Town.hold`, `Town.let` |
-| `trade` | It is closed when the town is empty and nobody comes to trade. While one stands, new plots may give it as their reason, and a heart that loses its ground moves near it. If it is lost, its event may found it again | `past.finish`, `Town.claim`, `Town.move_heart`, `events.again` |
+What each role means is in [the guide](scenario-format.md#7-roles). Who asks for it:
 
-The loader refuses a role that is not in the table (`roles.py`), or that the thing cannot have: an open square has no room for shops, and lanes cannot keep away from a market made of streets. A verb that puts up a landmark takes `most`, how many of its kind may stand at a time (1 if left out). `T.lose(record, why)` ends a landmark or a compound, with its buildings and shops. Lanes go round a hall whatever its roles, and may cross a market (`open` on the record).
+| Role | Who asks |
+| --- | --- |
+| `apart` | `lane_ground`, for `lane`, `way`, `nook` and `cut` |
+| `enclosed` | `events.round_houses` |
+| `shops` | `Town.hold`, `Town.let`. Each shop cell knows whose it is (`of`) |
+| `trade` | `past.finish` closes it, `Town.claim` lets new plots give it as their reason, `Town.move_heart` keeps near it, and `events.again` founds it again |
+
+The loader refuses a role that is not in the table (`roles.py`), or that the thing cannot have: an open square has no room for shops, and lanes cannot keep away from a market made of streets. `T.lose(record, why)` ends a landmark or a compound, with its buildings and shops. Lanes go round a hall whatever its roles, and may cross a market (`open` on the record).
 
 ### Seeds and random streams
 
@@ -190,59 +173,21 @@ and adds what is about that town alone: map size, its name, and dates that belon
 
 ### How the parts are combined
 
-`scenario.combine()` lays the site over the culture, the context over those, then the scenario file over all (`lay()`):
+The rules are in [the guide](scenario-format.md#1-how-a-scenario-is-put-together): what each file may hold, what wins over what, what may not overlap, traditions, forms and later peoples. In the code:
 
-- tables merge key by key; any other value, and any plain list, replaces the old one
-- `[[events]]`, `[[layers]]` and `[[routes]]` merge entry by entry, matched on `id`. A new `id` is added at the end, or in front of the entry named in `before`. A new agent can use `before` too
-- no two parts may set the same key, or hold an event, a layer or a route with the same `id` (`apart()`). The scenario file may change anything
-- each kind of file holds only what belongs to it (`HOLDS`), and anything else is refused by name. A context has `[context]` with a `title`, `[time]`, `[[layers]]`, `[[events]]` and `[[routes]]`; a site has `[site]`, `[rock]`, `[traffic]`, `[[layers]]` and `[[events]]`
-- the loader writes on every event and layer the `part` it came from: `culture`, `site`, `context` or `scenario`. One that the scenario only changes keeps its part. The saved file and the viewer show it. A route is always the context's, also one that the scenario adds
-- there is one list of events, in the order culture, site, context, scenario, but for `before`. Each turn they are tried in that order
+- `read_people()` puts the culture together, from traditions, core and the forms for this land. `land.offered()` says what the land offers, with the scenario's change of climate counted in
+- `combine()` lays the site over that, the context over those, then the scenario file over all. `lay()` does the laying
+- `apart()` refuses overlaps, and names the piece. `holds()` refuses a table in the wrong kind of file (`HOLDS`)
+- `marked()` writes on every event and layer the `part` it came from: `culture`, `site`, `context` or `scenario`. The saved file and the viewer show it
 
-**No event names another part.** `after` and `layer` may only name an event or a layer of the event's own part, and the scenario counts as a part of its own. Across parts, an event asks about the state of the town ([section 8](#8-events-and-their-verbs)), so any parts can be put together. The loader refuses the rest, and says which part holds what was named.
+`scenario.load()` then runs each module's `check()`. Nearly every unknown table, key, field name, verb, parameter, word or setting stops the run with a message naming it and listing the valid ones. The tables that are passed over are marked in [the guide](scenario-format.md#3-every-table-and-key). A field or verb that needs something the site lacks (`downstream` needs a river; `quay` needs a sea) is refused by name, using the `offers` set on each kind of `Land`.
 
-`scenario.load()` then runs each module's `check()`. Every unknown table, key, field name, verb, parameter, word or setting stops the run with a message naming it and listing the valid ones. A field or verb that needs something the site lacks (`downstream` needs a river; `quay` needs a sea) is refused by name, using the `offers` set on each kind of `Land`.
-
-### Traditions and forms
-
-A culture is put together before it meets the other parts (`read_people()`). Later pieces go over earlier ones, by the rules above:
-
-1. **The traditions it `uses`**, a list of paths from its own file. A tradition is a file with `[tradition] title`, and otherwise what a culture may hold, but no `uses`, no forms and no `[culture]`. Two traditions may not set the same thing. What is in one may be incomplete, since only the whole is checked.
-2. **Its core**: what these people do anywhere. It may change any detail of its traditions.
-3. **Its forms**, tables `[on.<land>]`: what these people do where the land offers that. The lands are what the kind of site offers (`river`, `sea`) and its climate (`green`, `dry`). A form holds what a culture may hold, and may use traditions of its own, which are laid just under it. Two forms that both apply may not set the same thing.
-
-All this counts as the culture's (`part`). The other parts may not set what any of these pieces sets, and the message names the piece.
+### Traditions
 
 | Tradition | Used by | Holds | The culture adds |
 | --- | --- | --- | --- |
 | `islamic-town` | Maghreb | Great mosque, neighbourhood mosque, bathhouse, funduq: buildings, needs, words | Households to each, which way mosques face, names |
 | `waterside` | The `[on.sea]` of north-west Europe and the Maghreb | Merchant, fisher, shipwright: needs | Share, titles, houses, reasons |
-
-The scenario may change `[site] climate`, and that counts before the forms are chosen: `medina-harbour` makes the shared coast dry. People who come later have their forms for the land the town stands on, whichever way they are named.
-
-`[culture] lands` lists the lands a culture was written for. Where the site offers something else, the loader warns and goes on. It still stops if something is missing, such as names of places overseas (`[names] sea`) for people who never had a coast.
-
-### What a culture holds
-
-| Table | What it sets |
-| --- | --- |
-| `[growth]` | `max_houses` (a range; each town draws its size), `mid` and `width` of the growth curve |
-| `[plots]` | The plot form (`strips` or `courtyards`), widths and depths, when plots split and join, what sheds in back yards are made of |
-| `[streets]`, `[lanes]` | Setbacks, street widths by grade, when and how lanes are cut; `[lanes.closed]` for dead ends |
-| `[agents.*]` | Who chooses places, and the field weights each uses (`needs`) |
-| `[land_value]` | The fields that make land dear |
-| `[settings]`, `[[layers]]` | Settings that change with the times, and the eras that change them |
-| `[materials.*]` | Building materials: what rock they need, how far it can be carted, how long houses last |
-| `[[events]]` | What may happen to the town, when, and the verbs that carry it out |
-| `[texts]`, `[names]`, `[country]` | Every word the records use, names, and how the fields round the town look |
-| `uses`, `[on.*]`, `[culture]` | Its traditions, its forms, and the lands it knows |
-
-**Agents** come in four kinds, by `project`:
-
-- `household`: everybody without a trade. Has `needs`, a `lean` (what the rich want more of and the poor less), `few_rich` and `bidders`.
-- `plot`: a trade such as a tanner. A `share` of the households, with needs of its own, perhaps a yard building, fields it gives off (`emits`), and options to open its own lane (`lane`) or buy out poorer neighbours (`buys`).
-- `compound`: one large plot with fixed buildings, such as a church or a mosque. Founded when enough households lack one.
-- `shop`: a trade that rents small shops, along a market street or in the yard of a compound.
 
 ### The three cultures compared
 
@@ -266,7 +211,7 @@ The site adds its own: the two river sites add a ford whose crossing costs 150 m
 
 ### One people after another
 
-A scenario can list later peoples under `[[then]]`, each a scenario or a culture file with `changes` on top, and perhaps a `context` of its own. An event with the verb `succeed` hands the town over: from then on plots, agents, words, eras and events are the newcomers', each by their own dates. Land, streets, buildings, ruins and records stay, and so does what comes from outside ([section 9](#one-people-after-another-1)). In `roman-grid` a planned Roman town empties after about 400 and is settled again about 950 by the people of `rivertown.toml`, who are given three extra needs (`old_street`, `old_wall`, `ruins`) and find it cheaper to clear an old street than cut a new lane ([section 9](#one-people-after-another-1)).
+A scenario can list later peoples under `[[then]]` ([the guide](scenario-format.md#later-peoples)). What stays and what changes in the town is in [section 9](#one-people-after-another-1). In `roman-grid` a planned Roman town empties after about 400 and is settled again about 950 by the people of `rivertown.toml`, who are given three extra needs (`old_street`, `old_wall`, `ruins`) and find it cheaper to clear an old street than cut a new lane ([section 9](#one-people-after-another-1)).
 
 ---
 
@@ -412,16 +357,7 @@ It gives back what the note of an event may quote, `lost` and `also`.
 
 **Trade routes** (`roads.lead`). A context may have `[[routes]]`. None of the three has any yet.
 
-```toml
-[[routes]]
-id = "east"
-title = "The road to China"
-weight = [2.0, 3.0]          # a number, or a range to draw from. Other places weigh 0.5 to 1.6
-side = "east"                # north, east, south, west or any
-names = ["Samarkand"]        # the town takes one that no other place has
-```
-
-Each route takes a place on the map edge that is there already, and gives it its own weight and name: the free place furthest towards its side, and of places as far, the one nearest the middle of that side. Routes choose in list order, those for `any` side last, by a way that is drawn. If places run out, the routes left over are not there. Places overseas are not taken. Each route has a setting, `route.<id>.weight`, 1 unless a layer changes it. The tracks are laid by the weights of that day, and a closed route then counts as 0.05.
+The keys are in [the guide](scenario-format.md#routes). Each route takes a place on the map edge that is there already, and gives it its own weight and name: the free place furthest towards its side, and of places as far, the one nearest the middle of that side. Routes choose in list order, those for `any` side last, by a way that is drawn. If places run out, the routes left over are not there. Places overseas are not taken. Each route has a setting, `route.<id>.weight`, 1 unless a layer changes it. The tracks are laid by the weights of that day, and a closed route then counts as 0.05.
 
 **Tracks** (`roads.tracks`), a desire-line model:
 
@@ -481,23 +417,7 @@ One `MCP_Geometric` pass from the heart gives `far`, the walking distance in met
 
 A *place* is a small table: a point on the street (`front`), a point in the plot (`c`), the road it faces, slope, wetness and a random `taste`. A field takes the town and a list of places and returns one number each. `fields.score(T, needs, places)` returns `sum(weight * field)` over the agent's needs.
 
-| Field | Meaning |
-| --- | --- |
-| `nearness` | 1 at the heart, `exp(-walk / (80 + 6 sqrt(households)))`; reaches further as the town grows |
-| `centrality` | The same with a fixed 260 m scale |
-| `distance` | Walk to the heart in hours |
-| `traffic` | `log(1 + flow)` on the road in front |
-| `privacy` | 1 deep in a dead end, 0 on a street; 0 everywhere where nobody lays out dead ends |
-| `steepness` | Slope beyond 6% |
-| `flood` | 0, 1 or 2: how much of front and plot is flood land |
-| `water` | 1 at the water, a third 40 m away |
-| `downstream` | River only: -1 above the heart to 1 below it, over 200 m |
-| `landing`, `exposed` | Coast only: nearness to where ships land; low ground a storm surge reaches |
-| `land_value` | See [7.10](#710-land-value) |
-| `neighbours`, `density` | Plots within 26 m (up to 3); households within 100 m, per 50 |
-| `ring_street`, `inside_wall`, `outside_wall` | Where the wall stands or stood |
-| `taste` | Random, fixed for each place |
-| `ruins`, `old_street`, `old_wall` | What an older people left ([section 9](#9-coasts-planned-towns-and-one-people-after-another)) |
+What each field means, and between which numbers it runs, is in [the guide](scenario-format.md#5-fields-what-an-agent-can-read-about-a-place). `nearness` is `exp(-walk / (80 + 6 sqrt(households)))`, and `centrality` is `exp(-walk / 260)`. `traffic` is `log(1 + flow)` on the road in front. `land_value` is worked out in [7.10](#710-land-value), and `ruins`, `old_street` and `old_wall` in [section 9](#9-coasts-planned-towns-and-one-people-after-another).
 
 Any name an agent `emits` is a field too: each source gives `strength * exp(-distance / reach)`, and sources add up. Tanners emit `nuisance`, smiths `fire_risk`, churches `sanctity`, the great mosque `congregation`. A negative weight on one's own emission keeps the next church, mosque or bathhouse in another part of town.
 
@@ -598,22 +518,13 @@ A house that is not worn out may get a room built over the lane (`span`, at `lan
 
 ## 8. Events and their verbs
 
-An event is a table in `[[events]]`: an `id`, a `maker`, a `title`, a `cause`, a `note` for the log, conditions under `when`, and under `do` a list of verbs with their parameters. Each event happens at most once, and none has to. Only what people come to trade at (the role `trade`) may be founded again: when it has been lost for 10 years, by the same event under the same conditions (`events.again`). Then only the verb that put it up is done, so it draws nobody twice. A hall is not built again.
+How an event is written, the conditions, and every verb with its parameters are in [the guide](scenario-format.md#6-events). This section says how they work.
+
+Each event happens at most once. Only what people come to trade at (the role `trade`) may be founded again, by the same event under the same conditions (`events.again`). Then only the verb that put it up is done, so it draws nobody twice. A hall is not built again.
 
 **Fate.** Before the first turn, each event draws from `[seed, 8, crc32(id)]` whether it can happen in this town at all (`odds`) and how many years early or late (`spread`). The same stream decides everything the event does later, so events leave each other's draws alone (`tests/test_draws.py`). They can still shift each other by a turn or so: an event that happens takes the turn, and those after it in the list do not try their `chance`.
 
-**When.** `Fate.ready()` checks, with the shifted year: `earliest` and `latest`, at least `houses` households, `layer` holding, `after` another event by at least `gap` years, the questions below, and then `chance` per turn. `layer` and `after` name something in the event's own part. The questions ask about the town, so an event of any part may use them:
-
-| Condition | Holds when |
-| --- | --- |
-| `walled_for = N` | A wall has been standing for N years or more (0: one stands) |
-| `unwalled_for = N` | These people had a wall, and have been without one for N years or more |
-| `below = { wall.worth = 0.5 }` | Every setting named is below its value now |
-| `quay_dry_for = N` | The last quay was left dry when the sea drew back, N years ago or more. Coast only |
-| `quay_lost_for = N` | The sea took the ground of the last quay, N years ago or more. Coast only |
-| `access_below = { sea = 0.6 }` | By every way in named, people reach the town worse than this now. Any site; a way it does not have is refused by name |
-
-Each is a function registered with `@condition` in `events.py` or `shore.py`. A wall that is left in pieces stands, and counts from when it was first built. One of which too little is left is gone from that year. A wall that fell before these people came is no loss of theirs. A quay that was buried behind a new one is neither dry nor lost.
+**When.** `Fate.ready()` checks the conditions, with the shifted year, and draws `chance` last. A condition that asks about the town is a function registered with `@condition` in `events.py` or `shore.py`. A wall that is left in pieces stands, and counts from when it was first built. One of which too little is left is gone from that year. A wall that fell before these people came is no loss of theirs. A quay that was buried behind a new one is neither dry nor lost.
 
 **The last question.** The viewer ends with a question to the reader, `closing`. It is that of the last event to happen that has one and hit something (`Town.closing`), or else the people's own. Where one people follows another, the event that brought them is asked about first.
 
@@ -623,21 +534,14 @@ Each is a function registered with `@condition` in `events.py` or `shore.py`. A 
 
 **When nothing was hit.** Nature does not wait for a town: storms, earthquakes and lost ground have no `houses` in their conditions. `damage` and `drown` give the fact `none` when the town lost nothing. Then the log takes `title_none` and `note_none`, if the event has them, and its `closing` is not asked (`spared` on the owner of the event). Some texts of verbs are facts as well, and empty unless they are true: `cut` of `drown`, `gone` of `depopulate`, `mended` of `enclose`.
 
-| Verb | What it does |
-| --- | --- |
-| `stronghold` | A ruler's seat: 500 random points `away` from the heart on its side of the water, at least 42 m from roads; the highest, least steep, nearest wins. A ring (or `corners`-sided yard) of `radius`, its buildings, plots cleared without payment, and a road up to it |
-| `open_square` | The street at the heart widened into a market place of `length` by `width`, plots in the way cleared, new slots round its edge. A second one goes where a busy street runs among many houses, 90 m or more from any landmark |
-| `market_street` | Shop cells `front` by `depth` along the busier streets within `reach` metres' walk of the heart, keeping house doors free; let to shop agents. A second one takes streets the first left free |
-| `bridge` | River only: a bridge at the ford; roads within 60 m get `traffic` times their through traffic, and the ford's wait is gone |
-| `enclose` | A town wall (below) |
-| `unenclose` | The wall and gates are pulled down; ground along them can be built on |
-| `wall_street` | A ring street on the line of the wall that was; if that stood in pieces, on each piece that meets a street |
-| `attract` | `houses` more households in the end, at `per_year` |
-| `damage` | Houses destroyed (below); owners rebuild with chance `rebuild` per turn |
-| `depopulate` | The share `share` of households highest on `where` leave; houses stand empty for `decay` years; neighbours may buy the plots; after `lapse` years they go back to open ground. Growth makes up the loss over `recover` years, all but `lasting` |
-| `quay`, `silt`, `drown` | Coast only ([section 9](#9-coasts-planned-towns-and-one-people-after-another)) |
-| `lay_grid`, `wall_grid` | A planned town and its wall |
-| `dwindle`, `succeed` | A town that empties; the next people take over |
+**Where things go.** What the code does beyond what the guide says:
+
+- `stronghold`: 500 random points `away` from the heart, at least 42 m from roads; the highest, least steep, nearest wins.
+- `open_square`: new slots are marked out round its edge. A second one goes where a busy street runs among many houses, 90 m or more from any landmark.
+- `market_street`: keeps house doors free. A second one takes streets the first left free.
+- `bridge`: the roads within 60 m get the extra traffic, and the ford's wait is gone.
+- `wall_street`: if the wall stood in pieces, a street on each piece that meets a street.
+- `quay`, `silt`, `drown`, `lay_grid`, `wall_grid`, `dwindle`, `succeed`: [section 9](#9-coasts-planned-towns-and-one-people-after-another).
 
 **The wall** (`enclose`). Plots on the heart's side of the water are sorted by walking distance, and the nearest `takes_in` share is taken, with a 70 m circle round the heart, and everything `enclosed` within 130 m of those. What does not touch them comes with a strip of ground between it and the heart. `wall_round()` closes that shape (buffer out 125 m, in 103 m), takes its outline resampled every 46 m, keeps it 9 m back from the water, and removes the stretch along the water, so a river wall is open on the river side. It must be at least 350 m long, on the map, and in one piece. If it would cut through a churchyard it is widened round it, up to five times; if no line fits, it takes in 10% fewer houses, down to `at_least`. Gates go where roads cross the line, at least 45 m apart; those on busy or through roads are named after the outside place in their direction (`{place} Gate`), the rest are posterns. A 7 m band is cleared and a band along both sides is kept free of building while the wall stands. On a coast, `sea_gate` makes it run along the shore instead, with a gate by the landing. With `repair`, an older wall that still partly stands is mended instead, if that is less work per house inside. A lane cut later through a standing wall gets a postern (`gate_later`). The wall is of the `material` the event says; that is for the records and the viewer.
 

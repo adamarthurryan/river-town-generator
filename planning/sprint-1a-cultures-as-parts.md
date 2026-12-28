@@ -1,6 +1,6 @@
 # Sprint 1a: tests, and cultures as parts
 
-Dec 27, 2026. Status: tasks 1 to 8 are done. Followed by `sprint-1b-livelihoods.md` and `sprint-1c-caravan-city.md`.
+Dec 27, 2026. Status: done on Dec 28. What came of it is at the end: "Sprint 1a, as it ended". Followed by `sprint-1b-livelihoods.md` and `sprint-1c-caravan-city.md`.
 
 ## Goal
 
@@ -804,6 +804,34 @@ One town in 16 is too few to judge by. So 100 bites were drawn on each finished 
 
 *Done when* someone could write a new culture from the guide and an existing file without reading Python.
 
+**Handover, task 12.**
+
+*Built.* Decisions 337 to 344. No town changed, and every scenario loads to the same tables as before.
+
+- `docs/scenario-format.md`, about 1230 lines: how the parts combine, a small culture that grows, every table and key, words and settings by mechanism, fields, events with their conditions and 17 verbs, roles, forms of plot, and what the messages of the loader mean.
+- The comments that explained the format are gone from the scenario files. `northwest-europe.toml` went from 740 lines to 592, `rivertown.toml` from 32 to 13, all files together from 2478 to 2289 (a third fewer bytes). Each has one line that points to the guide. What is left is particular to the file.
+- `tests/test_guide.py`, 5 seconds: every table of the guide against the lists the loader uses, in both directions, with what is needed, the kinds of the verbs' parameters, their facts, and the neutral settings. The messages it quotes must stand in the code, and its links must lead somewhere. The example is read out of the guide, put on the river and grown.
+- `docs/how-it-works.md` points to the guide where it repeated it, and is about 100 lines shorter.
+
+*Tried as a reader.* A second culture was written from the guide and `maghreb.toml`: courtyards, dead ends, two trades of the shops, an inn with shops, a round granary, a wall with a sea gate, a quay. It loaded at the first try and grew on the coast. Then it was made to follow the culture of the guide on a river. The loader stopped it twice with a message that was enough: no `yard_material`, and a `sea_gate` without a sea. Two things went wrong that no message explained:
+
+- With five names of places the town stopped with a Python error on one of two seeds. The guide says that a river needs six. It now stands with `[names]` that a short list stops the town.
+- A town that was told to dwindle to about ten households still had 39. Growth that was still to come by `[growth]` had come all the same. This was found in the code, and is now in the guide with `dwindle`.
+
+It was no fair trial: whoever wrote the guide had read the code. The first real test is somebody else's culture.
+
+*Differs from the design.*
+
+- **The loader's lists got names.** Some stood in the middle of a check, where a test could not read them (`events.NEEDED`, `layers.NEEDED`, `scenario.TIME`, `BUYS`, `EMITS` and others, `fields.VALUE`, `land.TRAFFIC`). The checks do the same as before.
+- **For tables the loader does not check** there is no list. There the test compares the guide with the keys that the scenario files use. This finds a key that is new in a file, but not one that only the code knows.
+- The settings that belong to no single mechanism, the pulls of materials and the weights of routes, stand in the table of settings and not in that of mechanisms.
+
+*Whoever comes next needs to know.*
+
+- **A new key, verb, field, word or role** makes `test_guide.py` fail until it is in the guide. A new table in the guide has to be claimed by a check too.
+- **Not checked by the loader:** the tables of a scenario's top (a misspelt table is passed over), `[map]`, `[growth]` but for `max_houses`, `[rock]` and its layers, the values of `[materials.*]`, extra lists in `[names]`, the inside of `when`, `yard`, `buys` and `buildings` of a public building, its `facing`, `sway`, `scale` and `names`, and `along` and `centre_ground` of `lay_grid`. Marked in the guide, and in `ideas/backlog.md`.
+- **The guide's meanings are not tested**, only its names. Whoever changes what a key does has to read its row.
+
 ## Structure tests, and when each arrives
 
 | Test | With task |
@@ -818,7 +846,7 @@ One town in 16 is too few to judge by. So 100 bites were drawn on each finished 
 
 ## Open decisions
 
-None blocks the start.
+Both were settled as suggested.
 
 1. Should a scenario name one context for all its peoples, or each people its own? *Suggested: one, unless a `[[then]]` names another. The Roman grid needs two.*
 2. How long may a scenario's own changes be, once cultures have forms? *Suggested: whatever depends only on the land goes into a form; the rest stays.*
@@ -840,3 +868,27 @@ Settled since the first version: events ask about the town; `[time]` is in the c
 - **Accepting changed towns becomes a habit.** The comparison must say what changed, and someone must say why.
 - **Traditions become a second family tree.** One level only.
 - **The line between culture and context is blurry.** Record the call and move on.
+
+## Sprint 1a, as it ended
+
+Dec 28, 2026. All twelve tasks are done.
+
+**What there is now.** A scenario is put together from a site, a culture and a context, which never name each other, so any culture can be tried on any site in any period. Cultures share traditions, and have forms for a river or a coast. Code asks one object about a people, and asks for roles, not for a market. Trade routes can open and close, but no context has any yet. The land moves its own ground, and a town may lose its market, its quay, part of its wall or its heart and go on. Nature no longer looks for the houses, and a town that ends small is kept. Tests hold the rules, and measure whether agents stand where they want to. The format has a guide.
+
+**What was left out.** The tradition `courtyard-house`: the two cultures that would share it agree on one setting. The streets that cross walls without a gate: not simple to mend. Two small tasks on speed. The known faults are in `ideas/backlog.md`.
+
+**What to look at.**
+
+- The four viewer towns with another history than before the sprint: **Marlhaven**, **Ellerwick**, **Marsa as-Sarw** and **Ras al-Qasab**, all harbours. In Stancester, Aldcaster and Millcaster only fields and trees changed. The other ten are as they were.
+- `planning/reports/after-1a/` beside `planning/reports/before-task-3/`: the same eight towns of every scenario. The coordinator found them neither duller nor livelier. That is for you to judge.
+
+**What waits for you.**
+
+1. **Should Marlhaven make way for another town?** Its label says that it lost land to the sea. It now loses three houses there, not 18, and keeps its quay. All three below lose more:
+   - *Harbour, seed 22:* 534 households. In 1675 the sea takes 15 houses. Its closing question asks about the lost shore. The nearest to what Marlhaven was.
+   - *Harbour, seed 40:* 322 households. In 1315 the sea takes 18 houses, the market place and the quay. The quay is built again in 1330 and the market in 1360, and then the harbour silts up. The richest story, but its last question asks about the wall.
+   - *North African harbour, seed 22:* 506 households. In 1535 the sea takes 13 houses, a funduq and the quay, which is built again in 1605. It asks about the lost shore.
+
+   *Suggested: harbour 22, or 40 if the next answer is no.* If the viewer towns are chosen again after sprint 1b, this can wait.
+2. **Should the closing question come from the last event to happen?** That is the rule today. So Marlhaven asks about its wall, though the sea is its story, and Ellerwick asks about its new quay, not about the shore that silted up. The other way is to give some events' questions more weight, or to write a question for each viewer town by hand.
+3. **Is sprint 1b next?** It would change nearly every town's size and end, so it should start after you have looked at these. 1c needs it for a city that shrinks when its road closes, but the oasis itself (1c, tasks 1 and 2) could go first.

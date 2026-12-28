@@ -25,10 +25,11 @@ A town takes from half a minute to two minutes.
 
 | Path | What |
 | --- | --- |
+| `docs/scenario-format.md` | The guide to the data: how the parts of a scenario combine, a small culture that grows, every key, word, field and verb. Read before writing a scenario file. `tests/test_guide.py` holds it to the code: a new key, verb or word goes in here too |
 | `docs/how-it-works.md` | How the generator works, in full. Read before changing code |
 | `rivertown/` | The code. `town.py` runs the loop, `scenario.py` loads and checks the data, `events.py` holds the verbs. `README.md` lists every file |
-| `scenarios/` | A scenario is a site, a culture and a context (the years, and what comes from outside), with changes on top. A culture has forms for different lands (`[on.sea]`) and may use `traditions/`. How they combine is at the top of `rivertown.toml`; the keys are explained in `cultures/northwest-europe.toml` |
-| `tests/` | `rules.py` (what every town must obey), `known.py` (faults in today's towns, and agents that do no better than chance, by name), `sense.py` (agents against chance), `towns.py` (grows whole and small towns), `scenarios/` (small towns, one file for each new behaviour; `test_wall.py` is the pattern) |
+| `scenarios/` | A scenario is a site, a culture and a context (the years, and what comes from outside), with changes on top. A culture has forms for different lands (`[on.sea]`) and may use `traditions/`. The files hold comments only on what is particular to them |
+| `tests/` | `rules.py` (what every town must obey), `known.py` (faults in today's towns, and agents that do no better than chance, by name), `sense.py` (agents against chance), `towns.py` (grows whole and small towns), `test_guide.py` (the guide against the loader), `scenarios/` (small towns, one file for each new behaviour; `test_wall.py` is the pattern) |
 | `tools/` | `compare.py` (what a change did to the viewer towns), `viewer-towns.toml` (what made each of them), `report.py` (maps, timelines and chains of a batch of towns on one page) |
 | `web/` | The viewers and 17 chosen towns |
 | `DECISIONS.md` | Every decision, with who made it and why. Read the last 20 rows first |
@@ -39,9 +40,9 @@ A town takes from half a minute to two minutes.
 
 Working: three cultures (north-west Europe, the Maghreb, Rome), three contexts (medieval Europe, medieval Maghreb, the Roman west), three sites (river, dry valley, harbour), two traditions (Islamic town, waterside), five scenarios, one people after another.
 
-Under way: sprint 1a. Handover notes stand under each finished task. The later sprints are planned; ask before starting them:
+Sprint 1a is done, and waits for the user to look at the towns: "Sprint 1a, as it ended", at the end of its plan, says what to look at and what to decide. The next sprints are planned; ask before starting them.
 
-1. `planning/sprint-1a-cultures-as-parts.md`: tests, compare and report (tasks 1 and 2, done), a people as one object that code asks, so that only the loader and `people.py` read scenario data (task 3, done; `tests/test_structure.py` checks it), words and settings declared by the mechanism that reads them (task 4, done; `rivertown/mechanisms.py`), roles in place of the market and the hall by name (task 5, done; `rivertown/roles.py`), what happens from outside (**context**) split from who builds (**culture**), with events that ask about the town (tasks 6 and 7, done; `rivertown/outside.py`, `scenarios/contexts/`), and cultures with traditions they share and forms for different lands (task 8, done; `scenario.read_people`, `scenarios/traditions/`), and trade routes whose weight changes (task 9, done; `roads.lead`, `Town.passing`; no context has any yet), and sense against chance (task 10, done; `tests/sense.py`). Sites that move their own ground are done too (task 11): ground gained, ground lost and access as reports (`Land.turn`, `Town.nature`, `T.access`, `rivertown/losses.py`), and nature that does not know the town (`Harbour.weak_shore`). A town that ends small is kept. Next, a guide to the format (task 12).
+1. `planning/sprint-1a-cultures-as-parts.md` (done; handover notes stand under each task): tests, compare and report; a people as one object, so that only the loader and `people.py` read scenario data (`tests/test_structure.py`); words and settings declared by what reads them (`rivertown/mechanisms.py`); roles in place of the market and the hall by name (`rivertown/roles.py`); what comes from outside (**context**) split from who builds (**culture**), with events that ask about the town (`rivertown/outside.py`); traditions, and forms for different lands (`scenario.read_people`); trade routes whose weight changes (`roads.lead`, `Town.passing`; no context has any yet); sense against chance (`tests/sense.py`); sites that move their own ground, and nature that does not know the town (`Land.turn`, `Town.nature`, `rivertown/losses.py`); a town that ends small is kept; the guide to the format.
 2. `planning/sprint-1b-livelihoods.md`: a town's size follows from what it lives on, losses are rebuilt only for a reason, and towns may fail.
 3. `planning/sprint-1c-caravan-city.md`: an oasis, the Silk Road, a Central Asian culture, a caravan city. The research for it is done.
 
@@ -49,10 +50,10 @@ Under way: sprint 1a. Handover notes stand under each finished task. The later s
 
 - **The model is young.** Change the data format and classes freely. No test holds the old format, or today's towns, in place.
 - **Towns should make sense, tell stories and differ from each other.** That history can be read in the plan is welcome but emergent; never tune for it. Turn no measure of story into a target.
-- **Cause and effect, not steering.** Nature and trade do not care what they hit; people respond to what is left. A failed town is a valid history. See `planning/cause-and-effect.md` (design, not built).
+- **Cause and effect, not steering.** Nature and trade do not care what they hit; people respond to what is left. A failed town is a valid history. See `planning/cause-and-effect.md` (nature that does not choose is built; the rest is sprint 1b).
 - **Clear code before speed.**
 - **Data says what, code says how.** No culture's word, material or date in Python. Each verb, field or project declares what it needs, and the loader refuses the rest by name.
-- **Parts talk through the town.** Site, context and culture never name each other's contents; they ask about its state. See `planning/parts-and-interfaces.md` (design, not built).
+- **Parts talk through the town.** Site, context and culture never name each other's contents; they ask about its state. See `planning/parts-and-interfaces.md` (built, but for what an oasis needs).
 - **Random draws belong to a named thing** (the seed and its id), so adding one event or layer leaves the dates of the others alone.
 - **Research first.** A culture gets a note in `ideas/` before its file. Mark guesses as guesses.
 - Out of scope: maps of a whole region.
