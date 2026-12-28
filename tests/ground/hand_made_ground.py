@@ -42,6 +42,7 @@ def given(**others: Any) -> dict[str, Any]:  # noqa: ANN401
         "wet": (easts > 140) & (easts < 160),
         "rock": np.where(easts < 100, 0, 1),
         "roughness": np.ones((ROWS, COLUMNS)),
+        "wood": 0.01 * easts - 1,
         "layers": (Layer("clay", {"clay": 1.0}), Layer("limestone", {"stone": 0.8})),
         "water_level": WATER_LEVEL,
     }

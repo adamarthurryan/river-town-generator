@@ -151,12 +151,12 @@ The code is `townkit/kernel/capabilities.py`. The capabilities of a town are dec
 | --- | --- | --- |
 | `feature.crossing` | A river site (its ford); any site with a stream | The project `bridge` |
 | `feature.flow` (water that runs one way) | A river, a channel | The field `flow.below` |
-| `feature.shore`, `way.sea` | A coast | Quays, the field `landing`, sea trade |
+| `feature.shore`, `way.water` (one can come by boat) | A coast | Quays, the field `landing`, sea trade |
 | `feature.channel` | An oasis | Gardens, pools, the field `drawn_water` |
 | `centre.trade` | Whatever can make a market | Shops, the reason "near the market" |
 | `condition.trade.volume` | A context | Traffic |
 
-- **What every site has is no capability**: height, slope, wet, cost, rock. Code may ask for it without a word.
+- **What every site has is no capability**: height, slope, wet, cost, rock. Code may ask for it without a word. The climate is one of these: `if site.climate == 'dry'`.
 - **Provided means that one of the parts has it, or could make it.** A site has its river from the start. A market comes and goes. So `centre.trade` is provided by the project that founds a market, and the check says that there could be one. Whether one stands now is a question for `ask`, and whoever needs it must cope with none.
 - **A capability is a constant, not a text.** A misspelt one is found by the type checker, and refused at the import with the nearest match. A name in quotes is refused too, so `has` never says a silent no. One that is declared, but that no part here provides, is refused with other words.
 - **Several parts may provide the same**, and a site may have two rivers. A capability says that there is one, not which or how many.
@@ -173,7 +173,18 @@ ground.shoreline(shore)
 - **Each says what becomes of it when the ground moves.** A ford grows as wide as the water, or is gone. A shore names only its sea, and its line is found from the water there is.
 - **What people build at a feature is a record, and does not change the feature.** A crossing has a bridge if a bridge stands in its area.
 
-A site is then: the ground, its features, its ways in, and what nature does there. The base class lists all of it. That is the contract which the review found missing.
+A site is then: the ground, its features, its ways in, and what nature does there. The base class lists all of it. That is the contract which the review found missing. The code is `townkit/ground/site.py`.
+
+```python
+river.has(FLOW)                                                    # a Site: the same for every seed, known before there is a ground
+land = river.make(seed=3, size=MapSize(width=1500, height=1100, cell=5))
+land.ground, land.start, land.ways_in                              # a Land: what it made for this seed
+```
+
+- **A site says what it provides, and `make` holds the ground to it**, both ways. What is promised must be there, and what is there must be said.
+- **A site says where people can come in, and by what: land or water.** Who comes, from which place and how many, is for the context, and what the places are called for the culture.
+- **It gives one place to start**, which is what draws people: a crossing, a landing, an outlet. Where near it the first centre comes is for the model.
+- **A site draws before there is a world**, from the seed and a purpose: `self.rng(seed, 'hills')`.
 
 ## 1.7 Words and numbers
 

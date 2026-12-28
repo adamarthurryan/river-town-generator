@@ -47,7 +47,7 @@ def test_the_maps_can_only_be_read_and_the_site_keeps_its_own() -> None:
     ground = Ground(**values)
     values["elevation"][0, 0] = 99
     assert ground.elevation[0, 0] != 99
-    maps = [ground.elevation, ground.water, ground.wet, ground.rock, ground.roughness, ground.slope]
+    maps = [ground.elevation, ground.water, ground.wet, ground.rock, ground.wood, ground.slope]
     maps += [ground.distance_to_water, ground.regions, ground.cost, *ground.hauls]
     for one in maps:
         assert one.shape == SHAPE
@@ -107,7 +107,7 @@ def test_ground_that_touches_only_at_a_corner_is_two_regions() -> None:
     outline = MultiPolygon([box(0, 0, 5, 5), box(5, 5, 10, 10)])
     rock = np.zeros((2, 2), int)
     ground = make_ground(
-        elevation=flat, water=water, water_outline=outline, wet=water, rock=rock, roughness=flat
+        elevation=flat, water=water, water_outline=outline, wet=water, rock=rock, roughness=flat, wood=flat
     )
     assert not ground.is_same_region((7, 2), (2, 7))
 

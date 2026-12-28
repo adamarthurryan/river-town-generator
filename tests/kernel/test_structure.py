@@ -1,7 +1,8 @@
 """Three rules about who may know what, read from the syntax tree of every module in townkit/ and packs/.
 
 1. The kernel and the ground know nothing of towns: not by import, and not by word.
-2. A pack imports the vocabulary in townkit.author, and other packs.
+2. A pack imports the vocabulary in townkit.author, and other packs. A site imports numpy and shapely too, to
+   make its land. Cultures, traditions and contexts do not import sites.
 3. A process and the times are never handed the world.
 
 The packages are nearly empty at first, so each rule is also tried on planted code, some of it at fault.
@@ -215,12 +216,21 @@ def test_code_without_town_words_passes(code: str) -> None:
 # From the standard library only what serves type hints. Whatever else a pack needs belongs in the vocabulary.
 PACK_IMPORTS = ("townkit.author", "packs", "__future__", "typing")
 
+# A site is not a description but the making of a land: maps of numbers, and shapes. A `Ground` is given in
+# these two libraries. The heavier work over maps comes from the vocabulary, for sites too.
+SITE_IMPORTS = ("numpy", "shapely")
+
+# These ask `site.has(...)` and never name a site. It also keeps the two libraries out of their reach.
+NOT_ABOUT_SITES = ("packs/cultures/", "packs/traditions/", "packs/contexts/")
+
 
 def imports_outside_vocabulary(code: str, module: str) -> list[str]:
+    allowed = (*PACK_IMPORTS, *SITE_IMPORTS) if module.startswith("packs/sites/") else PACK_IMPORTS
+    refused = ("packs.sites",) if module.startswith(NOT_ABOUT_SITES) else ()
     return [
         f"{module}, line {line}: {name}"
         for line, name in imported_names(code, module)
-        if not is_within(name, PACK_IMPORTS)
+        if not is_within(name, allowed) or is_within(name, refused)
     ]
 
 
@@ -263,6 +273,47 @@ def test_a_planted_import_in_a_pack_is_caught(code: str) -> None:
 )
 def test_what_a_pack_may_import_passes(code: str) -> None:
     assert not imports_outside_vocabulary(code, "packs/cultures/roman.py")
+
+
+LAND_LIBRARIES = "import numpy as np\nfrom shapely import LineString\nfrom shapely.ops import unary_union"
+
+
+@pytest.mark.parametrize("module", ["packs/sites/river.py", "packs/sites/oasis/channels.py"])
+def test_a_site_may_import_numpy_and_shapely(module: str) -> None:
+    assert not imports_outside_vocabulary(LAND_LIBRARIES, module)
+
+
+@pytest.mark.parametrize("folder", ["cultures", "traditions", "contexts", "scenarios"])
+def test_no_other_pack_may(folder: str) -> None:
+    assert len(imports_outside_vocabulary(LAND_LIBRARIES, f"packs/{folder}/planted.py")) == 3
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "import os",
+        "import random",
+        "import scipy",
+        "from skimage import graph",
+        "from townkit.ground import site",
+    ],
+)
+def test_a_planted_import_in_a_site_is_caught(code: str) -> None:
+    assert imports_outside_vocabulary(code, "packs/sites/river.py")
+
+
+@pytest.mark.parametrize("folder", ["cultures", "traditions", "contexts"])
+@pytest.mark.parametrize("code", ["from packs.sites import river", "from ..sites.river import np"])
+def test_what_is_not_about_sites_may_not_import_one(folder: str, code: str) -> None:
+    assert imports_outside_vocabulary(code, f"packs/{folder}/planted.py")
+
+
+def test_a_scenario_may_import_a_site() -> None:
+    assert not imports_outside_vocabulary("from packs.sites import river", "packs/scenarios/planted.py")
+
+
+def test_the_hand_made_sites_need_no_more_than_a_site_may_import() -> None:
+    assert not imports_outside_vocabulary(source("tests/ground/hand_made_sites.py"), "packs/sites/planted.py")
 
 
 # ---- 3. A process and the times are never handed the world

@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is under way: tasks 2.1 to 2.3 are done.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is under way: tasks 2.1 to 2.4 are done.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -61,7 +61,7 @@ The user has agreed to the first (row 359). The other two follow from rows 350 a
 ```
 townkit/
     kernel/      world, store, ask, people, records, change (transactions, history), views, chance, clock, params, reasons, names, capabilities, export, schema
-    ground/      Ground, features (crossing, flow, shore, channel), raster helpers (cost distance, distance transform)
+    ground/      Ground, features (crossing, flow, shore, bluff), the contract of a site, raster helpers (cost distance, distance transform)
     model/       actors, wants, projects, processes, the times, centres, fields, the turn
     common/      what every town needs: the projects take_plot, build_house, cut_lane, found_compound, wear_road, way_out;
                  the process wear; the plot forms strips and courtyards
@@ -81,7 +81,7 @@ tests/
 Three rules, each held by a test that reads the syntax tree:
 
 - `townkit/kernel` and `townkit/ground` import nothing from `model`, `common` or `packs`, and hold no word for anything in a town but ground, thing, actor, process, condition and centre.
-- A pack imports `townkit.author` and other packs. Nothing else.
+- A pack imports `townkit.author` and other packs. Nothing else, but for a site, which imports numpy and shapely too (2.4).
 - A process's `step` is handed the ground, the clock and a random stream. A context is handed the measures of the town. Neither is handed the world.
 
 ## Standards, for every task
@@ -431,6 +431,52 @@ Tasks 1.3 and 1.5 to 1.8 need no stop of their own; they are seen at R1.c.
 >
 > **Measured** at 220 by 300 cells, in ms, the bare calls in brackets: `ways_from` 29 (28); 373 ways counted 0.5 (27); one way back 0.04 (0.01) for 9 cells and 0.07 (0.19) for 175; a short `route` 2.6 (2.4); `nearest_marked` 2.8 (2.7).
 
+> **Handover, 2.4.** Made: `townkit/ground/site.py` (`Site`, `Land`, `WayIn`, `WaysByLand`, `MapSize`, `WATERWAY`), the feature `Bluff`, the map `Ground.wood`, and the first names in `townkit.author`. Tests are in `tests/ground/test_site.py`, on the two sites of `hand_made_sites.py`, which are written as a pack is. The hand-made town now stands on one of them.
+>
+> - **A `Site` is the same for every seed, a `Land` is what it makes for one.** `site.has(FLOW)` and `site.contract` need no ground. `site.make(seed, size)` gives the `Land` and checks it. The model calls `make`, never `make_ground`.
+> - **`World` takes `land.ground`. Whoever sets a world up keeps the `Land`**, for the first tracks and for the saved file, which shows the first ground.
+>
+> | Of a site | Must it be given? | Who needs it |
+> | --- | --- | --- |
+> | `name`, `climate` | Yes | Refusals; the `if` of a culture (4.9); `meta.country` (3.11) |
+> | `water_name` | If it has open water | `meta.water` (3.11), the records of the sea (5.6) |
+> | `provides` | If it has features or ways by water | `has`, `check_contracts` (3.9) |
+> | `make_ground(seed, size)`, `start(ground)` | Yes | `make` |
+> | `ways_in(ground, start, seed)` | No: by land, found by `WaysByLand` | `make`. A coast adds those by water (5.6, 5.9) |
+> | `by_land` | No: 4 ways, 420 m apart. The river needs `count=6` (2.5) | `ways_in` |
+> | Of a land: `ground`, `start`, `ways_in` | | 3.6, 3.11 |
+>
+> | Old | New |
+> | --- | --- |
+> | `start` | `land.start`. It may lie in the water of a crossing, as the old ford does |
+> | `bluff`, `promise` | A `Bluff`, a feature. The 1.2 it adds within 260 m is for 3.6 |
+> | `clear` | **Not the site's**: how far from water people put a centre is a parameter of 3.6. Old: 22 by `away` on a river, some 33 m from the bank; 42 m on a coast, where `if site.has(SHORE)` can set it |
+> | `ways` | `way.by`, and the capability `WATERWAY` for whatever needs trade by water (5.9) |
+> | `destinations`, `sides` | `WaysByLand`. The sides are the regions that crossings join to the start |
+> | `offing`, `places` | The coast's own `ways_in`, with `by="water"` (5.6) |
+> | `weight`, the names, `lead` | The context and the culture (3.6, 3.11): see below |
+> | `ways_in` (where a grid of streets may begin) | Worked out from the ends of a crossing's `line`, or from the start on a coast (6.2) |
+> | `reach`, `drains` | The sea's process and landings (5.6, 5.9) |
+> | The name of the water, `offers` | `water_name`, `provides` |
+> | `wood` | `ground.wood`, given as it is. The old limits are for its readers: a track costs 0.5 more above 0.6 (3.6), trees stand above some 0.15 (3.11). It is 0 or less where ground was laid |
+> | `ford_wait`, the shift of the river, `tilt`, the layers | `Crossing.wait`, and parameters of the river (2.5) |
+>
+> - **For 3.6, from the start to the first centre.** Tracks run between the ways in by land. What comes by water comes ashore at the start and goes on by land. The first centre is the best dry place on a track within 260 m of the start. `make` does not promise that there is one, so 3.6 must still be able to say no. An island may have no way in by land, and then no track.
+> - **For 3.5 and 3.11, who comes.** A route takes the way in that lies furthest its way, as `roads.lead` does. The others are places nearby, with a name from the culture and a weight from the context (old: 0.5 to 1.6 by road, 1.2 to 2.4 by sea).
+> - **Processes and fields are not here, and nothing stands in for them.** 3.5 adds a method to `Site` that makes the processes anew for each run, since they have a state. 3.1 adds the fields that only this land has.
+> - **Chance before there is a world:** `site.rng(seed, "hills")`. It goes by the class of the site, so two sites of one class have the same valley for one seed, as the river and the dry valley do today. It starts anew each time it is asked. **For 2.5:** `make_ground` is handed the bare seed, so `np.random.default_rng([seed, 1])` works as it is.
+> - **What a site may import:** numpy and shapely, besides the vocabulary, for a ground is given in these. scipy and scikit-image stay behind `raster.py`; 5.6 adds the helpers it needs to `townkit.author`. Cultures, traditions and contexts may no longer import a site, or they could get numpy by way of one.
+> - **The land rows of the saved file are for 3.11**, where the first town is saved. General code can work out from `land.ground` the `grid`, the `contour`s, the `river` (the outline of the water, where there is a `Flow`), `meta.rock` (the names of the layers) and `meta.flow` (from the line of each `Flow`). The site gives `water_name` and `climate`. `trees` and `field` need `ground.wood` and the town, for people clear the one and lay out the other. That is the port of `export.countryside`, which had no task. `depth` is for 5.6.
+> - **`provides` is held to the ground both ways.** So a feature that only some seeds have cannot be said, and is refused. If an oasis has a wadi on some maps only, settle it in 5b.1.
+> - **For 5b.2:** a class of feature needs `dataclass`, which a pack may not import yet.
+> - In the kernel, `params.py` now lets a subclass set a `ClassVar` without writing its type.
+>
+> **Refused:** no start, or one off the map or in open water; no way in; one that is more than 20 m inside the map, by land in water, or by water on ground; a promise that is not kept, and a feature that was not promised; open water without a name; a ground of another size.
+>
+> **Held against `roads.destinations`** on the old maps with the same draws, seeds 1 to 5. `harbour`: the same places. `rivertown`: the same six where both begin on the same bank (seeds 4 and 5). On the others the larger bank now comes first, and the places differ.
+>
+> **Not caught:** a way in by land from which one cannot get to the start; two ways in at one place; a draw that does not come from the seed; a start with no dry ground near it.
+
 **2.1.** Two sides of a river become **regions**: connected pieces of dry ground, numbered. "The same side" is "the same region", which a coast, an island and an oasis all have an answer to.
 
 **2.5.** The land draws from streams 1, 2 and 11 only, and they are kept for this port. So the new land can be held against the old one exactly.
@@ -455,7 +501,7 @@ The first phase in which something grows. It is also the trial of the design: if
 | 3.8 | The process `wear`: houses age and fall in; their holders want a house again | S | 3.5, 3.7 |
 | 3.9 | The vocabulary, first cut (`townkit.author`), and `check` with errors that name the line of the pack | M | 3.3, 1.8 |
 | 3.10 | `try`, `look` and `explain` | M | 3.9 |
-| 3.11 | A first culture, context and scenario: north-west Europe with households only, on the river | S | 3.7, 3.9 |
+| 3.11 | A first culture, context and scenario: north-west Europe with households only, on the river. The land rows of the saved file, with the port of `export.countryside` (2.4) | M | 3.7, 3.9 |
 
 **3.3 Households as a cohort.** One actor stands for all households of a people. Its members are the households, each with its means and its craft. Its want "a home" has as many places to fill as there are members without one. So options are scored once for all, as today.
 

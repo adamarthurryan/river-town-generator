@@ -34,7 +34,7 @@ DUG = Reason("dug")
 
 
 def new_world(checks: Sequence[Check] = ()) -> World:
-    return World(hand_made.Land(), Clock(first=1000, last=1300, step=10), seed=1, checks=checks)
+    return World(hand_made.LAND.ground, Clock(first=1000, last=1300, step=10), seed=1, checks=checks)
 
 
 def milliseconds(work: Callable[[], object], rounds: int = 20) -> float:

@@ -104,6 +104,9 @@ class Ground:
     """The number of the layer that comes to the surface, counted from 0, or `NO_ROCK`."""
     roughness: Numbers
     """How uneven the going is, as a factor on what it costs. 1 is even."""
+    wood: Numbers
+    """How thick the wood was before anyone came. 0 and less is open, 1 is deep wood. What stands of it later
+    is not known here. The first tracks keep out of it, and the trees of the saved file follow from it."""
     layers: tuple[Layer, ...]
     """The layers of rock, from the bottom up."""
     water_level: float
@@ -401,7 +404,7 @@ class Ground:
         """The ground in an area lies at an elevation or higher, and what water was there is gone.
 
         `wet` says whether it floods from now on, as marsh does. To drain marsh, raise it with `wet=False`.
-        No rock is within reach where something was laid on it.
+        Where something was laid on it, no rock is within reach and no wood stands.
         """
         area = self._checked_on_map(area)
         if not (np.isfinite(to) and to > self.water_level):
@@ -413,13 +416,15 @@ class Ground:
         # The site's cells of water may lie just outside its outline. Where the outline goes, so do they.
         beside = self.water & self.cells_in(area.buffer(self.cell)) & ~self.cells_in(outline)
         changed = inside | beside
+        laid_on = changed & (self.elevation < to)
         after = replace(
             self,
             elevation=np.where(changed, np.maximum(self.elevation, to), self.elevation),
             water=self.water & ~changed,
             water_outline=outline,
             wet=np.where(changed, wet, self.wet),
-            rock=np.where(changed & (self.elevation < to), NO_ROCK, self.rock),
+            rock=np.where(laid_on, NO_ROCK, self.rock),
+            wood=np.where(laid_on, np.minimum(self.wood, 0), self.wood),
             from_site=False,
         )
         return self._change_to(after, area)
@@ -447,7 +452,14 @@ class Ground:
 
 
 MAPS: Mapping[str, type[np.generic]] = MappingProxyType(
-    {"elevation": np.float64, "water": np.bool_, "wet": np.bool_, "rock": np.int64, "roughness": np.float64}
+    {
+        "elevation": np.float64,
+        "water": np.bool_,
+        "wet": np.bool_,
+        "rock": np.int64,
+        "roughness": np.float64,
+        "wood": np.float64,
+    }
 )
 """The maps a site gives, and what is in them."""
 

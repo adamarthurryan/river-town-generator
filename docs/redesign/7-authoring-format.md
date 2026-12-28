@@ -22,7 +22,7 @@ A model does not tire of syntax and does not need a format that is kind to the e
 
 | Fear | Answer |
 | --- | --- |
-| A program can do anything | A pack may import `townkit.author` and other packs, and nothing else. A test reads the syntax tree and holds it, as `test_structure.py` does today |
+| A program can do anything | A pack may import `townkit.author` and other packs, and nothing else. Only a site, which makes a land out of maps and shapes, may import numpy and shapely as well. A test reads the syntax tree and holds it, as `test_structure.py` does today |
 | The second line silently wins | `Culture.add()` refuses a name that is there. To change something, say so: `culture.change('tanner', share=0.02)` |
 | A function cannot be shown in a report | Conditions are small objects that print: `above('threat', 0.5) & at_least('households', 90)`. A plain function is allowed, with a line of text that says what it asks |
 | Weaker checks than the loader's | The checks are the same ones, moved into the constructors, and they name the line in the pack |
@@ -115,14 +115,14 @@ def culture(site):
 And a scenario:
 
 ```python
-from townkit.author import Map, Scenario
+from townkit.author import MapSize, Scenario
 from packs.contexts import medieval_europe
 from packs.cultures import northwest_europe
 from packs.sites import river
 
 scenario = Scenario(
     name='River town',
-    map=Map(width=1500, height=1100, cell=5),
+    size=MapSize(width=1500, height=1100, cell=5),
     site=river.site(climate='green'),
     context=medieval_europe.context,
     peoples=[northwest_europe.culture],

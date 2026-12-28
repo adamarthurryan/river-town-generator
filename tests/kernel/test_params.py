@@ -2,7 +2,7 @@
 
 import math
 from dataclasses import FrozenInstanceError
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 
@@ -145,3 +145,18 @@ def test_a_new_default_without_a_declaration_is_refused() -> None:
 
         class Drizzle(Rain):  # pyright: ignore[reportUnusedClass]
             gap = 2
+
+
+def test_a_class_variable_is_no_parameter_and_can_be_set_in_a_subclass() -> None:
+    class Weather(Parameters):
+        falls_as: ClassVar[tuple[str, ...]] = ()
+        gap: float = param(4, "days", "dry days between two showers")
+
+    class Sleet(Weather):
+        falls_as = ("rain", "snow")
+
+    assert Sleet().falls_as == ("rain", "snow")
+    assert [one.name for one in parameters_of(Sleet)] == ["gap"]
+    given: dict[str, Any] = {"falls_as": ()}
+    with pytest.raises(TypeError, match="the parameter 'falls_as' is not known"):
+        Sleet(**given)

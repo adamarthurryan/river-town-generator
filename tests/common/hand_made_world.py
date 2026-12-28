@@ -5,11 +5,11 @@ No rule of the model is at work here. Each act is written out, to try the kernel
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 
 from shapely import LineString, Point, Polygon
 from shapely.geometry.base import BaseGeometry
 
+from tests.ground.hand_made_sites import SMALL, valley
 from townkit.common.frame import Frame, Place
 from townkit.common.kinds import Building, Damage, GradeChange, Market, Plot, Road
 from townkit.kernel.ask import Ask
@@ -60,10 +60,8 @@ ON_FORD_LANE: list[Stretch] = [(40, 1), (40, -1), (55, 1), (55, -1)]
 ON_HILL_LANE: list[Stretch] = [(40, 1), (55, 1)]
 
 
-@dataclass
-class Land:
-    width: float = 420.0
-    height: float = 300.0
+LAND = valley().make(seed=1, size=SMALL)
+"""The stream runs between the first streets and the north edge, and Ford Lane goes through its ford."""
 
 
 # ---- The acts
@@ -229,7 +227,7 @@ def largest(shape: BaseGeometry) -> Polygon | None:
 
 
 def build(checks: Sequence[Check] = ()) -> World:
-    world = World(Land(), Clock(first=1000, last=1300, step=10), seed=1, checks=checks)
+    world = World(LAND.ground, Clock(first=1000, last=1300, step=10), seed=1, checks=checks)
     tread_streets(world)
     high_street, ford_lane = world.ask.standing(Road)
     waiting = [(high_street, one) for one in ON_HIGH_STREET] + [(ford_lane, one) for one in ON_FORD_LANE]
@@ -318,21 +316,20 @@ META: Row = {
     ],
 }
 
-CELL = 10
 BANK = 52.0
 """Metres from the north edge at which the land begins to rise from the river, by a tenth of the way."""
 
 
 def land_rows() -> list[Row]:
     """The least that the viewers want of the land: heights, a river, contours, trees and a field."""
-    columns, lines = round(Land.width / CELL), round(Land.height / CELL)
-    middles = [(line + 0.5) * CELL for line in range(lines)]
+    columns, lines = SMALL.columns, SMALL.rows
+    middles = [(line + 0.5) * SMALL.cell for line in range(lines)]
     heights = [round(max(0.0, middle - BANK)) for middle in middles]  # in tenths of a metre
     trees = [number for x in range(20, 420, 40) for y in (262, 284) for number in (x, y, 1301)]
     return [
         {
             "kind": "grid",
-            "cell": CELL,
+            "cell": SMALL.cell,
             "nx": columns,
             "ny": lines,
             "height": [height for height in heights for _ in range(columns)],
@@ -340,7 +337,7 @@ def land_rows() -> list[Row]:
             "flood": "".join("1" * columns if height < 10 else "0" * columns for height in heights),
         },
         *(
-            {"kind": "contour", "z": z, "g": [0, BANK + 10 * z, Land.width, BANK + 10 * z]}
+            {"kind": "contour", "z": z, "g": [0, BANK + 10 * z, SMALL.width, BANK + 10 * z]}
             for z in (4, 8, 12, 16, 20, 24)
         ),
         {"kind": "river", "g": [0, 22, 420, 22, 420, 48, 0, 48]},

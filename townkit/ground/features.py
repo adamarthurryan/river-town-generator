@@ -182,6 +182,23 @@ class Shore(Feature):
             raise ValueError(f"the sea at {self.sea} meets no ground on the map, so it has no shore")
 
 
+@dataclass(frozen=True)
+class Bluff(Feature):
+    """A height that stands out, and that people would notice. The first centre likes to be near one.
+
+    No part can need one, so it provides nothing. It stays when the ground moves.
+    """
+
+    provides = ()
+
+    place: Place
+    """The top of it. It may be just off the map."""
+
+    def __post_init__(self) -> None:
+        if not np.isfinite(self.place).all():
+            raise ValueError(f"a bluff cannot be at {self.place}")
+
+
 def shoreline_of(sea: Polygon, within: Polygon) -> LineString:
     """The longest piece of the edge of the sea, inside an area. Empty if there is none."""
     edge = sea.boundary.intersection(within)

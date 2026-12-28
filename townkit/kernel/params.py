@@ -16,7 +16,7 @@ Numbers that no class reads yet get a class of their own.
 
 import inspect
 import math
-from dataclasses import dataclass, field, fields, replace
+from dataclasses import dataclass, field, fields, is_dataclass, replace
 from typing import Any, Self, dataclass_transform, get_args, get_origin
 
 from .names import not_known
@@ -157,7 +157,8 @@ def parameters_of(whose: Parameters | type[Parameters]) -> list[Parameter]:
 def declare(cls: type) -> None:
     """Tells the parameters of a new class their names and types. Refuses a number that is not declared."""
     hints = inspect.get_annotations(cls, eval_str=True)
-    inherited = getattr(cls, "__dataclass_fields__", {})
+    # Without what is marked `ClassVar`, which belongs to the class and is set there as it is.
+    inherited = {one.name for one in fields(cls)} if is_dataclass(cls) else set[str]()
     for name, value in list(vars(cls).items()):
         if name not in hints and (isinstance(value, Parameter) or name in inherited):
             raise TypeError(f"{cls.__name__}.{name} needs a type, as in `{name}: float = param(...)`")
