@@ -1,12 +1,12 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.4 are done. Work stops at review R3.a, whose material is in `planning/reviews/r3a-actors/`.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.4 are done, and review R3.a is held. Task 3.5 is under way, and work stops after it at R3.b.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
 1. Read, in this order: `CLAUDE.md`; this plan; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md` and `7-authoring-format.md`; then `docs/how-it-works.md`, "Start here" and section 13, for the generator that exists.
 2. The tasks of a phase are done one by one, each by a subagent with the task, its "done when" and the standards below as its brief. A task is not begun before those it needs are done and checked.
-3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. **Work now waits at R3.a.** Its material is in `planning/reviews/r3a-actors/`. After it come tasks 3.5 to 3.7.
+3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R3.b, after task 3.5.
 4. The design in `docs/redesign/` is a sketch. Where building shows it to be wrong, change it there, say so, and add a row to `DECISIONS.md`. Do not bend the code to fit the sketch.
 5. The old generator in `rivertown/` is not changed. It is the measure until phase 9.
 6. Nothing in this plan is to be tuned towards a story or a picture. See the principles in `CLAUDE.md`.
@@ -532,7 +532,7 @@ The first phase in which something grows. It is also the trial of the design: if
 | 3.2 | Centres and the walking view: cost of walking, distance to each kind of centre, distance to the nearest street, and the traffic on streets, counted along the ways back. **It does not depend on plots, and is worked out at most once in a turn** (R1.c, row 376): a street made this turn shortens walks from the next one. Measure it on a real town. If it must follow changes within a turn, it can be updated in place: `ideas/walking-kept-up-to-date.md` | M | 1.5, 2.3 |
 | 3.3 | Actors and wants: households as a cohort, bodies, travellers; a want with its urgency, its source (the town, the times, given) and its project | M | 1 |
 | 3.4 | Projects: the contract (`options` as a table, `carry_out` in a transaction); the reason taken from the field that did most for the winner; a duration, and the works of a project that takes longer than a turn | L | 3.1, 3.3 |
-| 3.5 | Processes and the times: the contracts, and the turn that runs conditions, processes, shocks, wants, wear | M | 3.3 |
+| 3.5 | Processes and the times: the contracts, and the turn that runs conditions, processes, shocks, wants, wear. Each want draws the years until somebody gets round to it (R3.a, row 381) | M | 3.3 |
 | 3.6 | `wear_road`: travellers wear tracks between the places outside (port of `roads.py`); the first centre (port of `find_heart`) | M | 3.2, 3.4 |
 | 3.7 | `take_plot` and `build_house`, with the plot form `strips` (port of `make_slots`, `claim`, `Strips`) | L | 3.4 |
 | 3.8 | The process `wear`: houses age and fall in; their holders want a house again | S | 3.5, 3.7 |
@@ -788,7 +788,7 @@ Everything that fills a town in, short of its great events. Ported from `Town` p
 | --- | --- | --- | --- |
 | 4.1 | `cut_lane`, answering the want `frontage`, held by the commune and the ruler; a craft's own lane (`way`) | L | 3 |
 | 4.2 | Crafts: a share of the households, their own needs, what they emit, buying out a household (`buys`) | M | 3 |
-| 4.3 | Compounds: `found_compound`, answering "so many households unserved"; with and without a yard | L | 3 |
+| 4.3 | Compounds: `found_compound`, answering "so many households unserved"; with and without a yard. From R3.a (rows 382 and 383): let people walk to each kind of centre and not only to the heart, and look again at homes choosing ground before great works | L | 3 |
 | 4.4 | Materials and the conditions that change their pull; floors; rooms over lanes; yards built over | M | 3 |
 | 4.5 | Land value as a view; the lean of rich and poor; a plot changing hands | M | 3 |
 | 4.6 | Plots split and joined; empty plots; lanes nobody built on | M | 3 |
@@ -975,8 +975,8 @@ All 360 rows of `DECISIONS.md` were read on Dec 28, 2026. Most are about one cul
 | --- | --- | --- |
 | 76, 77, 81, 145 | The user set rates: hall, market and bridge in about 9 towns of 10, a wall in 3 of 4, a fire in 2 of 3, a plague in half; 200 to 600 houses. With causes in place of dates these are results, and row 335 already says how often a thing happens is not a target. Phases 3 to 6 keep the rates. Phase 7 cannot both keep them and stop steering | **The user**, before phase 7 |
 | 71, 82, 311, 318 | After a loss the town's goal drops and comes back over 80 to 160 years; a share never returns; a market is founded again after 10 years | They are steering, kept until phase 7, and go with `arrivals` (tasks 7.2 to 7.4) |
-| 238 to 245 | Roles (`apart`, `enclosed`, `shops`, `trade`), so that no code asks for a market by name. The plan drops `roles.py` and does not say what takes their place. Centres cover `trade`. What tells a lane to keep away, and a wall to take a thing in, is not said | Review R3.a, and task 5.1. The need stands; only the module goes |
-| 316, 317 | One heart, which moves only when its own ground goes | Centres (task 3.2). Whether a town has a first centre that is special is for R3.a |
+| 238 to 245 | Roles (`apart`, `enclosed`, `shops`, `trade`), so that no code asks for a market by name. The plan drops `roles.py` and does not say what takes their place. Centres cover `trade`. What tells a lane to keep away, and a wall to take a thing in, is not said | Tasks 4.1 (lanes) and 5.1. It did not come up at R3.a. The need stands; only the module goes |
+| 316, 317 | One heart, which moves only when its own ground goes | Centres (task 3.2). The heart stays special for now (R3.a, row 383); task 4.3 looks again |
 | 300 to 309 | The site reports ground gained, ground lost and access changed; people may ask the site for ground and be refused (row 304) | Kept in substance, as what a process gives back and what the ground answers. The asking and refusing must not be lost: task 5.7 |
 | 259 to 261 | An earthquake is nature, and harms houses by their material without taking ground. A process sees the ground only | Review R3.b, which asks it |
 | 190, 276 | A culture lists the lands it was written for, and on another the loader warns and goes on | Not in the plan. Phase 5b is the first people on a land they do not know: settle it there |

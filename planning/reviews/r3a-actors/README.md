@@ -1,11 +1,13 @@
 # R3.a: actors, wants and projects
 
-For the design review after tasks 3.3 and 3.4 of `planning/redesign-plan.md`. Work stops here until you have looked.
+For the design review after tasks 3.3 and 3.4 of `planning/redesign-plan.md`. It was held on Dec 28, 2026.
 The code is `townkit/model/`: `actors.py`, `causes.py`, `wants.py` (task 3.3), and `projects.py`, `pursue.py`, `works.py` (task 3.4). The numbers come from `trials.py` in this folder, but for three about today's generator, which are read from its code and its saved towns.
 
 In one paragraph: an **actor** (the households, a parish, a ruler) **wants** something while its cause lasts. How badly is one number, its **urgency**. A **project** is how the actor goes about it: it lists the options, each gets a score, the best is carried out, and what made it the best is the reason on the record. What takes longer than a turn is a **works**, and goes up in steps.
 
 ## For you to decide
+
+**Held on Dec 28, 2026: the user agreed to all six recommendations** (rows 381 to 383 of `DECISIONS.md`).
 
 | # | Question | Recommended |
 | --- | --- | --- |
