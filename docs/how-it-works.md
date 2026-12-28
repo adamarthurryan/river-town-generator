@@ -69,6 +69,7 @@ flowchart LR
 | `rivertown/people.py` | `People`: one people's tables, what is drawn for them in this town (its name, eras, fates of events, size), and when they held the place. `Town.peoples` lists them, `Town.people` builds now, `Town.coming` are still to come |
 | `rivertown/layers.py` | `Layers`: the value of a setting at a date |
 | `rivertown/mechanisms.py` | Which words and settings each part of the generator reads, the neutral value of each setting, when each part is on, and the check on `[texts]` |
+| `rivertown/roles.py` | The roles a feature that stands can have, and the check on them |
 | `rivertown/events.py` | `Fate` (whether and when an event can happen), `happen`, and the general verbs |
 | `rivertown/shore.py` | The moving coast and its verbs: `quay`, `silt`, `drown` |
 | `rivertown/plan.py` | Towns laid out in one act: `lay_grid`, `wall_grid` |
@@ -104,18 +105,31 @@ A **mechanism** is a part of the generator that reads words (`[texts]`) or setti
 | joining plots | the setting, or a layer that sets it, is not neutral | | `plot.merge_rate` 0 |
 | rooms over lanes | the same | `cover`, `cover_use` | `lane.cover_rate` 0 |
 | dead ends | there is a `[lanes.closed]` | `plot_closed` * | |
+| a place to trade | an event or a compound gives the role `trade` | `plot_market` * | |
 | trades that open a lane | an agent has `lane` | `lane_trade` | |
 | gates opened later | the word `gate_later` is given | `gate_later`, `postern` | |
 | old streets used again | the word `lane_old` is given | `lane_old` | |
 | the verbs `enclose` and `wall_grid` | an event uses them | `gate`, `gate_cause`, `postern`, `postern_cause`, `plot_outside` * | |
 | the verb `wall_street` | an event uses it | `plot_ring` * | |
-| the verbs `open_square` and `market_street` | an event uses them | `plot_market` * | |
 
 The loader refuses a scenario without a word that something needs, and names what needs it. A word nobody reads is refused as unknown. A word for something that is off may stay. A setting that is left out has its neutral value.
 
 Words with a * are read for as long as the thing stands, by whoever holds the place then. So a later people needs them if any people before them had the mechanism.
 
 `tests/scenarios/test_mechanisms.py` listens to every question while small towns grow, and fails if a word or a setting is read that nothing declares.
+
+### Roles
+
+What stands on ground of its own is of two sorts. **Compounds** (`Town.compounds`) are founded by agents or laid out with a planned town. **Landmarks** (`Town.landmarks`) are put up by events: today a hall or a market. Code never asks for a hall or a market. It asks `T.with_role(role)`, which gives the landmarks and compounds that stand and have the role, oldest first. The data gives the roles, in `roles` on the verb or the compound's agent, and they are written on the record, so they outlive a change of people.
+
+| Role | Meaning | Who asks |
+| --- | --- | --- |
+| `apart` | Lanes keep 52 m from the point it was laid out round | `lane_ground`, for `lane`, `way`, `nook` and `cut` |
+| `enclosed` | A new wall takes it in, if it is within 130 m of the houses to be walled. The sea spares it | `events.round_houses`, `shore.bites` |
+| `shops` | It holds cells that shop trades rent. Each cell knows whose it is (`of`) | `Town.hold`, `Town.let` |
+| `trade` | It is closed when the town is empty and nobody comes to trade. While one stands, new plots may give it as their reason | `past.finish`, `Town.claim` |
+
+The loader refuses a role that is not in the table (`roles.py`), or that the thing cannot have: an open square has no room for shops, and lanes cannot keep away from a market made of streets. A verb that puts up a landmark takes `most`, how many of its kind may stand at a time (1 if left out). `T.lose(record, why)` ends a landmark or a compound, with its buildings and shops. Lanes go round a hall whatever its roles, and may cross a market (`open` on the record).
 
 ### Seeds and random streams
 
@@ -193,7 +207,7 @@ and adds what belongs to that pair alone (map size, the town's names, a bridge, 
 - `household`: everybody without a trade. Has `needs`, a `lean` (what the rich want more of and the poor less), `few_rich` and `bidders`.
 - `plot`: a trade such as a tanner. A `share` of the households, with needs of its own, perhaps a yard building, fields it gives off (`emits`), and options to open its own lane (`lane`) or buy out poorer neighbours (`buys`).
 - `compound`: one large plot with fixed buildings, such as a church or a mosque. Founded when enough households lack one.
-- `shop`: a trade that rents small shops along a market street.
+- `shop`: a trade that rents small shops, along a market street or in the yard of a compound.
 
 ### The three cultures compared
 
@@ -405,7 +419,7 @@ Any name an agent `emits` is a field too: each source gives `strength * exp(-dis
 
 `make_slots()` walks along each side of a road, setback metres from its middle, and cuts the edge into frontages of random width from `[plots] width`. Each slot is a `Frame` (front corners a, b; back corners d, c) of a random depth from `[plots] depth`. Rows break now and then, leaving a gap. Slots are candidates only: a slot becomes a plot when someone claims it and enough of it is free.
 
-`claim()` cuts away everything in the way (neighbouring plots, compound yards, water, the street's `keep` band, the market, the hall, the band kept clear along a wall, ruins) and accepts the rest if it is at least half the slot and still touches the street along most of its front. A slot that fails is not tried again for 40 years.
+`claim()` cuts away everything in the way (neighbouring plots, compound yards, water, the street's `keep` band, landmarks with their `margin` (0.5 m for a market, 3 m for a hall), the band kept clear along a wall, ruins) and accepts the rest if it is at least half the slot and still touches the street along most of its front. A slot that fails is not tried again for 40 years.
 
 The **plot form** decides shapes:
 
@@ -430,13 +444,13 @@ A town whose road frontage is full grows inwards by cutting lanes. There are thr
 
 `min(road_d, deepest) * exp(-road_far / reach) * [road_d > gap] * [slope < 0.2] * [not flood] * [away from water > bank] * [road_far < 2.1 reach]`
 
-with `reach = 85 + 6.5 sqrt(households)`. Ground inside a standing wall counts 1.7 times, outside 0.8. Ground near the hall and in compound yards is excluded, and so is ground within 28 m of an earlier lane's target. The best cell is cut to, if its weight is high enough.
+with `reach = 85 + 6.5 sqrt(households)`. Ground inside a standing wall counts 1.7 times, outside 0.8. Ground near anything `apart` and in compound yards is excluded, and so is ground within 28 m of an earlier lane's target. The best cell is cut to, if its weight is high enough.
 
 **`way()`, a trade's own lane.** A trade short of people that has `lane` in its table scores a 20 m grid of ground no street reaches (between `gap` and `farthest` metres from one) on its own needs, read as if from the nearest street. If the best beats every free place by `lane`, it cuts there. This is how tanners reach the riverbank.
 
 **`nook()`, a dead end.** Only where the culture has `[lanes.closed]`. Cells behind the streets with room around them are scored on the household needs as if a dead end led there (so `privacy` counts). If the best beats the last free place newcomers would otherwise take by `bid`, they lay out a lane; with chance `share` it is closed, otherwise a through street.
 
-**`cut()`** runs a least-cost search from the target over the base cost, with plots costed a little extra (3 for strips, 12 for courtyards, 60 for a dead end, which must go round houses), the hall and yards at 300 and a standing wall at 4000. The path goes to the cheapest street cell (or, for a dead end, to a street or lane it may branch from, up to `branches` levels deep). An open lane also looks for a second street in roughly the opposite direction within cost 60, and becomes a through lane if it finds one. The path is smoothed (`bend`), checked (long enough, clear of water and compounds), and the plots in its way are trimmed or removed (`clear`). The maker is `household` while the town has under 60 plots, then the ruler a quarter of the time, otherwise "households together".
+**`cut()`** runs a least-cost search from the target over the base cost, with plots costed a little extra (3 for strips, 12 for courtyards, 60 for a dead end, which must go round houses), yards, halls and the ground round what stands `apart` at 300 and a standing wall at 4000. The path goes to the cheapest street cell (or, for a dead end, to a street or lane it may branch from, up to `branches` levels deep). An open lane also looks for a second street in roughly the opposite direction within cost 60, and becomes a through lane if it finds one. The path is smoothed (`bend`), checked (long enough, clear of water and compounds), and the plots in its way are trimmed or removed (`clear`). The maker is `household` while the town has under 60 plots, then the ruler a quarter of the time, otherwise "households together".
 
 ### 7.6 Traffic and street grades
 
@@ -478,7 +492,7 @@ A house that is not worn out may get a room built over the lane (`span`, at `lan
 
 ### 7.9 Shops
 
-`market_street` ([8](#8-events-and-their-verbs)) lines busy streets near the heart with small shop cells. `let()` gives each empty shop to the shop trade that bids most for it (its score on the trade's needs plus a little noise), while that trade has fewer than its `share` of the shops, then fills any left over. So the booksellers and perfumers end up next to the great mosque and the coppersmiths away from it.
+`market_street` ([8](#8-events-and-their-verbs)) lines busy streets near the heart with small shop cells. A compound with the role `shops` has them in rows round the inside of its yard (`booths`), opening inward, clear of its buildings and its way in. `let()` gives each empty shop to the shop trade that bids most for it (its score on the trade's needs plus a little noise), while that trade has fewer than its `share` of the shops, then fills any left over. So the booksellers and perfumers end up next to the great mosque and the coppersmiths away from it.
 
 ### 7.10 Land value
 
@@ -503,8 +517,8 @@ An event is a table in `[[events]]`: an `id`, a `maker`, a `title`, a `cause`, a
 | Verb | What it does |
 | --- | --- |
 | `stronghold` | A ruler's seat: 500 random points `away` from the heart on its side of the water, at least 42 m from roads; the highest, least steep, nearest wins. A ring (or `corners`-sided yard) of `radius`, its buildings, plots cleared without payment, and a road up to it |
-| `open_square` | The street at the heart widened into a market place of `length` by `width`, plots in the way cleared, new slots round its edge |
-| `market_street` | Shop cells `front` by `depth` along the busier streets within `reach` metres' walk of the heart, keeping house doors free; let to shop agents |
+| `open_square` | The street at the heart widened into a market place of `length` by `width`, plots in the way cleared, new slots round its edge. A second one goes where a busy street runs among many houses, 90 m or more from any landmark |
+| `market_street` | Shop cells `front` by `depth` along the busier streets within `reach` metres' walk of the heart, keeping house doors free; let to shop agents. A second one takes streets the first left free |
 | `bridge` | River only: a bridge at the ford; roads within 60 m get `traffic` times their through traffic, and the ford's wait is gone |
 | `enclose` | A town wall (below) |
 | `unenclose` | The wall and gates are pulled down; ground along them can be built on |
@@ -516,7 +530,7 @@ An event is a table in `[[events]]`: an `id`, a `maker`, a `title`, a `cause`, a
 | `lay_grid`, `wall_grid` | A planned town and its wall |
 | `dwindle`, `succeed` | A town that empties; the next people take over |
 
-**The wall** (`enclose`). Plots on the heart's side of the water are sorted by walking distance, and the nearest `takes_in` share is taken, with the market, a 70 m circle round the heart, and the hall if it is close. `wall_round()` closes that shape (buffer out 125 m, in 103 m), takes its outline resampled every 46 m, keeps it 9 m back from the water, and removes the stretch along the water, so a river wall is open on the river side. It must be at least 350 m long, on the map, and in one piece. If it would cut through a churchyard it is widened round it, up to five times; if no line fits, it takes in 10% fewer houses, down to `at_least`. Gates go where roads cross the line, at least 45 m apart; those on busy or through roads are named after the outside place in their direction (`{place} Gate`), the rest are posterns. A 7 m band is cleared and a band along both sides is kept free of building while the wall stands. On a coast, `sea_gate` makes it run along the shore instead, with a gate by the landing. With `repair`, an older wall that still partly stands is mended instead, if that is less work per house inside. A lane cut later through a standing wall gets a postern (`gate_later`). The wall is of the `material` the event says; that is for the records and the viewer.
+**The wall** (`enclose`). Plots on the heart's side of the water are sorted by walking distance, and the nearest `takes_in` share is taken, with a 70 m circle round the heart, and everything `enclosed` within 130 m of those. What does not touch them comes with a strip of ground between it and the heart. `wall_round()` closes that shape (buffer out 125 m, in 103 m), takes its outline resampled every 46 m, keeps it 9 m back from the water, and removes the stretch along the water, so a river wall is open on the river side. It must be at least 350 m long, on the map, and in one piece. If it would cut through a churchyard it is widened round it, up to five times; if no line fits, it takes in 10% fewer houses, down to `at_least`. Gates go where roads cross the line, at least 45 m apart; those on busy or through roads are named after the outside place in their direction (`{place} Gate`), the rest are posterns. A 7 m band is cleared and a band along both sides is kept free of building while the wall stands. On a coast, `sea_gate` makes it run along the shore instead, with a gate by the landing. With `repair`, an older wall that still partly stands is mended instead, if that is less work per house inside. A lane cut later through a standing wall gets a postern (`gate_later`). The wall is of the `material` the event says; that is for the records and the viewer.
 
 **Damage.** With `where`, the hit houses are the `share` highest on those fields (a storm takes the most `exposed`). Without it the damage spreads like a fire: it starts at one of the 25 most crowded houses (or the 25 highest on `starts`; the river-town fire starts sooner near a forge's `fire_risk`), a wind direction is drawn, and houses are taken in order of a distance stretched 2.4 times downwind and shrunk 1.5 times upwind, on the same bank and the same side of a standing wall, until `share` are reached. Houses of a material with the property `always` (`burns`, `weak`) all go; the rest with chance `others`. A scar shows for `scar` years, and when owners rebuild, the material that failed has its pull multiplied by `after_loss`.
 
@@ -530,7 +544,7 @@ On a site that `offers` a sea, `shore.begin()` records the sea as the first peop
 
 - `silt`: every 20 years over `years`, the bed rises by up to `metres` in proportion, most in sheltered water. The new shore is charted; ground the sea left floods until it has drained (`[site] drains` years). A quay more than 12 m from the water is stranded and the landing moves to the nearest shore. The `decline` and `new_landing` events wait on `port_below`.
 - `quay`: a quay `length` long, `out` metres beyond the shore, at the landing in use (or the best landing `within` so many metres). The water behind it is filled (`make_ground`), a street runs along it with a frontage on the landward side, and links join it to the town. Sea traffic is moved from the streets it used to take to the streets from the new landing. The north-west `reclaim` event puts a second quay 32 to 46 m in front of the first, and the old quay street becomes an inland street.
-- `drown`: candidate lens-shaped bites along the shore within 700 m of the heart are scored by the houses they would take and how open the coast is; the heart, the market and the hall are spared and a standing wall must stay in one piece. The best bite is sunk. Streets that are cut become shorter streets, pieces cut off are joined back, houses with no street left are given up, and the share `leave` of those who lost their homes never come back.
+- `drown`: candidate lens-shaped bites along the shore within 700 m of the heart are scored by the houses they would take and how open the coast is; the heart and everything `enclosed` are spared and a standing wall must stay in one piece. The best bite is sunk. Streets that are cut become shorter streets, pieces cut off are joined back, houses with no street left are given up, and the share `leave` of those who lost their homes never come back.
 
 ### Planned towns (`plan.py`)
 
@@ -540,7 +554,7 @@ Planned streets are graded and named in advance; households settle them through 
 
 ### A town that empties (`past.py`)
 
-`dwindle` sets the town emptying over `years`: each turn, households highest on `where` move out until about `keep` are left. Empty houses stand for `decay` years and their plots lapse later. Compounds are given up partway through. Planned streets nobody lives on become **traces**. A building of a material with `rock` leaves a **ruin** with a stock of stone equal to its area. When fewer than 12 households are left, the wall becomes stretches of **old wall** about 24 m long, of the wall's own material, and the market and bridge are given up. Each remnant lasts a drawn number of years (times one draw of `luck` for the town), then is lost under the soil.
+`dwindle` sets the town emptying over `years`: each turn, households highest on `where` move out until about `keep` are left. Empty houses stand for `decay` years and their plots lapse later. Compounds are given up partway through. Planned streets nobody lives on become **traces**. A building of a material with `rock` leaves a **ruin** with a stock of stone equal to its area. When fewer than 12 households are left, the wall becomes stretches of **old wall** about 24 m long, of the wall's own material, and the bridge and every place with the role `trade` are given up. Each remnant lasts a drawn number of years (times one draw of `luck` for the town), then is lost under the soil.
 
 `wear()` lets travellers find their way again over what stands: paved planned streets and traces are cheap to walk (traces by their drawn `ease`), ruins cost a little more, old walls much more. Through roads nobody needs any more are given up, and planned streets that travellers use get through traffic.
 

@@ -1,6 +1,6 @@
 # Sprint 1a: tests, and cultures as parts
 
-Dec 27, 2026. Status: tasks 1 to 4 are done. Followed by `sprint-1b-livelihoods.md` and `sprint-1c-caravan-city.md`.
+Dec 27, 2026. Status: tasks 1 to 5 are done. Followed by `sprint-1b-livelihoods.md` and `sprint-1c-caravan-city.md`.
 
 ## Goal
 
@@ -346,6 +346,41 @@ The hall gets `apart` and `enclosed`; the market gets `enclosed`, `shops` and `t
 - `T.wall` and `T.bridge` stay single for now. A second ring of walls is common in history, but nothing in 1c needs both standing at once.
 
 *Done when* `T.market` and `T.hall` are gone, and a small town with a compound that has `shops` lets shops in it.
+
+**Handover, task 5.**
+
+*Built.* All 17 viewer towns are the same.
+
+- `T.market`, `T.hall` and `T.offhall` are gone. `T.landmarks` lists what events have put up that stands. Each record has `roles`, `margin`, `c` (the point it was laid out round) and `open` (whether lanes may cross it). None of these is saved.
+- `T.with_role(role)`: landmarks and compounds with a role, oldest first. `T.lose(record, why)` ends either sort, with its buildings and shops, and returns the buildings that stood. `T.lane_ground()` is the map of where lanes may run.
+- `rivertown/roles.py`: the four roles, one sentence each, and the check.
+- A verb that puts up a landmark is registered with `makes` (the kind of record), `can` and `must` (roles). It takes `roles` and `most` by itself.
+- Shops: each cell says whose it is, in `of`. A compound with a `yard`, the role `shops` and `shops = { front, depth }` has them round the inside of its yard.
+- `tests/scenarios/test_roles.py`: a trading hall with shops, two suqs, two squares, two halls with and without `apart`. `tests/test_structure.py` refuses the names.
+
+*Differs from the plan.*
+
+- An open square cannot have `shops`, since it holds no cells. The north-west European market has `enclosed` and `trade`. `market_street` must have `shops`.
+- The two markets cannot be `apart`, because they are made of streets.
+- The rule for walls: everything `enclosed` within 130 m of the houses and the 70 m round the heart is taken in. What does not touch them brings the ground between it and the heart. A strip for the market too moved the walls of `ayn-al-qasab` and `marsa-as-sarw` a little. This wording moves none.
+- A second `open_square` could not stand at the heart as well. It goes where a busy street runs among many houses, 90 m or more from any landmark.
+- Lanes go round a hall also without `apart`. Before, only the distance kept them out of its buildings.
+- `plot_market` is declared by a mechanism of its own, "a place to trade", which is on where anything has the role `trade`.
+- The shop houses of a market that closes now end with it. Before, they stood on for good. No viewer town had such a case.
+
+*The next tasks need to know.*
+
+- **Task 6.** A condition that asks what stands can use `T.with_role`, `T.landmarks`, `T.walled` and `T.bridge`. What stood once is in `T.f`, with `end` and `why`. Nothing asks yet how long ago something was lost. A context whose event gives the role `trade` turns on "a place to trade", so `roles.given` has to see its events, or `plot_market` is not asked for. `T.people.done` tells whether an event has happened, not whether what it made still stands.
+- **Task 8.** `roles` and `shops` on an agent are plain keys, so a tradition can hold them, and a culture on top can replace them. A list is replaced whole. `shops` the role and `shops` the table have to come together, and the check runs on the sum. The funduq has no roles today. The forum of a planned town (`lay_grid`) has none and cannot be given any.
+- **Task 11, losing a market or hall.** Call `T.lose`. In `drown` the loop goes through `T.compounds` only; add `T.landmarks`, and take the role out of `bites`. What still assumes that a market or a hall is there, or stays:
+  - An event happens once, so its market is never founded again. A second event can do it: one that is lost no longer counts for `most`.
+  - `attract` adds its households for good.
+  - `open_square` and `market_street` start from `T.heart`, `heart_road` and `heart_dir`, which never move.
+  - After `T.lose` the slots round a square stay as they were, on the old edge, and the way up to a hall is `kept`, so `abandon` never gives it up.
+  - `past.finish` closes places of trade, compounds, wall and bridge. A hall stands on in an empty town.
+  - `damage` goes round compounds and does not look at landmarks.
+  - A market street that loses a part is not handled: `T.lose` takes all of it.
+- **Sprint 1c.** Shops are shared out over the whole town: the `share` of a shop trade is of all shops, in every market and yard together. Where nobody has the project "shop", the cells stay empty, and nothing warns of it.
 
 ### 6. Context as a third part
 

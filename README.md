@@ -31,6 +31,7 @@ To show a new town in the viewers, add its file name to `TOWNS` near the top of 
 | `rivertown/town.py` | Households, trades, compounds, lanes, traffic, the turn by turn loop, and the checks on a finished history |
 | `rivertown/plots.py` | The plot forms, long strips or courtyard plots, and how a house stands on each; the checks on plots, streets and lanes |
 | `rivertown/events.py` | The verbs events are made of (`stronghold`, `enclose`, `market_street`...), when an event may happen, and the checks on the scenario's events |
+| `rivertown/roles.py` | What a feature can be to the rest of the town (`apart`, `enclosed`, `shops`, `trade`) |
 | `rivertown/shore.py` | The changing coast: quays, silting, ground the sea has left or taken, and how well ships reach the town |
 | `rivertown/plan.py` | Towns laid out in one act: a grid of streets (`lay_grid`) and a wall round it (`wall_grid`) |
 | `rivertown/past.py` | What one people leaves to the next: a town that empties (`dwindle`), ruins, old streets and walls, and the change of hands (`succeed`) |
@@ -67,7 +68,7 @@ Copy that table under a new name to add another kind, such as a hospital.
 
 The same code grows a different kind of town from `scenarios/cultures/maghreb.toml`. Its `[plots]` have `form = "courtyards"`: compact plots, wall to wall, with the house round an open court.
 In `[lanes.closed]`, households lay out dead-end lanes behind the streets, because they weigh `privacy`; `share` sets how many lanes are closed, and leaving the table out gives none.
-An agent with `project = "shop"` is a trade that rents small shops along the market street, each going to the trade it suits best.
+An agent with `project = "shop"` is a trade that rents small shops along the market street, or in the yard of a compound with the role `shops`, each going to the trade it suits best.
 What is known about the real towns, from which sources, and what the scenario leaves out is in the [research note](ideas/medina-research.md).
 
 On a coast the town starts at the best place to land: sheltered, near deep water, with dry level ground behind. Nothing else is placed; the hall, the market and the trades find their own spots.
