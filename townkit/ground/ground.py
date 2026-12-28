@@ -18,21 +18,20 @@ from collections.abc import Mapping
 from dataclasses import InitVar, dataclass, field, replace
 from functools import cached_property, lru_cache
 from types import MappingProxyType
-from typing import NamedTuple, cast
+from typing import NamedTuple
 
 import numpy as np
 import shapely
 from numpy.typing import ArrayLike, NDArray
-from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter, label
 from shapely import LineString, MultiPolygon, Point, Polygon
 from shapely.geometry.base import BaseGeometry
-from skimage.graph import MCP_Geometric
 
 from townkit.kernel.capabilities import Capability
 from townkit.kernel.params import Parameters, guess, param
 
 from .features import Crossing, Feature, Flow, Shore, shoreline_of
 from .maps import Cell, Cells, Counts, Marks, Numbers, Place, cell_centres, locked
+from .raster import distance_to, grown, pieces_of, smoothed, ways_from
 from .shapes import GRID, checked_area, polygons_of
 
 NO_ROCK = -1
@@ -207,16 +206,13 @@ class Ground:
     def slope(self) -> Numbers:
         """Metres up for each metre along. Open water counts as level, and not as a hole."""
         surface = np.maximum(self.elevation, self.water_level)
-        southward, eastward = np.gradient(gaussian_filter(surface, self.going.smoothing), self.cell)
+        southward, eastward = np.gradient(smoothed(surface, self.going.smoothing), self.cell)
         return locked(np.hypot(eastward, southward))
 
     @cached_property
     def distance_to_water(self) -> Numbers:
         """Metres to the nearest cell of open water, middle to middle. Infinite if there is none."""
-        if not self.water.any():
-            return locked(np.full(self.water.shape, np.inf))
-        cells = cast(Numbers, distance_transform_edt(~self.water))
-        return locked(cells * self.cell)
+        return distance_to(self.water, self.cell)
 
     @cached_property
     def regions(self) -> Counts:
@@ -225,11 +221,7 @@ class Ground:
         Cells that touch only at a corner are not connected. A number holds for this ground only, and may mean
         another piece after a move. So keep a place, and not its number.
         """
-        pieces, count = cast(tuple[Counts, int], label(~self.water))
-        sizes = np.bincount(pieces.ravel(), minlength=count + 1)[1:]
-        number = np.zeros(count + 1, np.int64)
-        number[1 + np.argsort(-sizes, kind="stable")] = np.arange(1, count + 1)
-        return locked(number[pieces])
+        return pieces_of(~self.water)
 
     @cached_property
     def cost(self) -> Numbers:
@@ -269,10 +261,8 @@ class Ground:
         return tuple(self._haul_from((self.rock == number) & dry) for number in range(len(self.layers)))
 
     def _haul_from(self, outcrops: Marks) -> Numbers:
-        if not outcrops.any():
-            return locked(np.full(self.cost.shape, np.inf))
-        found, _ = MCP_Geometric(self.cost, fully_connected=True).find_costs(np.argwhere(outcrops))
-        return locked(found * self.cell)
+        rows, columns = np.nonzero(outcrops)
+        return ways_from(self.cost, (rows, columns), self.cell).distance
 
     # ---- Questions. A place off the map is taken to be in the nearest cell at the edge
 
@@ -460,11 +450,6 @@ MAPS: Mapping[str, type[np.generic]] = MappingProxyType(
     {"elevation": np.float64, "water": np.bool_, "wet": np.bool_, "rock": np.int64, "roughness": np.float64}
 )
 """The maps a site gives, and what is in them."""
-
-
-def grown(marks: Marks) -> Marks:
-    """The marked cells, and those round each."""
-    return cast(Marks, binary_dilation(marks, np.ones((3, 3), bool)))
 
 
 @lru_cache(maxsize=4)

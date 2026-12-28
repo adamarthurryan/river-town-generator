@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is under way: tasks 2.1 and 2.2 are done.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is under way: tasks 2.1 to 2.3 are done.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -407,6 +407,30 @@ Tasks 1.3 and 1.5 to 1.8 need no stop of their own; they are seen at R1.c.
 >
 > **Not caught:** a ford with east and south swapped that lands on a steep hill or on the rim of the map, where going is dear too; a flow that runs the wrong way or lies beside its river; a river in one piece with the sea, whose banks are then part of the shore.
 
+> **Handover, 2.3.** Made in `townkit/ground/raster.py`. Tests are in `tests/ground/test_raster.py`. All calls to scipy and scikit-image are in this module, and `ground.py` goes through it.
+>
+> | Name | What it gives | Who needs it |
+> | --- | --- | --- |
+> | `ways_from(cost, starts, cell)` | `Ways`, from one or many cells to all others | `hauls`; the walking view (3.2); a lane (4.1); what lies behind the shore (5.6) |
+> | `ways.distance` | A map: metres of level going, infinite where there is no way | The same |
+> | `ways.back(cell)` | The cells from there back to its start, both included. Its last cell says which start it was | A lane (4.1); which streets lead to the landing (5.9) |
+> | `ways.count_back(cells)` | How many of the ways back from these cells go through each cell | Traffic on streets, once in a turn |
+> | `route(cost, start, end)` | The cells from one to the other | Tracks (3.6), a way out (4.11), the way up to a stronghold (5.1), a way round (5.8) |
+> | `nearest_marked(marks, cell)` | `distance`, and `cells`: which one, as two maps | The nearest street (3.2). `ways.distance[nearest.cells]` is what the walk is there |
+> | `distance_to(marks, cell)` | The distance alone | `distance_to_water`; room for a dead end (4.8) |
+> | `smoothed`, `pieces_of`, `grown` | What `ground.py` had | `slope`, `regions`, the check of the water; `smoothed` also for noise (2.5) and land value (4.5) |
+>
+> - **No way.** A cell of infinite cost lets no way in or out. What lies behind such cells has an infinite distance, and `back`, `count_back` and `route` raise `NoWayError`. So look at `np.isfinite(distance)` before you count. A high cost, such as 4000 for a wall in the old generator, is a price: a way goes through if there is no other.
+> - **Refused:** a cost below 0 or not a number (scikit-image takes the first for a barrier, and crashes on the second), a cell off the map, the nearest of no cells. With no start at all, everything is infinite.
+> - **A way slips between two barrier cells that touch only at a corner.** `regions` parts the ground there, and a way does not. For 5.2: mark the cells of a wall so that they meet side by side. `cells_along` does not promise that.
+> - **The door to updating in place is open** (`ideas/walking-kept-up-to-date.md`): `Ways` is two plain maps, the distance and the cell before, and an update can make another from them.
+> - **Not made: sampling.** `some_map[ground.cells_at(places)]` does it. The old `fields.sample` reads between the points of a coarse grid, for land value only. If 4.5 keeps such a grid, `map_coordinates` belongs in this module.
+> - **The count of traffic** had no task, though `Road.traffic` and the field `traffic` need it. It is now part of 3.2.
+>
+> **Held against the old calls** on the towns of `rivertown` 3 and `medina` 9 at their end, over their walking cost and their bare ground: distances, every way back (373 and 321), their count, 12 routes each, and the nearest street are equal to the last bit and the last cell. The maps of 9 grounds, before and after a sinking, are the same bytes as with the `ground.py` of 2.2.
+>
+> **Measured** at 220 by 300 cells, in ms, the bare calls in brackets: `ways_from` 29 (28); 373 ways counted 0.5 (27); one way back 0.04 (0.01) for 9 cells and 0.07 (0.19) for 175; a short `route` 2.6 (2.4); `nearest_marked` 2.8 (2.7).
+
 **2.1.** Two sides of a river become **regions**: connected pieces of dry ground, numbered. "The same side" is "the same region", which a coast, an island and an oasis all have an answer to.
 
 **2.5.** The land draws from streams 1, 2 and 11 only, and they are kept for this port. So the new land can be held against the old one exactly.
@@ -422,7 +446,7 @@ The first phase in which something grows. It is also the trial of the design: if
 | # | Task | Size | Needs |
 | --- | --- | --- | --- |
 | 3.1 | Fields: a function of places, registered with what it requires; `score`; emitted fields. **A map laid over the town is worked out once in a turn, unless it says otherwise** (row 377). A field says so if it must see what others did this turn, such as who lives next door. What ground is free is no overlay, and is always asked as it is now | S | 2 |
-| 3.2 | Centres and the walking view: cost of walking, distance to each kind of centre, distance to the nearest street. **It does not depend on plots, and is worked out at most once in a turn** (R1.c, row 376): a street made this turn shortens walks from the next one. Measure it on a real town. If it must follow changes within a turn, it can be updated in place: `ideas/walking-kept-up-to-date.md` | M | 1.5, 2.3 |
+| 3.2 | Centres and the walking view: cost of walking, distance to each kind of centre, distance to the nearest street, and the traffic on streets, counted along the ways back. **It does not depend on plots, and is worked out at most once in a turn** (R1.c, row 376): a street made this turn shortens walks from the next one. Measure it on a real town. If it must follow changes within a turn, it can be updated in place: `ideas/walking-kept-up-to-date.md` | M | 1.5, 2.3 |
 | 3.3 | Actors and wants: households as a cohort, bodies, travellers; a want with its urgency, its source (the town, the times, given) and its project | M | 1 |
 | 3.4 | Projects: the contract (`options` as a table, `carry_out` in a transaction); the reason taken from the field that did most for the winner; a duration, and the works of a project that takes longer than a turn | L | 3.1, 3.3 |
 | 3.5 | Processes and the times: the contracts, and the turn that runs conditions, processes, shocks, wants, wear | M | 3.3 |
@@ -489,7 +513,7 @@ Everything that fills a town in, short of its great events. Ported from `Town` p
 | # | Task | Size | Needs |
 | --- | --- | --- | --- |
 | 5.1 | Works of a body of people, as *given* wants at first: a stronghold, an open square, a market street, a bridge at a `Crossing` | L | 4 |
-| 5.2 | The wall: `enclose`, gates, the wall coming down and the ring street. The standing want: a street that people use and that meets a wall wants a **gate** | L | 4 |
+| 5.2 | The wall: `enclose`, gates, the wall coming down and the ring street. The standing want: a street that people use and that meets a wall wants a **gate**. The cells of a wall must meet side by side, or walkers slip through the corners (2.3) | L | 4 |
 | 5.3 | Told acts: titles and notes with facts, the words when nothing was hit, the closing question | S | 5.1 |
 | 5.4 | Processes of harm: fire (a process that starts and spreads; holders who want to rebuild), storm, earthquake | M | 4 |
 | 5.5 | Shocks from the times: plague (who is hit goes by exposure); households that leave | M | 4 |
