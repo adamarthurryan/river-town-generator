@@ -56,6 +56,14 @@ def test_events_that_move_come_and_go(saved, new):
     lines = [l.strip() for l in compare.differences(saved, new)]; assert {'gone: A bridge replaces the ford, 1190', 'new: The great fire, 1300', 'moved: Plague, 1475 to 1485'} <= set(lines)
 
 
+def test_the_file_says_which_part_things_came_from(saved):
+    m = saved[0]; assert {l['part'] for l in m['layers']} | {l['part'] for l in m['log'] if l['id'] != 'found' and not l.get('minor')} <= {'site', 'context', 'culture', 'scenario'}
+
+
+def test_a_thing_from_another_part_is_told_so(saved, new):
+    next(l for l in new[0]['log'] if l['id'] == 'plague')['part'] = 'another'; assert any(l.strip().startswith('from another part: Plague, ') and l.endswith(' to another') for l in compare.differences(saved, new))
+
+
 def test_households(saved): assert grow.houses(saved) == 373
 
 

@@ -118,7 +118,7 @@ def export(T, path, title=None, made=None):
     places = [dict(name=d['name'], at=r1(d['at']), **({'sea': True} if 'sea' in d else {}), **(dict(start=p.start, end=until(p)) if many else {})) for p in T.peoples for d in p.dests or T.dests]
     form = lambda e: T.peoples[e['people']].form           # whose shapes these are
     out.append(dict(kind='meta', name=T.name, note=title or '', seed=T.seed, w=W, h=H, start=T.time['start'], end=T.time['end'], step=T.time['step'],
-                    heart=r1(T.heart), closing=T.closing, widths=T.people.streets['widths'], country=T.people.country, water=L.water, trades=[dict(id=k, title=a['title']) for k, a in trades.items()], flow=[[round(x), round(y), round(a, 2)] for x, y, a in L.current()], log=T.log, layers=[{k: l[k] for k in ('id', 'kind', 'title', 'marks', 'start', 'full', 'end') if k in l} for l in T.eras], rock=[l['id'] for l in L.layers], places=places))
+                    heart=r1(T.heart), closing=T.closing, widths=T.people.streets['widths'], country=T.people.country, water=L.water, trades=[dict(id=k, title=a['title']) for k, a in trades.items()], flow=[[round(x), round(y), round(a, 2)] for x, y, a in L.current()], log=T.log, layers=[{k: l[k] for k in ('id', 'kind', 'title', 'marks', 'start', 'full', 'end', 'part') if k in l} for l in T.eras], rock=[l['id'] for l in L.layers], places=places))
     if many: out[0]['peoples'] = [dict(title=p.title, town=p.town, start=p.start, widths=p.streets['widths'], country=p.country) for p in T.peoples]
     if made: out[0].update(made)
     k = max(1, round(F.GRID / C)); out[0]['mapgrid'] = dict(cell=k * C, nx=len(range(k // 2, NX, k)), first=(k // 2 + .5) * C)

@@ -69,7 +69,7 @@ def tide(T):
             m = q['geom'].interpolate(.5, True); off = L.to_water[L.cell(m.x, m.y)]
             if off > 12:
                 T.close(q, w['stranded']); q['lost'] = 'dry'
-                T.log.append(dict(year=T.t, title=w['stranded'], note=w['stranded_note'], id='stranded', short=''))
+                T.log.append(dict(year=T.t, title=w['stranded'], note=w['stranded_note'], id='stranded', short='', part=w['part']))
         if not standing(T): p = nearest_points(L.shoreline(), Point(T.landing))[0]; T.landing = np.array([p.x, p.y])
         T.port = reach(T)
         if T.t >= w['since'] + w['years']: T.tides.remove(w)
@@ -79,7 +79,7 @@ def tide(T):
 def silt(T, e, v, rng):
     """The harbour silts up: over so many `years` the bed rises by up to so many `metres`, most in sheltered water, and the shore moves out.
     `title` names the new ground, which floods until it has drained. A quay left more than 12 m from the water is `stranded`."""
-    T.tides.append(dict(since=T.t, metres=rng.uniform(*v['metres']), years=TURN * round(rng.uniform(*v['years']) / TURN), cause=e['cause'], **{k: v[k] for k in ('title', 'stranded', 'stranded_note')}))
+    T.tides.append(dict(since=T.t, metres=rng.uniform(*v['metres']), years=TURN * round(rng.uniform(*v['years']) / TURN), cause=e['cause'], part=e['part'], **{k: v[k] for k in ('title', 'stranded', 'stranded_note')}))
 
 
 @verb(only='sea', facts=('metres', 'moved'), optional=('ground', 'plots', 'within'), length='range', out='range', title='text', way='text', why='text', ground='text', plots='number', within='number')

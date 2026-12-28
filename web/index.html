@@ -77,7 +77,7 @@ function prepare(rows){
       let a=1e9,b=1e9,c=-1e9,e=-1e9;for(let i=0;i<r.g.length;i+=2){a=Math.min(a,r.g[i]);c=Math.max(c,r.g[i]);b=Math.min(b,r.g[i+1]);e=Math.max(e,r.g[i+1])}r.box=[a,b,c,e]}}
   const m=d.meta=d.by.meta[0];d.grid=d.by.grid[0];
   // what the reader is told as time passes: events, and the layers that reach the town while it stands
-  d.story=[...m.layers.filter(l=>l.start>m.start&&l.start<=m.end).map(l=>({year:l.start,title:l.title,note:l.marks||''})),...m.log].sort((a,b)=>a.year-b.year);
+  d.story=[...m.layers.filter(l=>l.start>m.start&&l.start<=m.end).map(l=>({year:l.start,title:l.title,note:l.marks||'',part:l.part})),...m.log].sort((a,b)=>a.year-b.year);
   const root=r=>{if(r.root)return r.root;let y=r.start;for(const i of r.replaces||[]){const q=d.id.get(i);if(q)y=Math.min(y,root(q))}return r.root=y};
   for(const p of d.by.plot)root(p);if(m.peoples){for(const k of['road','trace','wall'])for(const r of d.by[k]||[])root(r)}
   for(const b of d.by.building){const p=d.id.get(b.plot);b.root=p&&p.root||b.start}
@@ -222,9 +222,11 @@ function look(x,y){spot=[x,y];const hits=[];for(const r of D.all){if(r.id==null&
     t.textContent=`${r.start}${r.end<Infinity?' to '+r.end:' on'}: ${what(r)}`;s.textContent=[r.cause&&r.cause+(r.maker&&r.maker!=='accident'&&r.maker!=='time'?`. By ${by[r.maker]||r.maker}.`:'.'),r.kind==='field'&&'Laid out to feed the growing town.',...(r.empty||[]).filter(q=>q[1]!==q[0]).map(q=>`Stood empty from ${q[0]}${q[1]??(r.end<Infinity)?' to '+(q[1]??r.end):''}.`),r.why&&r.kind!=='damage'&&r.why+'.'].filter(Boolean).join(' ');
     b.append(t,s);b.onclick=()=>go(r.start);li.append(b);li.r=r;return li}));$('spot').hidden=false;$('spot').scrollTop=0;mark();paint()}
 function mark(){for(const li of $('sl').children)li.classList.toggle('on',live(li.r))}
+// which part of the scenario an event or an era came from, for whoever rests the pointer on it
+const FROM={site:'From the site: what the land and the water do',context:'From the context: what comes from outside, such as trade, war or plague',culture:'From the culture: what these people do in any town of theirs',scenario:'From the scenario: what belongs to this town'};
 function go(y){if(!D)return;const{start,end}=D.meta;year=Math.max(start,Math.min(end,y));$('year').value=year;$('yr').textContent=year;
   const hs=D.by.building.filter(b=>(b.use==='house'||b.trade)&&live(b)),m=hs.filter(bare).length,n=hs.length-m||!D.meta.peoples?`${hs.length-m} houses`:'Nobody lives here'+(m?`, and ${m} standing empty`:''),e=D.story.filter(l=>l.year<=year).at(-1),b=document.createElement('b');
-  b.textContent=year===end?`${n}. `:`${e.year}: ${e.title}. `;$('ev').replaceChildren(b,year===end?D.meta.closing:`${e.note} ${n}.`);mark();paint()}
+  b.textContent=year===end?`${n}. `:`${e.year}: ${e.title}. `;$('ev').replaceChildren(b,year===end?D.meta.closing:`${e.note} ${n}.`);$('ev').title=year!==end&&FROM[e.part]||'';mark();paint()}
 // a name on the slider that would run into another moves to the row below or to one side of its mark, or goes; events go before compounds
 function ticks(){const box=i=>i.firstChild.getBoundingClientRect(),put=[],all=[...$('ticks').children].sort((a,b)=>('minor'in a.dataset)-('minor'in b.dataset));
   for(const i of all){const s=i.firstChild.style,hit=()=>{const a=box(i);return put.some(o=>{const b=box(o);return b.left<a.right+5&&b.right>a.left-5&&Math.abs(a.top-b.top)<10})};s.transform=s.visibility='';const w=i.offsetWidth/2+3;

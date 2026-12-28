@@ -727,7 +727,7 @@ class Town:
             if e['id'] in owner.done or not fate.ready(self, e, owner): continue
             try: note = events.happen(self, e, fate.rng)
             except events.Impossible: continue
-            owner.done[e['id']] = self.t; self.log.append(dict(year=self.t, title=e['title'], note=note, id=e['id'], short=e.get('short', ''))); return
+            owner.done[e['id']] = self.t; self.log.append(dict(year=self.t, title=e['title'], note=note, id=e['id'], short=e.get('short', ''), part=e['part'])); return
 
     old_circuit = lambda self: past.old_circuit(self) if self.remains else None
     def mend(self):

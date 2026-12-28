@@ -83,6 +83,7 @@ def retold(old, new, eras):
     for k in {**A, **B}:
         a, b = A.get(k), B.get(k); e = a or b; title = f'{e["title"]}' + (f' ({k[2]})' if k[2] > 1 else ''); small = bool(e.get('minor'))
         if a == b: continue
+        if a and b and {**a, 'part': 0} == {**b, 'part': 0}: yield a['year'], f'from another part: {title}, {a.get("part", "not said")} to {b.get("part", "not said")}', small; continue
         if a is None or b is None: yield e['year'], f'{"gone" if b is None else "new"}: {title}, {e["year"]}', small
         elif a['year'] != b['year']: yield min(a['year'], b['year']), f'moved: {title}, {a["year"]} to {b["year"]}', small
         else: x, y = sentences(a), sentences(b); yield a['year'], f'told otherwise: {title}, {a["year"]}: "{short(". ".join(s for s in x if s not in y))}" to "{short(". ".join(s for s in y if s not in x))}"', small
