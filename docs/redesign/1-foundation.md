@@ -1,0 +1,147 @@
+# 1. The foundation
+
+What any of the three directions stands on. It holds no rule about towns. It holds state, time, chance, questions and changes, and it says how parts are put together.
+
+The code here is a sketch in Python, to show shapes, not to be copied.
+
+```mermaid
+flowchart TD
+    subgraph Packs
+        S[Site pack]
+        C[Culture pack]
+        X[Context pack]
+    end
+    subgraph Kernel
+        W[World<br/>ground, things, people]
+        V[Views<br/>walking distance, land value, unions]
+        Q[Ask<br/>fields, near, standing]
+        TX[Change<br/>one transaction for each act]
+        H[History<br/>every change, who and why]
+        CL[Clock and chance]
+        LD[Loader<br/>composes packs, checks contracts]
+    end
+    S & C & X -->|ask| Q
+    S & C & X -->|change| TX
+    Q --> W & V
+    TX --> W
+    TX --> H
+    W -.->|invalidates| V
+    LD --> S & C & X
+    H --> OUT[(the saved file)]
+```
+
+The one rule: **a pack reads the world only through `ask`, and changes it only through a transaction.** Today's "parts talk through the town" becomes something a test can hold.
+
+## 1.1 The world
+
+Three things, kept apart.
+
+**Ground.** The slow maps, as today: height, slope, water, wetness, rock, the cost of crossing. Owned by the site. It also holds *features* (1.6).
+
+**Things.** Everything that stands: roads, plots, buildings, compounds, walls, gates, quays, remains. Each kind is a class with typed attributes, not a dict.
+
+```python
+@record('plot')
+class Plot:
+    id: int; start: int; end: int | None
+    by: Source; cause: Reason; replaces: list[int]          # an actor, a process of nature, or the times
+    geom: Polygon; was: list[Outline]
+    road: int; frame: Frame; form: str; holder: ActorRef | None
+```
+
+What is saved and what is only worked with are told apart **in the class**, not by a list in the exporter. From the same classes come the saved file, its version, and the types the viewer reads. A field that is added is saved, or is marked as working data; it cannot be dropped by mistake.
+
+**People.** Households and the bodies they form (a parish, a commune, a ruler's house). Today a household is three keys on a plot (`means`, `trade`, `empty`). As a thing of its own it can move, be without a home, belong to a people and to a quarter, and leave.
+
+## 1.2 Change
+
+Nothing writes to the world directly. An act opens a transaction, makes its changes, and commits or gives up.
+
+```python
+with world.act(by=ruler, why=Reason('wall.raised', gates=2)) as tx:
+    wall = tx.add(Wall(geom=line, material='stone'))
+    for p in in_the_way: tx.end(p, Reason('wall.cleared'))
+    if len(gates) < 2: tx.give_up('fewer than two gates')      # nothing happened
+```
+
+What this buys:
+
+- **"Before it changes anything" is no longer a promise.** A project may find out halfway that it cannot be done. Today every verb must check first, by convention.
+- **The history is the list of acts.** Each has a year, an actor, a reason and its changes. The records are what the acts left. The town's log is the acts that are marked as worth telling. "Why is this house here" is one lookup.
+- **Checks can run after every act**, in a debug run: no plot in water, no house without a way out. Today those rules run only in the tests, on finished towns.
+- **A run can be stopped, saved and looked at** in any year, because the state is in one place.
+
+## 1.3 Views
+
+Whatever is worked out from the world is a **view**: walking distance, distance to the nearest street, land value, the union of all streets, the homes as an array. A view says what it depends on. A change to those things marks it old, and it is worked out again when next asked for.
+
+```python
+@view(depends=('road', 'plot', 'wall', 'crossing'))
+def walking(world) -> Walking: ...          # the cost map, and the distance from each centre
+```
+
+There is no `stale` flag, no `find_centres()` to remember, no `survey(); traffic()` in five places. A spatial index is a view too: `world.near(Plot, shape, 75)` in place of a loop over every plot. That loop is a quarter of the running time today.
+
+## 1.4 Chance
+
+A stream belongs to a thing and a purpose: `world.rng(plot, 'material')`, `world.rng(event, 'date')`. It is made from the seed and those names, as events and layers are drawn today.
+
+Then every house draws for itself. One more slot on a street changes that street, and nothing else. Two versions of the generator can be compared house by house, which today is not possible: one extra draw moves every draw after it.
+
+## 1.5 Time
+
+A clock with a step. Whatever recurs says so in years: `clock.every(50, chart)`, not `since % 50 == 0`. The step can then be 5 or 10 or 1, and the loader refuses nothing because the code assumes nothing.
+
+Settings and layers stay as they are: a named number, changed by dated layers, asked for at the present. They are the right way for history to reach a town. They are called **conditions** below, to keep them apart from a pack's own parameters.
+
+## 1.6 Contracts between parts
+
+Today four things do the same job in four ways: a site `offers` river or sea, a field or verb is `only=` for one of them, a record has `roles`, and a mechanism is "on". All four say: *this is here, and that needs it*.
+
+One idea replaces them: a **capability**. A part says what it provides and what it requires. The loader matches them and refuses a scenario by name, as today.
+
+| Capability | Provided by | Required by |
+| --- | --- | --- |
+| `ground` (height, slope, wet, cost, rock) | Every site | Everything |
+| `feature.crossing` | A river site (its ford); any site with a stream | The project `bridge` |
+| `feature.flow` (water that runs one way) | A river, a channel | The fields `downstream`, `upstream` |
+| `feature.shore`, `way.sea` | A coast | Quays, the field `landing`, sea trade |
+| `feature.channel` | An oasis | Gardens, pools, the field `drawn_water` |
+| `centre.trade` | Whatever is a market | Shops, the reason "near the market" |
+| `condition.trade.volume` | A context | Traffic |
+
+**Features** are the important new part. Today the bridge reads `L.ford`, `L.ford_n` and `L.ford_w`, so it works on a river and nowhere else. If the ground instead holds a list of crossings, each with a place, a width and a wait, then a bridge can be built at any of them, on any site that has one, and a second bridge is no special case. The oasis brings channels and outlets in the same way, and tanners ask for "the tail of running water", which a river and a channel both have.
+
+A site is then: the ground, its features, its ways in, and what nature does there. The base class lists all of it. That is the contract which the review found missing.
+
+## 1.7 Words and numbers
+
+**No sentence in code.** An act gives a *reason*: a key and some facts, `Reason('plot.busy_street')`, `Reason('lost.to_sea', lost='12 houses and the quay')`. The pack that owns the key owns the sentence. A town in another language, or with other words for the same act, is a change of data only.
+
+**No number without a name.** Whatever reads a number declares it, with a default, a unit, a line of explanation, and whether it is a guess:
+
+```python
+REST = param('slot.rest', 40, 'years', 'how long a place that could not be built on is left alone', guess=True)
+```
+
+A pack's data may set it. The guide to the format is generated from these, so it cannot fall behind. This is what `mechanisms.py` does today for settings, widened to every number.
+
+## 1.8 What the foundation mends
+
+Against the flaws in the review:
+
+| Flaw | Mended by |
+| --- | --- |
+| 1. The town as a blackboard | `ask` and transactions |
+| 2. Records as dicts | Typed records |
+| 3. Staleness by hand | Views |
+| 4. No contract for a site | Capabilities and features |
+| 6. A verb's promise | Transactions |
+| 9. The step of five years | The clock |
+| 10, 11. Numbers and texts in code | Parameters and reasons |
+| 12. Shared random stream | Streams by owner |
+| 13. Checks by hand | Typed tables for the data, from which the checks follow |
+| 15, 16. No version, few checks | One schema; checks after acts |
+| 19. Tests are whole towns | Views, projects and loaders can each be tested alone |
+
+Left over are the flaws of the **model**: steered growth, one heart, one people, and one slot for events in a turn. Those are what the three directions differ on.

@@ -4,8 +4,11 @@ The generator grows one invented town over several centuries. It takes a **seed*
 
 This document covers the Python generator in `rivertown/`, the scenario files in `scenarios/`, and the file it writes. The viewers in `web/` are not described here. What a scenario file may hold, every key, verb, field, word and setting, is in [the scenario format](scenario-format.md): this document says what the code does with them.
 
+**How to read it.** If you are new, read [Start here](#start-here), then sections 1 to 3, and look at the code with [section 12](#12-changing-the-generator) open. Sections 4 to 10 are a reference: each says what one part does and which function does it. [Section 13](#13-flaws-and-limits) is a critical review of the design: read it before a large change, so that you know which parts are sound and which are not.
+
 **Contents**
 
+- [Start here](#start-here)
 1. [The big picture](#1-the-big-picture)
 2. [Rule sets: scenarios, sites, contexts and cultures](#2-rule-sets-scenarios-sites-contexts-and-cultures)
 3. [A river town, grown step by step](#3-a-river-town-grown-step-by-step)
@@ -17,10 +20,109 @@ This document covers the Python generator in `rivertown/`, the scenario files in
 9. [Coasts, planned towns, and one people after another](#9-coasts-planned-towns-and-one-people-after-another)
 10. [The output file](#10-the-output-file)
 11. [Making the pictures](#11-making-the-pictures)
+12. [Changing the generator](#12-changing-the-generator)
+13. [Flaws and limits](#13-flaws-and-limits)
+
+---
+
+## Start here
+
+### Run it
+
+```bash
+pip install -r requirements.txt            # Python 3.12 or later: numpy, scipy, scikit-image, shapely, networkx
+python generate.py 2                       # the river town of section 3, to web/town-2.json, in about 45 s
+python -m http.server -d web               # the viewer, at http://localhost:8000
+pip install -r requirements-dev.txt && pytest
+```
+
+`generate.py` prints the town's log, which is the quickest way to see what a run did. The other commands (other scenarios, the tests, `tools/compare.py`, `tools/report.py`) are in `CLAUDE.md` and in [section 12](#12-changing-the-generator).
+
+### The whole thing in one paragraph
+
+A **scenario** (TOML) is loaded and checked into one large table. A **land** is made from the seed: height, water, rock. Travellers wear **tracks** between places on the map edge, and the busiest dry point near the ford or the landing becomes the **heart**. Then the town runs in **turns** of five years. Each turn a growth curve says how many households are wanted, and each new household takes the free **slot** along a street that scores best on a weighted sum of **fields** (how near, how steep, how wet, how busy). When slots run short, a **lane** is cut into the ground behind the streets. Houses age and are rebuilt in the material of their day, compounds (churches, mosques) are founded, and now and then an **event** from the scenario runs its **verbs** (a wall, a fire, a quay). Everything made is a dated **record**, nothing is deleted, and at the end all records go to one JSON file.
+
+### Words used in this document and in the code
+
+| Word | Meaning | In the code |
+| --- | --- | --- |
+| Seed | The whole number all random draws come from | `Town.seed` |
+| Scenario | The data for one kind of town: a site, a culture and a context, with changes on top | The dict `sc`, from `scenario.load()` |
+| Site | The land and what nature does there | `land.Land`, `Town.site` |
+| Culture, people | Who builds, and how. A *culture* is the file; a *people* is that culture in one town | `people.People`, `Town.people` |
+| Context | The years, and what comes from outside: trade, rule, war, plague | `outside.Outside`, `Town.context` |
+| Tradition, form | Pieces of a culture: shared with other cultures, or for one kind of land (`[on.sea]`) | `scenario.read_people()` |
+| Record | Anything on the map, with a start, an end, a maker and a cause | A dict in `Town.f` |
+| Slot | A place for a plot, marked out along a street. A candidate only | A dict in `Town.slots` |
+| Plot, frame | Ground a household holds, and the four corners it hangs from the street by | `Town.plots`, `plots.Frame` |
+| Compound | A large plot with public buildings, founded by an agent | `Town.compounds` |
+| Landmark | What an event puts up on ground of its own: a hall, a market | `Town.landmarks` |
+| Heart | The one point everybody walks to | `Town.heart` |
+| Field | A named number about a place: `nearness`, `flood`, `traffic` | A function in `fields.FIELDS` |
+| Agent, needs | Someone who chooses a place, and the weights it puts on fields | `[agents.<name>]`, `needs` |
+| Setting, layer (era) | A named number that changes over time, and the dated thing that changes it | `layers.Layers`, `Town.now()` |
+| Event, verb | Something that happens once, and the steps that carry it out | `[[events]]`, `events.VERBS` |
+| Fate | Whether and when one event can happen in this town, drawn before the first turn | `events.Fate` |
+| Mechanism | A part of the generator that reads words or settings, and says which | `mechanisms.py` |
+| Role | What a compound or landmark is to the rest of the town: `trade`, `shops` | `roles.ROLES`, `Town.with_role()` |
+| Way in | How people come from outside: `road`, `sea` | `Land.ways`, `Town.access` |
+| Report | What the land tells the town after it moved its own ground | `land.Gained`, `Lost`, `Access` |
+
+### Reading the code
+
+The code is dense: many statements to a line, and short names. These are the same everywhere:
+
+| Name | Is |
+| --- | --- |
+| `T` | The `Town` (`self` inside it) |
+| `L` | `T.land` |
+| `sc` | The scenario table. Only the loader, `People` and `Outside` may touch it |
+| `e`, `v` | An event and one verb of it; elsewhere `e` is any record |
+| `p`, `q`, `o` | A plot (or a place, or a point); `q` and `o` are another one |
+| `r` | A road record, or a report from the land |
+| `g` | A shapely geometry |
+| `fr` | A plot's `Frame` |
+| `c` | A centre point `(x, y)`, or a map cell `(row, col)` |
+| `rng` | The random stream that belongs to whoever is drawing |
+
+Coordinates are metres, x east and y south. Rasters are `[row, col]`, that is `[y, x]`, with `L.C` metres to a cell (5). `L.cell(x, y)` goes from one to the other.
+
+A good order to read in:
+
+1. `generate.py` (37 lines): the whole run.
+2. `Town.__init__` and `Town.run` in `town.py`: the set-up and the turn.
+3. `fields.py`: what a field is, and `score`.
+4. `Town.settle`, `Town.claim` and `Town.build`: how a household gets a house.
+5. The top of `events.py`, then the verbs `attract`, `bridge` and `damage`, from small to large.
+6. `scenario.load` and `scenario.combine`, beside `scenarios/rivertown.toml` and `scenarios/cultures/northwest-europe.toml`.
 
 ---
 
 ## 1. The big picture
+
+### A run from start to end
+
+```mermaid
+flowchart TD
+    A[scenario.load<br/>combine the files, check everything] --> B[land.make<br/>height, water, rock, where the town starts]
+    B --> C[Town.__init__<br/>first people, outside places, routes,<br/>tracks, heart]
+    C --> D{Town.run<br/>one turn every 5 years}
+    D --> N[nature: the land's turn, and its reports]
+    N --> AG[appraise land value<br/>rebuild, empty plots, ageing]
+    AG --> EV[one event at most<br/>else compounds may be founded]
+    EV --> GR[growth goal: how many households are wanted]
+    GR --> SE[settle them, cutting lanes when slots run short]
+    SE --> TR[survey walking distances, count traffic]
+    TR --> D
+    D -->|last year| CH[Town.check]
+    CH --> X[export.export<br/>countryside, then JSON]
+```
+
+Three things are worth knowing before the detail:
+
+- **The loader does all the checking.** After `scenario.load()` the code trusts the data and never tests for a missing key.
+- **The town is the only state.** Land, people and outside parts are asked questions; everything that changes during a run hangs on the `Town` object ([what the Town holds](#what-the-town-holds)).
+- **The output is the record list.** `Town.f` is written as it stands. There is no separate model of "the town now": the live indexes (`Town.plots`, `Town.roads`) are lists of the records that have no end yet.
 
 ### Three ideas
 
@@ -98,6 +200,55 @@ Only the loader (`scenario.py`, `mechanisms.py` and each module's `check`), `peo
 | The land | Size, climate, water, rock, ford, how long new ground takes to dry. It reads its own tables once, while it is made | `T.land.water`, `T.land.drains` |
 
 `tests/test_structure.py` fails if anything else reads them.
+
+### What the Town holds
+
+`Town` is one class with all the state of a run. Most of it is set in `Town.__init__`, but some is made later, by `run` or by a verb ([section 13](#13-flaws-and-limits) says why that is a weakness).
+
+| Group | Attributes | Notes |
+| --- | --- | --- |
+| The record | `f`, `log` | Every record ever made, by id; and the lines of the town's history |
+| Who | `peoples`, `people`, `coming`, `site`, `contexts` | Past and present peoples, those to come, and what comes from outside |
+| What stands | `plots` (id to plot), `roads`, `slots`, `compounds`, `landmarks`, `shops`, `remains` | Lists of live records. A record that ends is taken off its list |
+| One of a kind | `heart`, `heart_road`, `wall`, `gates`, `enclosure`, `bridge` | The town has one heart, one wall and one bridge at a time |
+| The shore | `sea`, `quays`, `landing`, `access`, `marsh`, `depths` | Set by `shore.begin()`; nearly empty where there is no sea |
+| Walking maps | `travel`, `mcp`, `far`, `road_d`, `road_far`, `nearest`, `roadmask`, `roadid`, `open_d`, `branch` | Rasters made by `survey()`. Fields read them |
+| Other rasters | `yards`, `wallmask`, `inside`, `value`, `lane_tabu`, `centres` | Compound ground, the wall, land value, where lanes were tried, the homes |
+| Shape caches | `road_union`, `open_union`, `closed_union`, `branch_union`, `nobuild`, `widened`, `kept` | Unions of geometry, kept so they are not worked out twice |
+| Growth | `size`, `goal`, `booms`, `slumps`, `waning`, `leaving`, `ruins` | What the growth curve heads for, what events add and take, plots waiting to be rebuilt |
+| Time | `t`, `time`, `since`, `stale` | The year, first and last year, and whether the walking maps are out of date |
+| Random streams | `rng`, `agent_rng`, `means_rng`, `lane_rng` | See [Seeds and random streams](#seeds-and-random-streams) |
+
+A **record** is a dict. `Town.add()` gives it `id`, `kind`, `start`, `end`, `maker`, `cause`, `geom` and `people`. The code then hangs working data on the same dict: a plot has its frame (`fr`), its map cells (`ras`), its house (`house`, `rear`, `over`), `means`, `trade` and `empty`; a road has `cells`, `through`, `flow` and `grade`. `export.py` writes only the keys in its list `keep`, so working data stays out of the file.
+
+### Where code meets data
+
+The rule is: **data says what, when and how much; code says how.** They meet in a handful of registries. A name in a TOML file is looked up in one of them, and the loader refuses a name that is not there.
+
+| Registry | In | The data names it in | Holds |
+| --- | --- | --- | --- |
+| `land.KINDS` | `land.py` | `[site] kind` | The classes `River` and `Harbour`. Each says what it `offers` (`river`, `sea`) |
+| `plots.FORMS` | `plots.py` | `[plots] form` | `Strips`, `Courtyards` |
+| `fields.FIELDS` | `fields.py` | Every table of weights: `needs`, `lean`, `where`, `starts`, `centre`, `[land_value]`, `[[maps]]` | One function for each field. What agents `emits` is a field too, with no function |
+| `events.VERBS` | `events.py`, `shore.py`, `plan.py`, `past.py` | `verb` in an event's `do` | The function, its parameters and their kinds, its facts, words, settings and roles |
+| `events.CONDITIONS` | `events.py`, `shore.py` | Keys of an event's `when` that ask about the town | One function each |
+| `scenario.AGENTS` | `scenario.py` | `project` of an agent | The keys each project must and may have: `plot`, `shop`, `compound`. The code for each is in `Town` |
+| `roles.ROLES` | `roles.py` | `roles` | The four roles |
+| `mechanisms.OTHERS` | `mechanisms.py` | `[texts]` and `[settings]` | Which words and settings each part reads, and when it is on |
+
+**One line of data, followed through.** The north-west European tanner has, in the culture file, `share = 0.035` and `needs = { water = 2.4, nearness = 1.5, steepness = -9.0, ... }`, and in the culture's `[on.river]` form, `needs = { downstream = 1.2 }`.
+
+1. `scenario.read_people()` sees that the site offers `river`, and `lay()` puts the form's `downstream` into the tanner's `needs`.
+2. `fields.check()` finds `downstream` in `FIELDS`. It is registered with `only='river'`, so `land.needs()` would refuse it on a harbour.
+3. `People.trades` keeps the tanner, since its project is `plot` and it has a `share`.
+4. Each turn, `Town.settle()` asks `Town.short('tanner')`: 3.5% of the households, less the tanners there are.
+5. For each tanner wanted, `fields.score(T, needs, free)` calls `FIELDS['downstream']` and the others on every free place, and adds them by weight.
+6. `Town.claim()` takes the best place, and `Town.build()` puts up a house with the tanner's `use` and `cause`.
+7. From then on `fields.emitted()` gives off the tanner's `nuisance` round that plot, and `[land_value]`, which weighs `nuisance`, makes the land there cheap.
+
+No code names a tanner. The same is true of an event: the scenario's `wall` event names the verb `enclose` and gives it `takes_in`, a `title` and a `material`; `events.check()` holds those against what `@verb(...)` declares; `Fate` draws its year; `Town.events()` asks `Fate.ready()` each turn; `events.happen()` calls the function; and the facts it returns (`gates`, `inside`) fill the `{gates}` in the event's `note`.
+
+**What is still in code.** Shapes and algorithms, as intended. But also several hundred numbers (the score a place must reach, how far a lane keeps from a hall, the thresholds of street grades) and some texts and makers. [Section 13](#13-flaws-and-limits) lists them.
 
 ### Mechanisms
 
@@ -376,7 +527,7 @@ It moves only if its ground is lost (`move_heart`). The measure is the same (`fi
 
 ## 6. The turn
 
-`Town.run()` repeats this every `[time] step` years (5 in all three cultures):
+`Town.run()` repeats this every `[time] step` years (5 in all three contexts):
 
 1. `nature()`: the land has its turn, and the town deals with what it reports.
 2. If the town is emptying, or remains of an older town lie about, `past.turn()`.
@@ -618,3 +769,149 @@ python docs/figures.py
 ```
 
 It grows the `rivertown` scenario with seed 2 once (about a minute), copies a few working maps out of the run without changing it (the free slots and their scores, the walking distance, the target of a lane, land value and nuisance), and draws the town in any year by filtering the records on their dates. It writes `docs/images/*.png`.
+
+---
+
+## 12. Changing the generator
+
+### Where a change goes
+
+| To add | Do this | Then |
+| --- | --- | --- |
+| A town of an existing kind | A scenario file that names a site, a culture and a context | Nothing in Python |
+| A culture, a context, a tradition | A research note in `ideas/`, then a TOML file | Nothing in Python, if the verbs and fields there are will do |
+| A field | A function in `fields.py` with `@field` (and `only='sea'` if only some sites have it). It takes the town and a table of places, and gives one number for each | A row in the guide, section 5 |
+| A verb | A function with `@verb(...)` in `events.py`, or in a module that `scenario.py` and `town.py` import. Declare every parameter with its kind, the facts it returns, the words and settings it reads. Raise `Impossible` before changing anything | A table in the guide, section 6, and a small town in `tests/scenarios/` |
+| A condition | A function with `@condition()` in `events.py` | The guide |
+| A word or a setting | Declare it on the verb that reads it, or on a `mechanism(...)` in `mechanisms.OTHERS`, with a neutral value | The guide, and the scenario files that turn it on |
+| A plot form | A class in `plots.py` with the attributes and methods of `Strips`, added to `FORMS` | The guide |
+| A kind of site | A subclass of `Land` in `land.py` with `shape()` and `begin()`, added to `KINDS`. It must set what `Land.__init__` and the town read: `h`, `bare`, `flood`, `d`, `water_poly`, `water_mask`, `to_water`, `away`, `start`, `clear` | A site file, and a look at every `only=` |
+| A role | A row in `roles.ROLES`, and the code that asks `T.with_role()` | The guide, section 7 |
+| A key in the saved file | The record, and the list `keep` in `export.export()` | The viewers |
+
+`tests/test_guide.py` fails when the guide and the loader's lists differ, and `tests/scenarios/test_mechanisms.py` when a word or a setting is read that nothing declares. So a forgotten step is usually caught.
+
+### The loop of work
+
+1. Change the code or the data.
+2. `pytest` (the quick set), and `pytest tests/scenarios/test_<what you touched>.py` while you work.
+3. Grow a town and **look at it** in the viewer, or run `python tools/report.py <scenario> 1-8` for eight towns on one page. A town that ran is not a town that makes sense.
+4. `python tools/compare.py` grows the viewer towns again and says how they differ from `web/`. Almost any change to the generator changes every town ([why](#13-flaws-and-limits)), so read the summary for what changed in kind, not for which houses moved.
+5. If the change is meant, refresh `web/` (`compare.py --write`) and `tests/known.py` in the same commit, and add a row to `DECISIONS.md`.
+
+### The tests
+
+| File | Asks |
+| --- | --- |
+| `tests/rules.py` | What every town must obey, read from the records alone: plots do not overlap, nothing stands in water or on ground that is gone, the heart stands on a street, streets go through gates, every house has a way out, dates and links are sound. Works on a grown town and on a saved file |
+| `tests/known.py` | The faults the rules find today, by town and record id, and agents that do no better than chance. A fault not listed fails; so does one listed and gone |
+| `tests/sense.py` | Whether agents stand where their needs want them, better than a random free place would |
+| `tests/towns.py` | Grows whole towns and small ones (`small()`: 60 houses, 300 years, 900 m) for the other tests |
+| `tests/scenarios/` | One file for each behaviour, each on a small town with the events it needs. `test_wall.py` is the pattern |
+| `tests/test_structure.py` | Reads the syntax tree: only the loader, `People` and `Outside` touch scenario data; code asks for roles, not for a market; the town does not ask what water there is |
+| `tests/test_loader.py`, `test_guide.py` | What the loader refuses, and that the guide lists what the loader knows |
+| `tests/test_draws.py` | That adding, removing or moving an event, a layer or a route leaves what is drawn for the others alone |
+
+There are few tests of single functions. Most tests grow a town and ask about the result.
+
+### Finding out why a town did something
+
+- The log `generate.py` prints, and the `cause` and `why` on every record (click a house in the viewer).
+- `docs/figures.py` shows how to wrap `settle`, `cut` and `appraise` so as to copy the working maps out of a run without changing it.
+- There is no debug output and no timing in the generator. To look inside, run `Town(seed, sc=sc)` yourself, set `T.time['end']` early or step the loop by hand, and read `T.far`, `T.value` or `fields.score(...)`.
+
+### Where the time goes
+
+Seed 2 of the river town takes 46 s under the profiler (580 households, 151 turns). Roughly:
+
+| Part | Share | Why |
+| --- | --- | --- |
+| `claim()`, mostly `blocked()` | 27% | Each claim looks through every plot for the ones nearby, and unions them |
+| `traffic()` | 16% | One path traced back for each household, each turn, in a Python loop |
+| `lane()` and `cut()` | 12% | A cost-distance pass over the whole map for each lane tried |
+| `survey()` | 10% | A cost-distance pass over the whole map, about once a turn |
+| `fields.score()` | 8% | `neighbours` and `emitted` loop over homes and sources |
+| `act()` and `found()` | 7% | Fitting a yard at hundreds of sites |
+| Land, import, export | 12% | Once for each town |
+
+There is no spatial index during the run (`export.py` has the only `STRtree`). The principle is clear code before speed, so this is a note, not a fault.
+
+---
+
+## 13. Flaws and limits
+
+A critical look at the design, as of December 2026. It is here so that a new developer knows what to trust. Faults in the **towns** (streets without a gate, houses without a way out, agents no better than chance) are in `ideas/backlog.md` and `tests/known.py`, and are not repeated. This section is about the **code**.
+
+First, what is sound, and worth keeping in any rewrite:
+
+- **Dated records, never deleted.** The output is simple, and the tests can check a town from its file alone.
+- **Fields and weights.** One small idea carries households, trades, compounds, shops, damage and plague.
+- **Loading fails early and by name.** Parts are composed and checked before any town is grown, and messages list the valid names.
+- **Declared needs.** Verbs, fields and mechanisms say what they read, and tests hold them to it.
+- **Reports from the land.** The land changes itself and tells the town; the town does not know why.
+- **Faults are written down.** `known.py` is honest about what is wrong today.
+
+### Structure
+
+**1. `Town` is one object that holds everything, and anyone may write to it.** It has about 95 methods and properties, and some 75 attributes. Verb modules set its state directly: `events.raise_wall` sets `T.enclosure`, `T.nobuild`, `T.gates` and `T.inside`; `events.mask_wall` sets `T.wallmask`; `plan.lay_grid` sets `T.heart`; `past.dwindle` sets `T.waning`, `T.luck` and `T.leaving`. Some attributes exist only after something happened: `T.lane_tabu` is made in `run()`, `T.inside` and `T.wallmask` by the first wall, `T.plan` by `lay_grid`, `T.circuit` by `past.finish`, and other code tests for them with `hasattr` (`losses.py:70`, `past.py:254`). The principle "parts talk through the town" is enforced for *reading scenario data* (`test_structure.py`). Nothing enforces it for *writing town state*. So the town is less an interface than a shared blackboard, and to know who changes the wall one must search six files.
+
+**2. Records are plain dicts that mix what is saved with what is worked on.** A plot is at once a record (`id`, `start`, `cause`) and a working object (`fr`, `ras`, `slot`, `house`, `means`, `hv`). Keys are strings used across ten modules, so a misspelt key is a `KeyError` at run time, or with `.get()` no error at all. What reaches the file is decided by the list `keep` in `export.py:143`: a new field that is not added there is dropped without a word. There is no one place that says what a road or a plot holds.
+
+**3. Derived state is kept fresh by hand.** `T.stale` says the walking maps are old, and `survey()`, `traffic()`, `join_roads()`, `fence()` and `find_centres()` must be called at the right moments. `run()` has the pair `survey(); traffic()` five times. The fields `density` and `neighbours` read `T.centres`, which is right only if the caller ran `find_centres()` first; it is called from nine places, and forgetting it gives wrong scores, not an error. `Town.wide()` keeps buffered shapes by the `id()` of the shape, which is safe only because it also keeps the shape alive, and it never forgets one.
+
+**4. The contract of a site is not written down.** `Land.shape()` must set eight arrays and outlines that `Land.__init__` then reads, and `begin()` must set `start`. `clear` is used by `Town.find_heart` but exists only on the two subclasses. Beyond that, code reaches into one kind of site: `events.bridge` reads `L.ford`, `ford_n` and `ford_w`; `fields.downstream` reads `L.river_s` and `L.flow`; `Town.survey` reads `L.wait` and `Town.bridge`; `roads.destinations` and `export.export` ask `'sea' in land.offers`. The `only=` declarations stop a wrong scenario at load time, which is good, but they guard the door, not the interface. The oasis of sprint 1c is a third kind of site, and will meet every one of these.
+
+**5. Events are one list, with one turn's slot between them.** The events of the culture, the site and the context are merged into one ordered list, and the first that is ready takes the turn (`Town.events`). So a storm or an earthquake can wait a turn because a market was chartered, though "nature does not wait for a town". Order in the list is priority, and it depends on the order in which the parts were laid. Event ids are also one namespace across files written apart: the context `roman-west` and the site `harbour` both have a `decline`, so Romans on a coast are refused. `Town.act()` finds out whether an event happened this turn by reading the year of the last line of the log.
+
+**6. A verb's promise is kept by convention.** "It raises `Impossible` before it changes anything" is what lets `happen()` skip a verb safely. Nothing checks it, and there is no way to undo. `shore.quay` raises after `trade(T)` but before any change, which is right; the next author has only the docstring to go by. When a later verb of an event is impossible it is left out, and the event's title is written as if all of it had happened, with the facts of the missing verb left blank in the note.
+
+### Model
+
+**7. Growth is steered.** The number of households follows a logistic curve drawn for each people (`[growth]`, `Town.run`), and events add to it or take from it (`booms`, `slumps`). The town does not grow because of what it lives on; it is told how large to be. That is against the project's own principle of cause and effect. Sprint 1b (`planning/sprint-1b-livelihoods.md`) is meant to change this. Until then `dwindle` has to fight the curve, and a town that empties can go on growing.
+
+**8. One heart, one wall, one bridge, one people.** Everybody walks to a single point, and nearness, traffic, land value, lanes and the wall all follow from it. There are no second centres, no suburbs with a market of their own, no two towns that grow together. A bridge stands only at the ford, and one that is lost is not built again. Only one wall stands at a time. Only one people builds at a time: `Town.people` is swapped, and code that asks `T.people` about an old plot asks the wrong people (the `split_over` and `join_up_to` of today decide for a Roman plot, `town.py:451`).
+
+**9. Time is in steps of five years, and the code leans on that.** `[time] step` is data, but `run()` asks `since % 15 == 5`, `since % 10 == 0` and `since % 50 == 0`, and `Harbour.turn` asks `(t - since) % 20`. With a step of 5 these fire as meant. With 7 the charts are drawn once in 350 years, and the sea bed rises once in 140 years, not every 20. The loader accepts any step of 1 or more. The same holds for the map: `[map]` is not checked, and some sizes are in cells, not metres (`base_cost[:6] += 5`, the filter of 1.2 cells for slope, `range(60, 200, 2)` over the river's points).
+
+**10. Hundreds of numbers are in the code, unnamed.** The score a place must reach (0.95), households settled in a turn (22, then 14), the share that triggers a lane (75%), the thresholds of street grades (5, 14, 30), the weights that choose the heart, the 110 m of a road piece, the 40 years a failed slot rests, the 55 years before a lane is given up. Some are geometry and belong in code. Many are judgements about how towns behave, and a few are about a culture: the house 8 to 13.5 m deep in `Strips.house`, or the ruler who cuts a quarter of the lanes (`town.py:769`). `losses.py` names its four and marks them as guesses; that is the pattern to follow, and almost nothing else follows it.
+
+**11. Texts and makers in Python.** The principle is "no culture's word in Python", and `[texts]` holds some twenty words. But `town.py`, `losses.py` and `past.py` still write English causes into records: "Worn out and pulled down", "Rebuilt on the same plot", "Half of an older, wider plot", "Nobody built here, and it went back to field", "The middle of the town moves". Makers such as `household`, `ruler` and `households together` are literals too. A town in another language, or a people with no ruler, cannot be had from data alone.
+
+### Randomness
+
+**12. Only some draws belong to a named thing.** Events, layers and routes each draw from a stream keyed by their own id, and `test_draws.py` holds that. The bulk of the town does not: slots, houses, materials, ageing and yards all take turns on `Town.rng` (stream 5). One more slot marked out shifts every draw after it, so any change to the generator, however small, gives every town different houses from that year on. This is why `compare.py` can only say what changed in kind. The stream numbers themselves (1 to 15, with 4 unused) are bare numbers in seven files; the table in section 1 is the only list.
+
+### The loader
+
+**13. The scenario is nested dicts, checked by hand in eight modules.** Each `check()` writes its own tests and messages; `num = lambda x: type(x) in (int, float)` is defined five times. There is no schema, so the guide has to be held to the loader by a test that reads the guide's tables. Some tables are not checked at all (`[map]`, `[rock]`, most of `[growth]`, and `when`, `yard`, `buys` and `buildings` of a compound): a misspelt optional key there does nothing, silently. The loader also writes its own keys into the user's tables (`part`, `new_context`, `people`), and `followers()` and `carry_on()`, which work out what a later people inherits, are the hardest forty lines in the project to follow.
+
+**14. Mechanisms are checked by watching.** That every word and setting read is declared is tested by listening while small towns grow. A path those towns never take is not covered.
+
+### Output
+
+**15. The saved file has no version and no schema.** The viewers and `tests/rules.py` know its keys by reading `export.py`. The file holds one height map for all years, so ground that the sea took keeps its old height. Maps of fields are packed as text, one base-36 character for each point.
+
+**16. A town is checked very little before it is written.** `Town.check()` refuses only a lane across open water. The rules in `tests/rules.py` run in the tests, not in `generate.py`, so a town with overlapping plots or a house without a way out is written like any other.
+
+### The code itself
+
+**17. The code is hard to read, against "clear code before speed".** `town.py` is 914 lines and 69 KB. Of the package's 3,769 lines, 298 are over 160 characters, the longest is 450, and one line often holds four or five statements joined by semicolons. Names are one or two letters. The comments and docstrings are good, and say *why*. But a diff of such a line shows the whole line, a debugger cannot stop in the middle of it, and a new reader must hold a table of letters in their head (it is in [Start here](#reading-the-code) for that reason). No formatter or linter is set up. This is the cheapest of these flaws to mend, and the one a new developer meets first.
+
+**18. Geometry fails quietly.** Shapes are cleaned with pairs of buffers (`buffer(-.5).buffer(.5)`), and `shapes.big()` keeps the largest piece of whatever an operation returned and drops the rest. When a plot cannot be cut, `claim()` marks the slot bad for 40 years and moves on. That keeps towns growing, and it also hides real bugs: a change that makes half of all claims fail shows only as a slightly smaller town.
+
+**19. Tests are whole towns.** They are good at catching towns that break a rule, and `known.py` is a strong idea. But they are slow, they name faults by record id (which moves with any change, see flaw 12), and they run by hand only. `lay()`, `Layers.value()`, `Frame`, `roads.tracks()` and the helpers in `shapes.py` could each be tested alone in milliseconds, and mostly are not.
+
+### What to do first
+
+In order of gain for cost, as this review sees it:
+
+1. Split the long lines and set up a formatter (flaw 17). No behaviour changes; `compare.py` proves it.
+2. Give the bulk draws their own streams: a stream for each slot row or each plot, keyed by the road or plot id (flaw 12). After that, `compare.py` can show what a change really did, and every later change is cheaper to judge.
+3. Name the numbers, module by module, as `losses.py` does, and mark the guesses (flaw 10). Move the texts to `[texts]` (flaw 11).
+4. Write down what a site must provide, as a base class with every attribute and question on it, before the oasis is written (flaw 4).
+5. Make `Town` state explicit: every attribute set in `__init__`, and verbs changing the wall, the heart and growth through methods of the town, as `set_wall` and `unwall` already do (flaw 1).
+6. Put a `version` in the meta record (flaw 15), and refuse a `step` the code cannot keep (flaw 9).
+
+Flaws 7 and 8 are about the model, not the code, and belong to the sprints that are planned.
+
+What the generator could look like if it were designed again, with these flaws in mind, is sketched in [redesign/](redesign/README.md).

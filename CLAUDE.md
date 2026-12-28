@@ -26,13 +26,14 @@ A town takes from half a minute to two minutes.
 | Path | What |
 | --- | --- |
 | `docs/scenario-format.md` | The guide to the data: how the parts of a scenario combine, a small culture that grows, every key, word, field and verb. Read before writing a scenario file. `tests/test_guide.py` holds it to the code: a new key, verb or word goes in here too |
-| `docs/how-it-works.md` | How the generator works, in full. Read before changing code |
-| `rivertown/` | The code. `town.py` runs the loop, `scenario.py` loads and checks the data, `events.py` holds the verbs. `README.md` lists every file |
+| `docs/how-it-works.md` | How the generator works, in full: "Start here" for a new developer, the algorithms, how to change it (section 12), and a critical review of the design (section 13). Read before changing code |
+| `docs/redesign/` | The architecture designed again from a blank page: a foundation, three directions, the language, and the format of a pack when a language model writes it. Nothing is built. Start with its `README.md`. The plan of work is `planning/redesign-plan.md` |
+| `rivertown/` | The code. `town.py` runs the loop, `scenario.py` loads and checks the data, `events.py` holds the verbs. `docs/how-it-works.md` lists every file, in "Modules" |
 | `scenarios/` | A scenario is a site, a culture and a context (the years, and what comes from outside), with changes on top. A culture has forms for different lands (`[on.sea]`) and may use `traditions/`. The files hold comments only on what is particular to them |
 | `tests/` | `rules.py` (what every town must obey), `known.py` (faults in today's towns, and agents that do no better than chance, by name), `sense.py` (agents against chance), `towns.py` (grows whole and small towns), `test_guide.py` (the guide against the loader), `scenarios/` (small towns, one file for each new behaviour; `test_wall.py` is the pattern) |
 | `tools/` | `compare.py` (what a change did to the viewer towns), `viewer-towns.toml` (what made each of them), `report.py` (maps, timelines and chains of a batch of towns on one page) |
 | `web/` | The viewers and 17 chosen towns |
-| `DECISIONS.md` | Every decision, with who made it and why. Read the last 20 rows first |
+| `DECISIONS.md` | Decisions about what the project is and where it goes, with who made each and why. Some 50 rows: read them all |
 | `planning/` | Sprint plans, and `what-makes-a-good-town.md` |
 | `ideas/` | Research notes (sources marked by how good they are) and later ideas; start with `ideas/backlog.md` |
 
@@ -40,7 +41,9 @@ A town takes from half a minute to two minutes.
 
 Working: three cultures (north-west Europe, the Maghreb, Rome), three contexts (medieval Europe, medieval Maghreb, the Roman west), three sites (river, dry valley, harbour), two traditions (Islamic town, waterside), five scenarios, one people after another.
 
-Sprint 1a is done, and waits for the user to look at the towns: "Sprint 1a, as it ended", at the end of its plan, says what to look at and what to decide. The next sprints are planned; ask before starting them.
+**A redesign is approved and about to begin** (`planning/redesign-plan.md`; start with its section "For whoever starts"). A new generator is built beside this one, in `townkit/` and `packs/`: a kernel, a model of actors, processes and the times, and packs written in Python by a language model. Nothing of it is built yet. Tasks are done one by one, and work stops at the design reviews marked in phases 1 and 3. `rivertown/` is not changed meanwhile; it is the measure until the last phase. The principles below hold for the new generator too, but "data says what, code says how" now reads: a pack describes, and logic is a class in the pack that owns it.
+
+Sprint 1a is done. Its towns will be replaced, so the user's review of them is skipped. Sprints 1b and 1c are not done as planned: they are phases 7 and 8 of the redesign, and the oasis site of 1c is phase 5b. Their plans stay as the source for those phases.
 
 1. `planning/sprint-1a-cultures-as-parts.md` (done; handover notes stand under each task): tests, compare and report; a people as one object, so that only the loader and `people.py` read scenario data (`tests/test_structure.py`); words and settings declared by what reads them (`rivertown/mechanisms.py`); roles in place of the market and the hall by name (`rivertown/roles.py`); what comes from outside (**context**) split from who builds (**culture**), with events that ask about the town (`rivertown/outside.py`); traditions, and forms for different lands (`scenario.read_people`); trade routes whose weight changes (`roads.lead`, `Town.passing`; no context has any yet); sense against chance (`tests/sense.py`); sites that move their own ground, and nature that does not know the town (`Land.turn`, `Town.nature`, `rivertown/losses.py`); a town that ends small is kept; the guide to the format.
 2. `planning/sprint-1b-livelihoods.md`: a town's size follows from what it lives on, losses are rebuilt only for a reason, and towns may fail.
@@ -63,6 +66,7 @@ Sprint 1a is done, and waits for the user to look at the towns: "Sprint 1a, as i
 - Tests run by hand, never on GitHub.
 - After changing the generator, look at the maps, not only at whether it ran.
 - After changing the generator, run `tools/compare.py`. If towns changed on purpose, say why, and refresh `web/` and `tests/known.py` in the same commit.
-- Record each decision as a row in `DECISIONS.md` (who: `user` or `coordinator`). Add rows; do not rewrite old ones.
+- `DECISIONS.md` is for decisions about the nature and direction of the project: its aims and principles, the shape of the architecture, what towns should be like, what is in and out of scope. It is short on purpose, and binds whoever works here. Add a row for such a decision (who: `user` or `coordinator`); do not rewrite old rows.
+- It is not a log of the work. How a task was done goes in its handover note in the plan. A number or a fact about a culture goes in its pack, with its source or marked as a guess. A rule for the code goes in this file or in the plan's standards. If in doubt whether something is a decision of direction, it is not.
 - Write notes and comments in short, plain sentences.
 - Update this file when the state or the direction changes.
