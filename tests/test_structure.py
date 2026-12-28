@@ -1,0 +1,80 @@
+"""Who may read what. Scenario data is read by the loader (`scenario.py`) and by a people (`people.py`); all other code asks the people, the land or the town.
+
+The test looks at the syntax tree of each module. By custom the scenario is called `sc` everywhere, and `sc` is never the name of anything else, so any use of
+that name outside the functions listed here is a fault, whether it reads a table or hands it on. So is any use of the tables of peoples still to come, but to
+ask whether there are any or to make a `People` of them, and any call of the loader."""
+import ast, copy, pathlib
+import pytest
+import towns
+from rivertown import land, scenario
+
+CODE = pathlib.Path(land.__file__).parent
+READERS = {'scenario', 'people'}
+CHECKS = 'the loader calls it, to check the data before any town is made'
+SITE = 'the land reads its own part of the scenario while it is made, and keeps what it needs'
+MAY = {'events.check': CHECKS, 'fields.check': CHECKS, 'land.check': CHECKS, 'layers.check': CHECKS, 'plots.check': CHECKS,
+       'land.needs': 'only the checks call it, to refuse what a site has not got',
+       'land.make': SITE, 'land.Land.__init__': SITE, 'land.River.shape': SITE, 'land.Harbour.shape': SITE,
+       'town.Town.__init__': 'it hands the scenario out to those who own its parts'}
+
+
+def uses(code, module):
+    """Every use of the scenario in a module, as (function, line, what it says there)."""
+    out = []
+    def walk(node, where, above):
+        if isinstance(node, (ast.FunctionDef, ast.ClassDef)): where = f'{where}.{node.name}'
+        name = node.id if isinstance(node, ast.Name) else node.attr if isinstance(node, ast.Attribute) else None
+        asked = isinstance(above[-1], ast.UnaryOp) and isinstance(above[-1].op, ast.Not)
+        handed = any(isinstance(a, ast.Call) and isinstance(a.func, ast.Name) and a.func.id == 'People' for a in above) and not any(isinstance(a, ast.Subscript) for a in above)
+        if name in ('sc', '_texts') or name == 'scenario' and isinstance(node, ast.Name) or name == 'coming' and not (asked or handed): out.append((where, node.lineno, ast.unparse(above[-1] if isinstance(above[-1], ast.expr) else node)))
+        for child in ast.iter_child_nodes(node): walk(child, where, [*above, node])
+    walk(ast.parse(code), module, [None]); return out
+
+
+def faults(code, module):
+    may = lambda where: any(where == k or where.startswith(k + '.') for k in MAY)          # a function inside one that may, may too
+    return [f'{where}, line {line}: {what}' for where, line, what in uses(code, module) if not may(where)]
+
+
+MODULES = sorted(p.stem for p in CODE.glob('*.py') if p.stem not in READERS)
+
+
+@pytest.mark.parametrize('module', MODULES)
+def test_only_the_loader_and_the_people_read_scenario_data(module): assert not faults((CODE / f'{module}.py').read_text(), module)
+
+
+def test_every_exception_is_needed():
+    assert not set(MAY) - {where for m in MODULES for where, _, _ in uses((CODE / f'{m}.py').read_text(), m)}
+
+
+@pytest.mark.parametrize('module, code', [
+    ('shore', "def quay(T, e, v, rng): return T.sc['streets']['cut']"),
+    ('town', "class Town:\n    def lane(self): N = self.sc.get('lanes')"),
+    ('town', "class Town:\n    def check(self, sc): return sc['checks']"),
+    ('fields', "def score(sc): return sc['x']"),
+    ('fields', "def score(sc): return helper(sc)"),
+    ('past', "def succeed(T): return T.coming[0]['names']"),
+    ('town', "class Town:\n    def adopt(self): self.people = People(self.coming[0]['names'])"),
+    ('past', "def succeed(T):\n    for c in T.coming: pass"),
+    ('plan', "def lay_grid(T): return scenario.load()['streets']"),
+    ('events', "def happen(T): return T.people._texts['gate']"),
+    ('plan', "WIDE = sc['streets']"),
+], ids=['of the town', 'get', 'a method called check', 'argument', 'handed on', 'people to come', 'part of a people to come', 'loop', 'loaded again', 'words', 'outside functions'])
+def test_a_planted_read_is_caught(module, code): assert faults(code, module)
+
+
+@pytest.mark.parametrize('module, code', [
+    ('land', "def needs(what, only, sc): return sc['site']"),
+    ('plots', "def check(sc):\n    def table(name): return sc[name]\n    return table"),
+    ('past', "def succeed(T):\n    if not T.coming: return"),
+    ('town', "class Town:\n    def adopt(self): self.people = People(self.coming.pop(0), 1)"),
+    ('shore', "def quay(T): return T.people.streets['cut']"),
+], ids=['helper of the checks', 'inside a check', 'anyone to come', 'made a people', 'asking the people'])
+def test_what_is_allowed_passes(module, code): assert not faults(code, module)
+
+
+@pytest.mark.parametrize('name', ['rivertown', 'harbour'])
+def test_the_land_keeps_no_table(name):
+    """Once made, it has the values it needs, and no table of the scenario to look things up in later."""
+    sc = copy.deepcopy(scenario.load(towns.path(name))); sc['map'].update(width=700, height=700); L = land.make(sc, 1)
+    assert not [k for k, table in sc.items() if any(v is table for v in vars(L).values())]
