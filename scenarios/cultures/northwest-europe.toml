@@ -237,6 +237,7 @@ high = "Smoke and stench"
 #   plot.merge_rate       chance that a household joins its plot to the next when its house wears out
 #   material.<name>.pull  how much households want each material (see [materials]). At least one needs a pull from the start
 #   wall.worth            what a wall is worth to those who have one, against 1. Nothing but events asks for it (`below`)
+#   route.<id>.weight     trade on one route of the context, against its own weight (see scenarios/rivertown.toml). For layers of the context
 [settings]
 building.max_floors = 2
 material.timber.pull = 1.0

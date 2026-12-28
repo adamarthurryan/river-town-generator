@@ -575,6 +575,41 @@ Each place on the map edge now gets one weight, 0.5 to 1.6 (`roads.destinations`
 
 *Done when* in a small town that shuts one route, traffic on that road falls within decades and the busiest street is another.
 
+**Handover, task 9.**
+
+*Built.* All 17 viewer towns are the same. No context has routes yet: the research does not say which roads those trades took, and every town would change. Sprint 1c brings the first real ones.
+
+- `[[routes]]` in a context: `id`, `title`, `weight`, `side`, `names`. The keys are explained at the top of `rivertown.toml`, and the rules in `how-it-works.md`, section 5.
+- `roads.py`: `check`, `route` (what is drawn for one), and `lead`, which gives routes their places. `Outside.routes` holds them. A place in `T.dests` that a route took has it as `route`.
+- `roads.tracks` also gives the traffic of each pair of places, kept on a road as `pairs`.
+- `Town.pull` is what a place weighs today, `against` that weight against the one when the tracks were laid, and `passing` the outside traffic on a road today. `weigh` sets the weights before tracks are laid.
+- `tests/scenarios/test_routes.py`. `test_draws.py` adds three routes to every scenario by hand.
+
+*What a shut route does.* River town, seed 3, 60 houses, with routes of 3 (east), 2 (west), 0.8 and 0.8. The east one shuts from 1150 to 1170:
+
+| Flow | 1150 | 1200, open | 1200, shut | 1300, open | 1300, shut |
+| --- | --- | --- | --- | --- | --- |
+| The road at the east edge | 31.7 | 34.6 | 0 | 40.6 | 0 |
+| The busiest street of 1150 | 46.9 | 51.5 | 22.6 | 60.3 | 26.4 |
+| The busiest street of the day | 46.9 | 51.5 | 29.4, another | 60.3 | 34.8, another |
+
+*Differs from the plan.*
+
+- A route brings its own names. A context may not hold `[names]`.
+- Tracks are laid by the weights of the day, not by a route's weight alone. A route that is shut at that time counts as 0.05. Its road is there, but no other track bends towards it.
+
+*The next tasks need to know.*
+
+- **`r['through']` is the traffic when the tracks were laid.** Ask `T.passing(r, T.against())` for today's. Code that only asks whether a road is a through road may go on reading `through`; it is never 0 because a route shut.
+- **A shut road stays.** It is not given up, keeps its grade, and `market_street` still counts it as busy, because that asks for `through`.
+- **Trade falls faster than one might think.** A pair goes by both ends, so two routes at half weight leave a quarter of the trade between them. A route at 0 takes all of its pairs.
+- **Task 11.** Streets along a new quay, and those the sea trade moves to, have no `pairs` for it, so that part counts as before. No harbour has routes yet. Pieces of a street that was cut keep their pairs. If the town gets one place where streets are joined again, hand the pairs on there too.
+- **Sprint 1b.** "Passing trade" can read `passing` on the roads that meet at the heart. `trade.volume` is still on top of it, for all roads alike.
+- **Sprint 1c.**
+  - A route needs a place on its edge. Where places lie follows from the site's `sides` and the ground, and a route goes to the furthest there is, even if that is not really on its side. The oasis should put places on all four sides. Look at where the routes went before anything else.
+  - A layer opens, shuts or moves a route: `sets = { route.east.weight = 0.0 }`, with `full` to do it slowly. For one that opens later, start with a layer from before the first year, or set it in the scenario's `[settings]`.
+  - When travellers find new ways (`wear`: a planned wall, or a town that emptied) weights are taken anew. With another context after that, a place that loses its route keeps the weight of that day, so 0.05 if it was shut then. In a town whose tracks were never laid again, it goes back to the full weight.
+
 ### 10. Sense, against chance
 
 For each agent with a strong need, over a batch of seeds: compare the field at its plots with the field at the same number of random plots in the same town, many times over, and count how often chance does as well.

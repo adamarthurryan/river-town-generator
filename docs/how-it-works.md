@@ -64,13 +64,13 @@ flowchart LR
 | `generate.py` | Reads the seed and options, loads the scenario, runs `Town`, rerolls on rejection, calls `export`, prints the log |
 | `rivertown/scenario.py` | Puts a culture together for its land, lays a scenario over its site, culture and context, adds the peoples who come later, and runs every module's `check` |
 | `rivertown/land.py` | `Land` and its two kinds, `River` and `Harbour`: the slow maps, where the town starts, and the questions agents ask |
-| `rivertown/roads.py` | `destinations` (named places on the map edge), `tracks` (roads worn between them), `smooth` |
+| `rivertown/roads.py` | `destinations` (named places on the map edge), `lead` (trade routes that take those places), `tracks` (roads worn between them), `smooth` |
 | `rivertown/town.py` | `Town`: the record, roads and slots, walking surface, traffic, households, trades, compounds, shops, lanes, ageing, the loop and the final check |
 | `rivertown/plots.py` | `Frame` (the four corners of a plot) and the two plot forms, `Strips` and `Courtyards` |
 | `rivertown/fields.py` | Every field, the weighted score, emitted fields, land value |
 | `rivertown/people.py` | `People`: one people's tables, what is drawn for them in this town (its name, eras, fates of events, size), and when they held the place. `Town.peoples` lists them, `Town.people` builds now, `Town.coming` are still to come |
 | `rivertown/layers.py` | `Layers`: the value of a setting at a date |
-| `rivertown/outside.py` | `Outside`: the events and layers of the site, or of a context, which outlive a change of people |
+| `rivertown/outside.py` | `Outside`: the events and layers of the site, or of a context with its trade routes, which outlive a change of people |
 | `rivertown/mechanisms.py` | Which words and settings each part of the generator reads, the neutral value of each setting, when each part is on, and the check on `[texts]` |
 | `rivertown/roles.py` | The roles a feature that stands can have, and the check on them |
 | `rivertown/events.py` | `Fate` (whether and when an event can happen), `happen`, and the general verbs |
@@ -102,6 +102,7 @@ A **mechanism** is a part of the generator that reads words (`[texts]`) or setti
 
 | Mechanism | On when | Words | Settings, with the neutral value |
 | --- | --- | --- | --- |
+| trade routes | the context has them | | `route.<id>.weight` 1 |
 | every town | always | `plot_first`, `plot_busy`, `lane`, `lane_cut` | `trade.volume` 1, `building.max_floors` 1 |
 | building houses | always | | `material.<name>.pull` 0 |
 | the founding of a town | these are the first people | `founded`, `founded_note`, `track` | |
@@ -154,6 +155,7 @@ Each part of the run draws from its own stream, `numpy.random.default_rng([seed,
 | 12 | Each household's means, bids for plots |
 | 13 | Lanes: dead end or through street |
 | 14 | Woods that grow back between peoples |
+| 15 | Each trade route's weight, name, and the way it leads if it may take any side, keyed by the route's id (with a third number for a context that comes with later people) |
 
 `--river 150` moves the river with stream 2 unchanged and leaves the hill noise (stream 1) as it was. `--tilt` sets the direction the rock layers rise towards; the direction is still drawn from stream 1, so the rest of the land stays the same.
 
@@ -186,10 +188,10 @@ and adds what is about that town alone: map size, its name, and dates that belon
 `scenario.combine()` lays the site over the culture, the context over those, then the scenario file over all (`lay()`):
 
 - tables merge key by key; any other value, and any plain list, replaces the old one
-- `[[events]]` and `[[layers]]` merge entry by entry, matched on `id`. A new `id` is added at the end, or in front of the entry named in `before`. A new agent can use `before` too
-- no two parts may set the same key, or hold an event or a layer with the same `id` (`apart()`). The scenario file may change anything
-- each kind of file holds only what belongs to it (`HOLDS`), and anything else is refused by name. A context has `[context]` with a `title`, `[time]`, `[[layers]]` and `[[events]]`; a site has `[site]`, `[rock]`, `[traffic]`, `[[layers]]` and `[[events]]`
-- the loader writes on every event and layer the `part` it came from: `culture`, `site`, `context` or `scenario`. One that the scenario only changes keeps its part. The saved file and the viewer show it
+- `[[events]]`, `[[layers]]` and `[[routes]]` merge entry by entry, matched on `id`. A new `id` is added at the end, or in front of the entry named in `before`. A new agent can use `before` too
+- no two parts may set the same key, or hold an event, a layer or a route with the same `id` (`apart()`). The scenario file may change anything
+- each kind of file holds only what belongs to it (`HOLDS`), and anything else is refused by name. A context has `[context]` with a `title`, `[time]`, `[[layers]]`, `[[events]]` and `[[routes]]`; a site has `[site]`, `[rock]`, `[traffic]`, `[[layers]]` and `[[events]]`
+- the loader writes on every event and layer the `part` it came from: `culture`, `site`, `context` or `scenario`. One that the scenario only changes keeps its part. The saved file and the viewer show it. A route is always the context's, also one that the scenario adds
 - there is one list of events, in the order culture, site, context, scenario, but for `before`. Each turn they are tried in that order
 
 **No event names another part.** `after` and `layer` may only name an event or a layer of the event's own part, and the scenario counts as a part of its own. Across parts, an event asks about the state of the town ([section 8](#8-events-and-their-verbs)), so any parts can be put together. The loader refuses the rest, and says which part holds what was named.
@@ -373,12 +375,25 @@ The era of artillery arrives about 1550 and makes the wall useless; in 1635 the 
 
 **Outside places** (`roads.destinations`). Candidate points every 20 m along the map edge, at least 47 m from water. For each entry in the site's `sides` (river: 1, -1, 1, -1, 1, -1, alternating banks), the lowest candidate on that side (plus a random amount) that is at least 420 m from every place chosen so far. Each gets a name from `[names] place` and a trade weight from 0.5 to 1.6. A harbour adds places out at sea, with heavier weights from `[site] weight`.
 
+**Trade routes** (`roads.lead`). A context may have `[[routes]]`. None of the three has any yet.
+
+```toml
+[[routes]]
+id = "east"
+title = "The road to China"
+weight = [2.0, 3.0]          # a number, or a range to draw from. Other places weigh 0.5 to 1.6
+side = "east"                # north, east, south, west or any
+names = ["Samarkand"]        # the town takes one that no other place has
+```
+
+Each route takes a place on the map edge that is there already, and gives it its own weight and name: the free place furthest towards its side, and of places as far, the one nearest the middle of that side. Routes choose in list order, those for `any` side last, by a way that is drawn. If places run out, the routes left over are not there. Places overseas are not taken. Each route has a setting, `route.<id>.weight`, 1 unless a layer changes it. The tracks are laid by the weights of that day, and a closed route then counts as 0.05.
+
 **Tracks** (`roads.tracks`), a desire-line model:
 
 1. Every pair of places gets a weight: the product of their weights, times 1.6 if they are on opposite banks (or one is overseas), else 0.5. Sea trade runs from its port to the landing.
 2. Pairs are routed heaviest first, each by least-cost path over the base cost (plus a little in thick woods). Cells already on a path cost 30% as much, so later travellers follow worn ground.
 3. The paths form a graph whose edges add up the weight of every pair that used them. Tiny diagonal triangles are collapsed.
-4. Chains of cells between junctions become roads, smoothed, each with `through` traffic equal to the median weight along it.
+4. Chains of cells between junctions become roads, smoothed, each with `through` traffic equal to the median weight along it, and `pairs`, the traffic of each pair of places by itself.
 
 `add_road()` cuts each road into pieces of about 110 m, records the map cells under it, and marks out slots along both sides ([7.3](#73-slots-and-plot-forms)).
 
@@ -494,6 +509,8 @@ with `reach = 85 + 6.5 sqrt(households)`. Ground inside a standing wall counts 1
 
 where `through` is outside traffic (less what comes by sea when ships reach the town badly) and `trade.volume` is a setting the eras raise. The grade is the number of thresholds passed (5, 14, 30), and only ever goes up; `[streets] widths` gives the drawn width for each grade. Flow is also what `traffic` reads, and loaded animals need a grade of at most 1 under a room built over the lane.
 
+**When a route changes** (`Town.passing`). `through` stays what it was when the tracks were laid. Each pair of places counts for its share of it, times what both ends weigh now against what they weighed then (`Town.against`). So when a route closes, the traffic of its road falls, and with it the price of the land and the pull on shops. The road keeps its line and its width, and the heart stays. A street with no pairs of its own, such as one along a new quay, counts as before.
+
 ### 7.7 Houses and materials
 
 `build()` puts a house on a plot in the shape its form asks for. The **material** is one weighted draw over `[materials]`:
@@ -534,7 +551,7 @@ A house that is not worn out may get a room built over the lane (`span`, at `lan
 
 ### 7.11 Eras
 
-`Layers` holds `[settings]` and `[[layers]]`. The people have their own, and the site and the context have layers only; `T.now(name)` puts all of them together. Each layer has a `start`, perhaps `full` and `end`, and the settings it `sets`. Each town gets each layer up to `spread` years early or late, drawn from the seed and the layer's own id. The value of a setting at a date is the one in `[settings]`, or the neutral one if it is not there, changed by each layer that holds then, whoever's it is, in order of start; a number moves evenly from `start` to `full`. The code never asks for a year, only for `trade.volume`, `building.max_floors`, `plot.merge_rate`, `lane.cover_rate` or `material.<name>.pull` at the current turn. One setting, `wall.worth`, is read by nothing but events: the `artillery` layer takes it to 0, and `unwall` waits until it is `below` 0.5.
+`Layers` holds `[settings]` and `[[layers]]`. The people have their own, and the site and the context have layers only; `T.now(name)` puts all of them together. Each layer has a `start`, perhaps `full` and `end`, and the settings it `sets`. Each town gets each layer up to `spread` years early or late, drawn from the seed and the layer's own id. The value of a setting at a date is the one in `[settings]`, or the neutral one if it is not there, changed by each layer that holds then, whoever's it is, in order of start; a number moves evenly from `start` to `full`. The code never asks for a year, only for `trade.volume`, `building.max_floors`, `plot.merge_rate`, `lane.cover_rate` `material.<name>.pull` or `route.<id>.weight` at the current turn. One setting, `wall.worth`, is read by nothing but events: the `artillery` layer takes it to 0, and `unwall` waits until it is `below` 0.5.
 
 ---
 
@@ -605,7 +622,7 @@ Planned streets are graded and named in advance; households settle them through 
 
 `dwindle` sets the town emptying over `years`: each turn, households highest on `where` move out until about `keep` are left. Empty houses stand for `decay` years and their plots lapse later. Compounds are given up partway through. Planned streets nobody lives on become **traces**. A building of a material with `rock` leaves a **ruin** with a stock of stone equal to its area. When fewer than 12 households are left, the wall becomes stretches of **old wall** about 24 m long, of the wall's own material, and the bridge and every place with the role `trade` are given up. Each remnant lasts a drawn number of years (times one draw of `luck` for the town), then is lost under the soil.
 
-`wear()` lets travellers find their way again over what stands: paved planned streets and traces are cheap to walk (traces by their drawn `ease`), ruins cost a little more, old walls much more. Through roads nobody needs any more are given up, and planned streets that travellers use get through traffic.
+`wear()` lets travellers find their way again over what stands: paved planned streets and traces are cheap to walk (traces by their drawn `ease`), ruins cost a little more, old walls much more. Through roads nobody needs any more are given up, and planned streets that travellers use get through traffic. The weights of the trade routes are taken anew, as they are that year.
 
 ### One people after another
 
@@ -613,7 +630,7 @@ Planned streets are graded and named in advance; households settle them through 
 
 What comes from outside goes on. `T.site` and `T.context` (`Outside`) hold the events and layers of those parts: their dates are drawn once, and what has happened does not happen again. The later people have the context that their `[[then]]` entry names, or that of the scenario file it names, or else the one there is. The same file simply carries on, with the first scenario's changes to it; `changes` may not touch it, nor the site's events. Another file takes the place of the old one, and draws with the number of the people it came with. `T.contexts` lists all there have been. The first and last year are always those of the first context.
 
-Every record keeps the number of the people who held the place when it was made (`people`); the town gets a new name, and the outside places new names. Trades the newcomers do not have are dropped. If fewer than `settled` households are left, the newcomers choose their own heart by the usual rules plus weights of their own (`centre`, such as `old_wall` and `ruins`). Slots are marked out afresh along every road.
+Every record keeps the number of the people who held the place when it was made (`people`); the town gets a new name, and the outside places new names, except those a route of the same context leads to. Another context brings its own routes, which take places by the same rule. The places and roads stay where they are; a place that no route takes any more weighs what it did when the tracks were laid. Trades the newcomers do not have are dropped. If fewer than `settled` households are left, the newcomers choose their own heart by the usual rules plus weights of their own (`centre`, such as `old_wall` and `ruins`). Slots are marked out afresh along every road.
 
 What the remains do afterwards follows from costs and weights, not from any rule about Romans:
 
