@@ -13,6 +13,7 @@ READERS = {'scenario', 'mechanisms', 'people'}
 CHECKS = 'the loader calls it, to check the data before any town is made'
 SITE = 'the land reads its own part of the scenario while it is made, and keeps what it needs'
 MAY = {'events.check': CHECKS, 'fields.check': CHECKS, 'land.check': CHECKS, 'layers.check': CHECKS, 'plots.check': CHECKS,
+       'roles.given': 'the loader calls it, by way of the mechanisms',
        'land.needs': 'only the checks call it, to refuse what a site has not got',
        'land.make': SITE, 'land.Land.__init__': SITE, 'land.River.shape': SITE, 'land.Harbour.shape': SITE,
        'town.Town.__init__': 'it hands the scenario out to those who own its parts'}

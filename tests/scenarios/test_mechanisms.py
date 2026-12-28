@@ -31,7 +31,7 @@ def test_the_towns_use_everything(T):
     assert ('the verb "wall_grid" of an earlier people', 'plot_outside') in read
 
 
-@pytest.mark.parametrize('town, name, key', [('harbour', 'the verb "open_square"', 'plot_market'), ('harbour', 'every town', 'lane_cut'), ('medina', 'rooms over lanes', 'lane.cover_rate'), ('followed', 'the verb "wall_grid"', 'plot_outside')])
+@pytest.mark.parametrize('town, name, key', [('harbour', 'a place to trade', 'plot_market'), ('harbour', 'every town', 'lane_cut'), ('medina', 'rooms over lanes', 'lane.cover_rate'), ('followed', 'the verb "wall_grid"', 'plot_outside')])
 def test_an_undeclared_read_is_caught(T, monkeypatch, town, name, key):
     """The same towns, with one declaration taken away."""
     assert not towns.undeclared(T[town]); full, neutral = mechanisms.at_work, mechanisms.neutral(T[town].people.data)

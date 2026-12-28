@@ -131,9 +131,9 @@ def link(T, p, must, to=None):
 # ---- land that goes under the sea
 def bites(T, v, rng):
     """Pieces of shore the sea could take, best first: long lenses along the water that hold at least `least` houses, more of them and on
-    more open coast before others. The heart, the market and a ruler's hall stay on land, and a standing wall stays in one piece."""
+    more open coast before others. The heart and whatever a wall would take in stay on land, and a standing wall stays in one piece."""
     L = T.land; line = L.shoreline(60); half = rng.uniform(*v['length']) / 2; deep = rng.uniform(*v['width']); wave = rng.uniform(.75, 1.1, 5); out = []
-    fast = unary_union([Point(T.heart).buffer(45)] + [f['geom'].buffer(14) for f in (T.market, T.hall) if f])
+    fast = unary_union([Point(T.heart).buffer(45)] + [f['geom'].buffer(14) for f in T.with_role('enclosed')])
     ps = [p for p in T.plots.values() if p['house'] and not p['empty']]; tree = shapely.STRtree([p['geom'] for p in ps])
     for m in np.arange(half, line.length - half, 20):
         c = line.interpolate(m)
@@ -168,10 +168,7 @@ def drown(T, e, v, rng):
         if g.area > 40: T.add('lost', g, 'accident', 'Dry land when the first people came', title=v['title']).update(start=T.time['start'], end=T.t, why=v['why'])
     also = []
     for c in [c for c in T.compounds if c['geom'].intersection(cut).area > .02 * c['geom'].area]:
-        for b in T.f:
-            if b['kind'] == 'building' and b.get('plot') == c['id']: T.close(b, v['why'])
-        T.close(c, v['why']); T.compounds.remove(c); also.append(c['title'])
-    if also: T.yards = shapely.contains_xy(unary_union([c['geom'].buffer(c['margin']) for c in T.compounds]), L.XX, L.YY)
+        T.lose(c, v['why']); also.append(c['title'])
     T.clear(cut, v['why']); streets(T, cut, v); harbour = any(q['geom'].intersects(cut) for q in standing(T)) or cut.distance(Point(last)) < 8
     for q in standing(T):
         if q['geom'].intersects(cut): T.close(q, v['why'])

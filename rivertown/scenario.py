@@ -2,7 +2,7 @@
 layers that change them, materials, names and the event list. It is one TOML file, usually put together from two others:
 a site (what kind of land) and a culture (who builds, and how), with the scenario's own changes on top. It may name other peoples who take the place over later."""
 import os, tomllib
-from . import events, fields, land, layers, mechanisms, past, plan, plots, shore      # `past`, `plan` and `shore` add their verbs to those in events
+from . import events, fields, land, layers, mechanisms, past, plan, plots, roles, shore      # `past`, `plan` and `shore` add their verbs to those in events
 
 DEFAULT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scenarios', 'rivertown.toml')
 
@@ -12,7 +12,7 @@ AGENTS = {'household': ({'needs', 'lean', 'few_rich', 'bidders'}, set()),
           'plot': ({'project', 'share', 'title', 'cause', 'use', 'stays', 'needs'}, {'yard', 'emits', 'lane', 'buys'}),
           'shop': ({'project', 'share', 'title', 'cause', 'use', 'needs'}, set()),
           'compound': ({'project', 'maker', 'title', 'cause', 'when', 'buildings', 'needs'},
-                       {'yard', 'ground', 'title_again', 'cause_again', 'short', 'names', 'buys', 'emits', 'facing', 'sway', 'scale'})}
+                       {'yard', 'ground', 'title_again', 'cause_again', 'short', 'names', 'buys', 'emits', 'facing', 'sway', 'scale', 'roles', 'shops'})}
 
 
 COUNTRY = {'ground': {'green', 'dry'}, 'fields': {'strips', 'trees'}}
@@ -41,6 +41,12 @@ def check(sc):
             b = a['buys']
             if not isinstance(b, dict) or set(b) != {'price', 'why', 'moved'} or not num(b['price']) or not all(isinstance(b[k], str) for k in ('why', 'moved')): raise ValueError(f'agent "{name}" needs {{ price, why, moved }} for "buys": a number and two texts')
         if a.get('ground', 'green') not in ('green', 'paved'): raise ValueError(f'agent "{name}" has an unknown "ground", {a["ground"]!r}; it can be: green, paved')
+        roles.check(f'agent "{name}"', a.get('roles', []))
+        if ('shops' in a) != ('shops' in a.get('roles', [])): raise ValueError(f'agent "{name}" needs both the role "shops" and a table "shops", which says how they are laid out, or neither')
+        if 'shops' in a:
+            s = a['shops']; ok = lambda v: isinstance(v, list) and len(v) == 2 and all(map(num, v)) and 0 < v[0] <= v[1]
+            if not isinstance(s, dict) or set(s) != {'front', 'depth'} or not all(map(ok, s.values())): raise ValueError(f'agent "{name}" needs {{ front, depth }} for "shops", each [least, most] in metres')
+            if 'yard' not in a: raise ValueError(f'agent "{name}" has no "yard", so there is no room for "shops"')
         for k, e in a.get('emits', {}).items():
             if not isinstance(e, dict) or set(e) != {'strength', 'reach'} or not all(map(num, e.values())) or e['reach'] <= 0: raise ValueError(f'agent "{name}" needs {{ strength, reach }} for what it emits, "{k}", with a reach above 0')
     for name, m in sc['materials'].items():               # true or false may stand for anything, for `damage` to go by

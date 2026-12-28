@@ -441,6 +441,7 @@ chance = 0.12
 [[events.do]]
 verb = "stronghold"
 title = "The hall"
+roles = ["apart", "enclosed"]
 away = [85, 220]
 radius = [29, 36]
 buildings = [
@@ -471,6 +472,7 @@ chance = 0.1
 [[events.do]]
 verb = "open_square"
 title = "Market place"
+roles = ["enclosed", "trade"]
 length = [54, 72]
 width = [22, 30]
 why = "Cleared for the market place"

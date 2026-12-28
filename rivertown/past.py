@@ -41,10 +41,7 @@ def forsake(T, r, years, ease):
 
 
 def close_compound(T, c, years):
-    for b in T.f:
-        if b['kind'] == 'building' and b.get('plot') == c['id'] and b['end'] is None: T.close(b, 'Given up when the town emptied'); ruin(T, b, years)
-    T.close(c, 'Given up when the town emptied'); T.compounds.remove(c); T.stale = True
-    T.yards = shapely.contains_xy(unary_union([o['geom'].buffer(o['margin']) for o in T.compounds]), T.land.XX, T.land.YY)
+    for b in T.lose(c, 'Given up when the town emptied'): ruin(T, b, years)
 
 
 # ---- the town empties
@@ -97,7 +94,7 @@ def finish(T, w):
         for g in T.gates: T.close(g, why)
     T.nobuild = None
     if T.bridge: T.close(T.bridge, why); T.bridge = None
-    if T.market: T.close(T.market, 'Nobody came to trade'); T.market = None; T.shops = []
+    for f in T.with_role('trade'): T.lose(f, 'Nobody came to trade')
     wear(T, 'Travellers go round what is in their way, and keep to what is left of the paving'); empty_streets(T, w); T.join_roads(); T.stale = True
 
 
@@ -193,7 +190,7 @@ def reopen(T, v):
     people = T.people; N = people.lanes; L = T.land; best = None
     for e in of(T, 'trace'):
         g = e['geom']; ends = [Point(g.coords[0]), Point(g.coords[-1])]
-        if min(T.road_union.distance(q) for q in ends) > 9 or g.length < 14 or any(c['geom'].distance(g) < 4 for c in T.compounds) or any(m and m['geom'].distance(g) < 2 for m in (T.hall, T.market)): continue
+        if min(T.road_union.distance(q) for q in ends) > 9 or g.length < 14 or any(c['geom'].distance(g) < 4 for c in T.compounds) or any(f['geom'].distance(g) < 2 for f in T.landmarks): continue
         if T.walled and T.wall['geom'].intersects(g) or sum(p['geom'].intersection(g).length > 4 for p in T.plots.values()) > 2: continue
         S = np.linspace(0, g.length, 8); P = shapely.get_coordinates(shapely.line_interpolate_point(g, S)); t = np.array(g.coords[-1]) - np.array(g.coords[0]); n = np.array([-t[1], t[0]]) / max(np.hypot(*t), 1e-6)
         w = max(v[L.cell(*(p + n * o))] for p in P for o in (-20, 0, 20)) * N.get('old', 1)

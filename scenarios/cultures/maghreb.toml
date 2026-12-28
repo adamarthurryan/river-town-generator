@@ -459,6 +459,7 @@ chance = 0.08
 [[events.do]]
 verb = "market_street"
 title = "Suq"
+roles = ["enclosed", "shops", "trade"]
 reach = 105
 front = [2.4, 3.6]
 depth = [2.6, 3.4]
@@ -484,6 +485,7 @@ chance = 0.1
 [[events.do]]
 verb = "stronghold"
 title = "Kasbah"
+roles = ["apart", "enclosed"]
 away = [130, 260]
 radius = [36, 41]
 corners = 4

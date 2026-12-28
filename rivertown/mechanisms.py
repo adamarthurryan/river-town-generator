@@ -6,7 +6,7 @@ A mechanism is on when the data turns it on: its verb is used, its table is ther
 list, its word is given. Where one people follows another, what the first left may still stand. So a mechanism has two lists of words: `words` are read
 when something is made, by whoever makes it, and `stands` for as long as it stands, by whoever holds the place then."""
 import string
-from . import events
+from . import events, roles
 from .layers import flat
 
 
@@ -26,6 +26,7 @@ OTHERS = [
     mechanism('joining plots', settings={'plot.merge_rate': 0.}),
     mechanism('rooms over lanes', words=('cover', 'cover_use'), settings={'lane.cover_rate': 0.}),
     mechanism('dead ends', lambda sc, before: 'closed' in sc['lanes'], stands=('plot_closed',)),
+    mechanism('a place to trade', lambda sc, before: 'trade' in roles.given(sc), stands=('plot_market',)),
     mechanism('trades that open a lane', lambda sc, before: any('lane' in a for a in sc['agents'].values()), words=('lane_trade',)),
     mechanism('gates opened later', lambda sc, before: 'gate_later' in sc.get('texts', {}), words=('gate_later', 'postern')),
     mechanism('old streets used again', lambda sc, before: 'lane_old' in sc.get('texts', {}), words=('lane_old',))]

@@ -7,7 +7,7 @@ import string, zlib
 import numpy as np, shapely
 from shapely.geometry import LineString, Polygon, Point, box
 from shapely.ops import substring, unary_union
-from . import fields, land, roads as R
+from . import fields, land, roads as R, roles
 from .shapes import big, footprints
 
 KEYS = {'id', 'maker', 'title', 'short', 'cause', 'note', 'note_none', 'closing', 'when', 'do'}
@@ -19,11 +19,13 @@ GATES = 'gate', 'gate_cause', 'postern', 'postern_cause'             # the words
 class Impossible(Exception): pass
 
 
-def verb(facts=(), optional=(), only=None, only_with=None, words=(), stands=(), settings=None, **params):
+def verb(facts=(), optional=(), only=None, only_with=None, words=(), stands=(), settings=None, makes=None, can=(), must=(), **params):
     """Registers a verb: its parameters with the kind of value each takes, those that may be left out, and its facts. `only` is what a site must
     have for the verb to mean anything, and `only_with` the same for some of its parameters. `words` and `settings` are those of the scenario that it reads, and `stands` the words that are
-    read while what it made stands (see mechanisms.py)."""
-    def reg(f): VERBS[f.__name__] = dict(run=f, only=only, only_with=only_with or {}, params=params, optional=set(optional), facts=set(facts), words=words, stands=stands, settings=settings or {}); return f
+    read while what it made stands (see mechanisms.py). A verb that puts up a landmark says what kind of record it `makes`, which roles that `can` have, and
+    which it `must` (see roles.py). It then takes `roles`, and `most`: how many of that kind may stand at a time, 1 if left out."""
+    if makes: params |= dict(roles='roles', most='count'); optional = (*optional, 'roles', 'most')
+    def reg(f): VERBS[f.__name__] = dict(run=f, only=only, only_with=only_with or {}, params=params, optional=set(optional), facts=set(facts), words=words, stands=stands, settings=settings or {}, makes=makes, can=can, must=must); return f
     return reg
 
 
@@ -56,28 +58,40 @@ def happen(T, e, rng):
     return note.format(**{f: '' for v in e['do'] for f in VERBS[v['verb']]['facts']} | facts)
 
 
+# ---- landmarks: what events put up on ground of its own
+def rivals(T, v):
+    """The landmarks that stand already, of the kind this verb makes. Impossible if there are as many as may be."""
+    there = [f for f in T.landmarks if f['kind'] == VERBS[v['verb']]['makes']]
+    if len(there) >= v.get('most', 1): raise Impossible('there are enough already')
+    return there
+
+
+def put_up(T, e, v, g, at, margin):
+    """Records a landmark on the ground g, laid out round the point `at`. Nobody else builds within `margin` metres of it."""
+    f = T.add(VERBS[v['verb']]['makes'], g, e['maker'], e['cause'], title=v['title'], roles=tuple(v.get('roles', ())), c=np.array(at), margin=margin); T.landmarks.append(f); return f
+
+
 # ---- the verbs
-@verb(optional=('corners',), away='range', radius='range', corners='number', title='text', buildings='buildings', way='text', why='text')
+@verb(makes='hall', can=('apart', 'enclosed', 'trade'), optional=('corners',), away='range', radius='range', corners='number', title='text', buildings='buildings', way='text', why='text')
 def stronghold(T, e, v, rng):
     """A ruler's seat: a walled ring, or a yard with `corners`, on the highest good ground near the heart, its buildings, and a way up to it.
     Unlike an agent's compound it wants height and distance from the streets, and takes land without paying."""
-    L = T.land; W, H = L.W, L.H; best = None
-    if T.hall: raise Impossible('there is one already')
+    L = T.land; W, H = L.W, L.H; best = None; keep = T.compounds + rivals(T, v)
     for i in range(500):
         a, r = rng.uniform(0, 2 * np.pi), rng.uniform(*v['away']); p = T.heart + r * np.array([np.cos(a), np.sin(a)])
         if not (70 < p[0] < W - 70 and 70 < p[1] < H - 70) or L.side(*p) != T.side or L.away[L.cell(*p)] < 37: continue
         if T.walled and T.wall['geom'].distance(Point(p)) < v['radius'][1] + 9: continue
-        if T.road_union.distance(Point(p)) < 42 or any(c['geom'].distance(Point(p)) < 42 for c in T.compounds): continue
+        if T.road_union.distance(Point(p)) < 42 or any(c['geom'].distance(Point(p)) < 42 for c in keep): continue
         s = L.height(*p) - 25 * L.slope(*p) - r / 14
         if best is None or s > best[0]: best = (s, p)
     if best is None: raise Impossible('no high ground near the centre')
     p = best[1]; a0 = rng.uniform(0, 1.5); n = int(v.get('corners', 10))
     ring = Polygon([p + rng.uniform(*v['radius']) * np.array([np.cos(a0 + k * np.pi / (n / 2)), np.sin(a0 + k * np.pi / (n / 2))]) for k in range(n)])
-    T.hall = T.add('hall', ring, e['maker'], e['cause'], title=v['title']); T.clear(ring.buffer(3), v['why'])
+    off = T.lane_ground(); f = put_up(T, e, v, ring, p, 3); T.clear(ring.buffer(3), v['why'])
     for b, g in zip(v['buildings'], footprints(v['buildings'], np.degrees(a0), p)):
-        T.add('building', g, e['maker'], e['cause'], plot=T.hall['id'], material=b['material'], use=b['use'], floors=b.get('floors', 1), replaces=[])
-    T.offhall = (np.hypot(L.XX - p[0], L.YY - p[1]) > 52).astype(float)
+        T.add('building', g, e['maker'], e['cause'], plot=f['id'], material=b['material'], use=b['use'], floors=b.get('floors', 1), replaces=[])
     cost = L.base_cost.copy()
+    if off is not None: cost[~off] = 300                                 # the way up keeps off from what stood apart before
     for q in T.plots.values(): cost[q['ras']] += 12
     cost[T.yards] = 300; cost[T.roadmask] = .4
     path, _ = L.route(p, T.heart, cost); i = next((i for i, c in enumerate(path) if T.roadmask[c]), len(path) - 1)
@@ -88,39 +102,54 @@ def stronghold(T, e, v, rng):
         for r in T.add_road(line, e['maker'], v['way']): r['kept'] = True
 
 
-@verb(stands=('plot_market',), length='range', width='range', title='text', why='text')
+def spot(T, there):
+    """Where a square goes: at the heart; or, if there is a market near it, where a busy street runs among many houses, away from every landmark.
+    The point, the way the street runs there, and the street."""
+    if all(f['geom'].distance(Point(T.heart)) > 90 for f in there): return T.heart, T.heart_dir, T.heart_road
+    L = T.land; best = None; T.find_centres()
+    for r in T.roads:
+        if r.get('closed'): continue
+        for s in np.arange(8, r['geom'].length - 7, 8):
+            p, a, b = (np.array(r['geom'].interpolate(x).coords[0]) for x in (s, s - 6, s + 6)); q = Point(p)
+            if L.side(*p) != T.side or not (50 < p[0] < L.W - 50 and 50 < p[1] < L.H - 50) or T.walled and T.wall['geom'].distance(q) < 50 or any(f['geom'].distance(q) < 90 for f in T.landmarks): continue
+            v = r.get('flow', 0) * (np.hypot(*(T.centres - p).T) < 60).sum()
+            if v > 0 and (best is None or v > best[0]): best = (v, p, (b - a) / np.hypot(*(b - a)), r)
+    if best is None: raise Impossible('no busy street away from the market there is')
+    return best[1:]
+
+
+@verb(makes='market', can=('enclosed', 'trade'), length='range', width='range', title='text', why='text')
 def open_square(T, e, v, rng):
-    """The street at the heart is widened into an open place, with new frontage around it."""
-    if T.market: raise Impossible('there is one already')
-    t = T.heart_dir; n = np.array([-t[1], t[0]]); L, w = rng.uniform(*v['length']) / 2, rng.uniform(*v['width']) / 2; o = rng.choice([-1, 1]) * 5
+    """The street at the heart is widened into an open place, with new frontage around it. A second one goes to another busy street."""
+    at, t, road = spot(T, rivals(T, v)); n = np.array([-t[1], t[0]]); L, w = rng.uniform(*v['length']) / 2, rng.uniform(*v['width']) / 2; o = rng.choice([-1, 1]) * 5
     off = unary_union([T.land.water_poly.buffer(8)] + [c['geom'].buffer(.5) for c in T.compounds])
     def place(o):
-        P = lambda a, b: T.heart + t * a + n * (b + o)
+        P = lambda a, b: at + t * a + n * (b + o)
         return big(Polygon([P(-L, -3 - o), P(-L * .5, -w), P(L * .6, -w * .9), P(L, -3 - o), P(L, 3 - o), P(L * .5, w), P(-L * .6, w), P(-L, 3 - o)]).difference(off))
     g = place(o)
     if any(c['geom'].distance(g) < 1 for c in T.compounds): g = max(g, place(-o), key=lambda g: g.area)       # it opens beside a yard, on the roomier side
-    T.clear(g.buffer(.5), v['why'], .5)
-    T.market = T.add('market', g, e['maker'], e['cause'], title=v['title'])
+    if g is None: raise Impossible('no open ground')
+    T.clear(g.buffer(.5), v['why'], .5); put_up(T, e, v, g, at, .5)
     ring = shapely.geometry.polygon.orient(g.buffer(.8)).exterior
-    T.make_slots(T.heart_road, LineString(ring.coords), .2, (-1,))
+    T.make_slots(road, LineString(ring.coords), .2, (-1,))
 
 
-@verb(facts=('shops',), stands=('plot_market',), reach='number', front='range', depth='range', title='text', why='text')
+@verb(makes='market', can=('enclosed', 'shops', 'trade'), must=('shops',), facts=('shops',), reach='number', front='range', depth='range', title='text', why='text')
 def market_street(T, e, v, rng):
     """The busier streets within `reach` metres' walk of the heart are lined with small shops on both sides. They take the front
-    rooms of the houses there, but leave the doors free. Agents with the project "shop" then bid for them."""
-    if T.market: raise Impossible('there is one already')
+    rooms of the houses there, but leave the doors free. Agents with the project "shop" then bid for them. A second one takes streets the first left free."""
+    there = [f['geom'] for f in rivals(T, v)]
     back = T.people.streets['setback']; L = T.land; lines = []; cells = []
     for r in T.roads:
         if r.get('closed') or not (r['through'] or r.get('flow', 0) > 4): continue
-        g = r['geom']; S = np.arange(0, g.length + 1, 2); near = [T.far[L.cell(*g.interpolate(x).coords[0])] <= v['reach'] for x in S]; k = 0
+        g = r['geom']; S = np.arange(0, g.length + 1, 2); near = [T.far[L.cell(*(p := g.interpolate(x)).coords[0])] <= v['reach'] and all(m.distance(p) > 8 for m in there) for x in S]; k = 0
         while k < len(S):
             j = k
             while j < len(S) and near[j]: j += 1
             if j - k > 4: lines.append((substring(g, S[k], S[j - 1]), r))
             k = j + 1
     if sum(g.length for g, _ in lines) < 60: raise Impossible('no busy street')
-    solid = [L.water_poly.buffer(4), T.open_union.buffer(back - .15)] + [c['geom'].buffer(.1) for c in T.compounds] + ([T.hall['geom'].buffer(2)] if T.hall else [])
+    solid = [L.water_poly.buffer(4), T.open_union.buffer(back - .15)] + [c['geom'].buffer(.1) for c in T.compounds] + [f['geom'].buffer(2) for f in T.landmarks]
     if not T.closed_union.is_empty: solid.append(T.closed_union.buffer(T.dead_ends['keep']))
     solid = unary_union(solid); doors = [Point(p['house']['door']) for p in T.plots.values() if p['house'] and 'door' in p['house']]; taken = []
     for g, r in lines:
@@ -133,14 +162,13 @@ def market_street(T, e, v, rng):
                 if not q.is_valid or q.intersection(solid).area > .3 or any(q.distance(o) < .9 for o in doors) or any(q.intersection(o).area > .2 for o in taken[-90:]): continue
                 q = big(q.difference(solid))
                 if q is None: continue
-                taken.append(q); c = np.array(q.centroid.coords[0]); cells.append(dict(geom=q, c=c, front=(a + b) / 2, road=r['id'], slope=L.slope(*c), wet=2 * L.wet(*c), taste=rng.random(), house=None, trade=None))
+                taken.append(q); cells.append(T.cell(q, (a + b) / 2, r['id'], rng))
     way = unary_union([g.buffer(back, cap_style='flat') for g, _ in lines] + [q.buffer(.4) for q in taken]).buffer(.6).buffer(-.6)
-    way = big(way.difference(unary_union([c['geom'] for c in T.compounds] or [Point(0, 0)])))
+    way = big(way.difference(unary_union([c['geom'] for c in T.compounds] + there or [Point(0, 0)])))
     cells = [x for x in cells if x['geom'].difference(way).area < .3]                    # only shops on the one market street, not on a piece cut off from it
     if len(cells) < 6: raise Impossible('no room for shops')
     T.clear(T.people.form.union([x['geom'].buffer(.1) for x in cells]), v['why'], .5)
-    T.market = T.add('market', way, e['maker'], e['cause'], title=v['title'])
-    T.shops = cells; T.let()
+    T.hold(put_up(T, e, v, way, way.centroid.coords[0], .5), cells)
     return dict(shops=len(cells))
 
 
@@ -213,9 +241,11 @@ def mask_wall(T, line):
 
 
 def round_houses(T, houses, shut):
-    """The ground and the line of a wall round some houses, the market, the heart and a hall nearby, which cuts through no yard."""
-    L = T.land; g = unary_union(houses + ([T.market['geom']] if T.market else []) + [Point(T.heart).buffer(70)])
-    if T.hall and T.hall['geom'].distance(g) < 130: g = unary_union([g, T.hall['geom'].union(LineString([T.hall['geom'].centroid, Point(T.heart)]).buffer(30))])
+    """The ground and the line of a wall round some houses, the heart, and whatever is to be `enclosed` within 130 m of those. What does not touch them comes with the
+    ground between it and the heart. The wall cuts through no yard."""
+    L = T.land; heart = Point(T.heart); middle = heart.buffer(70); near = shapely.union_all([*houses, middle]); more = [f['geom'] for f in T.with_role('enclosed')]
+    g = unary_union(houses + [m for m in more if m.intersects(near)] + [middle])
+    g = unary_union([g] + [m.union(LineString([m.centroid, heart]).buffer(30)) for m in more if 0 < m.distance(near) < 130])
     by = [c['geom'] for c in T.compounds if c['geom'].distance(L.water_poly) < 30]; clear = 4 if shut else 9
     keep = shut and ([c.buffer(5) for c in by if c.distance(L.water_poly) >= 9], [c.buffer(10) for c in by if c.distance(L.water_poly) < 9])
     for k in range(5):
@@ -338,6 +368,8 @@ def kind(v, k, materials, known):
     """Whether v is a value of kind k."""
     num = lambda x: type(x) in (int, float)
     if k == 'number': return num(v)
+    if k == 'count': return type(v) is int and v > 0
+    if k == 'roles': return isinstance(v, list)
     if k == 'range': return isinstance(v, list) and len(v) == 2 and all(map(num, v)) and v[0] <= v[1]
     if k == 'material': return isinstance(v, str) and v in materials
     if k == 'property': return isinstance(v, str) and any(v in m for m in materials.values())
@@ -346,7 +378,7 @@ def kind(v, k, materials, known):
     return isinstance(v, str) and v != ''
 
 
-SAY = dict(number='a number', range='two numbers, [least, most]', material='one of the materials', property='a property of some material', text='a text',
+SAY = dict(number='a number', count='a whole number, 1 or more', roles='a list of roles', range='two numbers, [least, most]', material='one of the materials', property='a property of some material', text='a text',
            weights='a table of field = weight',
            buildings='a list of { use, material, parts } with known materials')
 
@@ -377,6 +409,7 @@ def check(sc):
             known('verb', {v.get('verb', '(none)')}, VERBS); V = VERBS[v['verb']]; facts |= V['facts']; at = f'{name}, verb "{v["verb"]}"'
             land.needs(f'{name} uses the verb "{v["verb"]}"', V['only'], sc)
             for k, x in V['only_with'].items(): land.needs(f'{at} has "{k}"', x if k in v else None, sc)
+            if V['makes']: roles.check(at, v.get('roles', []), V['can'], V['must'])
             for w in v.values():
                 for k in w if isinstance(w, dict) else (): land.needs(f'{at} reads the field "{k}"', fields.ONLY.get(k), sc)
             if odd := set(v) - {'verb'} - set(V['params']): raise ValueError(f'{at} has an unknown parameter "{sorted(odd)[0]}"; the parameters are: {listed(V["params"])}')
