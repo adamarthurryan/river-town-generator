@@ -44,10 +44,11 @@ from townkit.model.causes import Cause, Eyes, Lack, none_stands
 from townkit.model.projects import Case, Chosen, Column, Options, Project
 from townkit.model.works import finished
 
-from .comers import Comers, passing_between, travellers_on
+from .comers import Comers, begins_at, passing_between, travellers_on
 from .find_heart import FindHeart
 from .kinds import Bridge, Building, Compound, GradeChange, Hall, Heart, Plot, Road, Wall
 from .lay_way import in_the_way
+from .quay import landing_in_use
 from .road_net import RoadNet, join_at, lay, nearest_road, smooth_line
 from .walking import NO_STREET, streets
 
@@ -123,10 +124,16 @@ class WearRoad(Project[Journey]):
 
     def carry_out(self, tx: Transaction, chosen: Chosen[Journey]) -> None:
         journey = chosen.option
-        start, end = journey.one.begins, journey.other.begins
+        start, end = begins_at(tx.ask, journey.one), begins_at(tx.ask, journey.other)
         ground = tx.ask.ground(Ground)
+        cost = self.going(tx.ask)
+        ends = ground.cell_at(start), ground.cell_at(end)
+        for cell in ends:
+            # Where they come in nothing stops them, as on a new quay, where its street keeps plots back.
+            if np.isinf(cost[cell]) and not ground.water[cell]:
+                cost[cell] = ground.cost[cell]
         try:
-            cells = route(self.going(tx.ask), ground.cell_at(start), ground.cell_at(end))
+            cells = route(cost, *ends)
         except NoWayError:
             tx.give_up(f"there is no way over land from {journey.one.place} to {journey.other.place}")
         for stretch in self.new_stretches(tx.ask, cells, start, end):
@@ -255,7 +262,7 @@ def take_the_bridge(tx: Transaction, bridge: Bridge, within: float) -> None:
 # ---- Who still wants a way
 
 
-@view(depends=(Road, Comers))
+@view(depends=(Road, Comers, landing_in_use))
 def with_a_way(ask: Ask) -> frozenset[tuple[int, int]]:
     """The pairs of comers whose roads lead all the way from the one to the other."""
     by_pair: defaultdict[tuple[int, int], list[Road]] = defaultdict(list)
@@ -265,7 +272,7 @@ def with_a_way(ask: Ask) -> frozenset[tuple[int, int]]:
     found: set[tuple[int, int]] = set()
     for pair, roads in by_pair.items():
         one, other = (ask.find(Comers, end) for end in pair)
-        if RoadNet(roads).way(one.begins, other.begins) is not None:
+        if RoadNet(roads).way(begins_at(ask, one), begins_at(ask, other)) is not None:
             found.add(pair)
     return frozenset(found)
 
@@ -278,10 +285,11 @@ def without_way(ask: Ask, travellers: Group) -> list[Journey]:
     ground = ask.ground(Ground)
     found: list[Journey] = []
     for one, other in itertools.combinations(members_of(ask, travellers, Comers), 2):
-        if one.begins == other.begins or (one.id, other.id) in ask.view(with_a_way):
+        first, second = begins_at(ask, one), begins_at(ask, other)
+        if first == second or (one.id, other.id) in ask.view(with_a_way):
             continue
         by_water = "water" in (one.way.by, other.way.by)
-        apart = by_water or not ground.is_same_region(one.begins, other.begins)
+        apart = by_water or not ground.is_same_region(first, second)
         pull = sort.across * over_bridges(ask) if apart else sort.beside
         travellers_now = passing_between(ask, one.id, other.id, pull)
         if travellers_now >= sort.few:
@@ -313,6 +321,9 @@ class Wayfarers(Travellers):
     """Where they stop, which becomes the middle of the town."""
     nearby: tuple[str, ...]
     """What the places nearby may be called: one for each way in, or more."""
+    overseas: tuple[str, ...] = ()
+    """Names for the places across the water, one for each way in by water or more. They weigh the context's
+    `overseas`. Without them, they are as those nearby."""
     few: float = param(
         guess(0.1), "travellers", "where fewer go, no track is worn. Two routes of weight 1 give `across`"
     )

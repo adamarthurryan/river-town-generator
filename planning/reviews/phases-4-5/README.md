@@ -223,3 +223,41 @@ Decisions taken on the way are marked **taken, to confirm**. Each says what was 
   - `describe` grew by some 670 words (three projects and three causes, and many texts, for a wall names its gates). The limit went from 8400 to 9100.
   - A kept small town may be 160 KB (was 150): seed 2 is walled by 1200.
 - **The lead, on 5.2:** in river seed 1 at 1750 the ground inside the wall between the market and the hall is still mostly empty, while houses string out along the roads beyond the gates. In the old towns the ground inside a wall filled in. Why lanes are not cut inside the wall is not yet known: to look at with the next lane or wall task, not tuned here.
+
+### 5.6 The harbour site
+
+- Pictures: `harbour-lands.png` in this folder (best), made by `harbour_lands.py`. Seeds 1 to 3: the old harbour land on the left, the new in the middle (darker blue is deeper sea; yellow the landing, red the start, white and grey the ways in by sea and by land), and on the right the new after 160 years of silt and one strip taken by the sea, both forced. The old and the new land are the same. Silt lays a pale band of new ground along the whole shore, widest in the sheltered bays, and the landing follows the shore out. The strip the sea took is outlined in red.
+- And `harbour-town-2-1600-close.png` in this folder, made by `python -m townkit look tests/packs/harbour_town.py --seed 2 --close`: the small town at its landing. Fishers, shipwrights and merchants (blue) line the shore, and plots stand on the marsh the silt left.
+- Ported from the old generator: the coast, its bed, shelter, the landing and the start, silting and the sea taking land, now processes of the site that see the ground only. The land is the same to the last bit, for both old harbour scenarios and seeds 1 to 8. And the tradition `waterside`, and the old `[on.sea]` of north-west Europe.
+- The small town, seeds 1 to 3, to 1600: 338, 316 and 169 households; 17, 16 and 8 merchants, 15, 14 and 8 fishers, 4, 4 and 2 shipwrights. The rules find nothing. 26, 28 and 11 s. Silt came in seeds 1 and 2 (from 1270 and 1285): 5.2 and 4.7 ha of new ground, and the landing moved 42 and 49 m out. The sea took no land in these three (odds 0.2).
+- **Taken, to confirm:** the landing is a feature of the ground, and it follows the shore as it moves. A quay (5.9) will fix where ships come in.
+- **Taken, to confirm:** silting and the sea taking land are on the site by default, with the old odds, and may begin in any year. When they may begin (`earliest`, `latest`) is the scenario's, as the old events' years were. The small town gives the old harbour's years.
+- **Taken, to confirm:** the sea takes land once on a coast, as the old event did. The research says Dunwich lost land many times; `most` can say so.
+- **Taken, to confirm:** the culture's fishers and shipwrights cut their own lanes with a margin of 0, as its other crafts (4.9a), not the old 0.8.
+- **Left undone:** places overseas, their names and their weight by sea (5.9); the field `exposed` and the storm (5.4); the sea in the saved file, so the web viewer shows no water on a coast yet (5.7 or 5.10). The merchants' bids are the old `buys`.
+- **Odd:** the silt band is as wide along the open coast as a fifth of the rise allows, which in 160 years is some 30 m. The old silt did the same. The town's heart stays by the first landing as the shore moves away from it.
+
+
+### 5.7 Ground gained and lost
+
+- Picture: `sea-took-the-landing-2.png` in this folder (best). The small harbour town, seed 2, close up, in 1395 (left) and 1400 (right), with the sea forced to take all within 110 m of the landing in 1400. Made by `sea_took_the_landing.py` here, with `townkit look`. The houses, plots, streets and church on that ground are gone; plots on its edge keep what is left of them. The heart is found again on the main street. Below the bite three plots are left on a piece of street that no longer reaches the town: those are for 5.8. The two halves are framed on their hearts, so they do not line up.
+- What stood on ground that is now water ends, by the process, for its reason ("A storm tide took the shore by the landing in one night"). This was there since 3.5. New here: the sea as records, drawn anew each time the shore moves, and the depth of its bed as the old row `depth`, so the web viewer can show the coast of each year; and the year new ground dries (silt: 60 years on). The river towns are the same.
+- Forced on seeds 1 to 3: some 60 houses, 35 plots, 3 or 4 streets, the church and the heart lost in each. The rules find 3 plots with no way out (seed 2), and nothing else. No walls, so no `gate`. The real small town, seeds 1 to 3: the rules find nothing; 26, 26 and 11 s.
+- **Taken, to confirm:** the sea is records, as in the old file, made by "the sea" when the town begins and replaced at each move of the shore. The other way was rows outside the records, which the viewer does not read.
+- **Taken, to confirm:** pieces of new ground under 120 m2 and of lost ground under 40 m2 are not recorded, as in the old generator.
+- **Odd:** the ways in by sea come ashore at the site's first start. When the sea takes that, travellers try and give up every turn, and seed 1 took 54 s of its 60. For 5.8 or 5.9: they should come in at the landing, which moves with the shore.
+- **Odd:** the sea shifts every id by one, and the small harbour town grows a little otherwise (334 households in seed 1, from 338). Something orders or names by id.
+- **Not done:** I have not opened the viewer in a browser; the rows are those the old harbour files had.
+
+### 5.9 The quay, and trade by sea
+
+- Picture: `quay-1-1600-close.png` in this folder (best), made by `python -m townkit look tests/packs/harbour_town.py --seed 1 --close`. Quays are the black lines. The merchants built the first in 1155; silt left it dry inland (the line at x 920), and they built a second on the new shore in 1355 (x 945). The street of the first is now a street inland. Merchants (blue) line both.
+- Ported: the old quay, as a want of the merchants with its date given (1090 give or take 70, once there are 25 households); the landing in use, which is the quay that ships reach, or else where boats land; access by each way in (old `shore.access`); places overseas with their names and weights. Those who come by sea come ashore at the landing in use, and wear a way from there when it moves.
+- The small harbour town, seeds 1 to 3: 2, 2 and 1 quays. Access by water 0.41 to 0.44 before a quay, 0.71 to 0.89 after. The rules find nothing. 28.4, 28.3 and 13.1 s. Numbers: `quays.py` in this folder. The river towns are the same.
+- With the sea forced to take the landing (`sea_took_the_landing.py`): seeds 2 and 3 no longer give up each turn. Seed 1 still does, for land pairs: the sea cut the road to Corran, and plots and water close every way round. That is for 5.8. 44 s against 54.
+- **Taken, to confirm:** a quay that silt left dry stays standing as a record, and serves no ships. The old generator ended it ("The quay is left dry").
+- **Taken, to confirm:** one want gives the first quay, and a new one whenever none serves, with one patience (47.5 years). The old had three events: `quay`, `new_landing` and `rebuilt_quay`.
+- **Taken, to confirm:** access counts in how many come from a place, so a silted harbour has fewer travellers on its roads, and less traffic in its streets. The old counted it in the traffic only.
+- **Taken, to confirm:** the weight of a place overseas is the context's (`overseas`), not the site's: it is the world outside.
+- **Left undone:** the old `reclaim` (a second quay further out, with made ground); the `decline` event that reads access; the quay as a works in steps (5.1).
+- **Odd:** `look` writes the name of a place overseas where its people first came ashore ("Tarrow" in the picture), not at the landing in use.

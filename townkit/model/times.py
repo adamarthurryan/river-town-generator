@@ -262,6 +262,12 @@ class Context(Parameters):
         "what each way in weighs that no route takes, as the weight of a route: the least and the most",
         least=0,
     )
+    overseas: tuple[float, float] = param(
+        guess((1.2, 2.4)),
+        "share",
+        "what each place overseas weighs, as `nearby` (the old site's `weight`)",
+        least=0,
+    )
     trade: str = ""
     """The condition that multiplies all who pass on the roads, as trade grows or fails. It swells the
     traffic, not the roads."""

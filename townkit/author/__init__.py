@@ -24,6 +24,7 @@ from townkit.common.land_value import LandValue
 from townkit.common.market_place import OpenSquare
 from townkit.common.materials import Material
 from townkit.common.outbuildings import FillYard, SpanLane, WorkYard
+from townkit.common.quay import BuildQuay, no_quay_serves
 from townkit.common.shops import Booths, LetShops, ShopStreet, ShopTrade, empty_shops
 from townkit.common.split_join import JoinPlots, Split
 from townkit.common.strips import Strips
@@ -33,12 +34,24 @@ from townkit.common.walking import Errand, Walking
 from townkit.common.wall import WALL_FIELDS, Enclose, OpenGate, TakeDown, ungated_streets
 from townkit.common.wear_road import Wayfarers, WearRoad
 from townkit.common.widen_street import WidenStreet, busy_streets
-from townkit.ground.features import CROSSING, FLOW, SHORE, Bluff, Crossing, Feature, Flow, Shore
+from townkit.ground.features import (
+    CROSSING,
+    FLOW,
+    LANDING,
+    SHORE,
+    Bluff,
+    Crossing,
+    Feature,
+    Flow,
+    Landing,
+    Shore,
+    WeighsLandings,
+)
 from townkit.ground.field import Field, Places, Sight, Unit, fading
-from townkit.ground.ground import Going, Ground, Layer, slope_of
+from townkit.ground.ground import Going, Ground, GroundChange, Layer, slope_of
 from townkit.ground.maps import Counts, Marks, Numbers, Place, cell_centres, cells_at
 from townkit.ground.process import Effect, Harm, Process, happens
-from townkit.ground.raster import noise, smoothed
+from townkit.ground.raster import distance_to, lines_at, noise, pieces_of, read_between, smoothed, ways_from
 from townkit.ground.shapes import polygons_of
 from townkit.ground.site import WATERWAY, Climate, MapSize, Site, WayIn, WaysByLand
 from townkit.kernel.capabilities import Capability
@@ -56,6 +69,7 @@ __all__ = [
     "FAITH",
     "FLOW",
     "HEART",
+    "LANDING",
     "POWER",
     "SHORE",
     "TRADE",
@@ -83,6 +97,7 @@ __all__ = [
     "Booths",
     "Body",
     "BuildHouse",
+    "BuildQuay",
     "Buys",
     "Capability",
     "CentreKind",
@@ -111,11 +126,13 @@ __all__ = [
     "Given",
     "Going",
     "Ground",
+    "GroundChange",
     "Growth",
     "Harm",
     "Households",
     "JoinPlots",
     "LandValue",
+    "Landing",
     "LetShops",
     "Layer",
     "MapSize",
@@ -143,6 +160,7 @@ __all__ = [
     "Wayfarers",
     "WayIn",
     "WaysByLand",
+    "WeighsLandings",
     "WearRoad",
     "WidenStreet",
     "WorkYard",
@@ -158,9 +176,15 @@ __all__ = [
     "guess",
     "happens",
     "households",
+    "no_quay_serves",
     "nobody_uses",
     "none_stands",
     "noise",
+    "pieces_of",
+    "read_between",
+    "lines_at",
+    "distance_to",
+    "ways_from",
     "param",
     "polygons_of",
     "slope_of",

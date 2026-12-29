@@ -23,7 +23,7 @@ from townkit.model.actors import members_of
 from townkit.model.projects import Case, Chosen, Column, Options, Project
 
 from .centres import HEART
-from .comers import Comers, travellers_on
+from .comers import Comers, drawn_to, travellers_on
 from .kinds import Heart, Road
 
 
@@ -68,7 +68,7 @@ class FindHeart(Project[Place]):
 
     def options(self, case: Case) -> Options[Place]:
         ground = case.ask.ground(Ground)
-        draws = {one.draw for one in members_of(case.ask, case.want.actor, Comers)}
+        draws = {drawn_to(case.ask, one) for one in members_of(case.ask, case.want.actor, Comers)}
         spots: list[Place] = []
         facing: list[int] = []
         passing: list[float] = []

@@ -20,7 +20,8 @@ from .hamlet import scenario as hamlet
 FOR_SITES = """
     Bluff Capability Climate Clock Counts Crossing Effect Feature Field Flow Going Ground Harm Layer Marks
     Numbers Parameters Place Places Process Shore Sight Site Unit WayIn WaysByLand cell_centres cells_at
-    fading happens noise param polygons_of slope_of smoothed
+    fading happens noise param polygons_of slope_of smoothed GroundChange Landing distance_to lines_at
+    pieces_of read_between ways_from WeighsLandings
 """.split()
 
 
@@ -93,10 +94,11 @@ def test_it_can_be_read_in_one_go() -> None:
     # limit is 8400. What could go next: the "weighs also" lines, which are long and alike. The wall (5.2)
     # took some 670 words: three projects (`Enclose`, `OpenGate`, `TakeDown`) and three causes, with what
     # no pack sets on one line. Its texts are many, for a wall names its gates and posterns and says why
-    # each is there. The limit is 9100.
+    # each is there. The limit was 9100. The quay and places overseas (5.9) took some 250 words, with the
+    # seldom set numbers of the quay on one line. The limit is 9500.
     vocabulary, packs, _ = describe().partition(PACKS)
     assert packs
-    assert len(vocabulary.split()) < 9100
+    assert len(vocabulary.split()) < 9500
 
 
 def test_the_command(capsys: pytest.CaptureFixture[str]) -> None:

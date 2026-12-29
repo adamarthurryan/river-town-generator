@@ -226,6 +226,9 @@ def pieces_of(marks: Marks) -> Counts:
     return locked(number[pieces])
 
 
-def lines_at(values: Numbers, level: float, cell: float) -> list[Numbers]:
-    """The lines along which a map has a value, each as an array with a line for each place."""
-    return [(line[:, ::-1] + 0.5) * cell for line in cast(list[Numbers], find_contours(values, level))]
+def lines_at(values: Numbers, level: float, cell: float, first: float = 0.5) -> list[Numbers]:
+    """The lines along which a map has a value, each as an array with a line for each place.
+
+    `first` says where the middle of the first cell is, in cells: less than 0.5 for a map with a margin.
+    """
+    return [(line[:, ::-1] + first) * cell for line in cast(list[Numbers], find_contours(values, level))]

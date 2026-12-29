@@ -1,4 +1,4 @@
-"""Maps of fields for the viewer, such as land value, drawn now and then while a town grows.
+"""Maps of fields for the viewer, such as land value, drawn now and then while a town grows; and the sea bed.
 
     charts = Charts(fields, {"land_value": "Land value"})
     run = Run(..., noted=(charts,))
@@ -14,6 +14,7 @@ from collections.abc import Mapping
 
 import numpy as np
 
+from townkit.ground.features import Shore
 from townkit.ground.ground import Ground
 from townkit.kernel.export import Row
 from townkit.kernel.world import World
@@ -56,6 +57,35 @@ class Charts:
                 {"kind": "map", "field": name, "title": title, "low": field.low, "high": field.high, "at": at}
             )
         return rows
+
+
+class SeaBed:
+    """How deep the sea is, drawn each time the ground has moved, for the viewer to shade the water by.
+
+    Nobody in the town reads it. The points are those of the maps of fields. Each is one sign, from 0 at the
+    water's edge to z at `DEEP` metres and deeper; dry ground is 0 too. As the old `Land.depth`.
+    """
+
+    DEEP = 9.0
+    """Metres. The sea is drawn as deep as can be from here on."""
+
+    def __init__(self) -> None:
+        self.drawn: list[tuple[int, str]] = []
+        self._last: Ground | None = None
+
+    def __call__(self, world: World) -> None:
+        ground = world.ask.ground(Ground)
+        if ground is self._last or not ground.features_of(Shore):
+            return
+        self._last = ground
+        part = slice(EVERY // 2, None, EVERY)
+        depth = np.where(ground.water, ground.water_level - ground.elevation, 0)[part, part]
+        signs = np.clip(np.round(depth / self.DEEP * (len(SIGNS) - 1)), 0, len(SIGNS) - 1)
+        self.drawn.append((world.year, "".join(SIGNS[int(one)] for one in signs.ravel())))
+
+    def rows(self) -> list[Row]:
+        """A row of the kind `depth`, with the beds of all years. None, where there is no sea."""
+        return [{"kind": "depth", "at": [[year, text] for year, text in self.drawn]}] if self.drawn else []
 
 
 def grid(ground: Ground) -> Row:

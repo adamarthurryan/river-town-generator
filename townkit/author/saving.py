@@ -8,7 +8,7 @@ The kernel writes the records and the log. All else that the viewers read of a t
 from collections.abc import Collection
 from pathlib import Path
 
-from townkit.common.charts import Charts, grid
+from townkit.common.charts import Charts, SeaBed, grid
 from townkit.common.comers import Comers
 from townkit.common.countryside import Countryside
 from townkit.common.households import Households
@@ -31,7 +31,7 @@ def save_town(run: Run, parts: Parts, path: Path, left_out: Collection[str] = ()
     """Writes the town as it is now. It changes nothing, so a town that is saved twice gives the same file.
     Rows of the kinds in `left_out` are not written, such as `LAND_AND_WOOD`."""
     ground = run.first_ground
-    charts = [*(one.rows() for one in run.noted if isinstance(one, Charts))]
+    charts = [*(one.rows() for one in run.noted if isinstance(one, Charts | SeaBed))]
     rows = [
         *land_rows(ground),
         *Countryside().rows(run.world, ground),
