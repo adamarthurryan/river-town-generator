@@ -1,0 +1,194 @@
+"""What becomes of a town when the ground moves, when something falls, and when people are struck or come.
+
+Whoever causes it knows nothing of a town: a process gives a move of the ground or a harm, and a context a
+toll. Here it is carried out, by rules that hold for every kind of thing and ask for no cause:
+
+- **What stands goes on with what is left of it**, if that is enough. A plot or a yard keeps the largest
+  piece, and a street, or a wall, each piece that is long enough.
+- **What makes sense only whole falls** as soon as it is touched: a house, a bridge.
+- What stands on a plot or in a yard that is gone is gone with it.
+- An address follows the street: whoever faced it faces the nearest piece that is left. If there is none,
+  it is the nearest street.
+
+**Nothing is mended here.** Streets that are cut in two stay so, and nobody is given a home. People want that,
+and see to it: see `docs/redesign/3-direction-b-actors.md`, "Wants that are always there".
+"""
+
+from collections.abc import Mapping
+from copy import copy
+from dataclasses import fields
+from typing import Any
+
+import numpy as np
+import shapely
+from shapely import LineString, Polygon
+from shapely.geometry.base import BaseGeometry
+
+from townkit.ground.field import Places
+from townkit.ground.ground import Ground, GroundChange
+from townkit.ground.process import Falls, Harm, Process
+from townkit.ground.shapes import GRID, polygons_of
+from townkit.kernel.ask import Ask
+from townkit.kernel.change import NOT_BY_HAND, Transaction
+from townkit.kernel.params import Parameters, guess, param
+from townkit.kernel.records import Record
+from townkit.kernel.views import View, view
+from townkit.kernel.world import World
+from townkit.model.actors import Actor
+from townkit.model.fabric import Piece
+from townkit.model.outlook import Outlook
+from townkit.model.times import Measures, Newcomers, Shock, Toll
+from townkit.model.works import SLIVER, Works
+
+from .households import Household, Households, come, home_of, households, leave
+from .kinds import Bridge, Building, Compound, LostGround, NewGround, Plot, Road, Sea
+
+LAND_ITSELF = Sea | NewGround
+ONLY_WHOLE = (Building, Bridge)
+"""What falls as soon as it loses some of its ground."""
+
+# ---- What others may know of the town
+
+
+@view(depends=(households,))
+def measures(ask: Ask) -> Measures:
+    """All that the times may know. A number is added only if a shock cannot do without it."""
+    return Measures(households=ask.view(households))
+
+
+@view(depends=(Building, Plot))
+def built(ask: Ask) -> tuple[Piece, ...]:
+    """All that fire and wear may know. A house on a plot that stands empty is kept up by nobody."""
+    left = {plot.id: plot.empty[-1].since for plot in ask.standing(Plot) if not plot.is_lived_on}
+    return tuple(
+        Piece(house.id, house.geom, house.material, house.built_in, left.get(house.plot))
+        for house in ask.standing(Building)
+    )
+
+
+# ---- What becomes of it
+
+
+class InATown(Parameters):
+    """The rules above, with their numbers. `Run` is handed one."""
+
+    margin: float = param(guess(5.0), "m", "how near new water nothing stays", least=0)
+    keeps: float = param(
+        guess(2 / 3), "share", "of its first ground, what a plot or a yard needs to go on", least=0, most=1
+    )
+    shortest: float = param(
+        guess(8.0), "m", "a piece of a street that is shorter goes with the rest", least=0
+    )
+
+    @property
+    def measures(self) -> View[Measures]:
+        return measures
+
+    @property
+    def built(self) -> View[tuple[Piece, ...]]:
+        return built
+
+    # ---- The ground
+
+    def ground_moved(
+        self, world: World, tx: Transaction, change: GroundChange, process: Process[Any]
+    ) -> None:
+        tx.move_ground(change)
+        for outline in change.gained.geoms:
+            tx.add(NewGround, title=process.gained, geom=outline)
+        for outline in change.lost.geoms:
+            first, now = world.clock.first, world.year
+            tx.add(LostGround, title=process.lost, geom=outline, start=first, end=now, why=tx.why)
+        if not change.lost.is_empty:
+            self.clear(tx, shapely.buffer(change.lost, self.margin))
+
+    def clear(self, tx: Transaction, gone: BaseGeometry) -> None:
+        """Nothing stands on this ground any more."""
+        hit = [thing for thing in tx.ask.near(Record, gone, 0) if not isinstance(thing, LAND_ITSELF | Works)]
+        left = {thing.id: self.what_is_left(tx, thing, gone) for thing in hit}
+        for house in tx.ask.standing(Building):
+            if left.get(house.plot) == []:
+                tx.end(house)
+        for one in [*tx.ask.standing(Plot), *tx.ask.standing(Compound)]:
+            pieces = left.get(one.road)
+            if pieces is not None and (streets := pieces or tx.ask.standing(Road)):
+                nearest = min(streets, key=lambda piece: piece.geom.distance(one.geom))
+                if nearest.id != one.road:
+                    tx.change(one).road = nearest.id
+        for works in tx.ask.standing(Works):
+            parts = [
+                piece.id for part in works.parts for piece in left.get(part) or [tx.ask.find(Record, part)]
+            ]
+            if parts != works.parts:
+                tx.change(works).parts = parts
+            # Last, for what is half built must still be known as that.
+            if works.geom.intersects(gone):
+                self.what_is_left(tx, works, gone)
+
+    def what_is_left(self, tx: Transaction, thing: Record[Any], gone: BaseGeometry) -> list[Record[Any]]:
+        """The thing itself if it goes on, the pieces that replace it, or nothing."""
+        shape = thing.geom
+        rest = shapely.difference(shape, gone, grid_size=GRID)
+        if isinstance(shape, Polygon):
+            if shape.intersection(gone).area <= SLIVER:
+                return [thing]
+            first = thing.was[0].geom if thing.was else shape
+            largest = max(polygons_of(rest).geoms, key=lambda piece: piece.area, default=Polygon())
+            if not isinstance(thing, ONLY_WHOLE) and largest.area >= self.keeps * first.area:
+                return [tx.reshape(thing, largest)]
+        elif isinstance(shape, LineString) and not isinstance(thing, ONLY_WHOLE):
+            lines = [line for line in shapely.get_parts(rest).tolist() if line.length >= self.shortest]
+            if lines:
+                tx.end(thing)
+                return [the_same_along(tx, thing, line) for line in lines]
+        tx.end(thing)
+        return []
+
+    # ---- What is built
+
+    def harmed(self, world: World, tx: Transaction, harm: Harm | Falls, process: Process[Any]) -> None:
+        standing = tx.ask.standing(Building)
+        if isinstance(harm, Harm):
+            cells = tx.ask.ground(Ground).cells_at([house.geom.centroid.coords[0] for house in standing])
+            chances: Mapping[int, float] = {
+                house.id: chance for house, chance in zip(standing, harm.force[cells].tolist(), strict=True)
+            }
+        else:
+            chances = harm.chances
+        for house in standing:
+            if world.rng(house, str(process)).random() < chances.get(house.id, 0):
+                tx.end(house)
+
+    # ---- Who lives there
+
+    def struck(self, world: World, tx: Transaction, toll: Toll, shock: Shock, outlook: Outlook) -> None:
+        """Whoever has no home is hit as often as the average."""
+        there = tx.ask.standing(Household)
+        homes = [home_of(tx.ask, one) for one in there]
+        housed = [plot for plot in homes if plot]
+        places = Places(
+            [plot.geom.centroid.coords[0] for plot in housed],
+            [plot.frame.at(0.5, 0) for plot in housed],
+            [plot.road for plot in housed],
+        )
+        scores = np.maximum(outlook.score(shock.weights, places).total, 0)
+        even = not len(scores) or scores.mean() == 0
+        exposed = iter((np.ones(len(scores)) if even else scores / scores.mean()).tolist())
+        for one, plot in zip(there, homes, strict=True):
+            chance = toll.share * (next(exposed) if plot else 1)
+            if world.rng(one, str(shock)).random() < chance:
+                leave(tx, one)
+
+    def came(self, world: World, tx: Transaction, newcomers: Newcomers) -> None:
+        cohorts = [actor for actor in tx.ask.standing(Actor) if isinstance(actor.sort, Households)]
+        if len(cohorts) != 1:
+            raise ValueError(f"{len(cohorts)} peoples live here, and newcomers must know which they join")
+        come(world, tx, cohorts[0], newcomers.count)
+
+
+def the_same_along(tx: Transaction, thing: Record[Any], line: LineString) -> Record[Any]:
+    """Another in place of one that has ended, with all that it was, along what is left of its line."""
+    kept: dict[str, Any] = {
+        one.name: copy(getattr(thing, one.name)) for one in fields(thing) if one.name not in NOT_BY_HAND
+    }
+    return tx.replace([thing], type(thing), geom=line, **kept)

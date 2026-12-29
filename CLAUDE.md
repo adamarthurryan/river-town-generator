@@ -9,17 +9,27 @@ Grows towns over centuries from TOML data, as a stack of dated maps, and shows t
     python generate.py 9 --scenario scenarios/medina.toml        # another scenario
     python generate.py 7 --at-least 200 --reroll                 # the next seeds, until a town ends with 200 households or more
     python -m http.server -d web                                 # viewer at http://localhost:8000
+    python -m townkit check tests/author/hamlet.py               # new generator: all that is wrong with a scenario, with its line
+    python -m townkit describe                                   # new generator: the vocabulary of a pack, as text
+    python -m townkit try tests/author/hamlet.py --seeds 1-3     # new generator: what came of a few towns, as text
+    python -m townkit look tests/author/hamlet.py --seed 1 --close   # a picture, to looks/. Also --field near.heart, --year 1050
+    python -m townkit explain tests/author/hamlet.py --seed 1 --id 51   # why it stands there. Also --at east,south
 
 A town takes from half a minute to two minutes.
 
     pip install -r requirements-dev.txt
     pytest                                                       # quick set: small towns, the loader, one whole town, the saved towns
     pytest --full                                                # three towns of every scenario as well
+    ruff format && ruff check && pyright                         # layout, faults and types, of the new generator only (townkit/, packs/ and their tests)
     python tests/rules.py web/town-3.json                        # the town rules on one saved town
     python tests/sense.py harbour 1-8                            # do agents stand where they want to, better than chance? --dull for the control
     python tools/compare.py                                      # regrow the viewer towns, say how they differ from web/ (under 3 min)
     python tools/compare.py medina millford --write              # only these, and save them once the change is explained
     python tools/report.py harbour 1-8                           # one page about eight towns, to planning/reports/now/
+
+The new generator, for a scenario in `packs/scenarios/` or a file of one's own:
+
+    python -m townkit grow tests/author/hamlet.py --seed 1       # to web/grown/, with viewer pages at http://localhost:8000/grown/
 
 ## Where things are
 
@@ -27,21 +37,23 @@ A town takes from half a minute to two minutes.
 | --- | --- |
 | `docs/scenario-format.md` | The guide to the data: how the parts of a scenario combine, a small culture that grows, every key, word, field and verb. Read before writing a scenario file. `tests/test_guide.py` holds it to the code: a new key, verb or word goes in here too |
 | `docs/how-it-works.md` | How the generator works, in full: "Start here" for a new developer, the algorithms, how to change it (section 12), and a critical review of the design (section 13). Read before changing code |
-| `docs/redesign/` | The architecture designed again from a blank page: a foundation, three directions, the language, and the format of a pack when a language model writes it. Nothing is built. Start with its `README.md`. The plan of work is `planning/redesign-plan.md` |
+| `docs/redesign/` | The architecture designed again from a blank page: a foundation, three directions, the language, and the format of a pack when a language model writes it. Start with its `README.md`. The plan of work is `planning/redesign-plan.md` |
 | `rivertown/` | The code. `town.py` runs the loop, `scenario.py` loads and checks the data, `events.py` holds the verbs. `docs/how-it-works.md` lists every file, in "Modules" |
+| `townkit/` | The new generator, being built: the kernel, the ground, the model, what is common to every town, and the vocabulary for packs. Built so far, in `ground/`: the maps, the questions and how ground sinks and rises (`ground.py`), crossings, flows and shores (`features.py`), what every site must give (`site.py`), and ways, their cost and the nearest cells over whole maps (`raster.py`). All of `kernel/`: records (`records.py`), the world and its questions (`world.py`, `ask.py`, `views.py`), change by acts and their history (`change.py`), chance and time, parameters, reasons and capabilities, the saved file and its schema (`export.py`, `schema.py`). The kinds (road, plot, building...) are in `common/kinds.py`. A field (what places are weighed by) is defined in `ground/field.py`; weights, scores and what is held for a turn are in `model/`, and the fields of every town in `common/fields.py`. Who wants what, and how badly, is in `model/actors.py`, `causes.py` and `wants.py`; how they go about it in `projects.py` and `pursue.py`, and what takes longer than a turn in `works.py`; households are in `common/households.py`. What nature does is a process (`ground/process.py`), what comes from outside is in `model/times.py`, the turn that runs it all is `model/turn.py`, and what becomes of a town when it is hit is in `common/consequences.py`. What a pack imports is `author/`, with the commands `check`, `describe`, `try` (`trial.py`), `look` (drawn by `picture.py`) and `explain`; `tests/author/hamlet.py` is the pattern for a culture, a context and a scenario. Houses age and fall in by `common/wear.py`. How a town begins, with travellers who wear roads and stop where these meet, is in `common/beginning.py`. A town made by hand, `tests/common/hand_made_world.py`, shows how they are used. `planning/reviews/r1c-kernel/README.md` lists every public name. `tests/kernel/test_structure.py` holds who may import what |
+| `packs/` | The new generator's sites, cultures, traditions, contexts and scenarios, in Python. So far: `sites/river.py`, the green and the dry river valley, which is the pattern for a new site; and `cultures/northwest_europe.py`, `contexts/medieval_europe.py` and `scenarios/rivertown.py`, the first people that settle there. A pack imports only `townkit.author` and other packs, and a site also numpy and shapely |
 | `scenarios/` | A scenario is a site, a culture and a context (the years, and what comes from outside), with changes on top. A culture has forms for different lands (`[on.sea]`) and may use `traditions/`. The files hold comments only on what is particular to them |
-| `tests/` | `rules.py` (what every town must obey), `known.py` (faults in today's towns, and agents that do no better than chance, by name), `sense.py` (agents against chance), `towns.py` (grows whole and small towns), `test_guide.py` (the guide against the loader), `scenarios/` (small towns, one file for each new behaviour; `test_wall.py` is the pattern) |
+| `tests/` | `rules.py` (what every town must obey), `known.py` (faults in today's towns, and agents that do no better than chance, by name), `sense.py` (agents against chance), `towns.py` (grows whole and small towns), `test_guide.py` (the guide against the loader), `scenarios/` (small towns, one file for each new behaviour; `test_wall.py` is the pattern). For the new generator: `kernel/`, `ground/`, `model/`, `common/`, and `packs/`, where `test_river_as_before.py` holds the river valleys to those of `rivertown/` until phase 9 (all seeds with `--full`) |
 | `tools/` | `compare.py` (what a change did to the viewer towns), `viewer-towns.toml` (what made each of them), `report.py` (maps, timelines and chains of a batch of towns on one page) |
 | `web/` | The viewers and 17 chosen towns |
-| `DECISIONS.md` | Decisions about what the project is and where it goes, with who made each and why. Some 50 rows: read them all |
+| `DECISIONS.md` | Decisions about what the project is and where it goes, with who made each and why. Some 80 rows: read them all |
 | `planning/` | Sprint plans, and `what-makes-a-good-town.md` |
 | `ideas/` | Research notes (sources marked by how good they are) and later ideas; start with `ideas/backlog.md` |
 
-## State and direction (Dec 28, 2026)
+## State and direction (Dec 29, 2026)
 
 Working: three cultures (north-west Europe, the Maghreb, Rome), three contexts (medieval Europe, medieval Maghreb, the Roman west), three sites (river, dry valley, harbour), two traditions (Islamic town, waterside), five scenarios, one people after another.
 
-**A redesign is approved and about to begin** (`planning/redesign-plan.md`; start with its section "For whoever starts"). A new generator is built beside this one, in `townkit/` and `packs/`: a kernel, a model of actors, processes and the times, and packs written in Python by a language model. Nothing of it is built yet. Tasks are done one by one, and work stops at the design reviews marked in phases 1 and 3. `rivertown/` is not changed meanwhile; it is the measure until the last phase. The principles below hold for the new generator too, but "data says what, code says how" now reads: a pack describes, and logic is a class in the pack that owns it.
+**A redesign is under way** (`planning/redesign-plan.md`; start with its section "For whoever starts"). A new generator is built beside this one, in `townkit/` and `packs/`: a kernel, a model of actors, processes and the times, and packs written in Python by a language model. Done so far: phase 1, the kernel (tasks 1.1 to 1.9), with its three reviews held; phase 2, the ground and the river site (tasks 2.1 to 2.5), with pictures in `planning/reviews/phase-2/`. phase 3, the model and a first village (tasks 3.1 to 3.11), with its four reviews held. **Next is phase 4: task 4.0 (tools), then 4.1 (lanes), then a stop, R4.a, where the user looks at the towns.** Tasks are done one by one, and work stops at the reviews marked in the plan. `rivertown/` is not changed meanwhile; it is the measure until the last phase. The principles below hold for the new generator too, but "data says what, code says how" now reads: a pack describes, and logic is a class in the pack that owns it.
 
 Sprint 1a is done. Its towns will be replaced, so the user's review of them is skipped. Sprints 1b and 1c are not done as planned: they are phases 7 and 8 of the redesign, and the oasis site of 1c is phase 5b. Their plans stay as the source for those phases.
 

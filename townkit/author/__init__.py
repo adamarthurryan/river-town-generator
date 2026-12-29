@@ -1,0 +1,105 @@
+"""The vocabulary a pack may import. A pack imports nothing else from townkit.
+
+There are two halves. A culture, a context and a scenario **describe**: they make objects of these classes,
+and write no class of their own. A site **makes a land**, so it has maps and shapes to do that with, and may
+write fields and processes. What a culture needs to write a project of its own comes with the first that does
+(task 4.8), in a module beside this one, so that whoever only describes need not read it.
+
+`python -m townkit describe` prints the first half, made from the classes themselves.
+"""
+
+from townkit.common.arrivals import Arrivals, Growth
+from townkit.common.build_house import BuildHouse, FrontHouse
+from townkit.common.find_heart import FindHeart
+from townkit.common.households import Craft, Households, households
+from townkit.common.strips import Strips
+from townkit.common.take_plot import TakePlot
+from townkit.common.wear import Material
+from townkit.common.wear_road import Wayfarers, WearRoad
+from townkit.ground.features import CROSSING, FLOW, SHORE, Bluff, Crossing, Feature, Flow, Shore
+from townkit.ground.field import Field, Places, Sight, Unit, fading
+from townkit.ground.ground import Going, Ground, Layer, slope_of
+from townkit.ground.maps import Counts, Marks, Numbers, Place, cell_centres, cells_at
+from townkit.ground.process import Effect, Harm, Process, happens
+from townkit.ground.raster import noise, smoothed
+from townkit.ground.shapes import polygons_of
+from townkit.ground.site import WATERWAY, Climate, MapSize, Site, WayIn, WaysByLand
+from townkit.kernel.capabilities import Capability
+from townkit.kernel.clock import Clock
+from townkit.kernel.params import Parameters, guess, param, source
+from townkit.model.actors import Aim, Body, Given
+from townkit.model.causes import above, at_least
+from townkit.model.times import Context, Dated, Era, Route
+
+from .culture import Culture, changed
+from .scenario import Scenario
+
+__all__ = [
+    "CROSSING",
+    "FLOW",
+    "SHORE",
+    "WATERWAY",
+    "Aim",
+    "Arrivals",
+    "Bluff",
+    "Body",
+    "BuildHouse",
+    "Capability",
+    "Climate",
+    "Clock",
+    "Context",
+    "Counts",
+    "Craft",
+    "Crossing",
+    "Culture",
+    "Dated",
+    "Effect",
+    "Era",
+    "Feature",
+    "Field",
+    "FindHeart",
+    "Flow",
+    "FrontHouse",
+    "Given",
+    "Going",
+    "Ground",
+    "Growth",
+    "Harm",
+    "Households",
+    "Layer",
+    "MapSize",
+    "Marks",
+    "Material",
+    "Numbers",
+    "Parameters",
+    "Place",
+    "Places",
+    "Process",
+    "Route",
+    "Scenario",
+    "Shore",
+    "Sight",
+    "Site",
+    "Strips",
+    "TakePlot",
+    "Unit",
+    "Wayfarers",
+    "WayIn",
+    "WaysByLand",
+    "WearRoad",
+    "above",
+    "at_least",
+    "cell_centres",
+    "cells_at",
+    "changed",
+    "fading",
+    "guess",
+    "happens",
+    "households",
+    "noise",
+    "param",
+    "polygons_of",
+    "slope_of",
+    "smoothed",
+    "source",
+]

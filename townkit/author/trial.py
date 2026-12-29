@@ -1,0 +1,285 @@
+"""`try`: grows a scenario for a few seeds, and says in short text what came of it.
+
+It has facts and no marks. What it warns of holds for any town, such as that nobody came. Whether a town is a
+good one, no number here says: `look` at it. A fact is not there to be aimed at.
+"""
+
+import time
+from collections import Counter
+from collections.abc import Iterable, Iterator, Sequence
+from dataclasses import dataclass
+
+from townkit.common.beginning import SENTENCES
+from townkit.common.households import Household, Households, WithoutHome, WithoutHouse, home_of
+from townkit.common.kinds import Building, Plot, Road
+from townkit.kernel.people import Group
+from townkit.kernel.reasons import Sentences
+from townkit.kernel.records import Record
+from townkit.kernel.store import Entry
+from townkit.kernel.world import World
+from townkit.model.actors import ActorSort, Aim
+from townkit.model.projects import MEASURED
+from townkit.model.pursue import Attempt, Watcher
+from townkit.model.wants import Want
+
+from .fit import conditions_nobody_reads
+from .growing import NotGrownError, aim_of, grow, why_nothing, without_pack, year_in
+from .scenario import Parts, Scenario, put_together
+
+DATES = 5
+"""For how many dates the number of households is told."""
+
+
+class Tally(Watcher):
+    """Counts what people want and what comes of it, by whose want it is and what for."""
+
+    def __init__(self) -> None:
+        self.turns_wanted: Counter[str] = Counter()
+        self.done: Counter[str] = Counter()
+        self.failed: Counter[tuple[str, str]] = Counter()
+        """By the want, and why it came to nothing."""
+        self.decided: Counter[tuple[str, str]] = Counter()
+        """By the want, and the field or the project's own number that set the chosen place apart."""
+
+    def wanted(self, want: Want) -> None:
+        self.turns_wanted[aim_of(want)] += 1
+
+    def tried(self, attempt: Attempt) -> None:
+        aim = aim_of(attempt.want)
+        if attempt.best is None:
+            self.failed[aim, f"nothing found: {why_nothing(attempt)}"] += 1
+        elif attempt.given_up is not None:
+            self.failed[aim, f"given up: {attempt.given_up}"] += 1
+        else:
+            self.done[aim] += 1
+            if attempt.reason and attempt.reason.decided:
+                self.decided[aim, attempt.reason.decided.name] += 1
+
+
+@dataclass(frozen=True)
+class Town:
+    """What is told of one seed."""
+
+    seed: int
+    world: World
+    tally: Tally
+    seconds: float
+
+
+type Row = tuple[str, Sequence[object]]
+"""What a line is about, and its number for each seed."""
+
+
+def try_out(scenario: Scenario, seeds: Sequence[int], until: int | None = None) -> tuple[str, bool]:
+    """The text, and whether every seed gave a town."""
+    year = year_in(scenario, until)
+    parts = put_together(scenario)
+    towns: list[Town] = []
+    faults: list[str] = []
+    for seed in seeds:
+        tally = Tally()
+        began = time.perf_counter()
+        try:
+            run = grow(scenario, seed, year, tally)
+        except NotGrownError as error:
+            faults.append(str(error))
+            continue
+        towns.append(Town(seed, run.world, tally, time.perf_counter() - began))
+    told = [about(parts, towns)] if towns else []
+    return "\n\n".join([*told, *faults]), not faults
+
+
+def about(parts: Parts, towns: Sequence[Town]) -> str:
+    scenario = parts.scenario
+    warnings = list(warnings_of(parts, towns)) or ["none"]
+    given = {town.seed: sentences_given(town.world) for town in towns}
+    never: list[str] = []
+    often: list[Row] = []
+    for key, sentence in sentences_of(parts, towns).items():
+        counts = [given[town.seed][key] for town in towns]
+        text = f'{without_pack(key)}: "{sentence}"'
+        if any(counts):
+            often.append((text, counts))
+        else:
+            never.append(text)
+    seeds = [town.seed for town in towns]
+    lines = [
+        f"{scenario.name}, {scenario.first} to {towns[0].world.year}, in turns of {scenario.turn} years.",
+        *listed("Warnings", warnings),
+        *table("Who and what is there", who_and_what(towns), seeds),
+        *table("Done for each want, so many times", what_was_done(parts, towns), seeds),
+        *table("Tried for a want, and came to nothing", what_failed(towns), seeds),
+        *table("What decided between places, so many times", what_decided(towns), seeds),
+        *table("Fell or ended", what_ended(parts, towns), seeds),
+        *table("Sentences given, by so many acts", often, seeds),
+        *listed("Sentences never given", never or ["none"]),
+    ]
+    return "\n".join(lines)
+
+
+def listed(title: str, texts: Iterable[str]) -> list[str]:
+    return ["", f"{title}:", *(f"- {text}" for text in texts)]
+
+
+def table(title: str, rows: Sequence[Row], seeds: Sequence[int]) -> list[str]:
+    """The numbers come first, for the texts are of any length."""
+    if not rows:
+        return ["", f"{title}: nothing"]
+    lines = ["", f"{title}:", "".join(f"{f'seed {seed}':>9}" for seed in seeds)]
+    return lines + ["".join(f"{value!s:>9}" for value in values) + f"  {text}" for text, values in rows]
+
+
+# ---- What is there, and what was done
+
+
+def who_and_what(towns: Sequence[Town]) -> list[Row]:
+    asks = [town.world.ask for town in towns]
+    clock = towns[0].world.clock
+    turns = range(0, clock.turns, max(1, clock.turns // DATES))
+    there = [ask.standing(Household) for ask in asks]
+    rows: list[Row] = []
+    for year in [*(clock.first + turn * clock.step for turn in turns), clock.now]:
+        rows.append((f"households in {year}", [len(ask.stood_in(Household, year)) for ask in asks]))
+    homeless = [sum(home_of(ask, one) is None for one in some) for ask, some in zip(asks, there, strict=True)]
+    empty = [sum(not plot.is_lived_on for plot in ask.standing(Plot)) for ask in asks]
+    return [
+        *rows,
+        ("of these without a home", homeless),
+        ("plots", [len(ask.standing(Plot)) for ask in asks]),
+        ("of these empty", empty),
+        ("houses", [len(ask.standing(Building)) for ask in asks]),
+        ("metres of road", [round(sum(road.geom.length for road in ask.standing(Road))) for ask in asks]),
+        ("seconds to grow it", [f"{town.seconds:.1f}" for town in towns]),
+    ]
+
+
+def what_was_done(parts: Parts, towns: Sequence[Town]) -> list[Row]:
+    rows: list[Row] = []
+    for sort, aim in aims_of(parts, towns):
+        key = without_pack(sort.reason_key(aim))
+        rows.append((f"{key}, by `{aim.project.name}`", [town.tally.done[key] for town in towns]))
+    return rows
+
+
+def what_failed(towns: Sequence[Town]) -> list[Row]:
+    return by_want([town.tally.failed for town in towns])
+
+
+def what_decided(towns: Sequence[Town]) -> list[Row]:
+    return by_want([town.tally.decided for town in towns])
+
+
+def by_want(counts: Sequence[Counter[tuple[str, str]]]) -> list[Row]:
+    """The most frequent first."""
+    every: Counter[tuple[str, str]] = sum(counts, Counter())
+    return [
+        (f"{aim}, {what}", [count[aim, what] for count in counts]) for (aim, what), _ in every.most_common()
+    ]
+
+
+def what_ended(parts: Parts, towns: Sequence[Town]) -> list[Row]:
+    """Not what gave way to another in the same act, such as a road that was cut in two by a new one."""
+    words = parts.words()
+    counts = [Counter(ended_in(town.world, words)) for town in towns]
+    every: Counter[str] = sum(counts, Counter())
+    return [(text, [count[text] for count in counts]) for text, _ in every.most_common()]
+
+
+def ended_in(world: World, words: Sentences) -> Iterator[str]:
+    entries = entries_of(world)
+    for act in world.history.acts:
+        added = [entries[one] for one in act.added]
+        replaced = {old for one in added if isinstance(one, Record) for old in one.replaces}
+        for one in (entries[number] for number in act.ended if number not in replaced):
+            kind = one.kind if isinstance(one, Record) else type(one).__name__.lower()
+            yield f'{kind}: "{words(one.why or act.why)}"'
+
+
+def entries_of(world: World) -> dict[int, Entry]:
+    """All things and people there ever were, by id."""
+    ask = world.ask
+    return {one.id: one for some in (ask.ever(Record), ask.ever(Group)) for one in some}
+
+
+# ---- Sentences
+
+
+def sentences_of(parts: Parts, towns: Sequence[Town]) -> dict[str, str]:
+    """All that the packs and the vocabulary have, by key, but for those of crafts that nobody has. That which
+    is made from what decided is left out too: `what_decided` counts it."""
+    found = {**SENTENCES}
+    for _, sentences in parts.sentences():
+        found.update(sentences)
+    left_out: set[str] = set()
+    for sort, aim in all_aims(parts):
+        if craft_of(aim) in crafts_nobody_has(parts, towns):
+            left_out.update(aim.project.sentences(sort.reason_key(aim)))
+    return {key: sentence for key, sentence in found.items() if key not in left_out and sentence != MEASURED}
+
+
+def sentences_given(world: World) -> Counter[str]:
+    """In how many acts each was a reason, by its key: of the act, of something it made or ended, or
+    what is told of it."""
+    entries = entries_of(world)
+    counts: Counter[str] = Counter()
+    for act in world.history.acts:
+        reasons = [act.why, *(entries[one].cause for one in act.added)]
+        reasons += [why for one in act.ended if (why := entries[one].why)]
+        if act.told:
+            reasons += [text for text in (act.told.title, act.told.note, act.told.short) if text]
+        counts.update({reason.key for reason in reasons})
+    return counts
+
+
+# ---- Whose wants are told
+
+
+def all_aims(parts: Parts) -> Iterator[tuple[ActorSort, Aim]]:
+    return ((sort, aim) for sort in parts.sorts for aim in sort.every_aim())
+
+
+def aims_of(parts: Parts, towns: Sequence[Town]) -> list[tuple[ActorSort, Aim]]:
+    """All, but for those of crafts that nobody has."""
+    missing = crafts_nobody_has(parts, towns)
+    return [(sort, aim) for sort, aim in all_aims(parts) if craft_of(aim) not in missing]
+
+
+def craft_of(aim: Aim) -> str | None:
+    cause = aim.when
+    return cause.craft.name if isinstance(cause, WithoutHome | WithoutHouse) and cause.craft else None
+
+
+def crafts_nobody_has(parts: Parts, towns: Sequence[Town]) -> set[str]:
+    there = {one.craft.name for town in towns for one in town.world.ask.ever(Household) if one.craft}
+    crafts = {one.name for sort in parts.sorts if isinstance(sort, Households) for one in sort.crafts}
+    return crafts - there
+
+
+# ---- What looks wrong, whatever the town
+
+
+def warnings_of(parts: Parts, towns: Sequence[Town]) -> Iterator[str]:
+    for town in towns:
+        came = town.world.ask.ever(Household)
+        if not came:
+            yield f"seed {town.seed}: nobody came to live here"
+        elif all(one.home is None for one in came):
+            yield f"seed {town.seed}: nobody who came found a home"
+    for craft in sorted(crafts_nobody_has(parts, towns)):
+        yield f"nobody has the craft '{craft}'. Its wants and its sentences are left out below"
+    for course in conditions_nobody_reads(parts):
+        yield f"nobody reads the condition '{course.name}': no route, shock, aim, project or field"
+    for sort, aim in aims_of(parts, towns):
+        key = without_pack(sort.reason_key(aim))
+        wanted = sum(town.tally.turns_wanted[key] for town in towns)
+        done = sum(town.tally.done[key] for town in towns)
+        if wanted and not done:
+            tried = any(one == key for town in towns for one, _ in town.tally.failed)
+            why = (
+                "see below why"
+                if tried
+                else f"nobody got round to it, with a patience of {aim.patience:g} years"
+            )
+            yield f"'{key}' was wanted in {wanted} turns and never done: {why}"
+        if aim in sort.aims and not wanted:
+            yield f"'{key}' was never wanted. It would be when this is so: {aim.when}"

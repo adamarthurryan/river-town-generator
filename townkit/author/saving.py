@@ -1,0 +1,58 @@
+"""A town that was grown, as a file that is whole: the records, the land, the country round it, and the story.
+
+    save_town(grow(scenario, 3, 1750), put_together(scenario), path)
+
+The kernel writes the records and the log. All else that the viewers read of a town is put together here.
+"""
+
+from pathlib import Path
+
+from townkit.common.comers import Comers
+from townkit.common.countryside import Countryside
+from townkit.common.households import Households
+from townkit.common.kinds import Heart
+from townkit.ground.land_rows import currents, land_rows
+from townkit.kernel.export import Json, Row, save
+from townkit.kernel.records import coordinates
+from townkit.model.turn import Run
+
+from .scenario import Parts
+
+
+def save_town(run: Run, parts: Parts, path: Path) -> None:
+    """Writes the town as it is now. It changes nothing, so a town that is saved twice gives the same file."""
+    ground = run.first_ground
+    rows = [*land_rows(ground), *Countryside().rows(run.world, ground)]
+    save(run.world, path, parts.words(), meta_of(run, parts), rows)
+
+
+def meta_of(run: Run, parts: Parts) -> Row:
+    """What the viewers want to know of the whole, beside what the kernel knows."""
+    ask = run.world.ask
+    ground = run.first_ground
+    trades: list[Json] = [
+        {"id": craft.name, "title": craft.title}
+        for sort in run.sorts
+        if isinstance(sort, Households)
+        for craft in sort.crafts
+    ]
+    return {
+        "name": f"{parts.scenario.name} {run.world.seed}",
+        "scenario": parts.scenario.name,
+        "heart": coordinates(ask.ever(Heart)[-1].geom, 0),
+        "places": [place_row(one) for one in ask.ever(Comers)],
+        "layers": [{"title": title, "start": year, "part": "context"} for year, title in run.times.told()],
+        "rock": [layer.name for layer in ground.layers],
+        "flow": currents(ground),
+        "country": {"ground": parts.site.climate},
+        "water": parts.site.water_name,
+        "trades": trades,
+        "closing": "",
+    }
+
+
+def place_row(comers: Comers) -> Row:
+    """A place outside, where its road leaves the map."""
+    east, south = comers.begins
+    sea: Row = {"sea": True} if comers.way.by == "water" else {}
+    return {"name": comers.place, "at": [round(east, 1), round(south, 1)], **sea}
