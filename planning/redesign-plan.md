@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Next is phase 4: task 4.0, then 4.1, then the stop R4.a.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Tasks 4.0 and 4.1 are done. Work stops at R4.a (`planning/reviews/r4a-lanes/README.md`) until the user has looked.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
