@@ -74,12 +74,12 @@ Copy that table under a new name to add another kind, such as a hospital.
 The same code grows a different kind of town from `scenarios/cultures/maghreb.toml`. Its `[plots]` have `form = "courtyards"`: compact plots, wall to wall, with the house round an open court.
 In `[lanes.closed]`, households lay out dead-end lanes behind the streets, because they weigh `privacy`; `share` sets how many lanes are closed, and leaving the table out gives none.
 An agent with `project = "shop"` is a trade that rents small shops along the market street, or in the yard of a compound with the role `shops`, each going to the trade it suits best.
-What is known about the real towns, from which sources, and what the scenario leaves out is in the [research note](ideas/medina-research.md).
+What is known about the real towns, from which sources, and what the scenario leaves out is in the [research note](ideas/research/medina-research.md).
 
 On a coast the town starts at the best place to land: sheltered, near deep water, with dry level ground behind. Nothing else is placed; the hall, the market and the trades find their own spots.
 The coast changes too. In about half the histories the harbour silts up: the shore moves out, the quay may be left dry, and trade falls or a new quay is built. Storms wreck the lowest houses. In a few towns the sea takes a strip of shore for good, with its streets and houses; “What is gone” shows it under the water.
 Merchants who find the waterfront full buy plots there from poorer households, who move elsewhere or leave: any trade can do so, with `buys` in its table.
-In the north-west the merchants may also push the waterfront out themselves. What is known about real harbours is in the [harbour note](ideas/harbour-research.md).
+In the north-west the merchants may also push the waterfront out themselves. What is known about real harbours is in the [harbour note](ideas/research/harbour-research.md).
 
 Eras are `[[layers]]` in the scenario: masonry, brick, higher houses, a market in plots, growing trade, cannon. Each has a start and changes some of the `[settings]`,
 and reaches a town up to `spread` years early or late, depending on the seed. Years are written only in the scenario and its parts: add 300 to all of them and the same town grows 300 years later.
@@ -91,7 +91,7 @@ None has to happen, so one town keeps its wall, another never had one, and some 
 One people can follow another in the same place. A scenario lists those who come later under `[[then]]`, each a scenario or culture of its own with `changes` on top, and an event with the verb `succeed` hands the town over.
 Land, streets, plots and ruins stay; everything about how people live changes. In `roman-grid`, a planned town empties after 400 and is settled again about 950 by the people of the river town.
 They follow old paving because it is easy going, take stone from ruins, and may mend the old wall. How much of the grid comes back differs from town to town, from about a quarter to 60% of its streets.
-In the viewer, “People” colours the town by who made what, and “What is gone” draws the lost streets. What is known about real towns with this history is in the [Roman note](ideas/roman-research.md).
+In the viewer, “People” colours the town by who made what, and “What is gone” draws the lost streets. What is known about real towns with this history is in the [Roman note](ideas/research/roman-research.md).
 
 Every record has a start, an end, a maker and a cause, and `replaces` lists what it took over from.
 Nothing is deleted: a year on the slider is just a filter on those dates.
@@ -102,7 +102,7 @@ The thinking behind this demo, and where it could go:
 
 - [Settlement generator: a world made of maps](ideas/settlement-generator.md), which this demo starts to build
 - [Generalizing the river town](ideas/generalizing-the-generator.md): more agents, other cultures and periods, other terrain and resources
-- [A North African medina](ideas/medina-research.md): the research behind the second scenario
-- [Two harbours](ideas/harbour-research.md): the research behind the two coastal scenarios
-- [A Roman grid and the town after it](ideas/roman-research.md): the research behind the scenario in which one people follows another
+- [A North African medina](ideas/research/medina-research.md): the research behind the second scenario
+- [Two harbours](ideas/research/harbour-research.md): the research behind the two coastal scenarios
+- [A Roman grid and the town after it](ideas/research/roman-research.md): the research behind the scenario in which one people follows another
 - [Procedural dungeon generator: vision and MVP](ideas/dungeon-generator.md), the underground idea it grew from

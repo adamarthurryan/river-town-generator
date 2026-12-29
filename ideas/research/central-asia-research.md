@@ -102,7 +102,7 @@ The source is Sukhareva's [*Квартальная община позднефе
 | Shrines (*mazar*) and small cemeteries stood inside quarters | Documented: the book mentions cemeteries about 50 times and shrines about 150 | Sukhareva † |
 | A bath owned by an endowment inside a quarter | Documented, several cases | Sukhareva † |
 
-**Ratios.** Dividing the 1848 counts by about 11,000 houses (220 quarters of about 50, from c. 1900) gives one mosque to about 50 houses, one madrasa to about 110, one caravanserai to about 290, and one bath to about 700. *These are our arithmetic, across two dates and a rough median: use them as orders of size.* For comparison, the survey of Fez about 1200 gives one place of prayer to 114 houses, one funduq to 191, one bath to 960 (`ideas/medina-research.md`).
+**Ratios.** Dividing the 1848 counts by about 11,000 houses (220 quarters of about 50, from c. 1900) gives one mosque to about 50 houses, one madrasa to about 110, one caravanserai to about 290, and one bath to about 700. *These are our arithmetic, across two dates and a rough median: use them as orders of size.* For comparison, the survey of Fez about 1200 gives one place of prayer to 114 houses, one funduq to 191, one bath to 960 (`ideas/research/medina-research.md`).
 
 ## Peoples
 

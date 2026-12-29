@@ -1,5 +1,5 @@
 # A Roman town at a river crossing, laid out in one act, given up, and settled again some five centuries later by the people of the river town, who
-# go on to 1750. The towns are invented (ideas/roman-research.md).
+# go on to 1750. The towns are invented (ideas/research/roman-research.md).
 # The format is explained in docs/scenario-format.md.
 name = "Roman grid"
 people = "Romans"

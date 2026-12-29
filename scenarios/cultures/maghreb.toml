@@ -1,5 +1,5 @@
 # Culture: a North African medina, made for the years 800 to 1900. Courtyard houses, dead-end lanes and a market street of small shops.
-# Its rules are modelled on Fez and Tunis; ideas/medina-research.md gives the sources, says which points are only weakly
+# Its rules are modelled on Fez and Tunis; ideas/research/medina-research.md gives the sources, says which points are only weakly
 # supported, and lists what is left out.
 # The format is explained in docs/scenario-format.md.
 
@@ -314,7 +314,7 @@ gate_later = "A new lane needed a way through the wall"
 cover = "Built over the lane, high enough for a rider to pass, to gain a room"
 cover_use = "room over the lane"
 
-# ---- names: invented places, real words. Their meanings are in ideas/medina-research.md
+# ---- names: invented places, real words. Their meanings are in ideas/research/medina-research.md
 [names]
 town_a = ["Ayn "]
 town_b = ["ar-Rumman", "al-Luz", "al-Qasab", "ad-Difla", "al-Laqlaq", "as-Sarw", "al-Kharrub"]
@@ -461,7 +461,7 @@ verb = "attract"
 houses = 60
 per_year = 0.5
 
-# the coast. The waterside is modelled on Béjaïa, Honaïne, Mahdia and Salé, because Tunis had its port at a distance (ideas/harbour-research.md)
+# the coast. The waterside is modelled on Béjaïa, Honaïne, Mahdia and Salé, because Tunis had its port at a distance (ideas/research/harbour-research.md)
 [on.sea]
 uses = ["../traditions/waterside.toml"]
 

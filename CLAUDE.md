@@ -50,7 +50,7 @@ The new generator, for a scenario in `packs/scenarios/` or a file of one's own:
 | `web/` | The viewers and 17 chosen towns |
 | `DECISIONS.md` | Decisions about what the project is and where it goes, with who made each and why. Some 80 rows: read them all |
 | `planning/` | Sprint plans, and `what-makes-a-good-town.md` |
-| `ideas/` | Research notes (sources marked by how good they are) and later ideas; start with `ideas/backlog.md` |
+| `ideas/` | Later ideas; start with `ideas/backlog.md`. Research notes, with sources marked by how good they are, are in `ideas/research/` |
 
 ## State and direction (Dec 29, 2026)
 
@@ -73,7 +73,7 @@ Sprint 1a is done. Its towns will be replaced, so the user's review of them is s
 - **Data says what, code says how.** No culture's word, material or date in Python. Each verb, field or project declares what it needs, and the loader refuses the rest by name.
 - **Parts talk through the town.** Site, context and culture never name each other's contents; they ask about its state. See `planning/parts-and-interfaces.md` (built, but for what an oasis needs).
 - **Random draws belong to a named thing** (the seed and its id), so adding one event or layer leaves the dates of the others alone.
-- **Research first.** A culture gets a note in `ideas/` before its file. Mark guesses as guesses.
+- **Research first.** A culture gets a note in `ideas/research/` before its file. Mark guesses as guesses.
 - Out of scope: maps of a whole region.
 
 ## Working habits
