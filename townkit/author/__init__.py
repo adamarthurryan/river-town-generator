@@ -15,10 +15,11 @@ from townkit.common.cut_lane import CutLane, few_free_places
 from townkit.common.find_heart import FindHeart
 from townkit.common.found_compound import CompoundBuilding, FoundCompound, Yard, unserved
 from townkit.common.households import Craft, Emission, Households, households
+from townkit.common.materials import Material
+from townkit.common.outbuildings import FillYard, SpanLane
 from townkit.common.strips import Strips
 from townkit.common.take_plot import Buys, TakePlot
 from townkit.common.walking import Errand, Walking
-from townkit.common.wear import Material
 from townkit.common.wear_road import Wayfarers, WearRoad
 from townkit.common.widen_street import WidenStreet, busy_streets
 from townkit.ground.features import CROSSING, FLOW, SHORE, Bluff, Crossing, Feature, Flow, Shore
@@ -72,6 +73,7 @@ __all__ = [
     "Era",
     "Feature",
     "Field",
+    "FillYard",
     "FindHeart",
     "Flow",
     "FrontHouse",
@@ -95,6 +97,7 @@ __all__ = [
     "Shore",
     "Sight",
     "Site",
+    "SpanLane",
     "Strips",
     "TakePlot",
     "Unit",

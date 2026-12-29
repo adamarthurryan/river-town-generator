@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Tasks 4.0 to 4.3b are done, and R4.a is held (row 392). Next is 4.4.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Tasks 4.0 to 4.4 are done, and R4.a is held (row 392). Next is 4.5.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -12,7 +12,7 @@ Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are d
 2. Grow a town and look at it: `python -m townkit grow rivertown --seed 1`, `python -m http.server -d web`, `http://localhost:8000/grown/`. Then `python -m townkit try rivertown --seeds 1-3`, and `explain` on one house.
 3. Read, in this order: `CLAUDE.md`; `DECISIONS.md` from row 350; this plan, down to "Standards", and phase 4; `planning/reviews/r3d-trial/README.md`; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md`, `7-authoring-format.md`. For lanes, `docs/how-it-works.md` where it tells of them, and the lane cut in `rivertown/`.
 4. The handover notes stand under their tasks, and are long. Read those of the tasks that yours leans on. For 4.1: 3.2, 3.4 and 3.7.
-5. 4.0 to 4.3b are done, and R4.a is held (row 392). Go on with 4.4, then the rest of phase 4 in turn. For lanes, read the handover of 4.1; for crafts and "only where", that of 4.2; for centres, errands and the order of homes and great works, that of 4.3; for compounds, buying several plots and causes of less than one lack, that of 4.3b.
+5. 4.0 to 4.4 are done, and R4.a is held (row 392). Go on with 4.5, then the rest of phase 4 in turn. For lanes, read the handover of 4.1; for crafts and "only where", that of 4.2; for centres, errands and the order of homes and great works, that of 4.3; for compounds, buying several plots and causes of less than one lack, that of 4.3b; for materials, floors and what is built beside a house, that of 4.4.
 
 **How the work is run:**
 
@@ -1106,6 +1106,32 @@ Everything that fills a town in, short of its great events. Ported from `Town` p
 >
 > Over seeds 1 to 8, 72 of 162 pieces were empty at the end, and now 27 of 105. Homes are the same in every seed. Seed 1 is less close at 175 homes, for its first lane comes in 1200 and not 1150: a lane is now cut early only in turns in which the commune gets round to it before the newcomers settle. The three kept towns were saved again. The quick set passes.
 > - **Not mended, for the user** (a question of design, not a fault of code): some lanes are still cut that nobody takes, as in seed 7, where 7 of 9 pieces are empty (6 of 12 before), up the slope north of the town. Two causes. (1) Ground behind the streets is read as if from the front of the nearest street (`CutLane.behind`, as the old `fields.behind`), so the walk down the lane is not counted. That promises more than the lots on the lane give, by about as much as the margin: in seed 7 the best ground behind scored 1.9 against 1.1 for the best free place, a lane was cut, and in the next turn the best free place, lane lots included, scored 0.9. So the lack stays, and the next turn cuts another. (2) The walks are worked out once a turn, so lots on a lane cut in this turn read as off the street, and its seekers settle elsewhere; the lane is taken up, if at all, from the next turn. Weighing lane places as a home does (`CutLane(weighs_as=HOME)`) was tried and is not the answer: fewer empty lanes in seeds 1, 2 and 4, but 17 of 23 empty in seed 7, and seed 1 at 252 m.
+
+> **Handover, 4.4.** Materials, floors, yards built over and rooms over lanes.
+>
+> - **Materials** (`townkit/common/materials.py`). `Material` moved here from `wear.py`, which still exports it. It has a `pull` (a condition by name; without one, 1), `rich`, `rock`, `carry` and `imported`. A house is of one weighted draw, as the old `material`: `pull x supply x (1 + rich x means)`, where supply is 1 without a rock, else the best of `imported` and `quality x exp(-haul / carry)` of the site's layers (`Ground.supplies`). If nothing weighs, the house is given up ("no material has a pull and a supply here"). Salvage and `after_loss` (fire) are not ported: phases 5 and 6.
+> - **`BuildHouse`** has `materials` (a tuple, not one name), `max_floors` (a condition), `second` and `third` (the old floor rule: a second floor at `means + 0.1`, a third at `0.7 x means`), `fill_yard` and `span_lane`. The material and the floors come from one stream of the plot and the year (`draws_of(plot, "a house of {year}")`). The conditions it reads are one view, `the_times`, so `Run` and `fit` see them. `check_materials` reads all of `materials`, `FillYard.material` and the compounds' buildings, and refuses a `Material` made twice under one name: the culture and each house must share the object, or `lasts` could differ.
+> - **The context** (`medieval_europe.py`) has three eras, the old numbers that stood in the culture's layers: stone 0 to 1.05 from 1180 to 1750, brick 0 to 0.8 from 1420 to 1700, at most 2 floors and then 3 from 1255. The culture (`northwest_europe.py`) has timber, stone (rock `stone`, carry 120) and brick (rock `clay`, carry 300), with the old `rich`, `imported` and lives, and fills yards with timber. Nothing was tuned.
+> - **What is built beside a house** (`townkit/common/outbuildings.py`): `Outbuilding`, a project of the household on its own plot, and two of them. `FillYard`: a workshop or store behind the house once the plot is `after` (50) years old, at `often` (0.01 a year, the old 0.05 a turn of five), twice as often within 220 m of the heart and 0.6 times further out, laid out by the old draws (in `Shed`). `SpanLane`: a room from the front of the house over a street of grade 1 or less to a house across, 3 to 5 m wide, 9.6 m across, 7 m from another, never over a yard or landmark (the numbers are in `Room`); its rate is a condition. A `Building` has `outbuilding`: it falls with its house (`fall_with_their_houses`, called wherever houses end), wear does not see it, it is not a home (`last_houses`) and `built` (for nature) leaves it out.
+> - **Who wants them.** Each house that could have one has its own chance in a year, but a cohort want draws once for all members. So the cause `NowAndThen` draws for each house, from a stream of the house and the year, `1 - exp(-rate x fullness x years)`; the lack is the houses whose chance came up. `Eyes` got `years` (the turn's length) for this; `turn.py` passes it. The aims are `yard{whose}` and `span{whose}`, from `homes_and_houses`.
+> - **Not ported as it was: the old "press".** The old chance was multiplied by households over the town's destined size, which is steering. Here it is households over `full` (215, a guess). So big towns build over their yards more than the old ones did.
+> - **Numbers,** `try rivertown --seeds 1-3` to 1750. The town rules found nothing; households and lanes are as before. Houses of stone / brick / timber, in % of those standing:
+>
+> | Seed | 1300 | 1450 | 1600 | 1750 | Floors 1/2/3 at 1750 | Yards built over | Seconds |
+> | --- | --- | --- | --- | --- | --- | --- | --- |
+> | 1 | 17/0/83 | 42/8/50 | 47/32/21 | 39/45/16 | 162/120/61 | 181 of 343 | 16.4 → 19.8 |
+> | 2 | 13/0/87 | 40/4/57 | 37/32/31 | 33/44/22 | 172/102/49 | 174 of 323 | 16.3 → 19.6 |
+> | 3 | 25/0/75 | 53/4/43 | 60/20/20 | 51/35/13 | 91/61/20 | 87 of 172 | 10.3 → 12.2 |
+>
+> The old towns in `web/` (copewade, millford, harrowbridge) at 1750: brick 31 to 44%, stone 25 to 45%, timber 24 to 31%; floors about 50/31/18%; 22 to 30% of plots with a yard building. Alike in kind. Timber is lower here, for nothing burns and nothing is salvaged yet. Yards are built over about twice as often: the `full` guess above. No rooms over lanes: north-west Europe has no cover rate, as in the old data. A small town shows them (`tests/common/test_outbuildings.py`). Some yards are given up, "no room in the yard" (3, 14 and 0), as the old draws gave up.
+> - **`look --materials`** colours houses by what they are made of, in the order the culture lists them. The plain picture shows what is built beside a house in a colour of its own. Seed 1 at 1300 is nearly all timber, stone first on the main streets; at 1750 brick and stone are spread through, timber left mostly at the edges and in yards.
+> - **`describe`** is 6,498 words, just under its limit. Shed and Room were made parts of their projects so that their numbers do not show. What could go next: the many numbers of `CutLane`, which no pack sets.
+> - The three kept towns were saved again: houses built before 1200 have other floors, some another material, and some yards are built over from 1075.
+> - **For 4.5 to 4.11:** 4.9 (the Maghreb) gives `SpanLane(condition="lane.cover_rate")` to its houses, with the old rates divided by five (they were for a turn of five years: 0.001, 0.004, 0.007 a turn) and the old words. A room over a lane is a `Building` on a road: check that travellers and lanes do not take it for an obstacle. The old tan yard was built at once with the house; it is not ported. 4.6 (joining, splitting) must carry or end a plot's outbuildings. Nothing checks that the site's rock gives a material's `rock`: such a material is then only had as `imported`.
+>
+> **`docs/redesign/`:** doc 7 showed `material='timber'`; it now shows `materials` and `fill_yard`.
+>
+> **Not caught:** a span is only tried from the house whose plot is on the lane, so a lane between two backs never gets one. `Eyes.years` is a change to the model that no other cause uses yet.
 
 ---
 

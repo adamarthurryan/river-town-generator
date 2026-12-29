@@ -46,6 +46,9 @@ class Eyes:
     """What stands, who is there, and how the times are, as it is now."""
     outlook: Outlook
     """The maps over the town, as they were when people looked round this turn."""
+    years: float = 1.0
+    """How long people have had since they last looked round: the years of this turn. For what each of many
+    does at a rate of his own, such as building in a yard."""
 
 
 class Lack(NamedTuple):

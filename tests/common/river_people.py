@@ -55,7 +55,7 @@ def household(least: float | None = -0.2) -> TakePlot:
     return TakePlot(
         because="Room for one more house",
         form=STRIPS,
-        house=BuildHouse(because="Built again on the same plot", form=FrontHouse(), material=TIMBER.name),
+        house=BuildHouse(because="Built again on the same plot", form=FrontHouse(), materials=(TIMBER,)),
         needs={
             "near.heart": guess(3.2),
             "walk.heart": guess(-10.0),
@@ -80,7 +80,7 @@ TANNER = Craft(
             because="The tannery is built again",
             when_new="Built for a tanner",
             form=FrontHouse(),
-            material=TIMBER.name,
+            materials=(TIMBER,),
             use="tannery",
         ),
         needs={

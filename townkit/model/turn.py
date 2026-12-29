@@ -195,7 +195,8 @@ class Run:
 
     def look_round(self) -> Eyes:
         """The town as people find it now."""
-        return Eyes(self.world.ask, Outlook(self.world, self.weighed, also=self.sorts.reads()))
+        outlook = Outlook(self.world, self.weighed, also=self.sorts.reads())
+        return Eyes(self.world.ask, outlook, years_of(self.world.clock))
 
     def fabric(self) -> Fabric:
         return Fabric(self.world.ask.ground(Ground), self.world.ask.view(self.consequences.built))

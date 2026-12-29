@@ -68,7 +68,7 @@ A sketch. The names will move; the shape is the point. Actors, aims, crafts, cau
 """North-west Europe: timber towns on long plots along the street.
 Research: ideas/settlement-generator.md."""
 from townkit.author import (FLOW, SHORE, Aim, Body, BuildHouse, Craft, Culture, CutLane, Emission, Enclose, FrontHouse, Given, Hall,
-                            Households, Material, Strips, TakePlot, Told, Wall, WidenStreet, above, at_least, busy_streets,
+                            FillYard, Households, Material, Strips, TakePlot, Told, Wall, WidenStreet, above, at_least, busy_streets,
                             few_free_places, guess, households, none_stands)
 from packs.traditions import waterside
 from . import projects                                   # what only this culture does
@@ -78,18 +78,20 @@ STRIPS = Strips(width=(7, 12.5), depth=(28, 44))           # one form, for all w
 WALKING = Walking(errands=(                                 # where they go each day, and how often: the traffic
     Errand(to=HEART), Errand(to=TRADE, often=guess(0.5)), Errand(to=FAITH, often=guess(0.15)),
 ))                                                          # one for all of a people, as the plot form
-HOUSE = BuildHouse(form=FrontHouse(), material='timber', walking=WALKING, because='Built again')
-TANNERY = BuildHouse(form=FrontHouse(), material='timber', use='tannery', walking=WALKING,
+TIMBER = Material(name='timber', lasts=(45, 130), left=(10, 60), burns=True)   # years: kept up, and left
+STONE = Material(name='stone', pull='material.stone.pull', rich=4, rock='stone', carry=120, imported=0.06,
+                 lasts=(140, 320))                          # the context's eras give its pull
+MATERIALS = (TIMBER, STONE)                                 # each made once: the culture and each house share it
+HOUSE = BuildHouse(form=FrontHouse(), materials=MATERIALS, max_floors='building.max_floors', walking=WALKING,
+                   fill_yard=FillYard(material=TIMBER, because='The yard is built over'), because='Built again')
+TANNERY = BuildHouse(form=FrontHouse(), materials=MATERIALS, use='tannery', walking=WALKING,
                      because='The tannery is built again')
 
 
 def culture(site: Site) -> Culture:
     c = Culture(
         name='northwest_europe',                           # the keys of its reasons begin with it
-        materials=(
-            Material(name='timber', lasts=(45, 130), left=(10, 60), burns=True),   # years: kept up, and left
-            Material(name='stone', rock='stone', carry=900, rich=1.5, lasts=(250, 500), left=(40, 150)),
-        ),
+        materials=MATERIALS,
         worn='Worn out',
         walking=WALKING,
     )

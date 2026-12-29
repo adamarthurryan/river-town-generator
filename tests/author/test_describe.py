@@ -65,8 +65,8 @@ def test_the_packs_are_named() -> None:
 
 
 def test_it_can_be_read_in_one_go() -> None:
-    # 5000 until crafts came (4.2), 6100 with compounds (4.3b). What could go first: the many numbers of
-    # `CutLane` and `Yard` that no pack sets, which could be one line each.
+    # 5000 until crafts came (4.2), 6100 with compounds (4.3b), 6500 with materials (4.4). What could go
+    # first: the many numbers of `CutLane` and `Yard` that no pack sets, which could be one line each.
     assert len(describe().split()) < 6500
 
 

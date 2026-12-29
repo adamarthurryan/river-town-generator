@@ -1,17 +1,30 @@
 """A household builds a house on its plot: when it comes, and again when the old one has fallen.
 
-    HOUSE = BuildHouse(because="Built again", form=FrontHouse(), material="timber")
+    HOUSE = BuildHouse(
+        because="Built again",
+        form=FrontHouse(),
+        materials=(TIMBER, STONE),
+        max_floors="building.max_floors",
+        fill_yard=FillYard(material=TIMBER, because="The yard is built over as the town fills"),
+    )
     TakePlot(form=STRIPS, house=HOUSE, ...)
 
 **Why there are two ways to it.** Who takes a plot does so to live there, in the same half year, so the house
 goes up in the act that takes the plot. If it were a want of its own, the plot would lie bare until the next
 turn, for no reason but our clock. When a house falls and its plot does not, there is no place to be chosen,
 and nothing of `take_plot` applies. Then the household wants a house, and this is the project for it. Both
-build by `build_on`. `Households` makes the second want by itself, from the project of the home.
+build by `build_on`. `Households` makes the second want by itself, from the project of the home, and the wants
+of what is built later beside the house: see `townkit.common.outbuildings`.
+
+**What it is built of** is one draw over `materials`, and **how high** two draws, as in the old generator: a
+second floor with a chance of `means + second`, a third with `means x third`, as far as the condition
+`max_floors` allows. The draws belong to the plot and the year.
 """
 
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
+from functools import cached_property
+from types import MappingProxyType
 from typing import Any
 
 import numpy as np
@@ -23,11 +36,14 @@ from townkit.kernel.change import Transaction
 from townkit.kernel.params import Parameters, guess, param
 from townkit.kernel.reasons import Reason, check_facts
 from townkit.kernel.views import View
+from townkit.model.outlook import Outlook
 from townkit.model.projects import Case, Chosen, Options, Project
 
 from .centres import HEART
 from .households import Household, home_of, house_on, last_houses
 from .kinds import Building, Plot
+from .materials import Material, chances, choose
+from .outbuildings import FillYard, SpanLane
 from .walking import ON_FOOT, Walking
 
 
@@ -77,11 +93,17 @@ class BuildHouse(Project[Plot]):
 
     name: str = "build_house"
     form: HouseForm
-    material: str
-    """The name of one of the materials of the culture. It is one for all, until task 4.4 lets each choose."""
+    materials: tuple[Material, ...]
+    """All it may be built of, by one draw. Each is one of the culture's."""
     use: str = "house"
     when_new: str = "A house for a new household"
     when_changed: str = "Put to another use by who moved in"
+    max_floors: str = ""
+    """The condition of the times: the most floors. Without one, one."""
+    second: float = param(guess(0.1), "share", "added to the means, the chance of a second floor", least=0)
+    third: float = param(guess(0.7), "share", "times the means, the chance of a third floor", least=0)
+    fill_yard: FillYard | None = None
+    span_lane: SpanLane | None = None
 
     walking: Walking = ON_FOOT
     takes: float = param(guess(0.5), "years", "from the first beam to living there", least=0)
@@ -90,10 +112,23 @@ class BuildHouse(Project[Plot]):
         super().__post_init__()
         for name, sentence in (("when_new", self.when_new), ("when_changed", self.when_changed)):
             check_facts(name, sentence, self.quotes)
+        if not self.materials:
+            raise ValueError(f"{self}: a house needs one material at least, in `materials`")
 
     @property
     def reads(self) -> tuple[View[Any], ...]:
-        return (self.walking.ways_to(HEART),)
+        return (self.walking.ways_to(HEART), self.the_times)
+
+    @cached_property
+    def the_times(self) -> View[Mapping[str, float]]:
+        """The conditions that it reads: the pull of each material, and how high houses may be."""
+        names = [*dict.fromkeys(one.pull for one in self.materials if one.pull)]
+        names += [self.max_floors] if self.max_floors else []
+
+        def work_out(ask: Any) -> Mapping[str, float]:  # noqa: ANN401
+            return MappingProxyType({name: ask.condition(name) for name in names})
+
+        return View(f"the times, as {self} reads them", work_out, depends=(), conditions=names)
 
     def options(self, case: Case) -> Options[Plot]:
         own = [
@@ -114,24 +149,44 @@ class BuildHouse(Project[Plot]):
     def build_on(
         self, tx: Transaction, plot: Plot, household: Household, chosen: Chosen[Any], why: Reason
     ) -> Building:
-        """Gives up if there is no room for a house."""
-        doorstep = tx.ask.ground(Ground).cell_at(plot.frame.at(0.5, 0))
-        walk = float(chosen.case.outlook.view(self.walking.ways_to(HEART)).distance[doorstep])
+        """Gives up if there is no room for a house, or nothing to build it of."""
+        ground = tx.ask.ground(Ground)
+        outlook = chosen.case.outlook
+        walk = float(
+            outlook.view(self.walking.ways_to(HEART)).distance[ground.cell_at(plot.frame.at(0.5, 0))]
+        )
         outline = self.form.outline(plot, walk, chosen.rng)
         if outline is None:
             tx.give_up("there is no room for a house")
+        material, floors = self.material_and_floors(tx, plot, household, outlook)
         before = tx.ask.view(last_houses).get(plot.id)
         return tx.add(
             Building,
             cause=why,
             geom=outline,
             plot=plot.id,
-            material=self.material,
+            material=material,
             use=self.use,
-            floors=1,
+            floors=floors,
             trade=household.craft.name if household.craft else None,
             replaces=[] if before is None else [before],
         )
+
+    def material_and_floors(
+        self, tx: Transaction, plot: Plot, household: Household, outlook: Outlook
+    ) -> tuple[str, int]:
+        times = outlook.view(self.the_times)
+        rng = tx.ask.draws_of(plot, f"a house of {tx.ask.year}")
+        weights = chances(
+            self.materials, times, tx.ask.ground(Ground), plot.frame.at(0.5, 0), household.means
+        )
+        chosen = choose(weights, rng)
+        if chosen is None:
+            tx.give_up("no material has a pull and a supply here")
+        top = times[self.max_floors] if self.max_floors else 1
+        second = rng.random() < household.means + self.second and top > 1
+        third = rng.random() < household.means * self.third and top > 2
+        return self.materials[chosen].name, 1 + int(second) + int(third)
 
     def move_into(self, tx: Transaction, house: Building, household: Household, why: Reason) -> Building:
         """A house that stood empty. If it is put to another use, the same walls are another building."""

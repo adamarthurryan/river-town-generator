@@ -19,6 +19,7 @@ from townkit.author import (
     Culture,
     CutLane,
     Emission,
+    FillYard,
     FindHeart,
     FoundCompound,
     FrontHouse,
@@ -37,16 +38,44 @@ from townkit.author import (
     unserved,
 )
 
+# Households choose among these by one draw, as the old generator did: by the pull of each, which the times
+# change (see `packs/contexts/medieval_europe.py`), how near its rock is, and what they can pay. How long one
+# stands once nobody keeps it up is not in the old data for stone and brick, so it is the default.
 TIMBER = Material(name="timber", lasts=guess((45, 130)), left=guess((10, 60)))
-# Churches are of stone. They do not wear: whoever holds a compound keeps it up, as in the old generator. How
-# long it stands once nobody does is not in the old data, so it is the default.
-STONE = Material(name="stone", lasts=guess((140, 320)), left=guess((10, 60)))
+# Churches are of stone too. They do not wear: whoever holds a compound keeps it up, as in the old generator.
+STONE = Material(
+    name="stone",
+    lasts=guess((140, 320)),
+    pull="material.stone.pull",
+    rich=guess(4.0),
+    rock="stone",
+    carry=guess(120.0),
+    imported=guess(0.06),
+)
+BRICK = Material(
+    name="brick",
+    lasts=guess((110, 260)),
+    pull="material.brick.pull",
+    rich=guess(3.0),
+    rock="clay",
+    carry=guess(300.0),
+    imported=guess(0.06),
+)
+MATERIALS = (TIMBER, STONE, BRICK)
+FLOORS = "building.max_floors"
 
 STRIPS = Strips(width=guess((7, 12.5)), depth=guess((28, 44)))
 
 HOME = TakePlot(
     form=STRIPS,
-    house=BuildHouse(form=FrontHouse(), material="timber", because="Built again on the same plot"),
+    house=BuildHouse(
+        form=FrontHouse(),
+        materials=MATERIALS,
+        max_floors=FLOORS,
+        # The old plots of strips had their yards built over, in timber whatever the house.
+        fill_yard=FillYard(material=TIMBER, because="The yard is built over as the town fills"),
+        because="Built again on the same plot",
+    ),
     needs={
         "near.heart": guess(3.2),
         "walk.heart": guess(-10.0),
@@ -152,7 +181,8 @@ def tanner(site: Site) -> Craft:
         form=STRIPS,
         house=BuildHouse(
             form=FrontHouse(),
-            material="timber",
+            materials=MATERIALS,
+            max_floors=FLOORS,
             use="tannery",
             because="Built again on the same plot, for the same work",
             when_new="A tannery for a new tanner",
@@ -176,7 +206,7 @@ def tanner(site: Site) -> Craft:
 
 
 def culture(site: Site) -> Culture:
-    c = Culture(name="northwest_europe", materials=(TIMBER, STONE), worn="Worn out and pulled down")
+    c = Culture(name="northwest_europe", materials=MATERIALS, worn="Worn out and pulled down")
     halt = "Travellers rest here, near the crossing" if site.has(CROSSING) else "Travellers rest here"
     c.add(
         Wayfarers(

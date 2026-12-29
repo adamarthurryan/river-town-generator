@@ -30,7 +30,7 @@ from townkit.kernel.views import View
 from townkit.model.projects import Case, Chosen, Column, Options
 
 from .build_house import BuildHouse
-from .households import FindHome, Household, dweller_of, house_on, move_in, move_out
+from .households import FindHome, Household, dweller_of, fall_with_their_houses, house_on, move_in, move_out
 from .kinds import Plot, Road
 from .plot_form import Lot, PlotForm
 
@@ -192,6 +192,7 @@ class TakePlot(FindHome[Lot | Plot]):
         if seller.means >= buyer.means:
             tx.give_up("who lives there is no poorer than the buyer")
         tx.end(house, why)
+        fall_with_their_houses(tx, why)
         move_out(tx, seller)
 
     def sentences(self, key: str) -> dict[str, str]:

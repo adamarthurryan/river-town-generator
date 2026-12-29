@@ -55,7 +55,7 @@ from townkit.model.projects import Case, Chosen, Column, Options, Project
 from townkit.model.works import works_that_keep
 
 from .centres import CentreKind
-from .households import Emission, dweller_of, move_out
+from .households import Emission, dweller_of, fall_with_their_houses, move_out
 from .kinds import Building, Compound, Plot
 from .plot_form import Lot, PlotForm
 from .take_plot import Buys, steps_out
@@ -427,6 +427,7 @@ class FoundCompound(Project[Site]):
         for building in tx.ask.near(Building, plot.geom, 0):
             if building.plot == plot.id:
                 tx.end(building, why)
+        fall_with_their_houses(tx, why)
         tx.end(plot, why)
 
     def name_for(self, ask: Ask, rng: np.random.Generator) -> str:

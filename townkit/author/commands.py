@@ -49,7 +49,7 @@ def run_try(typed: argparse.Namespace) -> int:
 
 def run_look(typed: argparse.Namespace) -> int:
     scenario = sound_scenario(typed.scenario, typed.craft)
-    print(look(scenario, typed.seed, typed.year, typed.field, typed.close, typed.out))
+    print(look(scenario, typed.seed, typed.year, typed.field, typed.close, typed.out, typed.materials))
     return 0
 
 
@@ -155,6 +155,9 @@ def parser() -> argparse.ArgumentParser:
     )
     looks.add_argument(
         "--close", action="store_true", help="only what is round the heart, with the ids of plots"
+    )
+    looks.add_argument(
+        "--materials", action="store_true", help="houses in the colour of what they are built of"
     )
     looks.add_argument("--out", type=Path, metavar="FILE", help=f"where to write it (a name in {FOLDER}/)")
 

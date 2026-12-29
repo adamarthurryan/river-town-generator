@@ -137,7 +137,7 @@ MERCHANT = Craft(
     home=TakePlot(
         because="Near the heart",
         form=STRIPS,
-        house=BuildHouse(because="Built again", form=FrontHouse(), material=TIMBER.name, use="hall"),
+        house=BuildHouse(because="Built again", form=FrontHouse(), materials=(TIMBER,), use="hall"),
         needs={"near.heart": 50.0, "taste": 0.0},
         buys=Buys(because="Sold to a merchant", price=0.1),
     ),

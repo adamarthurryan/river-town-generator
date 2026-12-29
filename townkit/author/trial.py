@@ -18,6 +18,7 @@ from types import ModuleType
 from townkit.common.beginning import SENTENCES
 from townkit.common.households import Household, Households, WithoutHome, WithoutHouse, home_of
 from townkit.common.kinds import Building, Compound, Plot, Road
+from townkit.common.outbuildings import NowAndThen
 from townkit.kernel.people import Group
 from townkit.kernel.reasons import Sentences
 from townkit.kernel.records import Record
@@ -171,11 +172,45 @@ def who_and_what(towns: Sequence[Town]) -> list[Row]:
         ("of these without a home", homeless),
         ("plots", [len(ask.standing(Plot)) for ask in asks]),
         ("of these empty", empty),
-        ("houses", [len(ask.standing(Building)) for ask in asks]),
+        *built_rows(towns),
         ("compounds", [len(ask.standing(Compound)) for ask in asks]),
         ("metres of road", [round(sum(road.geom.length for road in ask.standing(Road))) for ask in asks]),
         ("seconds to grow it", [f"{town.seconds:.1f}" for town in towns]),
     ]
+
+
+def built_rows(towns: Sequence[Town]) -> list[Row]:
+    """Houses, what they were built of over the years, and what was built beside them."""
+    asks = [town.world.ask for town in towns]
+    clock = towns[0].world.clock
+    turns = range(0, clock.turns, max(1, clock.turns // DATES))
+    plots = [{plot.id for plot in ask.ever(Plot)} for ask in asks]
+    standing = [
+        [one for one in ask.standing(Building) if one.plot in on] for ask, on in zip(asks, plots, strict=True)
+    ]
+    houses = [[one for one in some if not one.outbuilding] for some in standing]
+    materials = sorted({one.material for some in houses for one in some})
+    rows: list[Row] = [("houses", [len(some) for some in houses])]
+    for year in [*(clock.first + turn * clock.step for turn in turns), clock.now]:
+        then = [
+            [one for one in ask.stood_in(Building, year) if one.plot in on and not one.outbuilding]
+            for ask, on in zip(asks, plots, strict=True)
+        ]
+        shares = ["/".join(share_of(some, name) for name in materials) for some in then]
+        rows.append((f"of houses in {year}, % of {', '.join(materials)}", shares))
+    for count in sorted({one.floors for some in houses for one in some}):
+        rows.append(
+            (f"of these of {count} floors", [sum(one.floors == count for one in some) for some in houses])
+        )
+    rows.append(
+        ("built in a yard", [sum(one.outbuilding and not one.spans for one in some) for some in standing])
+    )
+    rows.append(("built over a lane", [sum(one.spans for one in some) for some in standing]))
+    return rows
+
+
+def share_of(houses: Sequence[Building], material: str) -> str:
+    return f"{100 * sum(one.material == material for one in houses) / max(1, len(houses)):.0f}"
 
 
 def what_was_done(parts: Parts, towns: Sequence[Town]) -> list[Row]:
@@ -271,7 +306,8 @@ def aims_of(parts: Parts, towns: Sequence[Town]) -> list[tuple[ActorSort, Aim]]:
 
 def craft_of(aim: Aim) -> str | None:
     cause = aim.when
-    return cause.craft.name if isinstance(cause, WithoutHome | WithoutHouse) and cause.craft else None
+    whose = isinstance(cause, WithoutHome | WithoutHouse | NowAndThen)
+    return cause.craft.name if whose and cause.craft else None
 
 
 def crafts_nobody_has(parts: Parts, towns: Sequence[Town]) -> set[str]:

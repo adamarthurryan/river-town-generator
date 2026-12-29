@@ -40,6 +40,10 @@ PLOT_EDGE = (120, 130, 90)
 HOUSE = (150, 62, 40)
 CRAFT = (70, 60, 140)
 EMPTY = (190, 180, 172)
+BESIDE = (205, 140, 110)
+"""What a household built beside its house: in the yard, or over the lane."""
+BY_MATERIAL = ((140, 95, 50), (125, 125, 135), (178, 60, 45), (70, 110, 150), (200, 170, 60), (60, 140, 90))
+"""Houses of each material, in the order in which the culture lists them."""
 YARD = (176, 204, 150)
 YARD_EDGE = (90, 110, 70)
 PAVED = (222, 206, 178)
@@ -91,6 +95,8 @@ class Scene:
     numbers: Sequence[tuple[str, Place]] = ()
     """What is written in a place, if the picture is close enough."""
     shade: Shade | None = None
+    keyed: Sequence[tuple[str, Colour]] = ()
+    """What the key says besides, such as the colour of each material."""
 
 
 # ---- A town as a scene
@@ -102,15 +108,26 @@ def town_scene(
     year: int | None = None,
     shade: Shade | None = None,
     widths: Sequence[float] = WIDTHS,
+    materials: Sequence[str] = (),
 ) -> Scene:
     """What stands now, or what stood in an earlier year. The number of a plot is its id. A street is as wide
-    as `widths` says for its grade, then."""
+    as `widths` says for its grade, then. With the names of `materials`, a house has the colour of its own."""
     year = world.year if year is None else year
     ask = world.ask
     hearts = ask.stood_in(Heart, year)
     plots = ask.stood_in(Plot, year)
     compounds = ask.stood_in(Compound, year)
     public = {compound.id for compound in compounds}
+    buildings = ask.stood_in(Building, year)
+    of = {name: BY_MATERIAL[number % len(BY_MATERIAL)] for number, name in enumerate(materials)}
+
+    def colour(house: Building) -> Colour:
+        if shade:
+            return ON_FIELD
+        if house.plot in public:
+            return PUBLIC
+        return of.get(house.material, ON_FIELD) if materials else colour_of(house, year)
+
     return Scene(
         title=title,
         ground=ask.ground(Ground),
@@ -121,16 +138,16 @@ def town_scene(
         ],
         plots=[plot.geom for plot in plots],
         yards=[(compound.geom, PAVED if compound.ground else YARD) for compound in compounds],
-        houses=[
-            (house.geom, ON_FIELD if shade else PUBLIC if house.plot in public else colour_of(house, year))
-            for house in ask.stood_in(Building, year)
-        ],
+        houses=[(house.geom, colour(house)) for house in buildings],
         names=[
             *((comers.place, comers.begins) for comers in ask.stood_in(Comers, year)),
             *((compound.title, below(compound.geom)) for compound in compounds),
         ],
         numbers=[(str(plot.id), plot.frame.at(0.5, 0.65)) for plot in plots],
         shade=shade,
+        keyed=[(f"built of {name}", colour) for name, colour in of.items()]
+        if materials and not shade
+        else [],
     )
 
 
@@ -147,6 +164,8 @@ NAME_BELOW = 7.0
 def colour_of(house: Building, year: int) -> Colour:
     if any(was_empty(one, year) for one in house.empty):
         return EMPTY
+    if house.outbuilding:
+        return BESIDE
     return CRAFT if house.trade else HOUSE
 
 
@@ -345,9 +364,10 @@ def key_of(scene: Scene) -> list[tuple[str, Colour]]:
         (HOUSE in colours, "house", HOUSE),
         (CRAFT in colours, "house of a craft", CRAFT),
         (EMPTY in colours, "house that stands empty", EMPTY),
+        (BESIDE in colours, "built in a yard, or over a lane", BESIDE),
         (ON_FIELD in colours, "house", ON_FIELD),
     ]
-    return [(text, colour) for is_there, text, colour in there if is_there]
+    return [(text, colour) for is_there, text, colour in there if is_there] + list(scene.keyed)
 
 
 def mixed(one: Colour, other: Colour) -> Colour:

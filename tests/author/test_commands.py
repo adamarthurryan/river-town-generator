@@ -23,7 +23,7 @@ from townkit.kernel.export import save
 from townkit.kernel.params import made_anew
 from townkit.kernel.world import World
 
-from .hamlet import culture
+from .hamlet import TIMBER, culture
 from .hamlet import scenario as hamlet
 
 HAMLET = str(Path(__file__).with_name("hamlet.py"))
@@ -105,7 +105,7 @@ def test_try_warns_of_what_nobody_reads_or_ever_wants() -> None:
     def with_hopes(site: Site) -> Culture:
         people = culture(site)
         household = people.find(Households, "household")
-        rebuild = BuildHouse(form=FrontHouse(), material="timber", because="Never seen")
+        rebuild = BuildHouse(form=FrontHouse(), materials=(TIMBER,), because="Never seen")
         people.change(household, aims=(Aim(name="hope", project=rebuild, when=above("trade", 99)),))
         return people
 

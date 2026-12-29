@@ -41,7 +41,15 @@ from townkit.model.outlook import Outlook
 from townkit.model.times import Measures, Newcomers, Shock, Toll
 from townkit.model.works import SLIVER, Works
 
-from .households import Household, Households, come_to_work, home_of, households, leave
+from .households import (
+    Household,
+    Households,
+    come_to_work,
+    fall_with_their_houses,
+    home_of,
+    households,
+    leave,
+)
 from .kinds import Bridge, Building, Compound, LostGround, NewGround, Plot, Road, Sea
 
 LAND_ITSELF = Sea | NewGround
@@ -61,6 +69,7 @@ def measures(ask: Ask) -> Measures:
 def built(ask: Ask) -> tuple[Piece, ...]:
     """All that fire and wear may know: the houses on plots. A house on a plot that stands empty is kept up by
     nobody. The buildings of a compound are left out, as in the old generator: whoever holds it keeps them up.
+    What is part of a house falls with it, and is left out too.
     """
     plots = ask.standing(Plot)
     on_plots = {plot.id for plot in plots}
@@ -68,7 +77,7 @@ def built(ask: Ask) -> tuple[Piece, ...]:
     return tuple(
         Piece(house.id, house.geom, house.material, house.built_in, left.get(house.plot))
         for house in ask.standing(Building)
-        if house.plot in on_plots
+        if house.plot in on_plots and not house.outbuilding
     )
 
 
@@ -115,6 +124,7 @@ class InATown(Parameters):
         for house in tx.ask.standing(Building):
             if left.get(house.plot) == []:
                 tx.end(house)
+        fall_with_their_houses(tx)
         for one in [*tx.ask.standing(Plot), *tx.ask.standing(Compound)]:
             pieces = left.get(one.road)
             if pieces is not None and (streets := pieces or tx.ask.standing(Road)):
@@ -139,6 +149,7 @@ class InATown(Parameters):
         for house in tx.ask.standing(Building):
             if left.get(house.plot) == []:
                 tx.end(house, why)
+        fall_with_their_houses(tx, why)
 
     def what_is_left(
         self, tx: Transaction, thing: Record[Any], gone: BaseGeometry, why: Reason | None = None
@@ -176,6 +187,7 @@ class InATown(Parameters):
         for house in standing:
             if world.rng(house, str(process)).random() < chances.get(house.id, 0):
                 tx.end(house)
+        fall_with_their_houses(tx)
 
     # ---- Who lives there
 

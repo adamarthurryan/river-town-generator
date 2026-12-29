@@ -20,6 +20,7 @@ from townkit import author
 from townkit.common.beginning import SENTENCES
 from townkit.common.centres import CentreKind
 from townkit.common.fields import fields_of_every_town
+from townkit.common.outbuildings import Outbuilding
 from townkit.kernel.capabilities import Capability
 from townkit.kernel.hints import in_words
 from townkit.kernel.params import Parameter, Parameters, parameters_of
@@ -68,6 +69,9 @@ PARTS: dict[str, tuple[object, ...]] = {
         author.Strips,
         author.BuildHouse,
         author.FrontHouse,
+        Outbuilding,
+        author.FillYard,
+        author.SpanLane,
         author.CutLane,
         author.WidenStreet,
         author.FoundCompound,

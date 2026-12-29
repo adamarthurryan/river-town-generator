@@ -138,15 +138,24 @@ class Households(ActorSort):
 def homes_and_houses(
     home: Project[Any], craft: Craft | None, patience: float, way: Project[Any] | None, margin: float
 ) -> list[Aim]:
-    """What those of one craft want for themselves, or those without any: `home.tanner`, `house.tanner`, and
-    `way.tanner` if they cut a lane of their own."""
+    """What those of one craft want for themselves, or those without any: `home.tanner`, `house.tanner`,
+    `yard.tanner` and `span.tanner` if their house says so, and `way.tanner` for a lane of their own."""
     whose = f".{craft.name}" if craft else ""
     aims = [Aim(name=f"home{whose}", project=home, when=WithoutHome(craft=craft), patience=patience)]
     if isinstance(home, FindHome):
+        # Here and not at the top, for a house knows households.
+        from .build_house import BuildHouse
+        from .outbuildings import NowAndThen
+
         house: Project[Any] = home.house
         aims.append(
             Aim(name=f"house{whose}", project=house, when=WithoutHouse(craft=craft), patience=patience)
         )
+        later = (house.fill_yard, house.span_lane) if isinstance(house, BuildHouse) else ()
+        for name, project in zip(("yard", "span"), later, strict=True):
+            if project is not None:
+                when = NowAndThen(project=project, craft=craft)
+                aims.append(Aim(name=f"{name}{whose}", project=project, when=when, patience=patience))
     if way is not None:
         # Here and not at the top, for a lane knows households: who seeks a home, and where they live.
         from .cut_lane import CutLane, better_behind
@@ -237,8 +246,9 @@ def dweller_of(ask: Ask, plot: Plot) -> Household | None:
 
 @view(depends=(Building,))
 def last_houses(ask: Ask) -> Mapping[int, int]:
-    """The last house that was built on each plot, by the id of the plot. It may have fallen."""
-    return MappingProxyType({house.plot: house.id for house in ask.ever(Building)})
+    """The last house that was built on each plot, by the id of the plot. It may have fallen. What is built in
+    its yard or over the lane is no house."""
+    return MappingProxyType({house.plot: house.id for house in ask.ever(Building) if not house.outbuilding})
 
 
 def house_on(ask: Ask, plot: Plot) -> Building | None:
@@ -246,6 +256,36 @@ def house_on(ask: Ask, plot: Plot) -> Building | None:
     found = ask.view(last_houses).get(plot.id)
     house = None if found is None else ask.find(Building, found)
     return house if house and stands_in(house, ask.year) else None
+
+
+@view(depends=(Building,))
+def outbuildings(ask: Ask) -> Mapping[int, tuple[int, ...]]:
+    """What stands on each plot beside its house, by the id of the plot: a workshop in the yard, a room over
+    the lane. Each by its id."""
+    found: dict[int, tuple[int, ...]] = {}
+    for one in ask.standing(Building):
+        if one.outbuilding:
+            found[one.plot] = (*found.get(one.plot, ()), one.id)
+    return MappingProxyType(found)
+
+
+def outbuildings_on(ask: Ask, plot: Plot) -> list[Building]:
+    return [ask.find(Building, one) for one in ask.view(outbuildings).get(plot.id, ())]
+
+
+def fall_with_their_houses(tx: Transaction, why: Reason | None = None) -> None:
+    """What is part of a house ends if its house has ended. Whoever ends houses calls this after."""
+    ask = tx.ask
+    houses = ask.view(last_houses)
+    year = ask.year
+    # All are looked at before any ends, for each end makes the houses be looked up anew.
+    alone = [
+        some
+        for plot, some in ask.view(outbuildings).items()
+        if plot not in houses or not stands_in(ask.find(Building, houses[plot]), year)
+    ]
+    for one in (number for some in alone for number in some):
+        tx.end(ask.find(Building, one), why)
 
 
 # ---- How they come, move and go

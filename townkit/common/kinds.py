@@ -112,6 +112,9 @@ class Building(Record[Polygon]):
 
     walls_since: Working[int | None] = None
     """The year its walls went up, if they were those of another building before."""
+    outbuilding: Working[bool] = False
+    """Part of the house on its plot, such as a workshop in the yard or a room over the lane. It falls with
+    the house, and wear does not see it by itself."""
 
     @property
     def built_in(self) -> int:

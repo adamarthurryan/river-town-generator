@@ -18,7 +18,7 @@ from townkit.model.turn import Run
 
 from .growing import field_name, grow, number, year_in
 from .picture import Shade, draw, save, town_scene
-from .scenario import Scenario
+from .scenario import Scenario, culture_of
 
 FOLDER = Path("looks")
 """Where pictures go if no file is named. Git leaves it out."""
@@ -35,6 +35,7 @@ def look(
     field: str | None = None,
     close: bool = False,
     file: Path | None = None,
+    materials: bool = False,
 ) -> str:
     """Writes the picture, and says where it is and what is on it."""
     run = grow(scenario, seed, year_in(scenario, year))
@@ -43,10 +44,12 @@ def look(
     title = f"{scenario.name}, seed {seed}, {world.year}: {facts_of(world)}"
     if shade:
         title += f". Field '{shade.field.name}'"
-    scene = town_scene(world, title, shade=shade, widths=street_widths(run.sorts))
+    names = [one.name for one in culture_of(scenario).materials] if materials else []
+    scene = town_scene(world, title, shade=shade, widths=street_widths(run.sorts), materials=names)
     parts = [scenario.name.lower().replace(" ", "-"), str(seed), str(world.year)]
     parts += [field] if field else []
     parts += ["close"] if close else []
+    parts += ["materials"] if materials else []
     path = file or FOLDER / f"{'-'.join(parts)}.png"
     save(draw(scene, NEAR if close else WHOLE, ROUND_THE_HEART if close else None), path)
     lines = [f"{path.resolve()}", title]

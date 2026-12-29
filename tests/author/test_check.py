@@ -137,9 +137,24 @@ MISTAKES: dict[str, tuple[tuple[Swap, ...], str, tuple[str, ...]]] = {
         ("WearRoad: the parameter 'becuse' is not known", "Did you mean 'because'?"),
     ),
     "a material that is not listed": (
-        (('material="timber", because="Built again on', 'material="timbr", because="Built again on'),),
+        (
+            (
+                'materials=(TIMBER,), because="Built again on',
+                'materials=(Material(name="timbr"),), because="Built again on',
+            ),
+        ),
         "house=BuildHouse(",
         ("the material 'timbr' is not known", "Did you mean 'timber'?"),
+    ),
+    "a material made twice": (
+        (
+            (
+                'materials=(TIMBER,), because="Built again on',
+                'materials=(Material(name="timber"),), because="Built again on',
+            ),
+        ),
+        "house=BuildHouse(",
+        ("the material 'timber' is another `Material` than the culture's", "Make it once"),
     ),
     "a second plot form": (
         ((f"{FISHERS_HOME}\n            form=STRIPS", f"{FISHERS_HOME}\n            form=Strips()"),),

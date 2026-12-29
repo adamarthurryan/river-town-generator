@@ -1,8 +1,8 @@
 """North-west Europe from 1000 to 1750, seen from a small town: trade that grows, and people who come.
 
 The numbers come from the old generator, `scenarios/contexts/medieval-europe.toml` and, for how many people
-come, `scenarios/cultures/northwest-europe.toml`. The first says that its dates are the usual ones for the
-region and its numbers guesses. The second names no source.
+come and what builders learn, `scenarios/cultures/northwest-europe.toml`. The first says that its dates are
+the usual ones for the region and its numbers guesses. The second names no source.
 """
 
 from townkit.author import Arrivals, Context, Dated, Era, Growth, guess
@@ -20,11 +20,39 @@ WALL_WORTH = Dated(
     eras=(Era(title="Cannon make walls useless", start=1590, spread=50, to=0.0),),
 )
 
+# The three below are layers of the old culture: what townspeople learn, which comes to them from outside.
+# Before 1180 nobody builds a house of stone, nor one of brick before 1420.
+STONE = Dated(
+    name="material.stone.pull",
+    meaning="how much townspeople want to build a house of stone, next to timber, which is 1",
+    before=0.0,
+    eras=(
+        Era(title="Townspeople begin to build in stone", start=1180, full=1750, spread=50, to=guess(1.05)),
+    ),
+)
+
+BRICK = Dated(
+    name="material.brick.pull",
+    meaning="how much townspeople want to build a house of brick, next to timber, which is 1",
+    before=0.0,
+    eras=(Era(title="Brick comes into use", start=1420, full=1700, spread=60, to=guess(0.8)),),
+)
+
+FLOORS = Dated(
+    name="building.max_floors",
+    meaning="how many floors a house may have",
+    before=guess(2.0),
+    eras=(Era(title="Carpenters learn to build higher", start=1255, spread=40, to=guess(3.0)),),
+)
+
 context = Context(
     name="medieval_europe",
     conditions=(
         TRADE,
         WALL_WORTH,
+        STONE,
+        BRICK,
+        FLOORS,
         Growth(most=guess((80, 340)), middle=guess(1300), width=guess(78)),
     ),
     shocks=(Arrivals(title="people looking for a living", because="They came to find a living"),),

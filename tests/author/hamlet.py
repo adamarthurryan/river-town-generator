@@ -39,7 +39,7 @@ STRIPS = Strips(width=guess((7, 12)), depth=guess((28, 44)))
 
 HOME = TakePlot(
     form=STRIPS,
-    house=BuildHouse(form=FrontHouse(), material="timber", because="Built again on the same plot"),
+    house=BuildHouse(form=FrontHouse(), materials=(TIMBER,), because="Built again on the same plot"),
     needs={
         "near.heart": guess(3.2),
         "walk.heart": guess(-10.0),
@@ -67,7 +67,7 @@ def fisher(site: Site) -> Craft:
             form=STRIPS,
             house=BuildHouse(
                 form=FrontHouse(),
-                material="timber",
+                materials=(TIMBER,),
                 because="Built again near the boats",
                 when_new="Built for a fisher",
             ),

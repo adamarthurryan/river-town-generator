@@ -55,7 +55,7 @@ def test_a_change_leaves_the_pack_as_it_was(people: Culture) -> None:
 def test_what_is_not_changed_is_still_a_guess(people: Culture) -> None:
     people.change(TIMBER, lasts=(60, 140))
     guesses = {one.name: one.guess for one in parameters_of(people.materials[0])}
-    assert guesses == {"lasts": False, "left": True}
+    assert (guesses["lasts"], guesses["left"]) == (False, True)
 
 
 def test_what_a_function_made_is_found_by_its_name(people: Culture) -> None:

@@ -21,7 +21,7 @@ import numpy as np
 from townkit.ground.process import Effect, Falls, Process
 from townkit.kernel.clock import Clock
 from townkit.kernel.names import not_known
-from townkit.kernel.params import Parameters, guess, param, spot_of
+from townkit.kernel.params import Parameters, spot_of
 from townkit.kernel.refusals import refuse
 from townkit.model.actors import ActorSorts
 from townkit.model.fabric import Fabric, Piece
@@ -29,34 +29,8 @@ from townkit.model.times import refuse_twice
 
 from .build_house import BuildHouse
 from .found_compound import FoundCompound
-
-
-class Material(Parameters):
-    """What a house is made of, and how long it lasts. A culture sets the numbers for each it has."""
-
-    name: str
-    lasts: tuple[float, float] = param(
-        guess((60.0, 110.0)), "years", "how old a house of it gets that is kept up: least and most", least=0
-    )
-    left: tuple[float, float] = param(
-        guess((10.0, 60.0)), "years", "how long it stands once nobody keeps it up: least and most", least=0
-    )
-
-    def __post_init__(self) -> None:
-        super().__post_init__()
-        for first, last in (self.lasts, self.left):
-            if first >= last:
-                raise ValueError(f"the material '{self.name}': {first} to {last} years is no span")
-
-    def still_stand(self, age: float, years_left: float) -> float:
-        """The share of its houses that still stand at this age, if they were left so many years ago."""
-        return share_beyond(age, self.lasts) * share_beyond(years_left, self.left)
-
-
-def share_beyond(years: float, bounds: tuple[float, float]) -> float:
-    """The share of what ends between two bounds that is not over after so many years."""
-    first, last = bounds
-    return min(max((last - years) / (last - first), 0), 1)
+from .materials import Material
+from .outbuildings import FillYard
 
 
 class Wear(Process[Fabric]):
@@ -93,15 +67,25 @@ class Wear(Process[Fabric]):
         return 1 - still_stand(clock.now) / before if before else 1
 
     def check_materials(self, sorts: ActorSorts) -> None:
-        """Refuses a house, or a building of a compound, of a material that is not known here."""
-        known = [material.name for material in self.materials]
+        """Refuses what is built of a material that is not known here: a house, whatever a household may
+        choose from, a building in a yard, or one of a compound. One of a known name and other numbers is
+        refused too, for wear would not read them."""
+        known = {material.name: material for material in self.materials}
         for sort, aim, stage in sorts.stages():
-            given: list[tuple[str, Parameters]] = []
+            given: list[tuple[str, Parameters, Material | None]] = []
             if isinstance(stage, BuildHouse):
-                given.append((stage.material, stage))
+                given += [(one.name, one, one) for one in stage.materials]
+            if isinstance(stage, FillYard):
+                given.append((stage.material.name, stage.material, stage.material))
             if isinstance(stage, FoundCompound):
-                given += [(building.material, building) for building in stage.buildings]
-            for material, where in given:
-                if material not in known:
-                    what = f"{sort}, the aim '{aim.name}': the material"
-                    refuse(LookupError(not_known(what, material, known)), spot_of(where))
+                given += [(building.material, building, None) for building in stage.buildings]
+            for name, where, material in given:
+                what = f"{sort}, the aim '{aim.name}': the material"
+                if name not in known:
+                    refuse(LookupError(not_known(what, name, known)), spot_of(where))
+                elif material is not None and material is not known[name]:
+                    text = (
+                        f"{what} '{name}' is another `Material` than the culture's, at "
+                        f"{spot_of(known[name])}. Make it once, and give that to the culture and each house"
+                    )
+                    refuse(ValueError(text), spot_of(where))
