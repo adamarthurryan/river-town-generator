@@ -40,19 +40,19 @@ def run_describe(typed: argparse.Namespace) -> int:
 
 
 def run_try(typed: argparse.Namespace) -> int:
-    text, all_grew = try_out(sound_scenario(typed.scenario), typed.seeds, typed.until)
+    text, all_grew = try_out(sound_scenario(typed.scenario, typed.craft), typed.seeds, typed.until)
     print(text)
     return 0 if all_grew else 1
 
 
 def run_look(typed: argparse.Namespace) -> int:
-    scenario = sound_scenario(typed.scenario)
+    scenario = sound_scenario(typed.scenario, typed.craft)
     print(look(scenario, typed.seed, typed.year, typed.field, typed.close, typed.out))
     return 0
 
 
 def run_explain(typed: argparse.Namespace) -> int:
-    scenario = sound_scenario(typed.scenario)
+    scenario = sound_scenario(typed.scenario, typed.craft)
     print(explain(scenario, typed.seed, at=typed.at, entry_id=typed.id, year=typed.year))
     return 0
 
@@ -103,7 +103,13 @@ def parser() -> argparse.ArgumentParser:
         return one
 
     def scenario_of(one: argparse.ArgumentParser) -> None:
-        one.add_argument("scenario", help="the name of a file in packs/scenarios/, or a path")
+        one.add_argument(
+            "scenario", help="the name of a file in packs/scenarios/, or a path inside the project"
+        )
+
+    def craft_of(one: argparse.ArgumentParser) -> None:
+        about = "let all who come seek a home as this craft does, to see where they would live"
+        one.add_argument("--as", dest="craft", metavar="CRAFT", help=about)
 
     def seed_and_year_of(one: argparse.ArgumentParser) -> None:
         scenario_of(one)
@@ -123,6 +129,7 @@ def parser() -> argparse.ArgumentParser:
         "and nothing to aim at.",
     )
     scenario_of(tries)
+    craft_of(tries)
     tries.add_argument("--seeds", type=seeds_in, default=[1, 2, 3], help="such as 1-3, 7 or 1,4,8-10 (1-3)")
     tries.add_argument("--until", type=int, metavar="YEAR", help="stop in this year, for a small town")
 
@@ -134,6 +141,7 @@ def parser() -> argparse.ArgumentParser:
         "along its edges are metres to the east and to the south, for `explain --at`.",
     )
     seed_and_year_of(looks)
+    craft_of(looks)
     looks.add_argument(
         "--field", help="colour the land by this field, such as near.heart, at the end of that year"
     )
@@ -150,6 +158,7 @@ def parser() -> argparse.ArgumentParser:
         "the average, by field, and why it was given its sentence.",
     )
     seed_and_year_of(explains)
+    craft_of(explains)
     which = explains.add_mutually_exclusive_group(required=True)
     which.add_argument("--at", type=place_in, metavar="EAST,SOUTH", help="what stands there, in metres")
     which.add_argument("--id", type=int, help="of a plot, a house, a road, the heart or a household")

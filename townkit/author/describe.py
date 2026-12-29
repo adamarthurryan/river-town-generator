@@ -21,7 +21,7 @@ from townkit.common.beginning import SENTENCES
 from townkit.common.fields import fields_of_every_town
 from townkit.kernel.capabilities import Capability
 from townkit.kernel.hints import in_words
-from townkit.kernel.params import Parameter, Parameters
+from townkit.kernel.params import Parameter, Parameters, parameters_of
 from townkit.model.actors import ActorSort
 from townkit.model.projects import Project
 
@@ -38,11 +38,12 @@ A pack is Python that describes. It imports `townkit.author` and other packs, an
   `changed(context, THING, number=...)` on anything else. THING is the object itself, imported from its pack.
 All is given by keyword. What has no default must be given. `guess(3)` marks a number without a source, and
 `source(3, "ideas/note.md, part")` says where one is from. Round a pair it is `guess((7, 12))`.
+Lines have 110 characters at most: `ruff format` and `ruff check` see to that.
 A sentence is a plain fact, and is only used where it is true. In braces it may name what is listed under
 `sentences may name`, and nothing else.
 Then run `python -m townkit check <scenario>`, and when it is clean `try` (what came of a few towns, as text),
-`look` (a picture to open) and `explain` (why a thing stands where it does): each has `--help`. `grow` writes
-a town to a file for the viewers, with all its years.
+`look` (a picture to open) and `explain` (why a thing stands where it does): each has `--help`. `--as tanner`
+shows where a craft would live. `grow` writes a town to a file for the viewers, with all its years.
 A pattern to copy: `tests/author/hamlet.py`.
 """
 
@@ -190,7 +191,9 @@ def about_fields() -> str:
     lines = [
         "## Fields\n",
         "What `needs` can weigh, with where each runs from and to. A weight below 0 keeps away from it. "
-        "One that needs a centre is refused by `check` if nobody here makes a centre of that kind.",
+        "One that needs a centre is refused by `check` if nobody here makes a centre of that kind. The "
+        "numbers under a field say how far it reaches, and a pack cannot set them. What fades has a third "
+        "left at its `reach`, and a twentieth at three times that.",
     ]
     names: dict[type, list[str]] = {}
     for field in fields_of_every_town():
@@ -204,6 +207,10 @@ def about_fields() -> str:
             )
             whose = ", ".join(names[type(field)])
             lines.append(f"- {whose}: {field.meaning}. From {low:g} to {high:g}{needs}")
+            lines += [
+                f"  - {one.name}: {plain(one.default)} {one.unit}, {one.meaning}"
+                for one in parameters_of(field)
+            ]
     return "\n".join([*lines, ""])
 
 

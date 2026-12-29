@@ -82,7 +82,7 @@ def test_a_context_is_changed_into_another() -> None:
 def test_keys_begin_with_the_name_of_the_pack() -> None:
     words = put_together(scenario).words()
     assert words(Reason("ford_people.household.home.near.heart")) == "Close to the middle of the hamlet"
-    assert words(Reason("quiet_times.arrivals")) == "There was room here"
+    assert words(Reason("quiet_times.arrivals")) == "They came to find a living"
     # What the vocabulary says by itself has no pack.
     assert words(Reason("people.came")) == "They were here when the town began"
 

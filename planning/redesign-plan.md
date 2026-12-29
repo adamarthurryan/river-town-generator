@@ -1,12 +1,12 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.11 are done, and reviews R3.a and R3.b are held. The next stop is R3.c, together with R3.d, after task 3.11.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). The tasks of phase 3 are done (3.1 to 3.11), and its reviews R3.a and R3.b are held. Work stops now at R3.c and R3.d: see `planning/reviews/r3c-pack/` and `planning/reviews/r3d-trial/`.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
 1. Read, in this order: `CLAUDE.md`; this plan; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md` and `7-authoring-format.md`; then `docs/how-it-works.md`, "Start here" and section 13, for the generator that exists.
 2. The tasks of a phase are done one by one, each by a subagent with the task, its "done when" and the standards below as its brief. A task is not begun before those it needs are done and checked.
-3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. The next is R3.c, together with R3.d, after task 3.11.
+3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. Work stops now at R3.c and R3.d.
 4. The design in `docs/redesign/` is a sketch. Where building shows it to be wrong, change it there, say so, and add a row to `DECISIONS.md`. Do not bend the code to fit the sketch.
 5. The old generator in `rivertown/` is not changed. It is the measure until phase 9.
 6. Nothing in this plan is to be tuned towards a story or a picture. See the principles in `CLAUDE.md`.
@@ -873,6 +873,14 @@ The first phase in which something grows. It is also the trial of the design: if
 > **Not caught:** a viewer that starts to read something new; nothing but the pictures holds the two together.
 >
 > **Handover, 3.11, the packs.** `packs/cultures/northwest_europe.py`, `packs/contexts/medieval_europe.py`, `packs/scenarios/rivertown.py`. They were written by a fresh agent that saw only `describe`, the hamlet and the old data, and no code. `check` found nothing wrong at the first try; what did not make sense was found by `try`, `look` and `explain`. Its log is `planning/reviews/r3c-pack/author-log.md`. The numbers are those of the old data, but for three: homes shun floods more (-2.0), the heart shuns wet ground more (-4.0), and tanners want water more (5.0), or they settled on a hill, 600 m from the river. `trade` and `wall.worth` are there, and nobody reads them yet.
+
+> **Handover, 3.11, before the reviews R3.c and R3.d.** Mended after the log of the first author. The kernel was not opened.
+>
+> - `check` names a condition that nobody reads, as a note: it is no mistake, and the exit code stays 0. New notes go into `notes_on` in `fit.py`.
+> - `describe` gives the numbers of each field, such as how far it reaches, and the length of a line. `try`, `look` and `explain` take `--as tanner`: all who come then settle as tanners do.
+> - `try` names a field that decided and has no sentence in `because_of`. The hamlet has a sentence for `walk.heart`.
+> - A file outside the project is refused with what to do.
+> - **Left for the user,** in the two reviews: how a reason is worded, a least value for a wish ("only where"), and whether to go on. What must change in this plan, with the notes that have no owner, is in `planning/reviews/r3d-trial/README.md`. It is not yet done here.
 
 **3.3 Households as a cohort.** One actor stands for all households of a people. Its members are the households, each with its means and its craft. Its want "a home" has as many places to fill as there are members without one. So options are scored once for all, as today.
 

@@ -40,7 +40,14 @@ def test_what_a_field_needs_and_what_a_sentence_may_name() -> None:
     told = describe()
     [flow] = [line for line in told.splitlines() if line.startswith("- flow.below")]
     assert flow.endswith("Needs FLOW")
+    assert "A place far from the water has it too" in flow
     assert "- sentences may name {one}: " in told
+
+
+def test_how_far_a_field_reaches() -> None:
+    lines = describe().splitlines()
+    [water] = [number for number, line in enumerate(lines) if line.startswith("- water: ")]
+    assert lines[water + 1] == "  - reach: 40 m, how far from the water about a third is left"
 
 
 def test_the_packs_are_named() -> None:

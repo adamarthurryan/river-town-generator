@@ -87,7 +87,8 @@ class Era(Parameters):
 
 
 class Dated(Course):
-    """A condition that history changes: a number at first, and then what each era makes of it."""
+    """A condition that history changes: a number at first, and then what each era makes of it. By itself it
+    does nothing, whatever its name: it counts where a route, an aim, a project or a shock names it."""
 
     before: float = param(1.0, "as the condition", "what it is while no era holds")
     eras: tuple[Era, ...] = ()

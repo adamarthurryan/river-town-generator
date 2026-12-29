@@ -49,6 +49,7 @@ HOME = TakePlot(
     because="Room for one more house",
     because_of={
         "near.heart": "Close to the middle of the hamlet",
+        "walk.heart": "A short walk from the middle of the hamlet",
         "flood": "A dry spot",
     },
 )
@@ -72,7 +73,10 @@ def fisher(site: Site) -> Craft:
             ),
             needs=needs,
             because="Room to dry the nets",
-            because_of={"water": "Close to the boats"},
+            because_of={
+                "water": "Close to the boats",
+                "walk.heart": "A short walk from the middle of the hamlet",
+            },
         ),
     )
 
@@ -104,7 +108,7 @@ context = Context(
     name="quiet_times",
     conditions=(TRADE, Growth(most=guess((40, 40)), middle=guess(1030), width=guess(8))),
     routes=(Route(name="the coast road", side="west", weight=guess(2.0), condition="trade"),),
-    shocks=(Arrivals(title="people looking for a living", because="There was room here"),),
+    shocks=(Arrivals(title="people looking for a living", because="They came to find a living"),),
 )
 
 # ---- The scenario

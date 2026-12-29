@@ -8,14 +8,17 @@ from contextlib import suppress
 from typing import Any
 
 from townkit.common.beginning import SENTENCES
+from townkit.common.households import Households
+from townkit.ground.site import Site
 from townkit.kernel.names import not_known
-from townkit.kernel.params import spot_of
+from townkit.kernel.params import made_anew, spot_of
 from townkit.kernel.refusals import gathering
 from townkit.model.pursue import NOBODY, Attempt, Watcher
 from townkit.model.turn import Run
 from townkit.model.wants import Want
 
 from .check import Findings, StoppedError, check, load, module_of, refused_with_its_line
+from .culture import Culture
 from .scenario import Scenario, begin_town
 
 
@@ -27,12 +30,32 @@ class NotGrownError(Exception):
     """Something is wrong with the scenario, or with this seed of it. The text is as from `check`."""
 
 
-def sound_scenario(name: str) -> Scenario:
-    """The scenario, if `check` finds nothing wrong with it."""
+def sound_scenario(name: str, craft: str | None = None) -> Scenario:
+    """The scenario, if `check` finds nothing wrong with it. With a craft, all who come live by that."""
     findings = check(name)
     if findings.refusals:
         raise NotGrownError(str(findings))
-    return load(module_of(name))
+    scenario = load(module_of(name))
+    return all_as(scenario, craft) if craft else scenario
+
+
+def all_as(scenario: Scenario, craft: str) -> Scenario:
+    """The same, but whoever comes seeks a home, and builds, as those of one craft do. It shows where they
+    would live, for so far nobody who comes takes a craft (4.2)."""
+    [people] = scenario.peoples
+
+    def with_one_home(site: Site) -> Culture:
+        culture = people(site)
+        [households] = (one for one in culture.sorts if isinstance(one, Households))
+        try:
+            home = households.find_craft(craft).home
+        except LookupError as error:
+            raise WrongAskError(str(error)) from None
+        culture.change(households, home=home, crafts=())
+        return culture
+
+    given = {"name": f"{scenario.name} as {craft}", "peoples": (with_one_home,)}
+    return made_anew(scenario, given, spot_of(scenario))
 
 
 def year_in(scenario: Scenario, year: int | None) -> int:

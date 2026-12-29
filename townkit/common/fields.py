@@ -69,7 +69,10 @@ class Water(Field):
 
 class FlowBelow(Field):
     name: str = "flow.below"
-    meaning: str = "how far down running water: 0 beside a centre, 1 well below it, -1 well above it"
+    meaning: str = (
+        "how far down running water: 0 beside a centre, 1 well below it, -1 well above it. A place far from "
+        "the water has it too"
+    )
     low: str = "Upstream"
     high: str = "Downstream"
     runs: ClassVar[tuple[float, float]] = (-1, 1)

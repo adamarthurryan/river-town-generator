@@ -8,6 +8,7 @@ import time
 from collections import Counter
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from townkit.common.beginning import SENTENCES
 from townkit.common.households import Household, Households, WithoutHome, WithoutHouse, home_of
@@ -18,9 +19,11 @@ from townkit.kernel.records import Record
 from townkit.kernel.store import Entry
 from townkit.kernel.world import World
 from townkit.model.actors import ActorSort, Aim
-from townkit.model.pursue import Attempt, Watcher
+from townkit.model.projects import Project
+from townkit.model.pursue import Attempt, Best, Watcher
 from townkit.model.wants import Want
 
+from .fit import conditions_nobody_reads
 from .growing import NotGrownError, aim_of, grow, why_nothing, without_pack, year_in
 from .scenario import Parts, Scenario, put_together
 
@@ -36,6 +39,8 @@ class Tally(Watcher):
         self.done: Counter[str] = Counter()
         self.failed: Counter[tuple[str, str]] = Counter()
         """By the want, and why it came to nothing."""
+        self.no_sentence: Counter[tuple[str, str]] = Counter()
+        """By the want, and the field that decided and has no sentence."""
 
     def wanted(self, want: Want) -> None:
         self.turns_wanted[aim_of(want)] += 1
@@ -48,6 +53,15 @@ class Tally(Watcher):
             self.failed[aim, f"given up: {attempt.given_up}"] += 1
         else:
             self.done[aim] += 1
+            self._look_for_a_sentence(aim, attempt.want.aim.project, attempt.best)
+
+    def _look_for_a_sentence(self, aim: str, project: Project[Any], best: Best) -> None:
+        """A field that decides and has no sentence is most often one that was forgotten."""
+        leading = best.scores.leading(best.place)
+        # The numbers of the project itself, such as a taste, need none.
+        no_need = {*project.because_of, *(column.name for column in project.own)}
+        if leading and leading[0][0] not in no_need:
+            self.no_sentence[aim, leading[0][0]] += 1
 
 
 @dataclass(frozen=True)
@@ -103,6 +117,7 @@ def about(parts: Parts, towns: Sequence[Town]) -> str:
         *table("Who and what is there", who_and_what(towns), seeds),
         *table("Done for each want, so many times", what_was_done(parts, towns), seeds),
         *table("Tried for a want, and came to nothing", what_failed(towns), seeds),
+        *table("Decided by a field that has no sentence in `because_of`", what_has_no_sentence(towns), seeds),
         *table("Fell or ended", what_ended(parts, towns), seeds),
         *table("Sentences given, by so many acts", often, seeds),
         *listed("Sentences never given", never or ["none"]),
@@ -155,11 +170,18 @@ def what_was_done(parts: Parts, towns: Sequence[Town]) -> list[Row]:
 
 
 def what_failed(towns: Sequence[Town]) -> list[Row]:
+    return by_want([town.tally.failed for town in towns])
+
+
+def what_has_no_sentence(towns: Sequence[Town]) -> list[Row]:
+    return by_want([town.tally.no_sentence for town in towns])
+
+
+def by_want(counts: Sequence[Counter[tuple[str, str]]]) -> list[Row]:
     """The most frequent first."""
-    every: Counter[tuple[str, str]] = sum((town.tally.failed for town in towns), Counter())
+    every: Counter[tuple[str, str]] = sum(counts, Counter())
     return [
-        (f"{aim}, {why}", [town.tally.failed[aim, why] for town in towns])
-        for (aim, why), _ in every.most_common()
+        (f"{aim}, {what}", [count[aim, what] for count in counts]) for (aim, what), _ in every.most_common()
     ]
 
 
@@ -252,8 +274,8 @@ def warnings_of(parts: Parts, towns: Sequence[Town]) -> Iterator[str]:
             yield f"seed {town.seed}: nobody who came found a home"
     for craft in sorted(crafts_nobody_has(parts, towns)):
         yield f"nobody has the craft '{craft}'. Its wants and its sentences are left out below"
-    for name in conditions_nobody_reads(parts):
-        yield f"nobody reads the condition '{name}': no route, shock, aim, project or field"
+    for course in conditions_nobody_reads(parts):
+        yield f"nobody reads the condition '{course.name}': no route, shock, aim, project or field"
     for sort, aim in aims_of(parts, towns):
         key = without_pack(sort.reason_key(aim))
         wanted = sum(town.tally.turns_wanted[key] for town in towns)
@@ -268,14 +290,3 @@ def warnings_of(parts: Parts, towns: Sequence[Town]) -> Iterator[str]:
             yield f"'{key}' was wanted in {wanted} turns and never done: {why}"
         if aim in sort.aims and not wanted:
             yield f"'{key}' was never wanted. It would be when this is so: {aim.when}"
-
-
-def conditions_nobody_reads(parts: Parts) -> list[str]:
-    context = parts.context
-    read = {route.condition for route in context.routes}
-    read.update(name for shock in context.shocks for name in shock.conditions)
-    read.update(name for _, aim in all_aims(parts) for name in aim.when.conditions)
-    weights = [*parts.sorts.weights(), *(shock.weights for shock in context.shocks)]
-    views = [view for field in parts.fields.used_by(*weights) for view in field.reads]
-    read.update(name for view in [*views, *parts.sorts.reads()] for name in view.all_conditions)
-    return [course.name for course in context.conditions if course.name not in read]

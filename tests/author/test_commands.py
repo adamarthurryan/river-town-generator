@@ -72,6 +72,32 @@ def test_try_counts_the_same_as_the_town(capsys: pytest.CaptureFixture[str]) -> 
     assert "Room to dry the nets" not in told
 
 
+def test_try_names_a_field_that_decides_and_has_no_sentence() -> None:
+    def without(site: Site) -> Culture:
+        people = culture(site)
+        people.change(people.find(Households, "household").home, because_of={})
+        return people
+
+    title = "Decided by a field that has no sentence"
+    told, _ = try_out(with_other(peoples=(without,)), [1], EARLY)
+    assert "  household.home, near.heart\n" in told.partition(title)[2]
+    told, _ = try_out(scenario, [1], EARLY)
+    # A taste needs none, nor does what only the project knows.
+    assert "taste" not in told.partition(title)[2].partition("Fell or ended")[0]
+
+
+def test_a_craft_that_nobody_takes_can_be_seen(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["try", HAMLET, "--as", "fisher", "--seeds", "1", "--until", str(EARLY)]) == 0
+    told = capsys.readouterr().out
+    assert "Hamlet as fisher, 1000 to 1030" in told
+    assert '"Close to the boats"' in told.partition("Sentences never given")[0]
+    assert "nobody has the craft" not in told
+    file = tmp_path / "fishers.png"
+    typed = ["look", HAMLET, "--as", "fisher", "--year", str(EARLY), "--out", str(file)]
+    assert main(typed) == 0
+    assert file.is_file()
+
+
 def test_try_warns_of_what_nobody_reads_or_ever_wants() -> None:
     def with_hopes(site: Site) -> Culture:
         people = culture(site)
@@ -208,6 +234,7 @@ def test_a_mistake_is_told_as_by_check(tmp_path: Path, capsys: pytest.CaptureFix
     [
         (["look", HAMLET, "--year", "1300"], "runs from 1000 to 1100"),
         (["look", HAMLET, "--field", "near.hart", "--year", "1000"], "Did you mean 'near.heart'?"),
+        (["try", HAMLET, "--as", "fishr"], "Did you mean 'fisher'?"),
         (["explain", HAMLET, "--id", "9999", "--year", "1000"], "nothing has the id 9999"),
         (["explain", HAMLET, "--at", "20,20", "--year", "1000"], "nothing stands at 20,20"),
     ],

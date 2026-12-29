@@ -152,7 +152,7 @@ In B the land takes the ground and that is all it does. The wants arise from the
 
 **Works that take time.** A wall can stand half built for thirty years, and stop when the money does. See the next section.
 
-**The reason is the decision.** A score is a sum of weighted fields. The field that set the winning option apart from the average one *is* the reason, and not the one with the largest share, which may be as large everywhere: `because.traffic = "Frontage on a busy street"`, `because.near.trade = "Close to the market"`. Today that sentence is chosen by an `if` chain in `Town.claim()` that guesses at what the score saw. But the field that set an option apart says "better than elsewhere", and the sentence says "good". So it is only used if the number lies in the better half of what the field can give. If not, the record has the general sentence of the project. (How reasons are worded is asked at review R3.a.)
+**The reason is the decision.** A score is a sum of weighted fields. The field that set the winning option apart from the average one *is* the reason, and not the one with the largest share, which may be as large everywhere: `because.traffic = "Frontage on a busy street"`, `because.near.trade = "Close to the market"`. Today that sentence is chosen by an `if` chain in `Town.claim()` that guesses at what the score saw. But the field that set an option apart says "better than elsewhere", and the sentence says "good". So it is only used if the number lies in the better half of what the field can give. If not, the record has the general sentence of the project. (Agreed at review R3.a, row 383. Review R3.c asks again what is said when the strongest reason is not true.)
 
 ## Long works
 

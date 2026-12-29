@@ -56,9 +56,9 @@ def changed_to(how: str) -> tuple[Swap, ...]:
 # What is planted, how the line begins that is named, and what the message has to say.
 MISTAKES: dict[str, tuple[tuple[Swap, ...], str, tuple[str, ...]]] = {
     "a misspelt field": (
-        (('"walk.heart": guess(-6.0)', '"walk.hart": guess(-6.0)'),),
+        (('"flood": guess(-0.2)', '"flod": guess(-0.2)'),),
         FISHERS_HOME,
-        ("'walk.hart' is not known", "Did you mean 'walk.heart'?", "the aim 'home.fisher'", "steepness"),
+        ("'flod' is not known", "Did you mean 'flood'?", "the aim 'home.fisher'", "steepness"),
     ),
     "a centre that nobody makes": (
         (('"near.heart": guess(3.2)', '"near.trade": guess(3.2)'), ('"near.heart":', '"near.trade":')),
@@ -68,7 +68,7 @@ MISTAKES: dict[str, tuple[tuple[Swap, ...], str, tuple[str, ...]]] = {
     "an actor's name used twice": (
         (("    return c", '    c.add(Households(name="household", title="more", home=HOME))\n    return c'),),
         'c.add(Households(name="household", title="more", home=HOME))',
-        ("the name 'household' already", ".py:91", "`change`"),
+        ("the name 'household' already", ".py:95", "`change`"),
     ),
     "a craft's name used twice": (
         (("(fisher(site),)", "(fisher(site), fisher(site))"),),
@@ -252,13 +252,13 @@ def test_a_misspelt_field_that_would_not_do_either(plant: Plant) -> None:
 
 def test_all_mistakes_are_told_at_once(plant: Plant) -> None:
     findings = plant(
-        ('"walk.heart": guess(-6.0)', '"walk.hart": guess(-6.0)'),
+        ('"flood": guess(-0.2)', '"flod": guess(-0.2)'),
         ("WearRoad(because=", "WearRoad(becuse="),
         ('condition="trade"', 'condition="trad"'),
         ("weight=guess(2.0)", "weight=-1"),
     )
     told = str(findings)
-    assert all(word in told for word in ("walk.heart", "'because'", "'trade'", "Route.weight", "4 mistakes"))
+    assert all(word in told for word in ("'flood'", "'because'", "'trade'", "Route.weight", "4 mistakes"))
 
 
 def test_a_mistake_in_a_function_of_another_pack_names_who_called_it(plant: Plant) -> None:
@@ -276,6 +276,30 @@ def test_what_was_loaded_with_a_fault_is_not_kept(plant: Plant) -> None:
 
 def test_a_scenario_that_there_is_not() -> None:
     assert "the scenario 'no_such' is not known" in str(check("no_such"))
+
+
+def test_a_condition_that_nobody_reads_is_a_note_and_no_mistake(
+    plant: Plant, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    unread = (', condition="trade"', "")
+    findings = plant(unread)
+    assert not findings.refusals
+    [note] = findings.notes
+    assert "planted.py:" in note
+    assert "nobody reads the condition 'trade'" in note
+    assert str(findings).startswith("Nothing is wrong.\n\nOnly a note: ")
+    assert main(["check", str(tmp_path / "planted.py")]) == 0
+    assert "Only a note" in capsys.readouterr().out
+    # Beside a mistake it would only be in the way.
+    assert not plant(unread, ("weight=guess(2.0)", "weight=-1")).notes
+
+
+def test_a_file_outside_the_project_is_told_where_it_may_lie(tmp_path: Path) -> None:
+    file = tmp_path / "far_away.py"
+    file.write_text(HAMLET.read_text(encoding="utf-8"), encoding="utf-8")
+    told = str(check(str(file)))
+    assert f"{file} lies outside the project" in told
+    assert "Copy it into packs/scenarios/" in told
 
 
 def test_the_command(capsys: pytest.CaptureFixture[str]) -> None:

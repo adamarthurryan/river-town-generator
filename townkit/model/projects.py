@@ -167,7 +167,10 @@ class Project[Option](Parameters, ABC):
         for name in self.because_of:
             if name not in self.weights.numbers:
                 text = not_known(f"{self}: the reason", name, self.weights.numbers)
-                advice = " A sentence in `because_of` stands under a name that `needs` weighs"
+                advice = (
+                    " A sentence in `because_of` stands under a name that `needs` weighs. If the name is "
+                    "misspelt in `needs`, mend it there"
+                )
                 refuse(LookupError(text + advice), spot_of(self))
         for name, sentence in {"because": self.because, **self.because_of}.items():
             check_facts(name, sentence, self.quotes)

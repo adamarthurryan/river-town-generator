@@ -13,6 +13,8 @@ wrong, what there is instead, and what to do next. They come from three places:
    way in.
 
 If something is missing that nothing can stand in for, a pack cannot be run any further, and that is said too.
+
+If nothing is wrong there may still be notes. They are no mistakes, and stop nobody.
 """
 
 import ast
@@ -29,7 +31,7 @@ from townkit.kernel.names import nearest, not_declared, not_known
 from townkit.kernel.params import spot_of
 from townkit.kernel.refusals import Refusal, Spot, gathering, is_elsewhere, refuse
 
-from .fit import check_fit
+from .fit import check_fit, notes_on
 from .imports import (
     SITE_IMPORTS,
     Import,
@@ -42,6 +44,7 @@ from .imports import (
 from .scenario import Scenario, put_together, spot_of_function
 
 SCENARIOS = "packs.scenarios"
+PROJECT = Path(__file__).resolve().parents[2]
 
 
 @dataclass(frozen=True)
@@ -51,10 +54,12 @@ class Findings:
     refusals: tuple[Refusal, ...]
     stopped: bool
     """Whether there may be more, since the packs could not be read to the end."""
+    notes: tuple[str, ...] = ()
+    """What is no mistake and yet good to know. They are looked for when nothing is wrong."""
 
     def __str__(self) -> str:
         if not self.refusals:
-            return "Nothing is wrong."
+            return "\n\n".join(["Nothing is wrong.", *(f"Only a note: {note}." for note in self.notes)])
         count = "1 mistake" if len(self.refusals) == 1 else f"{len(self.refusals)} mistakes"
         more = " There may be more: nothing after the last could be looked at." if self.stopped else ""
         return "\n\n".join([*map(str, self.refusals), f"{count}.{more} Mend and check again."])
@@ -69,12 +74,13 @@ def check(name: str) -> Findings:
     there_before = set(sys.modules)
     files: dict[str, Path] = {}
     stopped = False
+    notes: list[str] = []
     with gathering() as found:
         try:
             module = module_of(name)
             files = files_of(module)
             read(files)
-            look_at(load(module), found)
+            notes = look_at(load(module), found)
         except StoppedError:
             stopped = True
     if found:
@@ -83,7 +89,7 @@ def check(name: str) -> Findings:
         for loaded in set(sys.modules) - there_before:
             if getattr(sys.modules[loaded], "__file__", None) in paths:
                 del sys.modules[loaded]
-    return Findings(tuple(found), stopped)
+    return Findings(tuple(found), stopped, tuple(notes))
 
 
 # ---- 1. The files, read
@@ -92,7 +98,15 @@ def check(name: str) -> Findings:
 def module_of(name: str) -> str:
     """The module of a scenario, by whatever it was called."""
     if name.endswith(".py") or "/" in name:
-        module = module_at(Path(name).resolve())
+        path = Path(name).resolve()
+        if path.is_file() and not path.is_relative_to(PROJECT) and file_of(module_at(path)) is None:
+            text = (
+                f"the file {path} lies outside the project, and packs are only imported from inside it: "
+                f"{PROJECT}. Copy it into packs/scenarios/ there, and give its name"
+            )
+            refuse(LookupError(text), None)
+            raise StoppedError
+        module = module_at(path)
     else:
         module = name if "." in name else f"{SCENARIOS}.{name}"
     if file_of(module) is None:
@@ -194,14 +208,17 @@ def load(module: str) -> Scenario:
 # ---- 3. The parts
 
 
-def look_at(scenario: Scenario, found: list[Refusal]) -> None:
+def look_at(scenario: Scenario, found: list[Refusal]) -> list[str]:
+    """Gives back the notes, if nothing was found to be wrong."""
     if len(scenario.peoples) != 1:  # which has been refused
         raise StoppedError
     with refused_with_its_line(spot_of_function(scenario.peoples[0])):
         parts = put_together(scenario)
     with refused_with_its_line(spot_of(scenario)):
         lands = check_fit(parts)
-        if not found:
-            # Whatever else is refused: two reasons with one key. A run should have nothing more to say.
-            parts.words()
-            parts.run(lands[0], seed=1)
+        if found:
+            return []
+        # Whatever else is refused: two reasons with one key. A run should have nothing more to say.
+        parts.words()
+        parts.run(lands[0], seed=1)
+    return notes_on(parts)
