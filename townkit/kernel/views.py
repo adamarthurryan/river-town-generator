@@ -148,7 +148,9 @@ def protect(answer: object, name: str) -> None:
         )
     else:
         for part in parts_of(answer):
-            protect(part, name)
+            # Records are passed over here too: a tuple may hold thousands.
+            if not isinstance(part, Record | Group):
+                protect(part, name)
 
 
 def is_open_dataclass(answer: object) -> bool:

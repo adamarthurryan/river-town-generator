@@ -414,3 +414,7 @@ Tasks 5b.1 to 5b.4, on the branch `claude/oasis-5b`, one commit each. 5b.5 (a to
 - What the oasis taught the site contract, mended and not, is in `docs/redesign/1-foundation.md`, section 1.9. The diff of `kernel`, `ground` and `model` for phase 5b is empty.
 - **Odd:** the oasis medina takes 48 to 80 s (78.6 s alone for seed 8), over the 60 s limit in five seeds. Its map is 20 % larger than the medina's; the dead end and the lanes cost most, the field `water` 0.7 s. In seeds 3 and 6 there is no market and there are no shops, as before. The dead end sometimes finds the nearest street 10,000 m of going away, likely a wall in the way; not looked into.
 - `compare.py --new`: the kept river towns are the same, but for the words of one tanner's cause in rivertown 1 ("Nearness to water", was "to open water"), written again.
+
+### Faster after 5.9b
+
+- **For you:** a speed pass changed no town (nine towns the same, byte for byte) and gained only 0 to 4 s. Medina seed 2 still takes 66 to 69 s, seed 1 58 to 67 s, and the oasis medina 70 and 80 s in seeds 1 and 2: over the 60 s limit. No one place is large; what would help is in the plan, "Faster after 5.9b". Raise the limit, or let a larger change to lanes be done?

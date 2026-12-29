@@ -10,7 +10,7 @@ from shapely import LineString, Point, box
 
 from tests.ground.hand_made_ground import COLUMNS, EAST, IN_RIVER, ROWS, WEST, given, make_ground
 from townkit.ground.features import CROSSING, FLOW, LANDING, SHORE, Crossing, Flow, Landing, Shore
-from townkit.ground.ground import Ground
+from townkit.ground.ground import Ground, along_line
 from townkit.ground.maps import cell_centres
 from townkit.kernel.capabilities import Capability, Contract, check_contracts
 from townkit.kernel.clock import Clock
@@ -215,6 +215,17 @@ def test_flows_run_on_when_the_ground_moves_and_are_not_measured_again() -> None
     after = ground.sink(box(20, 20, 60, 60), depth=1).after
     assert after.metres_below(WEST, [EAST]) == ground.metres_below(WEST, [EAST])
     assert after._along_flows is ground._along_flows  # pyright: ignore[reportPrivateUsage]
+
+
+def test_when_one_flow_of_two_changes_the_other_is_not_measured_again() -> None:
+    ground = make_ground(features=(RIVER_FLOW, BROOK))
+    shorter = Flow(LineString([(20, 190), (90, 190)]))
+    after = make_ground(features=(RIVER_FLOW, shorter))
+    below = after.metres_below((42, 102), [(82, 182), (152, 142)])
+    assert below.tolist() == pytest.approx([40, 40])
+    river = along_line(RIVER_FLOW.line, ROWS, COLUMNS, ground.cell)
+    assert along_line(RIVER_FLOW.line, ROWS, COLUMNS, after.cell) is river
+    assert (after._along_flows[1][0] == river[0]).all()  # pyright: ignore[reportPrivateUsage]
 
 
 def test_without_a_flow_nothing_is_below() -> None:

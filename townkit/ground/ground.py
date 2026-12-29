@@ -18,7 +18,7 @@ from collections.abc import Mapping
 from dataclasses import InitVar, dataclass, field, replace
 from functools import cached_property, lru_cache
 from types import MappingProxyType
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import numpy as np
 import shapely
@@ -30,7 +30,7 @@ from townkit.kernel.capabilities import Capability
 from townkit.kernel.params import Parameters, guess, param
 
 from .features import Crossing, Feature, Flow, Shore, shoreline_of
-from .maps import Cell, Cells, Counts, Marks, Numbers, Place, cell_centres, cells_at, locked
+from .maps import Cell, Cells, Counts, Marks, Numbers, Place, cell_centres, cells_at, locked, same_maps
 from .raster import distance_to, grown, pieces_of, smoothed, ways_from
 from .shapes import GRID, checked_area, polygons_of
 
@@ -269,9 +269,17 @@ class Ground:
         """For each layer of rock, what it costs to cart from its nearest outcrop, in metres of level going.
 
         Nothing is dug on wet ground, where silt lies over the rock. Infinite if the layer comes out nowhere.
+
+        Ground that moves is new ground, but a move may leave the cost and the rock as they were, as when only
+        a feature changes: then the hauls of the ground before are given again.
         """
         dry = ~self.wet & ~self.water
-        return tuple(self._haul_from((self.rock == number) & dry) for number in range(len(self.layers)))
+        outcrops = tuple((self.rock == number) & dry for number in range(len(self.layers)))
+        if _HAULS and _HAULS[0][0] == self.cell and same_maps(_HAULS[0][1], (self.cost, *outcrops)):
+            return _HAULS[0][2]
+        found = tuple(self._haul_from(one) for one in outcrops)
+        _HAULS[:] = [(self.cell, (self.cost, *outcrops), found)]
+        return found
 
     def _haul_from(self, outcrops: Marks) -> Numbers:
         rows, columns = np.nonzero(outcrops)
@@ -494,6 +502,10 @@ class Ground:
         return checked
 
 
+_HAULS: list[tuple[float, tuple[NDArray[Any], ...], tuple[Numbers, ...]]] = []
+"""The cell, the cost and the outcrops of each layer, and the hauls, of the ground whose hauls were last
+worked out."""
+
 MAPS: Mapping[str, type[np.generic]] = MappingProxyType(
     {
         "elevation": np.float64,
@@ -515,15 +527,22 @@ def along_lines(
 
     It takes up to half a second. The answer is kept outside the ground, for a move does not change it.
     """
-    easts, souths = cell_centres(rows, columns, cell)
-    places = np.asarray(shapely.points(easts, souths))
     along = np.zeros((len(lines), rows, columns))
     for number, line in enumerate(lines):
-        along[number] = shapely.line_locate_point(line, places)
+        along[number] = along_line(line, rows, columns, cell)[0]
     if len(lines) < 2:
         return locked(np.zeros((rows, columns), np.int64)), locked(along)
-    nearest = np.argmin([shapely.distance(line, places) for line in lines], axis=0)
+    nearest = np.argmin([along_line(line, rows, columns, cell)[1] for line in lines], axis=0)
     return locked(nearest), locked(along)
+
+
+@lru_cache(maxsize=32)
+def along_line(line: LineString, rows: int, columns: int, cell: float) -> tuple[Numbers, Numbers]:
+    """How far along one line, and how far from it, the middle of each cell is. Kept for each line, for when
+    one flow of several changes, as a channel that dries, the others stay as they were."""
+    easts, souths = cell_centres(rows, columns, cell)
+    places = np.asarray(shapely.points(easts, souths))
+    return locked(shapely.line_locate_point(line, places)), locked(shapely.distance(line, places))
 
 
 @dataclass(frozen=True, eq=False)

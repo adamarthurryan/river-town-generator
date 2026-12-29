@@ -31,12 +31,13 @@ from typing import Any, ClassVar
 
 import numpy as np
 import shapely
+from numpy.typing import NDArray
 from shapely import LineString, Point, Polygon, box
 from shapely.geometry.base import BaseGeometry
 
 from townkit.ground.field import Places, Unit
 from townkit.ground.ground import Ground
-from townkit.ground.maps import Cell, Cells, Counts, Marks, Numbers, Place
+from townkit.ground.maps import Cell, Cells, Counts, Marks, Numbers, Place, same_maps
 from townkit.ground.raster import Ways, ways_from
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import Transaction
@@ -401,10 +402,26 @@ class CutLane(LaysWay[Target]):
 @view(depends=(streets,), ground=True, overlay=True)
 def over_ground_to_streets(ask: Ask) -> Numbers:
     """What it costs to go from each cell to the nearest street over the ground, in metres of level going. A
-    lane costs no less, and more where it is cut through plots or goes round what is in its way."""
+    lane costs no less, and more where it is cut through plots or goes round what is in its way.
+
+    A street that changes and keeps its cells, as one made wider, changes neither the ground nor where the
+    streets are: so the last answer is given again, as for the ways to a centre."""
     ground = ask.ground(Ground)
-    rows, columns = np.nonzero(ask.view(streets, now=True).ids != NO_STREET)
-    return ways_from(ground.cost, (rows, columns), ground.cell).distance
+    marks = ask.view(streets, now=True).ids != NO_STREET
+    if (
+        _OVER_GROUND
+        and _OVER_GROUND[0][0] == ground.cell
+        and same_maps(_OVER_GROUND[0][1], (ground.cost, marks))
+    ):
+        return _OVER_GROUND[0][2]
+    rows, columns = np.nonzero(marks)
+    found = ways_from(ground.cost, (rows, columns), ground.cell).distance
+    _OVER_GROUND[:] = [(ground.cell, (ground.cost, marks), found)]
+    return found
+
+
+_OVER_GROUND: list[tuple[float, tuple[NDArray[Any], ...], Numbers]] = []
+"""The cell, the cost of the ground and the cells of the streets, and the answer, the last time."""
 
 
 def apart_from(ask: Ask) -> list[Polygon]:
