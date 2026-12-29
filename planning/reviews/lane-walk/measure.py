@@ -3,6 +3,7 @@
 python planning/reviews/lane-walk/measure.py grow CODE NAME SEED [--story]   # one town, grown by the code in CODE
 python planning/reviews/lane-walk/measure.py grow CODE m0.4 SEED --margin 0.4  # the same with another margin
 python planning/reviews/lane-walk/measure.py look                            # the tables and the sheets
+python planning/reviews/lane-walk/measure.py look3                           # the same, of the third trial
 
 Seconds are fairer from towns grown one at a time without `--story`, as tbefore and tafter.
 
@@ -23,10 +24,12 @@ HERE = Path(__file__).parent
 FOLDER = HERE.parents[2] / "looks" / "lane-walk"
 """Git leaves it out."""
 SEEDS = (1, 2, 3, 4, 5, 6, 7, 8)
-PICTURES = {seed: (1750,) if seed in (1, 2, 4, 7) else () for seed in SEEDS}
+PICTURES = {seed: ((1300, 1750) if seed == 1 else (1750,)) if seed in (1, 2, 4, 7) else () for seed in SEEDS}
 MARGINS = {"m0.0": 0.0, "m0.4": 0.4, "after": 0.8, "m1.2": 1.2}
 """The margin of `frontage`, and the name of the towns grown with it. 0.8 is the pack's."""
 MARGIN_SEEDS = (1, 2)
+JUDGED = {"j0.0": 0.0, "j0.4": 0.4, "j0.8": 0.8}
+"""The third trial, a lane judged by the lots along it: the margin, and the name of the towns grown with it."""
 LAST = 1750
 METRES = 1000
 """How much of the map round the heart a picture shows."""
@@ -233,9 +236,41 @@ def look() -> None:
     save_sheet(HERE / "margins.png", rows)
 
 
+def look3() -> None:
+    """The third trial beside the towns before the trials and the second trial ("after", margin 0.8)."""
+    from PIL import Image
+
+    sys.path.insert(0, str(HERE.parents[2]))
+    from townkit.author.picture import save_sheet
+
+    print("| Towns | Pieces of lane | Empty at the end | Half, nine in ten within, at ~175 homes |", end="")
+    print(" At the end | Seconds |")
+    print("| --- | --- | --- | --- | --- | --- |")
+    for name in ("before", "after", *JUDGED):
+        towns = [json.loads((FOLDER / f"{name}-{seed}.json").read_text()) for seed in SEEDS]
+        at = [row for one in towns if (row := next((row for row in one["spread"] if row[1] >= 175), None))]
+        end = [one["spread"][-1] for one in towns]
+        cells = [
+            f"{sum(one['pieces'] for one in towns)} ({', '.join(str(one['pieces']) for one in towns)})",
+            str(sum(one["empty"] for one in towns)),
+            f"{ranged([row[2] for row in at])}; {ranged([row[3] for row in at])}",
+            f"{ranged([row[2] for row in end])}; {ranged([row[3] for row in end])}",
+            f"{np.mean([one['seconds'] for one in towns]):.1f}",
+        ]
+        print(f"| {name} | " + " | ".join(cells) + " |")
+    columns = ("before", "after", *JUDGED)
+    rows = [[Image.open(FOLDER / f"{name}-{seed}-1750.png") for name in columns] for seed in MARGIN_SEEDS]
+    save_sheet(HERE / "judged.png", rows)
+    save_sheet(HERE / "judged-1300.png", [[Image.open(FOLDER / f"{name}-1-1300.png") for name in columns]])
+
+
+def ranged(metres: list[float]) -> str:
+    return f"{np.mean(metres):.0f} m ({min(metres):.0f} to {max(metres):.0f})"
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("what", choices=("grow", "look"))
+    parser.add_argument("what", choices=("grow", "look", "look3"))
     parser.add_argument("code", type=Path, nargs="?")
     parser.add_argument("name", nargs="?")
     parser.add_argument("seed", type=int, nargs="?")
@@ -244,5 +279,7 @@ if __name__ == "__main__":
     given = parser.parse_args()
     if given.what == "grow":
         grow(given.code, given.name, given.seed, given.story, given.margin)
-    else:
+    elif given.what == "look":
         look()
+    else:
+        look3()

@@ -8,8 +8,10 @@
 **Who wants what.** Whoever holds the aim `frontage` wants a lane while the free places that would do run
 short against those who seek a home (`few_free_places`). A craft may open a lane of its own to ground that
 suits it (`Craft.way`), if no free place suits it as well by a margin (`better_behind`). Both measure the
-place the lane would go to now, as it would choose and lay it out (`CutLane.goes_to`), and not the best
-ground behind: a lane that is cut elsewhere, or cannot be cut, does not give what that ground promises.
+lane that would be cut now, as it would choose and lay it out (`CutLane.goes_to`), by the lots along it
+(`CutLane.offers`): the best of them, as many as seek. Not the best ground behind: a lane that is cut
+elsewhere, or cannot be cut, does not give what that ground promises. Nor its far end alone: that is its
+worst lot, and those near its mouth are nearer the heart and have neighbours.
 **Among which options.** Places on deep ground behind the streets: further from any street than `gap`, not
 steep, not flooding, away from the water, and not on or near what stands apart. They are weighed by the fields
 that `needs` names, read as a lot at the end of a lane to the nearest street would be, with the walk down the
@@ -51,8 +53,9 @@ from townkit.model.works import works_that_keep
 from .consequences import IN_A_TOWN, InATown
 from .households import Craft, Household, home_of
 from .kinds import Compound, Hall, Landmark, Plot, Road, Wall
+from .plot_form import Lot, PlotForm
 from .road_net import lay, smooth_line
-from .take_plot import TakePlot
+from .take_plot import MIDDLE, TakePlot
 from .walking import NEW_STREET, NO_STREET, Streets, streets
 
 KEEP_APART: tuple[type[Compound | Landmark], ...] = (Compound, Landmark)
@@ -177,13 +180,15 @@ class CutLane(Project[Target]):
         rough += self.weights.numbers["opens"] * self.opens(behind)
         return behind.part(spread(behind.cells, rough, self.spacing / ask.ground(Ground).cell))
 
-    def goes_to(self, eyes: Eyes) -> Places | None:
-        """Where a lane would be cut now: the best place that it can reach, as it chooses when it is carried
-        out. It is laid out as then, and nothing is changed. None if it can reach none."""
+    def goes_to(self, eyes: Eyes) -> tuple[Target, LineString] | None:
+        """Where a lane would be cut now, and its line: to the best place that it can reach, as it chooses
+        when it is carried out. It is laid out as then, and nothing is changed. None if it can reach none."""
         tried = self.ranked(eyes.ask, eyes.outlook)
         for row in range(len(tried)):
-            if isinstance(self.plan(eyes.ask, target_of(tried, row)), LineString):
-                return tried.part([row]).places
+            target = target_of(tried, row)
+            line = self.plan(eyes.ask, target)
+            if isinstance(line, LineString):
+                return target, line
         return None
 
     def opens(self, behind: Behind) -> Numbers:
@@ -226,14 +231,55 @@ class CutLane(Project[Target]):
         shapes += apart_from(ask)
         return ground.cells_in(shapely.union_all(shapes)) if shapes else np.zeros(ground.water.shape, bool)
 
-    def offers(self, eyes: Eyes, project: Project[Any]) -> float | None:
-        """How well the place a lane would be cut to now suits those of a project, as a lot there would. None
-        if no lane can be cut, or if the place lacks what the project cannot do without (`only_where`)."""
-        place = self.goes_to(eyes)
-        if place is None or not project.would_do(eyes.outlook, place)[0]:
+    def offers(self, eyes: Eyes, home: TakePlot, seeking: int) -> float | None:
+        """How well the lane that would be cut now suits those who seek a home by `home`: the average score of
+        its best lots, as many as seek, or all it has if they are fewer. Each who seeks takes one lot, so this
+        is what the lane gives them, and neither its best lot alone nor its worst. None if no lane can be cut,
+        or if none of its lots has what they cannot do without (`only_where`)."""
+        going = self.goes_to(eyes)
+        if going is None:
             return None
-        weights = project.field_weights(f"{self}, for {project}")
-        return float(eyes.outlook.score(weights, place).total[0])
+        places = self.lots_on(eyes.ask, going[1], home.form)
+        if not len(places):
+            return None
+        will_do = home.would_do(eyes.outlook, places)
+        if not will_do.any():
+            return None
+        weights = home.field_weights(f"{self}, for {home}")
+        scores = np.sort(eyes.outlook.score(weights, places).total[will_do])[::-1]
+        return float(scores[: max(1, seeking)].mean())
+
+    def lots_on(self, ask: Ask, line: LineString, form: PlotForm) -> Places:
+        """The lots a lane along this line would have, by the plot form, that what stands now leaves free.
+        They are read as the fields will read them once it is cut: each faces a street not there yet, with its
+        front where the lane joins a street, the nearer way along the lane, and the walk from its middle to
+        there counted, in a straight line. Nobody passes yet, and nobody lives on the lane yet.
+
+        The lots of a lane are drawn from its pieces once they stand. These are drawn from the place where
+        the lane begins, and are only alike: a measure, and no draw of any thing."""
+        ground = ask.ground(Ground)
+        start, end = line.coords[0], line.coords[-1]
+        ends = [start]
+        # A lane goes on to a street on the other side, or ends behind the streets.
+        if ask.view(streets, now=True).distance[ground.cells_at(np.array([end]))][0] <= ground.cell:
+            ends.append(end)
+        rng = np.random.default_rng([round(start[0] * 10), round(start[1] * 10)])
+        frames = [frame for frame in form.lots_along(line, rng) if ground.outline.contains(frame.part())]
+        if not frames:
+            return Places(np.zeros((0, 2)), np.zeros((0, 2)), [])
+        area = line.buffer(form.setback + max(frame.depth for frame in frames))
+        taken = [plot.geom for plot in ask.near(Plot, area, 0)]
+        taken += [works.geom for works in works_that_keep(ask, area)]
+        taken += form.lasting(ask, area)
+        lots = form.table_of([Lot(NEW_STREET, frame, frame.part(), 0.0) for frame in frames])
+        free = form.what_is_left(lots, taken)
+        if not len(free):
+            return Places(np.zeros((0, 2)), np.zeros((0, 2)), [])
+        middles = np.array([lot.frame.at(0.5, MIDDLE) for lot in free], float).reshape(-1, 2)
+        along = np.array([line.project(Point(lot.frame.at(0.5, 0))) for lot in free], float)
+        nearer_end = along > line.length / 2 if len(ends) > 1 else np.zeros(len(along), bool)
+        fronts = np.where(nearer_end[:, None], np.array(ends[-1]), np.array(ends[0]))
+        return Places(middles, fronts, np.full(len(middles), NEW_STREET))
 
     # ---- Carrying it out
 
@@ -398,7 +444,8 @@ class Compared:
     free: Numbers
     """For each free place, by the fields alone."""
     behind: float | None
-    """None if no lane can be cut, or if it would go where it is of no use to them."""
+    """What the lane offers them (`CutLane.offers`). None if no lane can be cut, or if it would go where it is
+    of no use to them."""
 
 
 _LAST: dict[str, tuple[tuple[object, ...], Compared]] = {}
@@ -406,16 +453,17 @@ _LAST: dict[str, tuple[tuple[object, ...], Compared]] = {}
 is the same again as long as nobody has built anything, nor cut a lane: so it is not worked out again."""
 
 
-def compare(eyes: Eyes, home: TakePlot, lane: CutLane) -> Compared:
-    """The free places, and where a lane would be cut, as they suit those who find a home by `home`."""
+def compare(eyes: Eyes, home: TakePlot, lane: CutLane, seeking: int) -> Compared:
+    """The free places, and the lane that would be cut, as they suit `seeking` who find a home by `home`."""
     ask = eyes.ask
     # Whatever changes the one or the other changes one of these answers. Each is a new object then.
     given = (eyes.outlook, home, lane, ask.view(home.form.free_lots), ask.view(streets, now=True), ask.year)
     last = _LAST.get("compared")
     if (
         last
-        and len(last[0]) == len(given)
-        and all(one is other for one, other in zip(last[0], given, strict=True))
+        and len(last[0]) == len(given) + 1
+        and all(one is other for one, other in zip(last[0], given, strict=False))
+        and last[0][-1] == seeking
     ):
         return last[1]
     _, places, _ = home.free_places(ask)
@@ -423,8 +471,8 @@ def compare(eyes: Eyes, home: TakePlot, lane: CutLane) -> Compared:
     free = eyes.outlook.score(weights, places).total if len(places) else np.zeros(0)
     # A place without what they cannot do without will not do, however good it is in all else.
     free = free[home.would_do(eyes.outlook, places)] if len(places) else free
-    found = Compared(free, lane.offers(eyes, home))
-    _LAST["compared"] = (given, found)
+    found = Compared(free, lane.offers(eyes, home, seeking))
+    _LAST["compared"] = ((*given, seeking), found)
     return found
 
 
@@ -450,10 +498,11 @@ class FewFreePlaces(Cause):
 
     def look(self, eyes: Eyes, actor: Group) -> Lack:
         """0 while places enough will do, and 1 when none will."""
-        wanted = self.enough * len(seekers(eyes.ask, None))
+        seeking = len(seekers(eyes.ask, None))
+        wanted = self.enough * seeking
         if not wanted:
             return Lack(0)
-        compared = compare(eyes, self.home, self.lane)
+        compared = compare(eyes, self.home, self.lane, seeking)
         if compared.behind is None:
             return Lack(0)
         will_do = int((compared.free >= compared.behind - self.margin).sum())
@@ -483,9 +532,10 @@ class BetterBehind(Cause):
     def look(self, eyes: Eyes, actor: Group) -> Lack:
         if not isinstance(self.home, TakePlot):
             raise TypeError(f"{self}: a lane of one's own is for those who take a plot, by `TakePlot`")
-        if not seekers(eyes.ask, self.craft):
+        seeking = len(seekers(eyes.ask, self.craft))
+        if not seeking:
             return Lack(0)
-        compared = compare(eyes, self.home, self.lane)
+        compared = compare(eyes, self.home, self.lane, seeking)
         free, best = compared.free, compared.behind
         if best is None or (len(free) and best <= free.max() + self.margin):
             return Lack(0)

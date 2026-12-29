@@ -76,3 +76,77 @@ Seeds 1 to 8, after the mend. Only the margin of `frontage` differs (a scratch c
 python planning/reviews/lane-walk/measure.py grow CODE NAME SEED [--story] [--margin 0.4]   # one town
 python planning/reviews/lane-walk/measure.py look                                          # the tables and the sheets
 ```
+
+## Third trial: a lane judged by its plots
+
+The user asked for two things together, and nothing else: judge a lane by the plots along it, and measure the margin again. No cut-off, no change of weights or patience, no lanes laid ahead of need.
+
+### What was changed
+
+- **The lots of the planned lane.** `CutLane.goes_to` now gives the place and the laid-out line. `CutLane.lots_on` lays the plot form's `lots_along` on that line, keeps those that what stands now leaves free (plots, kept works, streets, water, yards), and reads them as the fields will once the lane stands: each faces a street not there yet (`NEW_STREET`), its front where the lane joins a street (the nearer end, if the lane goes through), and the walk from its middle to there is counted, in a straight line. Nobody passes. Neighbours are the homes that stand now; nobody lives on the lane yet.
+- **What the lane offers** (`CutLane.offers`): the average score of its best lots, as many as seek a home (all its lots if they are fewer; one at least). Why this and not the best lot alone: each who seeks takes one lot, so this is what the lane gives *them*. The best lot alone is often a corner by the mouth, and would promise one good place to ten households. The far end alone, as before, is the lane's worst lot. `few_free_places` passes the number who seek a home; `better_behind` the number of the craft who seek.
+- The lots are drawn from a generator seeded by where the lane begins. They are a measure and no thing; the lane's own lots are drawn from its pieces once it stands. No new number was needed.
+- Tests: `test_a_lane_is_measured_by_the_best_of_its_lots_as_many_as_seek`, `test_lots_that_stand_on_plots_are_not_offered`; two tests follow the new `goes_to`.
+
+### The numbers
+
+Seeds 1 to 8, to 1750. Mean, and the range over the towns. "At ~175 homes" is over the six towns that reach 175 (seeds 3 and 7 do not). Seconds: the margin runs were grown four at a time, so they are only rough. The pack keeps 0.8; the other margins were a scratch change (`measure.py grow ... --margin`).
+
+| Towns | Pieces of lane (by seed) | Empty at the end | Half within, at ~175 homes | Nine in ten within, at ~175 | Half within, at the end | Nine in ten, at the end | Seconds |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Before the trials (9cfedc6) | 105 (22, 19, 7, 17, 13, 8, 9, 10) | 27 | 169 m (152 to 187) | 337 m (290 to 390) | 189 m (160 to 254) | 353 m (286 to 452) | 13.9 |
+| Second trial (1b6a473), 0.8 | 17 (6, 4, 0, 1, 2, 3, 0, 1) | 2 | 256 m (208 to 303) | 408 m (325 to 461) | 261 m (211 to 346) | 419 m (313 to 542) | 12.5 |
+| **Judged by its plots, 0** | 58 (13, 8, 2, 11, 4, 6, 3, 11) | 2 | **184 m (148 to 221)** | 349 m (290 to 412) | 200 m (163 to 261) | 367 m (288 to 465) | 14.1 |
+| **Judged by its plots, 0.4** | 37 (8, 10, 2, 1, 1, 6, 2, 7) | 1 | 240 m (183 to 289) | 390 m (325 to 453) | 228 m (170 to 312) | 392 m (306 to 513) | 14.3 |
+| **Judged by its plots, 0.8** | 17 (8, 2, 0, 1, 1, 0, 3, 2) | 2 | 256 m (219 to 303) | 414 m (344 to 461) | 259 m (184 to 330) | 415 m (306 to 516) | 13.8 |
+| Old generator, seeds 1 to 3 | | | 168 to 189 m | | | | |
+
+Half within at ~175 homes, seed by seed: at 0, 221, 208, (192), 176, 193, 155, (188), 148 m; at 0.8, 303, 259, (217), 250, 219, 252, (184), 256 m.
+
+**At 0.8 the change does almost nothing**: the same 17 pieces and 256 m. **At 0 it does much**: 58 pieces, 2 empty, half the homes within 184 m at 175 homes, near the towns before the trials and the old generator. Nearly every lane is still lived on (seed 2 at 0.8: one lane in 1210, promised 1.64, its best lot gave 2.77 the next turn, 22 homes ever). The kept small towns (to 1200) are unchanged.
+
+### Pictures
+
+![Seeds 1 and 2 in 1750](judged.png)
+
+*Seeds 1 (top) and 2 in 1750. Left to right: before the trials, the second trial, and judged by its plots at margins 0, 0.4 and 0.8. 1000 m round the heart.*
+
+- **Margin 0.** Seed 1: a knot of lanes east and north-east of the heart, behind Trinity Church, all lived on. Seed 2: lanes fill in north of the heart, round St Mary's. But the long arms stay: in seed 1 the street east to St Mary's and the arm north-east; in seed 2 the arms south along the river and south-east to Grayholt. The middle is filled, the ribbons are not shorter.
+- **Margin 0.4.** Seed 1: a ring of lanes south-east of the heart. Seed 2: lanes north of the heart, as at 0. Fewer elsewhere.
+- **Margin 0.8.** Like the second trial: seed 2 has 2 pieces, and both towns are their main roads.
+
+![Seed 1 in 1300](judged-1300.png)
+
+*Seed 1 in 1300, at 175 homes, in the same order.* Before the trials: 9 pieces round the heart. Second trial and 0.8: no lane, all homes on the road east. At 0: 5 pieces, a crescent of lanes beside the heart, as early as before. At 0.4: one.
+
+### Seed 2, 1290: what a lane would offer against the ribbon
+
+The town differs from the second trial by 1290, so plot 626 is not there. Like it: households 618 to 622 took places 425 to 448 m out at the east end. At the start of the turn 5 seek a home.
+
+| | near.heart | walk.heart | traffic | neighbours | steepness | Score, fields only |
+| --- | --- | --- | --- | --- | --- | --- |
+| Ribbon, household 620, 448 m out | +0.10 | −1.10 | +0.81 | +0.44 | 0 | 0.24 (0.41 with its taste) |
+| The lane it would cut, best lot, 117 m out | +1.07 | −0.35 | 0 | 0 | −0.46 | 0.25 |
+| The same lane, best 5 lots, average | +0.93 | −0.40 | 0 | 0 | −0.44 | **0.09** (the offer) |
+| Another option of the lane (the 6th), best lot, 138 m out | +1.17 | −0.32 | 0 | +0.44 | −0.29 | 0.99 (best 5: 0.49) |
+
+- The lane lots near the heart lead by about 1.7 on nearness and the walk. The ribbon leads by 1.25 on traffic and neighbours. The lane chosen also lies on steep ground (−0.44), so its lots are no better than the far end of the ribbon.
+- So 107 of 626 free places "will do" at 0.8 (they need only score −0.71). Even at margin 0, 4 places score 0.09 or more, against 3.8 wanted: no lane.
+- **The lane chooses its place by its own weights** (`near.heart` 3, and depth), and not by steepness. It picks steep ground behind the heart that homes do not want, with 6 lots, while another place it could reach would give 0.49 over five lots. The cause now measures honestly what the lane would give; the lane is not cut where it would give most. Its weights are pack data, so they were not changed.
+
+### What it does to the towns
+
+- Judging a lane by its lots is more honest than its far end, and it is what the cause means. With the margin at 0.8 it changes nothing that shows.
+- The margin now decides. With the walk, the lack of passers and the lots all counted, the margin no longer has to make up for anything the offer leaves out. What is left of its meaning is "what it is worth not to have to cut a lane". 0.8 points is about as much as the whole lead of the walk and nearness at 450 m.
+- Even at 0 the towns keep their long arms. The middle fills in behind the streets; the ends of the roads still grow, for there a lot has passers and neighbours, and its loss on the walk is about made up by them.
+
+### Recommendation
+
+- **Keep the plots-judged lane** (this commit). It is the right measure. It costs about a second a town, roughly measured.
+- **The margin is for the user.** My advice: 0, or near it. With an honest offer, a margin on top of it counts what the lane costs a second time. At 0 the towns come back to 184 m at 175 homes, near 168 to 189 m of the old generator, and almost every lane is lived on. It is not tuning toward a picture so much as removing a number whose reason went away; but it is a judgement, and the pack keeps 0.8 until the user decides.
+- **A finding about the design.** Neither nearness nor the walk holds a town together by itself. The ends of the main roads stay as good as the best lot of a new lane, for traffic and neighbours weigh about as much as the walk saves. The old generator's towns were held by its market and by lanes that came early. Here, at any margin, the arms grow. What would hold them is not in this trial: a market (task 4.7), lanes the lane itself places where homes want them (its weights, which are culture data and need research), or lanes laid ahead of need (ruled out for now).
+
+```
+python planning/reviews/lane-walk/measure.py grow . j0.8 SEED --margin 0.8 [--story]   # one town of this trial
+python planning/reviews/lane-walk/measure.py look3                                     # the table and the sheets
+```

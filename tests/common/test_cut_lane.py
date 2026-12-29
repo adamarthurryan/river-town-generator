@@ -16,7 +16,7 @@ from townkit.common.households import Craft, Household, Households, home_of, hom
 from townkit.common.kinds import Building, Compound, Plot, Road
 from townkit.common.road_net import RoadNet
 from townkit.common.take_plot import TakePlot
-from townkit.common.walking import streets
+from townkit.common.walking import NEW_STREET, streets
 from townkit.ground.field import Places
 from townkit.ground.ground import Ground
 from townkit.kernel.change import Check
@@ -246,12 +246,40 @@ def test_the_place_that_is_measured_is_the_place_the_lane_goes_to() -> None:
     world, _ = settled(90)
     commune_of(world)
     eyes = eyes_of(world, SORTS)
-    measured = LANE.goes_to(eyes)
-    assert measured is not None
-    best = eyes.outlook.score(HOME.field_weights("a test"), measured).total[0]
-    assert compare(eyes, HOME, LANE).behind == pytest.approx(best)
+    going = LANE.goes_to(eyes)
+    assert going is not None
+    target, line = going
+    assert np.allclose(line.coords[-1], target.place) or line.distance(Point(target.place)) < 1
     [chosen] = [one for one in respond(world, SORTS) if one.case.want.aim.name == "frontage"]
-    assert np.allclose(chosen.option.place, measured.middles[0])
+    assert np.allclose(chosen.option.place, target.place)
+
+
+def test_a_lane_is_measured_by_the_best_of_its_lots_as_many_as_seek() -> None:
+    # Its far end is its worst lot: those near its mouth are nearer the heart.
+    world, _ = settled(90)
+    eyes = eyes_of(world, SORTS)
+    going = LANE.goes_to(eyes)
+    assert going is not None
+    target, line = going
+    lots = LANE.lots_on(world.ask, line, HOME.form)
+    assert len(lots) > 4
+    assert (lots.facing == NEW_STREET).all()
+    scores = np.sort(eyes.outlook.score(HOME.field_weights("a test"), lots).total)[::-1]
+    assert LANE.offers(eyes, HOME, 1) == pytest.approx(scores[0])
+    assert LANE.offers(eyes, HOME, 3) == pytest.approx(scores[:3].mean())
+    assert LANE.offers(eyes, HOME, 1000) == pytest.approx(scores.mean())
+    at_the_end = Places(np.array([target.place]), lots.fronts[:1], [NEW_STREET])
+    assert scores[0] > eyes.outlook.score(HOME.field_weights("a test"), at_the_end).total[0]
+    assert compare(eyes, HOME, LANE, 3).behind == pytest.approx(scores[:3].mean())
+
+
+def test_lots_that_stand_on_plots_are_not_offered() -> None:
+    world, _ = settled(90)
+    going = LANE.goes_to(eyes_of(world, SORTS))
+    assert going is not None
+    lots = LANE.lots_on(world.ask, going[1], HOME.form)
+    plots = [plot.geom for plot in world.ask.standing(Plot)]
+    assert not any(plot.contains(Point(middle)) for middle in lots.middles.tolist() for plot in plots)
 
 
 def test_a_place_that_no_lane_can_reach_is_not_measured() -> None:
@@ -261,9 +289,9 @@ def test_a_place_that_no_lane_can_reach_is_not_measured() -> None:
     with act(world) as tx:
         tx.add(Compound, geom=ring, title="A churchyard", road=0)
     assert first.place in [target.place for target in table_of(world).options.what]
-    measured = LANE.goes_to(eyes_of(world, SORTS))
-    assert measured is not None
-    assert not np.allclose(measured.middles[0], first.place)
+    going = LANE.goes_to(eyes_of(world, SORTS))
+    assert going is not None
+    assert not np.allclose(going[0].place, first.place)
     assert isinstance(LANE.plan(world.ask, first), str)
     nowhere = CutLane(needs={"near.heart": 3.0}, because="A way in", shortest=1000)
     assert nowhere.goes_to(eyes_of(world, SORTS)) is None
