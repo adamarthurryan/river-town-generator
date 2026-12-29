@@ -69,7 +69,7 @@ A sketch. The names will move; the shape is the point. Actors, aims, crafts, cau
 Research: ideas/settlement-generator.md."""
 from townkit.author import (CROSSING, FLOW, POWER, SHORE, Aim, BackToField, Body, BuildHouse, CompoundBuilding, Craft, Culture, CutLane,
                             Draws, Emission, Enclose, FrontHouse, Farmland, Given, Hall, Stronghold, FillYard, Households, JoinPlots, LandValue, Material, Split, Strips, TakePlot,
-                            Told, TownName, Wall, WidenStreet, WorkYard, above, at_least, busy_streets, few_free_places, guess, households, nobody_uses, none_stands)
+                            TakeDown, Told, TownName, Wall, WidenStreet, WorkYard, above, at_least, below, busy_streets, few_free_places, guess, households, nobody_uses, none_stands, stands)
 from packs.traditions import waterside
 from . import projects                                   # what only this culture does
 
@@ -141,11 +141,15 @@ def culture(site: Site) -> Culture:
     c.add(Body(name='ruler', title='ruler', aims=(
         Aim(name='frontage', project=lane, when=few_free_places(home, lane), patience=guess(9)),
         Aim(
-            name='safety', patience=guess(3),                     # years they would go on without it
-            project=Enclose(takes_in=0.9, material='stone', title='Town wall', told=Told(
-                'The town is walled', 'It has {gates} gates. {inside}% of the houses are inside.')),
-            when=above('threat', 0.5) & at_least(households, 90) & none_stands(Wall),
+            name='wall', patience=guess(125),                     # years they would go on without it
+            project=Enclose(takes_in=guess(0.84), material='stone', title='Town wall', each=guess(3),
+                            gate='{place} Gate', closed='The town is walled',
+                            closed_note='It has {gates} gates. {inside}% of the houses are inside.'),
+            when=above('wall.worth', 0.5) & at_least(households, 90) & none_stands(Wall),
+            given=Given(earliest=1220, spread=80, odds=guess(0.78), because='The old date'),
         ),
+        Aim(name='unwall', project=TakeDown(because='Cannon', draws=Draws(households=95, per_year=1.1)),
+            when=below('wall.worth', 0.5) & stands(Wall), patience=guess(62)),
         Aim(
             name='seat', patience=guess(42),
             project=Stronghold(title='The hall', away=guess((85, 220)), centre_of=(POWER,),
@@ -168,6 +172,14 @@ in which it is wanted at all) and a cause that waits for the town (`at_least(hou
 arch at a time at a crossing over water, and then nobody waits there and those who go over it come more
 often (`traffic`). Each may say how many more households live in the town once it stands
 (`draws=Draws(households=..., per_year=...)`), the old `attract`.
+
+**A town wall** (5.2, `Enclose`) goes round the houses nearest the heart on foot, `takes_in` of them, and up
+a stretch at a time (`stretch` metres in `each` years), each with a gate for each main street that crosses it
+(`gate='{place} Gate'`, named after where the road leads) and a postern for the others. It counts only when
+it is closed: `none_stands(Wall)` and the fields `wall.inside` and `wall.outside` (`fields=WALL_FIELDS`). A
+street laid through it later opens a postern at once; `OpenGate`, with `ungated_streets`, is the standing
+want for any crossing that is left. `TakeDown` ends the wall and lays a ring street on its line (the field
+`ring`).
 
 **Compounds and kinds of centre** (4.3b, and after 4.9b). A body founds a compound when households are unserved by its kind of centre: `unserved(mosque, serves=source(115, ...), reach=guess(400))`, the first of `centre_of`. A pack may make kinds of its own, `CentreKind("centre.baths", "a bathhouse")`: people walk to them and are unserved by them, but they have no field. One for the whole town is `unserved(great_mosque, most=1)`: wanted as the town grows, by `serves` households, until one stands.
 

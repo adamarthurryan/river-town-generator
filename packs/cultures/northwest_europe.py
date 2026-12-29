@@ -12,6 +12,7 @@ from townkit.author import (
     FLOW,
     POWER,
     TRADE,
+    WALL_FIELDS,
     Aim,
     BackToField,
     Body,
@@ -25,6 +26,7 @@ from townkit.author import (
     CutLane,
     Draws,
     Emission,
+    Enclose,
     Farmland,
     FillYard,
     FindHeart,
@@ -37,25 +39,32 @@ from townkit.author import (
     LandValue,
     Market,
     Material,
+    OpenGate,
     OpenSquare,
     Site,
     Split,
     Strips,
     Stronghold,
+    TakeDown,
     TakePlot,
     TownName,
+    Wall,
     Wayfarers,
     WearRoad,
     WidenStreet,
     WorkYard,
     Yard,
+    above,
     at_least,
+    below,
     busy_streets,
     few_free_places,
     guess,
     households,
     nobody_uses,
     none_stands,
+    stands,
+    ungated_streets,
     unserved,
 )
 
@@ -120,6 +129,10 @@ HOME = TakePlot(
         "flood": guess(-2.0),
         "neighbours": guess(0.22),
         "taste": guess(0.5),
+        # Inside a wall that is closed, outside it, and on the ring street once it is gone.
+        "wall.inside": guess(0.45),
+        "wall.outside": guess(-0.25),
+        "ring": guess(1.6),
     },
     # The rich look for dear land and clean air, the poor for what is cheap.
     lean={"land_value": guess(1.0), "nuisance": guess(-0.8)},
@@ -372,7 +385,8 @@ LAND_VALUE = LandValue(
 )
 
 
-# ---- The ruler's great works, which were events of the old generator: the hall, the market and the bridge.
+# ---- The ruler's great works, which were events of the old generator: the hall, the market, the bridge and
+# the wall.
 # Their dates, the households they wait for, the odds that a town has them at all and how many more people
 # each draws are the old ones. The old chance in a turn of five years is a patience of 5 / chance years.
 # Phase 7 is to give them causes in place of dates.
@@ -435,6 +449,41 @@ BRIDGE = BuildBridge(
 )
 
 
+# The old wall stood whole at once. Here a stretch of some 150 m goes up in three years, so a wall of 1.2 km
+# takes some 24. That is a guess: town walls in stone were often built over decades, as money came in, and
+# nothing was read here on how long one took.
+WALL = Enclose(
+    because="Raids, and a ruler who wants gates to tax",
+    title="Town wall",
+    material="stone",
+    takes_in=guess(0.84),
+    stretch=guess(150.0),
+    each=guess(3.0),
+    gate="{place} Gate",
+    postern="Postern",
+    gate_cause="Every way in is a place to take a toll",
+    postern_cause="A small door so a lane is not cut off",
+    cleared="Cleared for the wall and its ditch",
+    told="The town is to be walled",
+    note="It is to be {length} m long, and goes up in {stretches} stretches.",
+    closed="The town is walled",
+    closed_note="It has {gates} gates. {inside}% of the houses are inside.",
+    short="Wall",
+)
+
+OPEN_GATE = OpenGate(because="A new lane needed a way through the wall")
+
+UNWALL = TakeDown(
+    because="Cannon have made it useless, and the stone is wanted",
+    gone="Pulled down with the wall",
+    cleared="Cleared for the ring street",
+    draws=Draws(households=guess(95.0), per_year=guess(1.1)),
+    told="The wall comes down",
+    note="Its line becomes a ring street. {outside}% of the houses were already outside.",
+    short="Wall down",
+)
+
+
 def ruler(site: Site) -> Body:
     at_a_crossing = site.has(CROSSING)
     aims = [
@@ -452,6 +501,25 @@ def ruler(site: Site) -> Body:
             when=at_least(households, guess(28)) & none_stands(Market),
             given=Given(because=DATES, earliest=1120, spread=70, odds=guess(0.92)),
             patience=guess(50.0),
+        ),
+        # The old wall waited for 90 households and came between 1220 and 1450, and its chance was 0.08 in a
+        # turn: a patience of 62.5. While walls are worth something, `above` gives a lack of 2, so 125.
+        # Cannon make walls useless (`wall.worth`, the context): then nobody begins one, nor goes on with it.
+        Aim(
+            name="wall",
+            project=WALL,
+            when=above("wall.worth", 0.5) & at_least(households, guess(90)) & none_stands(Wall),
+            given=Given(because=DATES, earliest=1220, spread=80, odds=guess(0.78)),
+            patience=guess(125.0),
+        ),
+        # The old wall had a gate wherever a new lane met it, at once.
+        Aim(name="gate", project=OPEN_GATE, when=ungated_streets(OPEN_GATE), patience=guess(0.5)),
+        Aim(
+            name="unwall",
+            project=UNWALL,
+            when=below("wall.worth", 0.5) & stands(Wall),
+            given=Given(because=DATES, odds=guess(0.75)),
+            patience=guess(62.5),
         ),
     ]
     if at_a_crossing and site.has(FLOW):
@@ -501,6 +569,7 @@ def culture(site: Site) -> Culture:
             )
         ),
         farmland=Farmland(planted="strips", dry="Ploughed strips", wet="Water meadow"),
+        fields=WALL_FIELDS,
     )
     halt = "Travellers rest here, near the crossing" if at_a_crossing else "Travellers rest here"
     c.add(

@@ -43,13 +43,14 @@ from townkit.kernel.change import Transaction
 from townkit.kernel.params import guess, param
 from townkit.kernel.people import Group
 from townkit.kernel.reasons import Reason
-from townkit.kernel.views import view
+from townkit.kernel.views import View, view
 from townkit.model.causes import Cause, Eyes, Lack
 from townkit.model.fields import Weights
 from townkit.model.outlook import Outlook
 from townkit.model.projects import Case, Chosen, Column, Options, Project
 from townkit.model.works import works_that_keep
 
+from .barriers import walled
 from .frame import Frame
 from .households import Craft, Household, home_of
 from .kinds import Compound, Landmark, Plot, Road, Wall
@@ -199,7 +200,9 @@ class CutLane(LaysWay[Target]):
         fit = (depth > self.gap) & (depth <= self.farthest) & ~ground.water[rows, columns]
         fit &= (ground.slope[rows, columns] < self.steep) & ~ground.wet[rows, columns]
         fit &= ground.distance_to_water[rows, columns] > self.bank
-        fit &= ~self.kept_off(ask, ground)[rows, columns]
+        fit &= ~ask.view(self.kept_off)[rows, columns]
+        if kept := [works.geom for works in works_that_keep(ask, ground.outline)]:
+            fit &= ~ground.cells_in(shapely.union_all(kept))[rows, columns]
         # Ground that costs too much to go over, even where nobody lives, is out of reach.
         fit &= ask.view(over_ground_to_streets, now=True)[rows, columns] <= self.most
         rows, columns, depth = rows[fit], columns[fit], depth[fit]
@@ -211,17 +214,25 @@ class CutLane(LaysWay[Target]):
         )
         return Behind((rows, columns), places, depth)
 
-    def kept_off(self, ask: Ask, ground: Ground) -> Marks:
-        """Where no lane may end: on what stands for long, near a yard or a hall, on ground that is kept for a
-        works, and near what stands apart."""
-        shapes: list[BaseGeometry] = [
-            shapely.buffer(thing.geom, self.clear)
-            for kind in (Compound, Landmark, Wall)
-            for thing in ask.standing(kind)
-        ]
-        shapes += [works.geom for works in works_that_keep(ask, ground.outline)]
-        shapes += apart_from(ask)
-        return ground.cells_in(shapely.union_all(shapes)) if shapes else np.zeros(ground.water.shape, bool)
+    @cached_property
+    def kept_off(self) -> View[Marks]:
+        """Where no lane may end: on what stands for long, near a yard or a hall, and near what stands
+        apart. A view of its own, for it is asked for often, and changes seldom. Nor may it end on ground
+        that is kept for a works: see `behind`."""
+
+        def work_out(ask: Ask) -> Marks:
+            ground = ask.ground(Ground)
+            shapes: list[BaseGeometry] = [
+                shapely.buffer(thing.geom, self.clear)
+                for kind in (Compound, Landmark, Wall)
+                for thing in ask.standing(kind)
+            ]
+            shapes += apart_from(ask)
+            return (
+                ground.cells_in(shapely.union_all(shapes)) if shapes else np.zeros(ground.water.shape, bool)
+            )
+
+        return View(f"where {self} may not end", work_out, (Compound, Landmark, Wall), ground=True)
 
     def offers(self, eyes: Eyes, home: TakePlot, seeking: int) -> float | None:
         """How well the lane that would be cut now suits those who seek a home by `home`: the average score of
@@ -347,10 +358,7 @@ class CutLane(LaysWay[Target]):
         area = box(west, north, columns.stop * ground.cell, rows.stop * ground.cell)
         lived = [plot.geom for plot in ask.near(Plot, area, 0) if plot.is_lived_on]
         cost = self.cost(ask, window, lived, in_the_way(ask, GONE_ROUND, area) + apart_from(ask))
-        for wall in ask.near(Wall, area, 0):
-            marks = np.zeros(ground.water.shape, bool)
-            marks[ground.cells_along(wall.geom)] = True
-            cost[marks[window]] = self.wall
+        cost[ask.view(walled)[window]] = self.wall
         return cost
 
     def half_way(self, ask: Ask, found: Streets, ways: Ways, window: Window, end: Numbers) -> list[Place]:

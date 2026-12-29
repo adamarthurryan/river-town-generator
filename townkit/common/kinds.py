@@ -96,6 +96,8 @@ class Road(Record[LineString]):
     narrow lane, as whoever laid it out says."""
     keep: Working[float | None] = None
     """Metres from its middle that no plot may reach, if not as far as the plot form says."""
+    draws: Working[Draw | None] = None
+    """How many more households come to live in the town because it was laid, as a ring street."""
 
 
 @record("plot", detail=OUTLINE)
@@ -212,8 +214,17 @@ class Market(Landmark):
 
 @record("wall", detail=LINE)
 class Wall(Record[LineString]):
+    """A stretch of a town wall. It may stop short of the water."""
+
     title: Saved[str]
     material: Saved[str]
+
+    keep: Working[float | None] = None
+    """Metres from its line where no plot may reach, if not as far as the plot form says."""
+    encloses: Working[Polygon | None] = None
+    """The ground the whole wall goes round, the same for all its stretches."""
+    postern: Working[str] = "Postern"
+    """What a small gate through it is called, whoever opens one."""
 
 
 @record("gate")

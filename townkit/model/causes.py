@@ -149,6 +149,27 @@ class Above(Condition):
         return f"{self.name} is above {self.limit}"
 
 
+class Below(Condition):
+    """A condition of the times is lower than a limit, such as what a wall is worth once there are cannon."""
+
+    name: str
+    limit: float = param(1.0, "as the condition", "what it must be below to call for something")
+
+    @property
+    def origin(self) -> Origin:
+        return Origin.TIMES
+
+    @property
+    def conditions(self) -> tuple[str, ...]:
+        return (self.name,)
+
+    def size(self, eyes: Eyes, actor: Group) -> float:
+        return 1 if eyes.ask.condition(self.name) < self.limit else 0
+
+    def __str__(self) -> str:
+        return f"{self.name} is below {self.limit}"
+
+
 class AtLeast(Condition):
     """A measure of the town is a limit or more. Twice the limit is twice the lack."""
 
@@ -178,6 +199,18 @@ class NoneStands(Condition):
         return f"no {self.kind.kind} stands"
 
 
+class Stands(Condition):
+    """Something of a kind stands in the town, and is finished, such as a wall that may be taken down."""
+
+    kind: type[Record[Any]]
+
+    def size(self, eyes: Eyes, actor: Group) -> float:
+        return 1 if finished(eyes.ask, self.kind) else 0
+
+    def __str__(self) -> str:
+        return f"a {self.kind.kind} stands"
+
+
 def above(name: str, limit: float) -> Condition:
     """A cause for an aim: the condition of the times with this name is above the limit. Several are joined
     with `&`."""
@@ -191,3 +224,12 @@ def at_least(measure: View[Any], limit: float) -> Condition:
 
 def none_stands(kind: type[Record[Any]]) -> Condition:
     return NoneStands(kind=kind)
+
+
+def below(name: str, limit: float) -> Condition:
+    """A cause for an aim: the condition of the times with this name is below the limit."""
+    return Below(name=name, limit=limit)
+
+
+def stands(kind: type[Record[Any]]) -> Condition:
+    return Stands(kind=kind)

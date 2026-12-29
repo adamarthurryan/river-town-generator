@@ -105,6 +105,9 @@ PARTS: dict[str, tuple[object, ...]] = {
         author.OpenSquare,
         author.BuildBridge,
         author.Draws,
+        author.Enclose,
+        author.OpenGate,
+        author.TakeDown,
     ),
     "What else they want": (
         author.Aim,
@@ -118,6 +121,9 @@ PARTS: dict[str, tuple[object, ...]] = {
         author.unserved,
         author.empty_shops,
         author.none_stands,
+        author.stands,
+        author.below,
+        author.ungated_streets,
     ),
     "The times": (author.Context, author.Dated, author.Era, author.Growth, author.Route, author.Arrivals),
 }

@@ -17,6 +17,7 @@ from townkit.author import (
     FLOW,
     POWER,
     TRADE,
+    WALL_FIELDS,
     Aim,
     BackToField,
     Body,
@@ -31,6 +32,7 @@ from townkit.author import (
     CutLane,
     Draws,
     Emission,
+    Enclose,
     Farmland,
     FindHeart,
     Given,
@@ -41,6 +43,7 @@ from townkit.author import (
     LetShops,
     Market,
     Material,
+    OpenGate,
     ShopStreet,
     ShopTrade,
     Site,
@@ -49,6 +52,7 @@ from townkit.author import (
     Stronghold,
     TakePlot,
     TownName,
+    Wall,
     Wayfarers,
     WearRoad,
     WidenStreet,
@@ -60,6 +64,7 @@ from townkit.author import (
     households,
     nobody_uses,
     none_stands,
+    ungated_streets,
 )
 
 from .dead_ends import DeadEnd, Privacy
@@ -137,6 +142,9 @@ HOME = TakePlot(
         "flood": guess(-1.1),
         "neighbours": guess(0.3),
         "taste": guess(0.4),
+        # Inside the wall, or outside it, once it is closed. Gates were shut at night (ideas/research).
+        "wall.inside": guess(0.5),
+        "wall.outside": guess(-0.3),
     },
     # The rich pay for clean air and quiet rather than for a front on the main street. In Tunis a house is
     # valued more the further it stands back from the shops (the research, "Mosques, markets and baths").
@@ -438,9 +446,34 @@ BRIDGE = BuildBridge(
 )
 
 
+# The Almohads began the new walls of Fez under al-Mansur, and al-Nasir finished them in 1204 or 1212: some
+# ten to twenty years for a long circuit of rammed earth (ideas/research/medina-research.md). For the wall
+# of a small town, 1.5 years a stretch of 150 m is a guess. The old wall stood whole at once.
+WALL = Enclose(
+    because="A new dynasty secures its towns",
+    title="Town wall",
+    material="earth",
+    takes_in=guess(0.9),
+    stretch=guess(150.0),
+    each=guess(1.5),
+    gate="Bab {place}",
+    postern="Small gate",
+    gate_cause="Goods are taxed at the gates, and these are shut at night",
+    postern_cause="A small gate so a street is not cut off",
+    cleared="Cleared for the wall",
+    told="The town is to be walled",
+    note="Of rammed earth with lime, {length} m long. It goes up in {stretches} stretches.",
+    closed="The town is walled",
+    closed_note="It has {gates} gates. {inside}% of the houses are inside.",
+    short="Wall",
+)
+
+OPEN_GATE = OpenGate(because="A new lane needed a way through the wall")
+
+
 def great_works(site: Site) -> tuple[Body, ...]:
     """The endowment of the great mosque lays out the suq and lets its shops, the governor builds a kasbah,
-    and the ruler a bridge where the river is crossed."""
+    and the ruler walls the town, and builds a bridge where the river is crossed."""
     endowment = Body(
         name="waqf",
         title="the endowment of the great mosque",
@@ -468,21 +501,27 @@ def great_works(site: Site) -> tuple[Body, ...]:
             ),
         ),
     )
-    if not (site.has(CROSSING) and site.has(FLOW)):
-        return endowment, governor
-    ruler = Body(
-        name="ruler",
-        title="the ruler",
-        aims=(
-            Aim(
-                name="bridge",
-                project=BRIDGE,
-                when=at_least(households, guess(60)) & none_stands(Bridge),
-                given=Given(because=DATES, earliest=1040, spread=80, odds=guess(0.9)),
-                patience=guess(50.0),
-            ),
+    # The old wall waited for 80 households and came between 1070 and 1200, with a chance of 0.12 in a turn
+    # of five years: a patience of 42. Its `latest` is not ported: a want has no last year.
+    walls = (
+        Aim(
+            name="wall",
+            project=WALL,
+            when=at_least(households, guess(80)) & none_stands(Wall),
+            given=Given(because=DATES, earliest=1070, spread=60, odds=guess(0.85)),
+            patience=guess(42.0),
         ),
+        Aim(name="gate", project=OPEN_GATE, when=ungated_streets(OPEN_GATE), patience=guess(0.5)),
     )
+    bridge = Aim(
+        name="bridge",
+        project=BRIDGE,
+        when=at_least(households, guess(60)) & none_stands(Bridge),
+        given=Given(because=DATES, earliest=1040, spread=80, odds=guess(0.9)),
+        patience=guess(50.0),
+    )
+    crossed = site.has(CROSSING) and site.has(FLOW)
+    ruler = Body(name="ruler", title="the ruler", aims=(bridge, *walls) if crossed else walls)
     return endowment, governor, ruler
 
 
@@ -493,7 +532,7 @@ def culture(site: Site) -> Culture:
         materials=MATERIALS,
         worn="Worn out and pulled down",
         land_value=LAND_VALUE,
-        fields=(Privacy(),),
+        fields=(Privacy(), *WALL_FIELDS[:2]),
         maps={"privacy": "Quiet", "land_value": "Land value", "nuisance": "Nuisance"},
         words={
             "begin.title": "A few houses at the ford" if at_a_crossing else "A few houses where tracks meet",

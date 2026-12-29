@@ -236,8 +236,8 @@ class PlotForm(Parameters, ABC):
 
     @staticmethod
     def room_of(thing: Record[Any], metres: float) -> float:
-        """The room left round a thing: what the form says, or what a street says of itself."""
-        return thing.keep if isinstance(thing, Road) and thing.keep is not None else metres
+        """The room left round a thing: what the form says, or what a street or a wall says of itself."""
+        return thing.keep if isinstance(thing, Road | Wall) and thing.keep is not None else metres
 
     def table_of(self, lots: Sequence[Lot]) -> Lots:
         return Lots(

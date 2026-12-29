@@ -33,6 +33,7 @@ from townkit.kernel.records import Record
 from townkit.model.projects import Project
 from townkit.model.works import works_that_keep
 
+from .barriers import walled
 from .consequences import IN_A_TOWN, InATown
 from .kinds import Compound, Hall, Road
 from .road_net import lay
@@ -94,7 +95,7 @@ class LaysWay[Option](Project[Option]):
     ) -> Numbers:
         """What a metre of the way costs in each cell of a part of the map, as level going: `plots` more
         through the plots that are `lived` on, and `gone_round` through what it goes `around`, and as far
-        round it as `margin`."""
+        round it as `margin`, and through a wall but at its gates."""
         ground = ask.ground(Ground)
         cost = ground.cost[window].copy()
         if lived:
@@ -102,6 +103,8 @@ class LaysWay[Option](Project[Option]):
         if around:
             shape = shapely.union_all(around)
             cost[ground.cells_in(shape.buffer(margin) if margin else shape)[window]] = self.gone_round
+        # A wall is gone round too, but for its gates.
+        cost[ask.view(walled)[window]] = self.gone_round
         return cost
 
     def nearest(self, ways: Ways, ends: Cells, street: str = "street") -> int | str:
@@ -144,9 +147,40 @@ def in_the_way(
 def cells_under(ground: Ground, shapes: Sequence[BaseGeometry], window: Window) -> Marks:
     """The cells of a part of the map whose middle is inside one of some shapes, as a map of that part. As
     `Ground.cells_in` of them all, without joining them first, which is slow for many."""
-    rows, columns = np.mgrid[window]
-    places = ground.places_of((rows.ravel(), columns.ravel()))
-    inside, _ = shapely.STRtree(shapes).query(shapely.points(places), predicate="within")
-    marks = np.zeros(rows.size, bool)
-    marks[inside] = True
-    return marks.reshape(rows.shape)
+    rows, columns = window
+    marks = np.zeros((rows.stop - rows.start, columns.stop - columns.start), bool)
+    if not shapes:
+        return marks
+    inside = [cells_inside(ground, shape) for shape in shapes]
+    inside_rows = np.concatenate([one[0] for one in inside]) - rows.start
+    inside_columns = np.concatenate([one[1] for one in inside]) - columns.start
+    within = (inside_rows >= 0) & (inside_rows < marks.shape[0])
+    within &= (inside_columns >= 0) & (inside_columns < marks.shape[1])
+    marks[inside_rows[within], inside_columns[within]] = True
+    return marks
+
+
+_INSIDE: dict[tuple[int, float], tuple[BaseGeometry, Cells]] = {}
+"""The cells inside each shape that was asked about, by the shape and the size of a cell. The shape is kept
+with them, so that its id is not given to another. Most are plots, whose outlines seldom change."""
+
+KEPT_SHAPES = 50_000
+"""At most so many are kept, so that towns grown one after another in a process do not fill the memory."""
+
+
+def cells_inside(ground: Ground, shape: BaseGeometry) -> Cells:
+    """The cells of the map whose middle is inside a shape."""
+    key = (id(shape), ground.cell)
+    kept = _INSIDE.get(key)
+    if kept is not None and kept[0] is shape:
+        return kept[1]
+    west, north, east, south = shape.bounds
+    first, last = ground.cell_at((west, north)), ground.cell_at((east, south))
+    rows, columns = (one.ravel() for one in np.mgrid[first[0] : last[0] + 1, first[1] : last[1] + 1])
+    places = ground.places_of((rows, columns))
+    inside = shapely.contains_xy(shape, places[:, 0], places[:, 1])
+    found = rows[inside], columns[inside]
+    if len(_INSIDE) >= KEPT_SHAPES:
+        _INSIDE.clear()
+    _INSIDE[key] = (shape, found)
+    return found

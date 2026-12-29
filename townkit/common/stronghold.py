@@ -46,11 +46,12 @@ from townkit.model.projects import Case, Chosen, Column, Options
 from townkit.model.works import LongProject, Part, Plan, Step, Works
 
 from .arrivals import Draws
+from .barriers import walled
 from .centres import CentreKind
 from .consequences import IN_A_TOWN
 from .found_compound import CompoundBuilding
 from .households import dweller_of
-from .kinds import Building, Compound, Hall, Heart, Landmark, Plot, Road
+from .kinds import Building, Compound, Hall, Heart, Landmark, Plot, Road, Wall
 from .road_net import join_at, lay, smooth_line
 from .walking import NO_STREET, streets
 
@@ -175,7 +176,7 @@ class Stronghold(LongProject[Seat]):
         ground = ask.ground(Ground)
         heart = hearts[0].geom
         flows = [flow.line for flow in ground.features_of(Flow)]
-        kept = [thing.geom for kind in (Road, Compound, Landmark) for thing in ask.standing(kind)]
+        kept = [thing.geom for kind in (Road, Compound, Landmark, Wall) for thing in ask.standing(kind)]
         tree = shapely.STRtree(kept)
         found: list[Seat] = []
         rng = case.rng
@@ -275,6 +276,8 @@ class Stronghold(LongProject[Seat]):
             cost[ground.cells_in(shapely.union_all(yards))] = 300.0
         on_street = ask.view(streets, now=True).ids != NO_STREET
         cost[on_street] = 0.4
+        # Through a wall only at a gate.
+        cost[ask.view(walled)] = np.inf
         heart = ask.standing(Heart)[0].geom
         try:
             rows, columns = route(cost, ground.cell_at(at), ground.cell_at((heart.x, heart.y)))

@@ -90,10 +90,13 @@ def test_it_can_be_read_in_one_go() -> None:
     # 150 words. The limit was 7600, without the packs. The great works (5.1) took some 750 words: three
     # projects (a stronghold, a market place, a bridge), what each draws, `none_stands`, and `LongProject`,
     # which says once what the works have in common. Their numbers that no pack sets are on one line. The
-    # limit is 8400. What could go next: the "weighs also" lines, which are long and alike.
+    # limit is 8400. What could go next: the "weighs also" lines, which are long and alike. The wall (5.2)
+    # took some 670 words: three projects (`Enclose`, `OpenGate`, `TakeDown`) and three causes, with what
+    # no pack sets on one line. Its texts are many, for a wall names its gates and posterns and says why
+    # each is there. The limit is 9100.
     vocabulary, packs, _ = describe().partition(PACKS)
     assert packs
-    assert len(vocabulary.split()) < 8400
+    assert len(vocabulary.split()) < 9100
 
 
 def test_the_command(capsys: pytest.CaptureFixture[str]) -> None:

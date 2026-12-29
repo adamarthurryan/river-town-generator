@@ -15,11 +15,24 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+import shapely
 from PIL import Image, ImageDraw, ImageFont
 from shapely import LineString, Point, Polygon
 
 from townkit.common.comers import Comers
-from townkit.common.kinds import Bridge, Building, Compound, Hall, Heart, Market, Plot, Road, Vacancy
+from townkit.common.kinds import (
+    Bridge,
+    Building,
+    Compound,
+    Gate,
+    Hall,
+    Heart,
+    Market,
+    Plot,
+    Road,
+    Vacancy,
+    Wall,
+)
 from townkit.common.widen_street import WIDTHS, grade_of
 from townkit.ground.features import Crossing
 from townkit.ground.field import Field
@@ -66,6 +79,11 @@ LANE = 5.0
 drawn as wide as it is."""
 BRIDGE_WIDTH = 7.0
 """How wide a bridge is drawn, in metres."""
+WALL_WIDTH = 4.0
+"""How thick a town wall is drawn, in metres. A gap is left at each gate."""
+WALL = (95, 85, 80)
+GATE_GAP = 4.0
+"""Metres from a gate, as far as the wall is not drawn."""
 BLIND_LANE = 2.0
 """The same, for a lane that ends blind. It is drawn darker, so it is seen though it is narrower."""
 STEP_UP = 4
@@ -104,6 +122,9 @@ class Scene:
     """What is written beside a place, whatever the size of the picture."""
     numbers: Sequence[tuple[str, Place]] = ()
     """What is written in a place, if the picture is close enough."""
+    walls: Sequence[LineString] = ()
+    """Town walls, drawn with a gap at each of their `gates`."""
+    gates: Sequence[Point] = ()
     shade: Shade | None = None
     keyed: Sequence[tuple[str, Colour]] = ()
     """What the key says besides, such as the colour of each material."""
@@ -158,6 +179,8 @@ def town_scene(
             if road.closed
         ],
         plots=[plot.geom for plot in plots],
+        walls=[wall.geom for wall in ask.stood_in(Wall, year)],
+        gates=[gate.geom for gate in ask.stood_in(Gate, year)],
         yards=[
             *((market.geom, MARKET) for market in markets),
             *((hall.geom, YARD) for hall in halls),
@@ -292,6 +315,13 @@ def draw_map(scene: Scene, window: Window) -> Image.Image:
         pen.polygon(window.on_paper(house.exterior.coords, FINE), fill=colour)
         for court in house.interiors if window.pixels >= CLOSE else ():  # on a whole map, a ring
             pen.polygon(window.on_paper(court.coords, FINE), fill=None if scene.shade else PLOT)
+    gaps = shapely.union_all([gate.buffer(GATE_GAP) for gate in scene.gates]) if scene.gates else None
+    for wall in scene.walls:
+        shown = wall.difference(gaps) if gaps is not None else wall
+        for piece in shapely.get_parts(shown).tolist():
+            if isinstance(piece, LineString) and not piece.is_empty:
+                line = window.on_paper(piece.coords, FINE)
+                pen.line(line, fill=WALL, width=max(2, round(WALL_WIDTH * scale)), joint="curve")
     if scene.heart:
         [(east, south)] = window.on_paper(scene.heart.coords, FINE)
         pen.ellipse((east - 10, south - 10, east + 10, south + 10), fill=HEART, outline="white", width=3)
@@ -388,6 +418,7 @@ def key_of(scene: Scene) -> list[tuple[str, Colour]]:
         (bool(ground.features_of(Crossing)), "crossing (outline)", FORD),
         (bool(scene.roads), "road", ROAD),
         (bool(scene.blind), "dead end", BLIND),
+        (bool(scene.walls), "town wall, open at its gates", WALL),
         (bool(scene.plots), "plot (outline)" if scene.shade else "plot", PLOT_EDGE if scene.shade else PLOT),
         (any(colour == YARD for _, colour in scene.yards), "yard of a compound", YARD),
         (any(colour == PAVED for _, colour in scene.yards), "paved yard", PAVED),

@@ -101,7 +101,9 @@ def test_the_kept_new_towns_are_listed(): assert sorted(t['name'] for t in compa
 
 def test_a_page_for_new_towns():
     sc = grow.pack('rivertown'); ts = [report.Town(kept(f'rivertown-{s}'), s, sc) for s in (1, 2)]; page = report.page(ts, [], sc, 'rivertown')
-    assert 'packs/scenarios/rivertown.py' in page and 'Trade picks up' in page and ts[0].houses > 0 and not ts[0].events
+    # Since 5.1 the new towns tell their great works, as events of their pack.
+    assert 'packs/scenarios/rivertown.py' in page and 'Trade picks up' in page and ts[0].houses > 0
+    assert all(l['id'].startswith('northwest_europe.') for l in ts[0].events)
 
 
 def test_new_towns_that_differ():

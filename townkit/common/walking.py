@@ -14,8 +14,8 @@ made this turn shortens walks from the next one. Only the traffic depends on plo
 **The unit is a metre along a street.** To walk over anything else costs more.
 
 **For what people build in the way**, `Walking.cost` is the one place. A bridge (task 5.1) takes the wait off
-the crossing it meets. A wall (task 5.2) puts a high cost on its cells, but for its gates. Both are kinds in
-`kinds.py`: name the kind in `depends`, and add the lines there. Nothing else has to change.
+the crossing it meets. A wall (task 5.2) puts a high cost on its cells, but for its gates (`barriers.walled`).
+For another, name its kind or view in `depends`, and add the lines there. Nothing else has to change.
 """
 
 from collections.abc import Mapping
@@ -40,6 +40,7 @@ from townkit.kernel.views import EVERY_CONDITION, View, view
 from townkit.kernel.world import World
 from townkit.model.works import finished, unfinished
 
+from .barriers import walled
 from .centres import HEART, CentreKind
 from .comers import Comers, swollen_by_trade, travellers_on
 from .kinds import Bridge, Compound, Heart, Landmark, Plot, Road, TrafficCount
@@ -151,6 +152,7 @@ class Walking(Parameters):
     household: float = param(
         guess(0.22), "share", "what a walk of a household counts for in traffic, next to a traveller", least=0
     )
+    wall: float = param(guess(4000.0), "share", "what a metre through a wall costs, but at a gate", least=0)
     errands: tuple[Errand, ...] = (Errand(to=HEART),)
     """Where households walk each day, and how often. A walk is made only where a centre of its kind
     stands, and one to a kind of which none stands costs nothing. Without a heart nobody walks there."""
@@ -170,6 +172,7 @@ class Walking(Parameters):
             ground = ask.ground(Ground)
             cost = self.off_street + self.ground * ground.cost
             cost[ask.view(streets).ids != NO_STREET] = 1
+            cost[ask.view(walled)] = self.wall
             bridges = [bridge.geom for bridge in finished(ask, Bridge)]
             for crossing in ground.features_of(Crossing):
                 # A bridge takes off the wait of the crossing it meets.
@@ -179,7 +182,7 @@ class Walking(Parameters):
                 cost[ground.water & ground.cells_in(crossing.area)] += crossing.wait / crossing.width
             return cost
 
-        depends = [streets, Bridge, unfinished]
+        depends = [streets, walled, Bridge, unfinished]
         return View("the cost of walking", cost, depends=depends, ground=True, overlay=True)
 
     @cache  # noqa: B019

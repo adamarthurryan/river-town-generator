@@ -196,3 +196,30 @@ Decisions taken on the way are marked **taken, to confirm**. Each says what was 
   - A suq lets its shops again and again: in medina seed 2, 470 lettings and 700 tries given up because the shop was let since. It costs little time.
   - The kept small towns are larger (seed 2 has 149 households in 1200, against 71), so a kept file may be 150 KB (was 100).
   - `describe` grew by about 750 words (three projects, `Draws`, `none_stands`, `LongProject`). The limit went from 7600 to 8400.
+
+### Faster after 5.1
+
+- No town changed (byte for byte: medina and rivertown seeds 1 to 3, the dead-end town seeds 1 and 2). The cost of a planned lane keeps the cells of each plot it goes round, and where a lane may not end is a view. `try medina`: 71, 86, 42 s before and 66, 79, 37 s after, on a shared machine; still over 60 s for seeds 1 and 2. The plan's note "Faster after 5.1" says what could go next.
+
+### 5.2 The town wall
+
+- Pictures: `rivertown-5.2-seed1-1300.png` (best: river town seed 1 in 1300, the wall closed in 1210 round the town on the heart's side, with the hall inside), `rivertown-5.2-seed1.png` and `-close.png` (the same in 1750: the inside full, and the town grown along the roads beyond the gates), `rivertown-5.2-seed9-1600.png` and `rivertown-5.2-seed9.png` (seed 9, walled 1475; in 1750 the wall is gone and its line is a street with houses along it), `medina-5.2-seed2.png` and `-close.png` (a wall of earth round the core, the suq and the kasbah). Numbers: `walls.py` in this folder lays each wall beside the old one, seed for seed.
+- **What was ported.** The old `enclose`: the same line round the houses nearest the heart on foot, with its numbers; its gates, named after the place each road leads to, and posterns; what households weigh of a wall (`wall.inside`, `wall.outside`, `ring`, with the old weights); the wall coming down when cannon make it useless, and the ring street on its line, which draws 95 more households. North-west Europe: stone, from 1220. The Maghreb: rammed earth, from 1070, gates "Bab ...". Each is a want of the ruler, with the old date, odds, households and a patience of 5 / the old chance.
+- **The wall goes up a stretch at a time:** some 150 m in 3 years (stone) or 1.5 years (earth). A wall of 1 km takes 20 years in stone. Each stretch clears the plots under it and opens its gates. It is a wall, for the town and for those who would live inside, only when the last stretch is up; but a stretch is in the way of walkers from the year it is built.
+- **Event for event** (old first): river seed 1 walled 1280, down 1615 / 1190 to 1210, standing; seed 2 1180, down 1635 / 1180 to 1200, standing; seed 3 none / 1420 to 1450; seed 9 1290, standing / 1445 to 1475, down 1620. Medina: 1115 / 1120 to 1125; 1040 / 1070 to 1075; none / 1110 to 1115. Lengths and gates are alike (about 1 km, two or three gates). The old walls had 1 to 6 posterns later, for lanes; the new have none: lanes go round.
+- **Does the wall make the river towns more compact? No, less.** Half the homes within 357, 357 and 238 m of the heart, against 265, 295 and 243 without the wall; in the medina 184, 265, 155 against 181, 177, 138. The wall goes round the town of about 1200, which is full by 1300. After that no lane crosses it, and a walk from outside goes round to a gate, so newcomers settle along the roads beyond the gates. In seed 1 only a fifth of the homes are inside in 1750. Suburbs beyond the gates are historical (Gloucester), but a town four fifths outside its wall is a lot. Not tuned toward.
+- **Taken, to confirm:** whoever lays a street through a wall opens a postern in the same act. The rule asks for a gate at the end of every turn, and a want waits a turn; medina seed 2 broke the rule once before this. The standing want (`OpenGate`) is still there, for any crossing that is left, and was never wanted in the towns of seeds 1 to 3.
+- **Taken, to confirm:** a stretch that is up is in the way of walkers and of ways, though the wall is not closed. The plan left this open.
+- **Taken, to confirm:** a lane or a way out may cross a wall at 300 a metre (the old cost of a link), and a walker at 4000; the way up to a hall may not.
+- **Taken, to confirm:** the Maghreb's ruler is in every medina now, for the wall; before, he came only for a bridge at a crossing.
+- **Taken, to confirm:** the old latest year of a wall (1450, 1200) is not ported: a want has no last year, and the patience holds it near the old dates.
+- **Proposed, not done:**
+  - A second ring of houses inside: lots behind the streets inside the wall, as in the old towns, where lanes were cut 1.7 times as gladly inside as out. Here the inside fills only as far as lanes reach, and lanes are weighed by the lots they open (row 393), so this would be a weight on `wall.inside` for the lane, not a new rule.
+  - The wall made larger, or a second wall round the suburbs, when most homes are outside (Florence, Cologne). Today one wall, ever.
+- **Odd:**
+  - In seeds 1 to 3 of the river town the wall never comes down: the odds of `unwall` (0.75) said no for each, by chance. Seed 9 shows it.
+  - The medina's wall takes in the kasbah and the hill round it, which is too steep to build on, so it encloses much empty ground.
+  - `try medina` takes 62.8, 59.2 and 36.3 s: a little over the limit for seed 1.
+  - `describe` grew by some 670 words (three projects and three causes, and many texts, for a wall names its gates). The limit went from 8400 to 9100.
+  - A kept small town may be 160 KB (was 150): seed 2 is walled by 1200.
+- **The lead, on 5.2:** in river seed 1 at 1750 the ground inside the wall between the market and the hall is still mostly empty, while houses string out along the roads beyond the gates. In the old towns the ground inside a wall filled in. Why lanes are not cut inside the wall is not yet known: to look at with the next lane or wall task, not tuned here.

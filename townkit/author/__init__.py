@@ -19,7 +19,7 @@ from townkit.common.cut_lane import CutLane, few_free_places
 from townkit.common.find_heart import FindHeart
 from townkit.common.found_compound import CompoundBuilding, FoundCompound, Yard, unserved
 from townkit.common.households import Craft, Emission, Households, households
-from townkit.common.kinds import Bridge, Hall, Market
+from townkit.common.kinds import Bridge, Hall, Market, Wall
 from townkit.common.land_value import LandValue
 from townkit.common.market_place import OpenSquare
 from townkit.common.materials import Material
@@ -30,6 +30,7 @@ from townkit.common.strips import Strips
 from townkit.common.stronghold import Stronghold
 from townkit.common.take_plot import Buys, TakePlot
 from townkit.common.walking import Errand, Walking
+from townkit.common.wall import WALL_FIELDS, Enclose, OpenGate, TakeDown, ungated_streets
 from townkit.common.wear_road import Wayfarers, WearRoad
 from townkit.common.widen_street import WidenStreet, busy_streets
 from townkit.ground.features import CROSSING, FLOW, SHORE, Bluff, Crossing, Feature, Flow, Shore
@@ -44,7 +45,7 @@ from townkit.kernel.capabilities import Capability
 from townkit.kernel.clock import Clock
 from townkit.kernel.params import Parameters, guess, param, source
 from townkit.model.actors import Aim, Body, Given
-from townkit.model.causes import above, at_least, none_stands
+from townkit.model.causes import above, at_least, below, none_stands, stands
 from townkit.model.times import Context, Dated, Era, Route
 
 from .culture import Culture, TownName, changed
@@ -67,6 +68,14 @@ __all__ = [
     "Hall",
     "Bridge",
     "BuildBridge",
+    "Enclose",
+    "OpenGate",
+    "TakeDown",
+    "Wall",
+    "WALL_FIELDS",
+    "ungated_streets",
+    "below",
+    "stands",
     "Draws",
     "Arrivals",
     "BackToField",

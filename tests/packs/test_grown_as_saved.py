@@ -17,9 +17,10 @@ from townkit.author.saving import LAND_AND_WOOD
 RULES: Any = importlib.import_module("rules")
 FOLDER = Path(__file__).with_name("grown")
 TOWNS: list[dict[str, Any]] = tomllib.loads((FOLDER / "towns.toml").read_text(encoding="utf-8"))["towns"]
-LARGEST = 150_000
+LARGEST = 160_000
 """Bytes. A file that is larger is no longer small. It was 100,000 until the great works (5.1) drew more
-households: seed 2 has 149 in 1200, against 71 before, and its market place and bridge are worth keeping."""
+households: seed 2 has 149 in 1200, against 71 before, and its market place and bridge are worth keeping.
+It was 150,000 until the wall (5.2): seed 2 is walled by 1200, which is worth keeping too."""
 
 
 @pytest.mark.parametrize("town", TOWNS, ids=[town["name"] for town in TOWNS])
