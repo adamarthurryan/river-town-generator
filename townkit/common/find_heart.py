@@ -3,6 +3,9 @@
 They look along the roads, near what drew them here, such as a ford. The best place is busy, level, dry and
 not far from there. Dry is the field `flood`, which homes weigh too. It keeps off the water. It is a place on
 a road, so it is there before any house is.
+
+If the heart is lost, as to the sea, they stop again where their ways meet now, and the middle of the town
+moves. That is told, as the old generator told it (`losses.take`).
 """
 
 from collections.abc import Mapping
@@ -19,6 +22,7 @@ from townkit.ground.maps import Place
 from townkit.kernel.capabilities import Capability
 from townkit.kernel.change import Transaction
 from townkit.kernel.params import guess, param
+from townkit.kernel.reasons import Fact, Reason, check_facts
 from townkit.model.actors import members_of
 from townkit.model.projects import Case, Chosen, Column, Options, Project
 
@@ -61,6 +65,8 @@ class FindHeart(Project[Place]):
     dry: float = param(guess(33.0), "m", "how far from open water, or more", least=0)
     in_sight: float = param(guess(260.0), "m", "how near a height must be to count", least=0)
     step: float = param(guess(10.0), "m", "how far apart the places are that are looked at", least=1)
+    told_again: str = "The middle of the town moves"
+    note_again: str = "It lies {metres} m from where it was."
 
     @property
     def provides(self) -> tuple[Capability, ...]:
@@ -101,5 +107,22 @@ class FindHeart(Project[Place]):
     def years(self, option: Place) -> float:
         return 0
 
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        check_facts("note_again", self.note_again, ("metres",))
+
     def carry_out(self, tx: Transaction, chosen: Chosen[Place]) -> None:
-        tx.add(Heart, geom=Point(chosen.option))
+        before = tx.ask.ever(Heart)
+        here = Point(chosen.option)
+        if not before:
+            tx.add(Heart, geom=here)
+            return
+        last = before[-1]
+        tx.add(Heart, geom=here, replaces=[last.id])
+        key = chosen.case.want.actor.sort.reason_key(chosen.case.want.aim)
+        facts: dict[str, Fact] = {"metres": int(round(last.geom.distance(here), -1))}
+        tx.tell(Reason(f"{key}.told_again"), Reason(f"{key}.note_again", facts))
+
+    def sentences(self, key: str) -> dict[str, str]:
+        again = {f"{key}.told_again": self.told_again, f"{key}.note_again": self.note_again}
+        return super().sentences(key) | again

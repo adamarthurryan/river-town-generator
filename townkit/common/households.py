@@ -124,6 +124,13 @@ class Households(ActorSort):
         "how long a household whose house a blow brought down, as a fire, goes on before it builds again",
         least=0.01,
     )
+    gone_for_good: tuple[float, float] = param(
+        guess((0.3, 0.8)),
+        "share",
+        "of those whose plot the ground took, who leave for good: drawn for each loss (old `drown.leave`)",
+        least=0,
+        most=1,
+    )
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -140,13 +147,14 @@ class Households(ActorSort):
 
     def every_aim(self) -> tuple[Aim, ...]:
         """A home for those without a craft, one for each craft, a house for whoever has only the plot, a way
-        out for whoever is cut off from the streets, and what is in `aims`."""
+        out for whoever is cut off from the streets, a way to a yard or a hall that is cut off, and what is in
+        `aims`."""
         found = homes_and_houses(self.home, None, self.patience, self.way, self.way_margin, self.rebuild)
         for craft in self.crafts:
             found += homes_and_houses(
                 craft.home, craft, craft.patience, craft.way, craft.way_margin, self.rebuild
             )
-        return (*found, way_out(), *self.aims)
+        return (*found, way_out(), way_to_yard(), *self.aims)
 
     def find_craft(self, name: str) -> Craft:
         for craft in self.crafts:
@@ -208,6 +216,15 @@ def way_out() -> Aim:
     from .way_out import WAY_OUT
 
     return Aim(name="way_out", project=WAY_OUT, when=WAY_OUT.when, patience=WAY_OUT.patience)
+
+
+def way_to_yard() -> Aim:
+    """The want that households of every people have together: a way out of the town from a yard or a hall
+    that no street reaches, as the old generator's "households together" laid. Its words and numbers are
+    those of `way_out.WAY_TO_YARD`."""
+    from .way_out import WAY_TO_YARD
+
+    return Aim(name="way_to_yard", project=WAY_TO_YARD, when=WAY_TO_YARD.when, patience=WAY_TO_YARD.patience)
 
 
 class WithoutHome(Cause):

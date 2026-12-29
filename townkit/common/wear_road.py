@@ -16,6 +16,10 @@ where that costs less than to go straight.
 
 Each pair is an act of its own. A pair has a way as long as the roads by which it goes lead all the way. So if
 one is cut they want a way again, and if more come than before they may want one for the first time.
+
+**A way round.** They go round what stands. Where nothing is left open to them, as when the sea has cut the
+road and the plots close every way round, they go through the plots, at a cost, and the plots under their
+road are cut back (the old generator's `travel` in `losses.py`). Yards, halls and walls they still go round.
 """
 
 import itertools
@@ -23,7 +27,7 @@ import math
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import ClassVar
+from typing import Any, ClassVar
 
 import numpy as np
 import shapely
@@ -37,7 +41,8 @@ from townkit.kernel.ask import Ask
 from townkit.kernel.change import Transaction
 from townkit.kernel.params import guess, param
 from townkit.kernel.people import Group
-from townkit.kernel.reasons import Fact
+from townkit.kernel.reasons import Fact, Reason
+from townkit.kernel.records import Record
 from townkit.kernel.views import view
 from townkit.model.actors import Actor, Aim, Travellers, members_of
 from townkit.model.causes import Cause, Eyes, Lack, none_stands
@@ -45,6 +50,7 @@ from townkit.model.projects import Case, Chosen, Column, Options, Project
 from townkit.model.works import finished
 
 from .comers import Comers, begins_at, passing_between, travellers_on
+from .consequences import IN_A_TOWN
 from .find_heart import FindHeart
 from .kinds import Bridge, Building, Compound, GradeChange, Hall, Heart, Plot, Road, Wall
 from .lay_way import in_the_way
@@ -54,6 +60,8 @@ from .walking import NO_STREET, streets
 
 IN_THE_WAY = (Plot, Building, Compound, Hall, Wall)
 """What travellers go round. Where a road leads through, as at a gate, they go by the road."""
+NOT_THROUGH = (Compound, Hall, Wall)
+"""What travellers go round even where nothing else is left open to them."""
 
 
 @dataclass(frozen=True, eq=False)
@@ -91,6 +99,8 @@ class WearRoad(Project[Journey]):
         "joint",
         "short_cut",
         "clear",
+        "through",
+        "cut",
     )
 
     name: str = "wear_road"
@@ -111,6 +121,16 @@ class WearRoad(Project[Journey]):
         guess(30.0), "m", "one that leaves the roads for less than this is no road of its own", least=0
     )
     clear: float = param(guess(4.0), "m", "how far a track keeps from what stands", least=0)
+    through: float = param(
+        guess(12.0),
+        "share",
+        "what a metre through a plot adds, where no way round is left (old `travel`)",
+        least=0,
+    )
+    cut: float = param(
+        guess(3.4), "m", "from the middle of a road worn through plots, what it takes of them", least=0
+    )
+    cut_through: str = "Travellers wore a road through, for no way round was left"
     by_the_draw: bool = False
     """Whether every way goes by what draws people here, as caravans go by the water of an oasis. Else a way
     goes by it only where that is easiest, as at a ford. Found in 5b: on a plain nothing else brings them."""
@@ -129,19 +149,20 @@ class WearRoad(Project[Journey]):
         journey = chosen.option
         start, end = begins_at(tx.ask, journey.one), begins_at(tx.ask, journey.other)
         ground = tx.ask.ground(Ground)
-        cost = self.going(tx.ask)
         stops = [start, journey.one.draw, end] if self.by_the_draw else [start, end]
         cells_of = [ground.cell_at(place) for place in stops]
-        for cell in (cells_of[0], cells_of[-1]):
-            # Where they come in nothing stops them, as on a new quay, where its street keeps plots back.
-            if np.isinf(cost[cell]) and not ground.water[cell]:
-                cost[cell] = ground.cost[cell]
+        through = False
         try:
-            cells = joined_routes(cost, cells_of)
+            cells = joined_routes(self.coming_in(tx.ask, self.going(tx.ask), cells_of), cells_of)
         except NoWayError:
-            tx.give_up(f"there is no way over land from {journey.one.place} to {journey.other.place}")
+            through = True
+            try:
+                cells = joined_routes(self.coming_in(tx.ask, self.going_through(tx.ask), cells_of), cells_of)
+            except NoWayError:
+                tx.give_up(f"there is no way over land from {journey.one.place} to {journey.other.place}")
+        key = chosen.case.want.actor.sort.reason_key(chosen.case.want.aim)
         for stretch in self.new_stretches(tx.ask, cells, start, end):
-            self.wear(tx, stretch)
+            self.wear(tx, stretch, Reason(f"{key}.through") if through else None)
         for place in (start, end):
             meet_a_road(tx, place)
         way = RoadNet(tx.ask.standing(Road)).way(start, end)
@@ -151,29 +172,61 @@ class WearRoad(Project[Journey]):
 
     # ---- Its steps
 
+    def coming_in(self, ask: Ask, cost: Numbers, stops: Sequence[tuple[int, int]]) -> Numbers:
+        """Where they come in nothing stops them, as on a new quay, where its street keeps plots back."""
+        ground = ask.ground(Ground)
+        for cell in (stops[0], stops[-1]):
+            if np.isinf(cost[cell]) and not ground.water[cell]:
+                cost[cell] = ground.cost[cell]
+        return cost
+
+    def going_through(self, ask: Ask) -> Numbers:
+        """What a metre costs travellers who find no way round: `through` more through a plot, and what stands
+        on it. Yards, halls and walls they still go round."""
+        ground = ask.ground(Ground)
+        cost = self.going_over(ask, NOT_THROUGH)
+        plots = [plot.geom for plot in ask.standing(Plot)]
+        if plots:
+            under = ground.cells_in(shapely.union_all(plots)) & np.isfinite(cost)
+            cost[under] += self.through
+        return cost
+
     def going(self, ask: Ask) -> Numbers:
         """What a metre costs travellers. Water only lets them through at a crossing."""
+        return self.going_over(ask, IN_THE_WAY)
+
+    def going_over(self, ask: Ask, kinds: Sequence[type[Record[Any]]]) -> Numbers:
+        """What a metre costs travellers who go round these kinds."""
         ground = ask.ground(Ground)
         plain = ground.cost + self.wood * (ground.wood > self.deep)
         cost = plain.copy()
         cost[ground.water & ~at_crossings(ground)] = np.inf
-        cost[self.taken(ask, ground)] = np.inf
+        cost[self.taken(ask, ground, kinds)] = np.inf
         roads = ask.view(streets, now=True).ids != NO_STREET
         # A track may bend off the middle of a ford. Then that is the ford, or the next would make another.
         plain[roads & ground.water] = ground.going.crossing
         cost[roads] = plain[roads] * self.worn
         return cost
 
-    def taken(self, ask: Ask, ground: Ground) -> Marks:
+    def taken(self, ask: Ask, ground: Ground, kinds: Sequence[type[Record[Any]]] = IN_THE_WAY) -> Marks:
         """The cells that something stands on, or beside. Between cells of a barrier no way slips through."""
         margin = max(self.clear, 0.75 * ground.cell)
-        shapes = np.array(in_the_way(ask, IN_THE_WAY), object)
+        shapes = np.array(in_the_way(ask, kinds), object)
         return ground.cells_in(shapely.union_all(shapely.buffer(shapes, margin)))
 
     def new_stretches(self, ask: Ask, cells: Cells, start: Place, end: Place) -> list[Stretch]:
-        """Where the way leaves the roads."""
+        """Where the way leaves the roads, or steps from one road onto another that does not meet it, as onto
+        a piece of a street that the sea cut off."""
         ground = ask.ground(Ground)
-        off_road = ask.view(streets, now=True).ids[cells] == NO_STREET
+        ids = ask.view(streets, now=True).ids[cells]
+        off_road = ids == NO_STREET
+        steps = np.flatnonzero((ids[1:] != ids[:-1]) & ~off_road[1:] & ~off_road[:-1])
+        if len(steps):
+            net = RoadNet(ask.standing(Road))
+            for step in steps.tolist():
+                one, other = (ask.find(Road, int(ids[at])) for at in (step, step + 1))
+                if not net.are_joined(one, other):
+                    off_road[step : step + 2] = True
         places = [(float(east), float(south)) for east, south in ground.places_of(cells)]
         places[0], places[-1] = start, end
         # The numbers at which it leaves a road, and those at which it is on one again.
@@ -183,8 +236,9 @@ class WearRoad(Project[Journey]):
             for first, last in edges.reshape(-1, 2).tolist()
         ]
 
-    def wear(self, tx: Transaction, stretch: Stretch) -> None:
-        """A new road, joined to those that it comes from and goes to."""
+    def wear(self, tx: Transaction, stretch: Stretch, through: Reason | None = None) -> None:
+        """A new road, joined to those that it comes from and goes to. `through`: it goes through plots, which
+        are cut back, for this reason."""
         first, last = stretch.places[0], stretch.places[-1]
         if stretch.from_road and stretch.to_road and LineString(stretch.places).length < self.short_cut:
             net = RoadNet(tx.ask.standing(Road))
@@ -199,18 +253,24 @@ class WearRoad(Project[Journey]):
         places = [first, *stretch.places[1:-1], last]
         # Where there is little room, as at a narrow ford, its bends are sharper.
         lines = [smooth_line(places, self.bend / sharper) for sharper in (1, 2, 4)]
-        line = next((line for line in (*lines, LineString(places)) if self.is_open(tx.ask, line)), None)
+        kinds = IN_THE_WAY if through is None else NOT_THROUGH
+        line = next((one for one in (*lines, LineString(places)) if self.is_open(tx.ask, one, kinds)), None)
         if line is None:
             tx.give_up("something stands where the new road would join the old one")
+        if through is not None:
+            IN_A_TOWN.cut_through(tx, line.buffer(self.cut), through)
         lay(tx, line, self.piece)
 
-    def is_open(self, ask: Ask, line: LineString) -> bool:
-        """Whether a road can run here: over nothing that stands, and over water only at a crossing."""
+    def is_open(self, ask: Ask, line: LineString, kinds: Sequence[type[Record[Any]]] = IN_THE_WAY) -> bool:
+        """Whether a road can run here: over nothing of these kinds, and over water only at a crossing."""
         ground = ask.ground(Ground)
         ways_over = [crossing.area for crossing in ground.features_of(Crossing)]
         # On the maps the edge of the water may be half a cell from that of its outline.
         deep = shapely.difference(ground.water_outline.buffer(-ground.cell / 2), shapely.union_all(ways_over))
-        return not line.intersects(deep) and not any(ask.near(kind, line, 0) for kind in IN_THE_WAY)
+        return not line.intersects(deep) and not any(ask.near(kind, line, 0) for kind in kinds)
+
+    def sentences(self, key: str) -> dict[str, str]:
+        return super().sentences(key) | {f"{key}.through": self.cut_through}
 
 
 def joined_routes(going: Numbers, stops: Sequence[tuple[int, int]]) -> Cells:

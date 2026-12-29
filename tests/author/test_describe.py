@@ -102,10 +102,12 @@ def test_it_can_be_read_in_one_go() -> None:
     # quote) took some 290 words: the years, the odds and the share are what a context sets. The limit was
     # 10200. Fire, what gives way in a blow and building again after it (5.4) took some 470 words: `Fire`
     # shows what every process has (its name, title and sentences), and its numbers that no pack sets are on
-    # one line. Merged, the two came to 10670; the limit is 10700.
+    # one line. Merged, the two came to 10670; the limit was 10700. The wants after a loss (5.8) took some
+    # 120 words: the words told when a market place is opened again and when the heart moves, which are
+    # texts, and the share of households who leave for good, which a culture may set. The limit is 10800.
     vocabulary, packs, _ = describe().partition(PACKS)
     assert packs
-    assert len(vocabulary.split()) < 10700
+    assert len(vocabulary.split()) < 10800
 
 
 def test_the_command(capsys: pytest.CaptureFixture[str]) -> None:

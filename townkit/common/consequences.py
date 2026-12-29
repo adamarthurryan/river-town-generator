@@ -15,6 +15,10 @@ toll. Here it is carried out, by rules that hold for every kind of thing and ask
   for as long as the blow says (`Damage`). A compound goes on: its stone walls and open yard stop a fire.
   A blow may take people too (`Harm.takes`), as a storm surge does: who lived there leaves, and the house
   stands empty.
+- **Who loses their plot to the ground** looks for another home, but a share of them, drawn for each loss
+  by their people (`Households.gone_for_good`), leave and never come back. The town is that many households
+  smaller for good: they count against what draws people here (`measures`), as in the old generator's
+  `losses.take`.
 
 **Nothing is mended here.** Streets that are cut in two stay so, and nobody is given a home. People want that,
 and see to it: see `docs/redesign/3-direction-b-actors.md`, "Wants that are always there".
@@ -69,10 +73,21 @@ ONLY_WHOLE = (Building, Bridge)
 # ---- What others may know of the town
 
 
-@view(depends=(households, drawn))
+GONE_FOR_GOOD = "home.lost.left"
+"""Why a household left that lost its plot to the ground and never came back."""
+
+
+@view(depends=(Household,))
+def gone_for_good(ask: Ask) -> int:
+    """How many households lost their plot to the ground and left for good."""
+    return sum(1 for one in ask.ever(Household) if one.why is not None and one.why.key == GONE_FOR_GOOD)
+
+
+@view(depends=(households, drawn, gone_for_good))
 def measures(ask: Ask) -> Measures:
-    """All that the times may know. A number is added only if a shock cannot do without it."""
-    return Measures(households=ask.view(households), drawn=ask.view(drawn))
+    """All that the times may know. A number is added only if a shock cannot do without it. Those who left
+    for good after a loss are no longer drawn here."""
+    return Measures(households=ask.view(households), drawn=ask.view(drawn) - ask.view(gone_for_good))
 
 
 @view(depends=(Building, Plot))
@@ -177,7 +192,25 @@ class InATown(Parameters):
         if not (change.lost.is_empty and change.gained.is_empty):
             chart_the_sea(tx, change.after)
         if not change.lost.is_empty:
+            homes = {one.id: one.home for one in tx.ask.standing(Household) if one.home is not None}
             self.clear(tx, shapely.buffer(change.lost, self.margin))
+            self.leave_for_good(world, tx, homes, process)
+
+    def leave_for_good(
+        self, world: World, tx: Transaction, homes: Mapping[int, int], process: Process[Any]
+    ) -> None:
+        """Of the households whose plot is gone, the share their people say leave and never come back. Each
+        draws for itself."""
+        lost = [one for one in tx.ask.standing(Household) if one.id in homes and home_of(tx.ask, one) is None]
+        cohorts = [actor for actor in tx.ask.standing(Actor) if isinstance(actor.sort, Households)]
+        if not lost or len(cohorts) != 1:
+            return
+        sort = cohorts[0].sort
+        assert isinstance(sort, Households)
+        share = float(world.rng(str(process), "gone for good").uniform(*sort.gone_for_good))
+        for one in lost:
+            if world.rng(one, f"{process}: gone for good").random() < share:
+                leave(tx, one, Reason(GONE_FOR_GOOD))
 
     def clear(self, tx: Transaction, gone: BaseGeometry) -> None:
         """Nothing stands on this ground any more."""

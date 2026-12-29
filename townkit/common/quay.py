@@ -53,7 +53,7 @@ from townkit.model.works import LongProject, Part, Plan, Step, Works
 
 from .arrivals import Draws
 from .consequences import chart_the_sea
-from .kinds import Compound, Plot, Quay, Road
+from .kinds import Compound, LostGround, Plot, Quay, Road
 from .lay_way import GONE_ROUND, LaysWay, in_the_way, whole
 from .road_net import TOUCH, point_on, smooth_line
 from .way_out import cells_of
@@ -292,6 +292,8 @@ class BuildQuay(LongProject[QuaySite], LaysWay[QuaySite]):
         _, street, made = laid
         if made.intersection(ground.water_outline).area <= 1:
             tx.give_up("there is no water there to fill in")
+        if lost_this_year(tx.ask, made):
+            tx.give_up("the ground there was lost this year")
         if any(tx.ask.near(Compound, street, self.clear)):
             tx.give_up("a yard is in the way")
         key = chosen.case.want.actor.sort.reason_key(chosen.case.want.aim)
@@ -313,6 +315,8 @@ class BuildQuay(LongProject[QuaySite], LaysWay[QuaySite]):
         edge, street, made = laid
         if made.intersection(ground.water_outline).area <= 1:
             tx.give_up("there is no water there to fill in")
+        if lost_this_year(tx.ask, made):
+            tx.give_up("the ground there was lost this year")
         change = tx.move_ground(ground.raise_(made, to=ground.water_level + self.height, wet=False))
         chart_the_sea(tx, change.after)
         # Where the filled ground tapers off, so does the street.
@@ -420,3 +424,11 @@ def sideways(places: Numbers, towards: Numbers) -> Numbers:
     along = along / np.maximum(np.hypot(*along.T), 1e-9)[:, None]
     across = np.column_stack([-along[:, 1], along[:, 0]])
     return across if across[len(across) // 2] @ towards > 0 else -across
+
+
+def lost_this_year(ask: Ask, area: Polygon) -> bool:
+    """Whether some of an area is ground that was lost this year. Nothing is made on it in the same year: the
+    rule `ground_gone` of `tests/rules.py` would take it for what stood there and did not end."""
+    return any(
+        lost.end == ask.year and lost.geom.intersection(area).area > 1 for lost in ask.ever(LostGround)
+    )

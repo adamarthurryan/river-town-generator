@@ -95,10 +95,18 @@ class OpenSquare(Project[Square]):
     note: str = "The street is widened, and the houses in the way go."
     short: str = ""
     """On the time line."""
+    told_again: str = "{name} is opened again"
+    """Told when one stood before."""
+    note_again: str = "The old one is gone. A street at the heart is widened."
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        for name, sentence in (("told", self.told), ("note", self.note)):
+        for name, sentence in (
+            ("told", self.told),
+            ("note", self.note),
+            ("told_again", self.told_again),
+            ("note_again", self.note_again),
+        ):
             check_facts(name, sentence, ("name", *self.quotes))
 
     @property
@@ -184,8 +192,9 @@ class OpenSquare(Project[Square]):
             draws=self.draws.draw if self.draws else None,
         )
         facts: dict[str, Fact] = {"name": self.title, "area": round(square.ground.area)}
+        again = "_again" if len(tx.ask.ever(Market)) > 1 else ""
         short = Reason(f"{key}.short") if self.short else None
-        tx.tell(Reason(f"{key}.told", facts), Reason(f"{key}.note", facts), short=short)
+        tx.tell(Reason(f"{key}.told{again}", facts), Reason(f"{key}.note{again}", facts), short=short)
 
     def streets_round(self, tx: Transaction, ground: Polygon) -> list[Road]:
         """A street round the inside of the square, so far in that plots facing it stand at its edge. The
@@ -202,5 +211,6 @@ class OpenSquare(Project[Square]):
 
     def sentences(self, key: str) -> dict[str, str]:
         told = {f"{key}.told": self.told, f"{key}.note": self.note, f"{key}.cleared": self.cleared}
+        told |= {f"{key}.told_again": self.told_again, f"{key}.note_again": self.note_again}
         short = {f"{key}.short": self.short} if self.short else {}
         return super().sentences(key) | told | short

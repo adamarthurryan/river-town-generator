@@ -8,8 +8,10 @@
     )
 
 The options are all lots along the streets that are free now, and all plots that stand empty, with a house or
-without. They are weighed in one table. A craft has a `TakePlot` too, with needs and a house of its own. All
-of a people use one plot form, or each would divide the streets in another way.
+without, from which a street leads out of the town (`way_out.reached`): nobody makes a home where the old
+generator would have given one up (`losses.give_up`). They are weighed in one table. A craft has a `TakePlot`
+too, with needs and a house of its own. All of a people use one plot form, or each would divide the streets in
+another way.
 """
 
 import math
@@ -37,6 +39,7 @@ from .build_house import BuildHouse
 from .households import FindHome, Household, dweller_of, fall_with_their_houses, house_on, move_in, move_out
 from .kinds import Plot, Road
 from .plot_form import Lot, PlotForm
+from .way_out import reached
 
 MIDDLE = 0.4
 """How far back on a plot people live and work, as a share of its depth: there its slope is read."""
@@ -153,6 +156,7 @@ class TakePlot(FindHome[Lot | Plot]):
         """The lots that are free now and the plots that stand empty, where each is, and a taste for each."""
         lots = ask.view(self.form.free_lots)
         empty = [plot for plot in ask.standing(Plot) if not plot.is_lived_on]
+        lots, empty = reached(ask, lots), reached(ask, empty)
         places, tastes = self.places_of(ask, [*lots, *empty])
         return (*lots, *empty), places, tastes
 

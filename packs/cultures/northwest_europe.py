@@ -464,6 +464,8 @@ MARKET = OpenSquare(
     told="A market is chartered",
     note="The street is widened, and the houses in the way go.",
     short="Market",
+    told_again="A new market place is laid out",
+    note_again="The old market place is gone. A street at the heart is widened, and the houses there go.",
 )
 
 # Old London Bridge had 19 arches and took 33 years (1176 to 1209), some 1.7 years an arch. That is a guess
