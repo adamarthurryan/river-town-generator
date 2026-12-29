@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from townkit.common.beginning import SENTENCES, begin, bring_people
 from townkit.common.consequences import InATown
 from townkit.common.fields import fields_of_every_town
+from townkit.common.walking import count_traffic
 from townkit.common.wear import Wear
 from townkit.ground.site import Land, MapSize, Site
 from townkit.kernel.clock import Clock
@@ -111,6 +112,7 @@ class Parts:
             sorts=self.sorts,
             fields=self.fields,
             consequences=InATown(),
+            noted=(count_traffic,),
             watcher=watcher,
         )
 

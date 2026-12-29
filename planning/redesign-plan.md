@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.10 are done, and reviews R3.a and R3.b are held. Task 3.11 is next. The next stop is R3.c, together with R3.d, after task 3.11.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). Phase 3 has begun: tasks 3.1 to 3.11 are done, and reviews R3.a and R3.b are held. The next stop is R3.c, together with R3.d, after task 3.11.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -857,6 +857,22 @@ The first phase in which something grows. It is also the trial of the design: if
 > **Measured** on the hamlet: a town in 1.1 s, `try` with three seeds in 4.5 s, `look` and `explain` in 2.4 s, of which `check` is 1.2. A town of 400 homes over 300 years takes 3.5 s, and 1.5% more with `Choices`.
 >
 > **Not caught:** a watcher that changes the world, which only its docstring forbids; a weight that never made a difference; whether a sentence is true in more than its one number.
+
+> **Handover, 3.11, the saved file.** `save_town(run, parts, path)` in `townkit/author/saving.py` writes a town whole. Its rows come from `townkit/ground/land_rows.py` (any land) and `townkit/common/countryside.py` (trees and fields). The command is `grow` (`grown.py`). The kernel was not opened.
+>
+> - **To open a town:** `grow` writes to `web/grown/`, which git leaves out, and puts copies of both viewers there that list what is in the folder. The 2D viewer has a fixed list of towns, and `web/` was not to change. The copies are made from `const TOWNS=[...]` in one line; if that is gone, `grow` says so.
+> - **Traffic is counted while the town grows**, every 50 years, by `count_traffic` in `walking.py`. `Run` takes such things as `noted`. Nobody can work it out later. A test holds that a town is the same without it.
+> - **The first year is told** by `bring_people`: `begin.title` and `begin.note`, which a culture may replace in `words`.
+> - **Of the conditions only the eras are written**, as `layers`. The viewers use no more. `Course.told` gives them.
+> - **Not written:** the maps of fields (`kind: "map"`, row 99), though 3.1 gave them to this task. No culture says yet which fields a reader should see, and it would have to be kept turn by turn. A way for it is `noted`; the need comes with land value (4.5). Also `widths` (5.1) and the closing question (5.3).
+> - **For 4.9:** `country` has only the climate. The viewers then say "Ploughed strips" and "Water meadow", which is right for north-west Europe only. The medina needs a word from the culture for what is grown. **For 5.6:** a cell without rock is refused by `grid_row`, and the sea needs its `depth`. **For 6.1 and 6.3:** fields are never given up, and all peoples share one reach.
+> - **`try` does not ask the rules.** They are in `tests/`, and to move them is a task of its own.
+>
+> **Measured:** a hamlet of 45 homes is saved in 0.1 s and 130 KB; a town of 305 homes over 300 years, on 2000 by 1500 m, in 0.3 s and 650 KB. The towns in `web/` have 1.2 to 1.7 MB, over 750 years. Counting the traffic adds 0.2 s to a hamlet, whose turns take 0.2 s without it. `planning/reviews/phase-3/viewer.png` shows a hamlet beside Millford.
+>
+> **Not caught:** a viewer that starts to read something new; nothing but the pictures holds the two together.
+>
+> **Handover, 3.11, the packs.** `packs/cultures/northwest_europe.py`, `packs/contexts/medieval_europe.py`, `packs/scenarios/rivertown.py`. They were written by a fresh agent that saw only `describe`, the hamlet and the old data, and no code. `check` found nothing wrong at the first try; what did not make sense was found by `try`, `look` and `explain`. Its log is `planning/reviews/r3c-pack/author-log.md`. The numbers are those of the old data, but for three: homes shun floods more (-2.0), the heart shuns wet ground more (-4.0), and tanners want water more (5.0), or they settled on a hill, 600 m from the river. `trade` and `wall.worth` are there, and nobody reads them yet.
 
 **3.3 Households as a cohort.** One actor stands for all households of a people. Its members are the households, each with its means and its craft. Its want "a home" has as many places to fill as there are members without one. So options are scored once for all, as today.
 

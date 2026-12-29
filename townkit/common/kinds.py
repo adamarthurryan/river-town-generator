@@ -53,7 +53,8 @@ class Road(Record[LineString]):
     title: Saved[str | None] = None
     grade: Saved[list[GradeChange]] = field(default_factory=list[GradeChange])
     traffic: Saved[list[TrafficCount]] = field(default_factory=list[TrafficCount], metadata={"key": "hist"})
-    """Its traffic in some of the years, for the saved file. That of today is a view: `walking.traffic`."""
+    """Its traffic in some of the years, for the saved file: see `walking.count_traffic`. That of today is a
+    view, `Walking.traffic`."""
     through: Saved[float] = 0.0
     """Travellers between places outside who came this way when they last wore it. 0 for a street of the town
     only. How many come today follows from `passing`: see `comers.travellers_on`."""

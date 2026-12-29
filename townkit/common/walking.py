@@ -32,12 +32,14 @@ from townkit.ground.maps import Cells, Counts, Numbers
 from townkit.ground.raster import Ways, nearest_marked, ways_from
 from townkit.kernel.ask import Ask
 from townkit.kernel.params import Parameters, guess, param
-from townkit.kernel.records import Record
+from townkit.kernel.reasons import Reason
+from townkit.kernel.records import Mover, Record, Source
 from townkit.kernel.views import EVERY_CONDITION, View, view
+from townkit.kernel.world import World
 
 from .centres import HEART, CentreKind
 from .comers import Comers, travellers_on
-from .kinds import Compound, Heart, Landmark, Plot, Road
+from .kinds import Compound, Heart, Landmark, Plot, Road, TrafficCount
 
 # ---- Streets
 
@@ -194,3 +196,20 @@ class Walking(Parameters):
 
 ON_FOOT = Walking()
 """As people walk if nothing else is said."""
+
+
+# ---- For the saved file
+
+COUNTED_EVERY = 50
+"""Years from one count of the traffic to the next."""
+
+
+def count_traffic(world: World) -> None:
+    """Writes down on each street how busy it is, now and then. `Run` calls it at the end of each turn, for
+    nobody can work out later how many passed. Only the file tells it: nobody in the town reads it."""
+    if not world.clock.every(COUNTED_EVERY):
+        return
+    flow = world.ask.view(ON_FOOT.traffic, now=True).flow
+    with world.act(by=Source(Mover.ACTOR, "all who go by"), why=Reason("traffic.counted")) as tx:
+        for road in tx.ask.standing(Road):
+            tx.change(road).traffic = [*road.traffic, TrafficCount(world.year, flow[road.id])]

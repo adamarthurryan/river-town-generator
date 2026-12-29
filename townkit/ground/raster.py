@@ -30,6 +30,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter, label
 from skimage.graph import MCP_Geometric
+from skimage.measure import find_contours
 
 from .maps import Cell, Cells, Counts, Marks, Numbers, locked
 
@@ -217,3 +218,8 @@ def pieces_of(marks: Marks) -> Counts:
     number = np.zeros(count + 1, np.int64)
     number[1 + np.argsort(-sizes, kind="stable")] = np.arange(1, count + 1)
     return locked(number[pieces])
+
+
+def lines_at(values: Numbers, level: float, cell: float) -> list[Numbers]:
+    """The lines along which a map has a value, each as an array with a line for each place."""
+    return [(line[:, ::-1] + 0.5) * cell for line in cast(list[Numbers], find_contours(values, level))]

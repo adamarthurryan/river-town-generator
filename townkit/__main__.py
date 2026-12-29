@@ -1,4 +1,4 @@
-"""`python -m townkit check <scenario>` and `python -m townkit describe`."""
+"""`python -m townkit <command>`: see `--help`."""
 
 import sys
 

@@ -27,6 +27,10 @@ A town takes from half a minute to two minutes.
     python tools/compare.py medina millford --write              # only these, and save them once the change is explained
     python tools/report.py harbour 1-8                           # one page about eight towns, to planning/reports/now/
 
+The new generator, for a scenario in `packs/scenarios/` or a file of one's own:
+
+    python -m townkit grow tests/author/hamlet.py --seed 1       # to web/grown/, with viewer pages at http://localhost:8000/grown/
+
 ## Where things are
 
 | Path | What |

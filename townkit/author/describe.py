@@ -41,7 +41,8 @@ All is given by keyword. What has no default must be given. `guess(3)` marks a n
 A sentence is a plain fact, and is only used where it is true. In braces it may name what is listed under
 `sentences may name`, and nothing else.
 Then run `python -m townkit check <scenario>`, and when it is clean `try` (what came of a few towns, as text),
-`look` (a picture to open) and `explain` (why a thing stands where it does): each has `--help`.
+`look` (a picture to open) and `explain` (why a thing stands where it does): each has `--help`. `grow` writes
+a town to a file for the viewers, with all its years.
 A pattern to copy: `tests/author/hamlet.py`.
 """
 

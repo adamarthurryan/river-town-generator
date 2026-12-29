@@ -58,7 +58,7 @@ The base class is the kernel's. The kinds, such as this one, are in `townkit/com
 
 What is saved and what is only worked with are told apart **in the class**, not by a list in the exporter. From the same classes come the saved file, its version, and the types the viewer reads. A field that is added is saved, or is marked as working data; it cannot be dropped by mistake. An id of another record is marked too, as a `Link`.
 
-The saved file is written by `townkit/kernel/export.py`, and `schema.py` makes its JSON schema from the classes. What the kernel does not know, such as the land and the places outside, is given by whoever saves.
+The saved file is written by `townkit/kernel/export.py`, and `schema.py` makes its JSON schema from the classes. What the kernel does not know, such as the land and the places outside, is given by whoever saves: `townkit/author/saving.py`. The rows of the land are general (`townkit/ground/land_rows.py`). Those of the country round the town, its trees and fields, need the town too (`townkit/common/countryside.py`). Most of this is worked out when a town is saved. The counts of traffic cannot be, so they are written down as the town grows, by what is given to `Run` as `noted`.
 
 **People.** Households and the bodies they form (a parish, a commune, a ruler's house). Today a household is three keys on a plot (`means`, `trade`, `empty`). As a thing of its own it can move, be without a home, belong to a people and to a quarter, and leave. The kernel has only `Group`, people who act as one; a household is a subclass outside it. It is written on the household where it lives, and nowhere else (`townkit/common/households.py`).
 

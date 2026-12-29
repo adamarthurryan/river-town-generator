@@ -2,7 +2,7 @@
 
 Dec 28, 2026. The user: *it is not a goal that non-programmers can write cultures or scenarios. It will be the LLM that writes them. The format should be what is clearest and most efficient for an LLM to work with.*
 
-*Built (tasks 3.9 and 3.10): `townkit.author` and the commands `check`, `describe`, `try`, `look` and `explain`. The hamlet in `tests/author/hamlet.py` is the pattern. What is said here of them is as built.*
+*Built (tasks 3.9 to 3.11): `townkit.author` and the commands `check`, `describe`, `try`, `look`, `explain` and `grow`. The hamlet in `tests/author/hamlet.py` is the pattern. What is said here of them is as built.*
 
 This changes one part of the recommendation. The model stays (the foundation; actors, processes and the times). **How a pack is written down changes: it is Python, not TOML.** Not free-form Python, as direction C feared, but Python used to *describe*: typed constructors with names, checked the moment they are called.
 
@@ -53,8 +53,9 @@ A model does not tire of syntax and does not need a format that is kind to the e
    | `python -m townkit try <scenario> [--seeds 1-3] [--until year]` | Warnings that hold for any town, and then facts, a column for each seed: who came, what was done for each want, what came to nothing and why, what fell, how often each sentence was given and which never | The time of the towns |
    | `python -m townkit look <scenario> [--seed n] [--year y] [--field name] [--close]` | A PNG of the town, or of a field over its land, which a model can open and read, with metres along the edges and a key. `--close` has the ids of the plots | A town's time |
    | `python -m townkit explain <scenario> [--seed n] (--at east,south or --id n) [--year y]` | Why this thing is here: its life, the want, and the place that was taken beside the next best and the average, by field, with the score and why it was given its sentence | A town's time |
+   | `python -m townkit grow <scenario> [--seed n] [--year y] [--out file]` | The whole town as a file for the viewers. Without `--out` it goes into `web/grown/`, with pages that open the towns there | A town's time |
 
-   The last three run `check` first, and stop with what it says. Each grows the town anew, for the same seed gives the same town, and no file can be out of date. They end with 0 if all is well, 1 if something is wrong with the scenario or a seed gives no town, and 2 if what was typed cannot be answered. Still to come in `try`: the rules (they read a saved file, 3.11), and actors against chance (4.10).
+   The last four run `check` first, and stop with what it says. Each grows the town anew, for the same seed gives the same town, and nothing that is read here can be out of date. They end with 0 if all is well, 1 if something is wrong with the scenario or a seed gives no town, and 2 if what was typed cannot be answered. Still to come in `try`: the rules (they are in `tests/rules.py`, which `townkit` may not lean on, and read a saved file), and actors against chance (4.10).
 6. **Guesses and sources are part of the format.** `guess(0.035)` marks a number with no source. `source(0.035, 'ideas/medina-research.md, tanneries')` ties one to its note. `townkit describe --guesses` is to list them (not built). "Research first; mark guesses as guesses" becomes something the tools can see.
 7. **A pattern to copy.** One small culture, complete and commented, that the tests grow. A model writes better from a good example than from a specification.
 8. **The same seed, the same town**, so that a change to a pack can be judged with `tools/compare.py`. Chances go by name, so a pack that gets another name grows another town.

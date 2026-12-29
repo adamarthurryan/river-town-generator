@@ -22,7 +22,7 @@ wait has no memory, so two turns of 5 years are the same as one of 10. The earli
   would be empty. Nature and shocks have none, for nothing has passed.
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import Any, Protocol
 
 from townkit.ground.ground import Ground, GroundChange
@@ -89,12 +89,17 @@ class Run:
         consequences: Consequences,
         nature: Sequence[Process[Ground]] = (),
         on_fabric: Sequence[Process[Fabric]] = (),
+        noted: Sequence[Callable[[World], None]] = (),
         watcher: Watcher = NOBODY,
     ) -> None:
         """Refuses, before anything has grown, names that are there twice, and conditions and fields that are
-        not there. `nature` is `site.processes`, and `on_fabric` is fire and wear. `watcher` is told what
-        people want and try, and changes nothing."""
+        not there. `nature` is `site.processes`, and `on_fabric` is fire and wear. Each of `noted` writes
+        down, at the end of a turn, what the saved file tells and nobody in the town reads. `watcher` is told
+        what people want and try, and changes nothing."""
         self.world = world
+        self.first_ground = world.ask.ground(Ground)
+        """The ground before anything moved. The saved file shows this one."""
+        self.noted = tuple(noted)
         self.watcher = watcher
         self.context = context
         self.sorts = sorts
@@ -182,6 +187,9 @@ class Run:
         for want in in_time(world, wants):  # and what somebody gets round to, the earliest first
             if now := want.as_it_is(eyes):
                 pursue(world, eyes, now, self.watcher)
+
+        for write_down in self.noted:
+            write_down(world)
 
     # ---- Its parts
 

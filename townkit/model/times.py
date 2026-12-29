@@ -24,7 +24,7 @@ What they may know of a town is in `Measures`, and nothing else.
 """
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
@@ -60,7 +60,11 @@ class Course(Parameters, ABC):
 
     @abstractmethod
     def at(self, drawn: Any, year: int) -> float:  # noqa: ANN401
-        """The number in any year. It draws nothing, so it can be asked again later, for the saved file."""
+        """The number in any year. It draws nothing, so it can be asked again later."""
+
+    def told(self, drawn: Any) -> Sequence[tuple[int, str]]:  # noqa: ANN401
+        """What a reader is told of it as time passes: the year, and a title. Nothing, for most."""
+        return ()
 
 
 class Era(Parameters):
@@ -103,6 +107,10 @@ class Dated(Course):
             share = 1.0 if era.full is None else min(1.0, since / (era.full - era.start))
             value += (era.to - value) * share
         return value
+
+    def told(self, drawn: tuple[int, ...]) -> Sequence[tuple[int, str]]:
+        """Each era, from the year in which it began here."""
+        return [(era.start + years, era.title) for era, years in zip(self.eras, drawn, strict=True)]
 
 
 class Route(Parameters):
@@ -281,7 +289,7 @@ class Times:
         self._shifts: list[tuple[int, Shift]] = []
 
     def conditions(self, year: int) -> dict[str, float]:
-        """How the times are in a year, or were: the saved file can tell them for every turn."""
+        """How the times are in a year, or were."""
         found = {
             course.name: float(course.at(drawn, year))
             for course, drawn in zip(self.context.conditions, self._drawn, strict=True)
@@ -291,6 +299,11 @@ class Times:
                 left = 1.0 if shift.years is None else max(0.0, 1 - (year - since) / shift.years)
                 found[shift.condition] += shift.by * left
         return found
+
+    def told(self) -> list[tuple[int, str]]:
+        """What a reader is told of the conditions in this run, the earliest first."""
+        courses = zip(self.context.conditions, self._drawn, strict=True)
+        return sorted(one for course, drawn in courses for one in course.told(drawn))
 
     def strikes(self, world: World, shock: Shock, measures: Measures) -> list[Blow]:
         """What a shock does this turn."""

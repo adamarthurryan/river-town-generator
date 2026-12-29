@@ -203,12 +203,15 @@ def sentences_of(parts: Parts, towns: Sequence[Town]) -> dict[str, str]:
 
 
 def sentences_given(world: World) -> Counter[str]:
-    """In how many acts each was a reason, by its key: of the act, or of something it made or ended."""
+    """In how many acts each was a reason, by its key: of the act, of something it made or ended, or
+    what is told of it."""
     entries = entries_of(world)
     counts: Counter[str] = Counter()
     for act in world.history.acts:
         reasons = [act.why, *(entries[one].cause for one in act.added)]
         reasons += [why for one in act.ended if (why := entries[one].why)]
+        if act.told:
+            reasons += [text for text in (act.told.title, act.told.note, act.told.short) if text]
         counts.update({reason.key for reason in reasons})
     return counts
 

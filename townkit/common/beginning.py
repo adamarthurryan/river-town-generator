@@ -28,8 +28,12 @@ from .wear_road import Wayfarers
 SENTENCES = {
     "comers.came": "They came by here before there was a town",
     "people.came": "They were here when the town began",
+    "begin.title": "Travellers stop here",
+    "begin.note": "Their roads were here before the town.",
+    "traffic.counted": "So many go by here",
 }
-"""Why those are there who came before the first turn. A pack may give other words."""
+"""Why those are there who came before the first turn, what a reader is told of the first year, and why a
+street has a number (`walking.count_traffic`). A pack may give other words."""
 
 
 class NoTownError(Exception):
@@ -69,3 +73,5 @@ def bring_people(run: Run) -> None:
         for sort in run.sorts:
             if not isinstance(sort, Wayfarers):
                 bring_in(world, tx, sort)
+        # The viewers fail if nothing is told in the first year.
+        tx.tell(Reason("begin.title"), Reason("begin.note"))

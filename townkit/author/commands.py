@@ -12,13 +12,16 @@ from .check import check
 from .describe import describe
 from .explain import explain
 from .growing import NotGrownError, WrongAskError, sound_scenario
+from .grown import grow_to_file
 from .look import FOLDER, look
 from .trial import try_out
 
 ABOUT = """\
-Tools for whoever writes a pack. The way round: describe, write, check, try, look, explain.
-`try`, `look` and `explain` run `check` first, and stop with what it says. They grow the town anew each time:
-the same scenario and seed give the same town, and to an earlier year the same town as it was then."""
+Tools for whoever writes a pack. The way round: describe, write, check, try, look, explain,
+and grow for a file that the viewers can open.
+`try`, `look`, `explain` and `grow` run `check` first, and stop with what it says. They grow the town anew
+each time: the same scenario and seed give the same town, and to an earlier year the same town as it was
+then."""
 
 EXITS = """\
 Exit code: 0 if all is well, also with warnings; 1 if something is wrong with the scenario, or if a seed gives
@@ -51,6 +54,11 @@ def run_look(typed: argparse.Namespace) -> int:
 def run_explain(typed: argparse.Namespace) -> int:
     scenario = sound_scenario(typed.scenario)
     print(explain(scenario, typed.seed, at=typed.at, entry_id=typed.id, year=typed.year))
+    return 0
+
+
+def run_grow(typed: argparse.Namespace) -> int:
+    print(grow_to_file(sound_scenario(typed.scenario), typed.seed, typed.year, typed.out))
     return 0
 
 
@@ -145,6 +153,15 @@ def parser() -> argparse.ArgumentParser:
     which = explains.add_mutually_exclusive_group(required=True)
     which.add_argument("--at", type=place_in, metavar="EAST,SOUTH", help="what stands there, in metres")
     which.add_argument("--id", type=int, help="of a plot, a house, a road, the heart or a household")
+
+    grows = command(
+        "grow",
+        run_grow,
+        "writes a town to a file, whole, for the viewers",
+        "Without --out it goes into web/grown/, with pages that open the towns there. It says how.",
+    )
+    seed_and_year_of(grows)
+    grows.add_argument("--out", type=Path, metavar="FILE", help="where to write it, without any page")
     return whole
 
 
