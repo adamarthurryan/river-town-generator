@@ -7,10 +7,13 @@
 
 **Who wants what.** Whoever holds the aim `frontage` wants a lane while the free places that would do run
 short against those who seek a home (`few_free_places`). A craft may open a lane of its own to ground that
-suits it (`Craft.way`), if no free place suits it as well by a margin (`better_behind`).
+suits it (`Craft.way`), if no free place suits it as well by a margin (`better_behind`). Both measure the
+place the lane would go to now, as it would choose and lay it out (`CutLane.goes_to`), and not the best
+ground behind: a lane that is cut elsewhere, or cannot be cut, does not give what that ground promises.
 **Among which options.** Places on deep ground behind the streets: further from any street than `gap`, not
 steep, not flooding, away from the water, and not on or near what stands apart. They are weighed by the fields
-that `needs` names, read as if from the nearest street, and by how much ground the lane would reach (`opens`).
+that `needs` names, read as a lot at the end of a lane to the nearest street would be, with the walk down the
+lane, and by how much ground the lane would reach (`opens`).
 **How.** The cheapest way over the ground from the place to the nearest street, and on to a street on the
 other side if one is near. Plots in its way are cut back or end, by the rule of what becomes of a thing that
 is hit (`InATown.cut_through`). Whoever loses a home or a house wants another, by the causes of households.
@@ -41,6 +44,7 @@ from townkit.kernel.reasons import Reason
 from townkit.kernel.views import view
 from townkit.model.causes import Cause, Eyes, Lack
 from townkit.model.fields import Weights
+from townkit.model.outlook import Outlook
 from townkit.model.projects import Case, Chosen, Column, Options, Project
 from townkit.model.works import works_that_keep
 
@@ -49,11 +53,7 @@ from .households import Craft, Household, home_of
 from .kinds import Compound, Hall, Landmark, Plot, Road, Wall
 from .road_net import lay, smooth_line
 from .take_plot import TakePlot
-from .walking import NO_STREET, Streets, streets
-
-NEW_STREET = -2
-"""What a place behind the streets faces in `Places.facing`: a street that is not there yet. The fields take
-it as one that was made this turn."""
+from .walking import NEW_STREET, NO_STREET, Streets, streets
 
 KEEP_APART: tuple[type[Compound | Landmark], ...] = (Compound, Landmark)
 """The kinds of thing that may say how far lanes keep from them (`apart`). For another kind, add it here."""
@@ -78,7 +78,8 @@ class Behind:
 
     cells: Cells
     places: Places
-    """Each is read as if from the nearest street."""
+    """Each is read as a lot at the end of a lane to the nearest street would be: its front is where the lane
+    joins that street, and the walk down the lane is counted (`NEW_STREET`)."""
     depth: Numbers
 
     def __len__(self) -> int:
@@ -159,23 +160,31 @@ class CutLane(Project[Target]):
     # ---- The options
 
     def options(self, case: Case) -> Options[Target]:
-        behind = self.behind(case.ask)
+        tried = self.ranked(case.ask, case.outlook)
+        return Options(
+            [target_of(tried, row) for row in range(len(tried))], tried.places, {"opens": self.opens(tried)}
+        )
+
+    def ranked(self, ask: Ask, outlook: Outlook) -> Behind:
+        """The places that could be tried in this turn, best first, as the lane weighs them."""
+        behind = self.behind(ask)
         if self.weighs_as is not None and len(behind):
             # What they cannot do without, a lane to ground without it would not give them.
-            behind = behind.part(np.flatnonzero(self.weighs_as.would_do(case.outlook, behind.places)))
+            behind = behind.part(np.flatnonzero(self.weighs_as.would_do(outlook, behind.places)))
         if not len(behind):
-            return Options([])
-        rough = case.outlook.score(self.field_weights(str(self)), behind.places).total
+            return behind
+        rough = outlook.score(self.field_weights(str(self)), behind.places).total
         rough += self.weights.numbers["opens"] * self.opens(behind)
-        ground = case.ask.ground(Ground)
-        tried = behind.part(spread(behind.cells, rough, self.spacing / ground.cell))
-        targets = [
-            Target((int(row), int(column)), (float(east), float(south)), float(depth))
-            for row, column, (east, south), depth in zip(
-                *tried.cells, tried.places.middles, tried.depth, strict=True
-            )
-        ]
-        return Options(targets, tried.places, {"opens": self.opens(tried)})
+        return behind.part(spread(behind.cells, rough, self.spacing / ask.ground(Ground).cell))
+
+    def goes_to(self, eyes: Eyes) -> Places | None:
+        """Where a lane would be cut now: the best place that it can reach, as it chooses when it is carried
+        out. It is laid out as then, and nothing is changed. None if it can reach none."""
+        tried = self.ranked(eyes.ask, eyes.outlook)
+        for row in range(len(tried)):
+            if isinstance(self.plan(eyes.ask, target_of(tried, row)), LineString):
+                return tried.part([row]).places
+        return None
 
     def opens(self, behind: Behind) -> Numbers:
         return np.minimum(behind.depth, self.deepest)
@@ -217,16 +226,14 @@ class CutLane(Project[Target]):
         shapes += apart_from(ask)
         return ground.cells_in(shapely.union_all(shapes)) if shapes else np.zeros(ground.water.shape, bool)
 
-    def best_behind(self, eyes: Eyes, project: Project[Any]) -> float | None:
-        """How well the best place behind the streets suits those of a project, as if a lane led there, of
-        those that have what it asks in `only_where`. None if there is none."""
-        behind = self.behind(eyes.ask)
-        if len(behind):
-            behind = behind.part(np.flatnonzero(project.would_do(eyes.outlook, behind.places)))
-        if not len(behind):
+    def offers(self, eyes: Eyes, project: Project[Any]) -> float | None:
+        """How well the place a lane would be cut to now suits those of a project, as a lot there would. None
+        if no lane can be cut, or if the place lacks what the project cannot do without (`only_where`)."""
+        place = self.goes_to(eyes)
+        if place is None or not project.would_do(eyes.outlook, place)[0]:
             return None
         weights = project.field_weights(f"{self}, for {project}")
-        return float(eyes.outlook.score(weights, behind.places).total.max())
+        return float(eyes.outlook.score(weights, place).total[0])
 
     # ---- Carrying it out
 
@@ -234,10 +241,17 @@ class CutLane(Project[Target]):
         return self.takes
 
     def carry_out(self, tx: Transaction, chosen: Chosen[Target]) -> None:
-        ask = tx.ask
+        line = self.plan(tx.ask, chosen.option)
+        if isinstance(line, str):
+            tx.give_up(line)
+        key = chosen.case.want.actor.sort.reason_key(chosen.case.want.aim)
+        self.rule.cut_through(tx, line.buffer(self.cut), Reason(f"{key}.through"))
+        lay(tx, line, self.piece)
+
+    def plan(self, ask: Ask, target: Target) -> LineString | str:
+        """The line of a lane to a place, as it would be cut now; or why none can be."""
         ground = ask.ground(Ground)
         found = ask.view(streets, now=True)
-        target = chosen.option
         window = self.window(ground, target.cell)
         rows, columns = window
         start = target.cell[0] - rows.start, target.cell[1] - columns.start
@@ -245,11 +259,11 @@ class CutLane(Project[Target]):
         ways = ways_from(self.cost(ask, ground, window), starts, ground.cell)
         on_street = np.argwhere(found.ids[window] != NO_STREET)
         if not len(on_street):
-            tx.give_up("no street is within reach")
+            return "no street is within reach"
         cost = ways.distance[on_street[:, 0], on_street[:, 1]]
         nearest = int(np.argmin(cost))
         if cost[nearest] > self.most:
-            tx.give_up(f"the nearest street is as far as {cost[nearest]:.0f} m of level going")
+            return f"the nearest street is as far as {cost[nearest]:.0f} m of level going"
         ends = [nearest]
         heading = (on_street - start) / np.maximum(1, np.hypot(*(on_street - start).T))[:, None]
         other_side = (heading @ heading[nearest] < -self.opposite) & (cost < self.through)
@@ -258,12 +272,9 @@ class CutLane(Project[Target]):
         halves = [self.half_way(ask, found, ways, window, on_street[end]) for end in ends]
         places = halves[0][::-1] + (halves[1][1:] if len(halves) > 1 else [])
         if len(places) < 2:
-            tx.give_up("the place is on the street")
+            return "the place is on the street"
         line = smooth_line(places, self.bend)
-        self.check(tx, ground, line)
-        key = chosen.case.want.actor.sort.reason_key(chosen.case.want.aim)
-        self.rule.cut_through(tx, line.buffer(self.cut), Reason(f"{key}.through"))
-        lay(tx, line, self.piece)
+        return self.fault(ask, ground, line) or line
 
     def window(self, ground: Ground, cell: Cell) -> tuple[slice, slice]:
         """The part of the maps within reach of a place: no lane goes further."""
@@ -307,19 +318,20 @@ class CutLane(Project[Target]):
         kept = [place for place in places if joint.distance(Point(place)) > self.trim]
         return [*kept, (joint.x, joint.y)]
 
-    def check(self, tx: Transaction, ground: Ground, line: LineString) -> None:
-        """Gives up a lane that is too short, or that goes over water, or near what it keeps from."""
-        ask = tx.ask
+    def fault(self, ask: Ask, ground: Ground, line: LineString) -> str | None:
+        """Why a lane is not cut along this line: it is too short, or goes over water, or near what it keeps
+        from."""
         if line.length < self.shortest:
-            tx.give_up(f"the lane would be {line.length:.0f} m long, which is not worth it")
+            return f"the lane would be {line.length:.0f} m long, which is not worth it"
         if line.intersects(ground.water_outline):
-            tx.give_up("the lane would go through water")
+            return "the lane would go through water"
         if any(ask.near(kind, line, self.clear) for kind in GONE_ROUND):
-            tx.give_up("the lane would pass too close to a yard or a hall")
+            return "the lane would pass too close to a yard or a hall"
         if any(shape.intersects(line) for shape in apart_from(ask)):
-            tx.give_up("the lane would pass too close to what stands apart")
+            return "the lane would pass too close to what stands apart"
         if works_that_keep(ask, line.buffer(self.cut)):
-            tx.give_up("the lane would go over ground that is kept for a works")
+            return "the lane would go over ground that is kept for a works"
+        return None
 
     def sentences(self, key: str) -> dict[str, str]:
         return super().sentences(key) | {f"{key}.through": self.cuts}
@@ -342,6 +354,13 @@ def apart_from(ask: Ask) -> list[Polygon]:
         for thing in ask.standing(kind)
         if thing.apart > 0
     ]
+
+
+def target_of(behind: Behind, row: int) -> Target:
+    (east, south), depth = behind.places.middles[row], behind.depth[row]
+    return Target(
+        (int(behind.cells[0][row]), int(behind.cells[1][row])), (float(east), float(south)), float(depth)
+    )
 
 
 def spread(cells: Cells, scores: Numbers, apart: float) -> list[int]:
@@ -374,12 +393,12 @@ def seekers(ask: Ask, craft: Craft | None) -> list[Household]:
 
 @dataclass(frozen=True, eq=False)
 class Compared:
-    """How well the free places suit those of a project, and the best ground behind the streets."""
+    """How well the free places suit those of a project, and the place where a lane would be cut now."""
 
     free: Numbers
     """For each free place, by the fields alone."""
     behind: float | None
-    """None if there is no ground behind the streets where a lane could end."""
+    """None if no lane can be cut, or if it would go where it is of no use to them."""
 
 
 _LAST: dict[str, tuple[tuple[object, ...], Compared]] = {}
@@ -388,7 +407,7 @@ is the same again as long as nobody has built anything, nor cut a lane: so it is
 
 
 def compare(eyes: Eyes, home: TakePlot, lane: CutLane) -> Compared:
-    """The free places, and the ground behind the streets, as they suit those who find a home by `home`."""
+    """The free places, and where a lane would be cut, as they suit those who find a home by `home`."""
     ask = eyes.ask
     # Whatever changes the one or the other changes one of these answers. Each is a new object then.
     given = (eyes.outlook, home, lane, ask.view(home.form.free_lots), ask.view(streets, now=True), ask.year)
@@ -404,15 +423,15 @@ def compare(eyes: Eyes, home: TakePlot, lane: CutLane) -> Compared:
     free = eyes.outlook.score(weights, places).total if len(places) else np.zeros(0)
     # A place without what they cannot do without will not do, however good it is in all else.
     free = free[home.would_do(eyes.outlook, places)] if len(places) else free
-    found = Compared(free, lane.best_behind(eyes, home))
+    found = Compared(free, lane.offers(eyes, home))
     _LAST["compared"] = (given, found)
     return found
 
 
 class FewFreePlaces(Cause):
     """Free places that would do run short against those who seek a home. A place will do if it suits them
-    nearly as well as the best ground behind the streets would, if a lane led there: by less than `margin`,
-    which is what it is worth to them not to have to cut a lane."""
+    nearly as well as a lot where the lane would be cut now: by less than `margin`, which is what it is worth
+    to them not to have to cut a lane."""
 
     home: TakePlot
     """How those without a craft find a home. It says which places are free, and what they weigh."""
@@ -448,8 +467,8 @@ class FewFreePlaces(Cause):
 
 
 class BetterBehind(Cause):
-    """Those of a craft seek a home, and ground behind the streets would suit them better than any free place,
-    by a margin."""
+    """Those of a craft seek a home, and a lot where their lane would be cut now would suit them better than
+    any free place, by a margin."""
 
     craft: Craft | None
     home: Project[Any]
@@ -479,8 +498,8 @@ class BetterBehind(Cause):
 
 def few_free_places(home: TakePlot, lane: CutLane, **numbers: float) -> FewFreePlaces:
     """A cause for the aim `frontage`: fewer free places will do than three in four of those who seek a home.
-    A place will do if ground behind the streets would not suit them better by 0.8 or more. `home` is how they
-    find one, and `lane` where a lane could lead. Other numbers by name: `enough=0.6`, `margin=1.2`."""
+    A place will do if a lot where the lane would be cut now would not suit them better by 0.8 or more. `home`
+    is how they find one, and `lane` how a lane is cut. Other numbers by name: `enough=0.6`, `margin=1.2`."""
     return FewFreePlaces(home=home, lane=lane, **numbers)
 
 
