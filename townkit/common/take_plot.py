@@ -20,7 +20,7 @@ import numpy as np
 import shapely
 
 from townkit.ground.field import PER_HUNDRED, Places
-from townkit.ground.maps import Marks
+from townkit.ground.maps import Marks, Numbers, Place
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import Transaction
 from townkit.kernel.params import Parameters, guess, param
@@ -38,13 +38,29 @@ MIDDLE = 0.4
 """How far back on a plot people live and work, as a share of its depth: there its slope is read."""
 
 
+def steps_out(ask: Ask, fronts: Sequence[Place], streets: Sequence[int]) -> Numbers:
+    """Where one steps out of each front into the middle of its street, with a line for each.
+
+    The front of a plot may lie in the cell beside the street, and then a walk from it would begin with some
+    30 metres over rough ground, for this lot and not for the next.
+    """
+    if not fronts:
+        return np.zeros((0, 2))
+    lines = np.array([ask.find(Road, street).geom for street in streets], object)
+    points = shapely.points(np.array(fronts, float).reshape(-1, 2))
+    steps = shapely.line_interpolate_point(lines, shapely.line_locate_point(lines, points))
+    return shapely.get_coordinates(steps).reshape(-1, 2)
+
+
 class Buys(Parameters):
-    """A craft buys out a poorer household without a craft, pulls its house down, and builds its own. Those
-    who sold want a home again."""
+    """Who buys out those who live where they want to be, pulls their houses down, and builds. Those who sold
+    want a home again. A craft buys out one poorer household without a craft, and a compound up to `most`
+    plots, those nobody lives on for nothing."""
 
     because: str
     """Why the house of those who sold ended."""
     price: float = param(guess(0.8), "points", "what buying out a household takes off the score of its place")
+    most: int = param(1, "plots", "bought at most. A household buys one", least=0)
 
 
 class TakePlot(FindHome[Lot | Plot]):
@@ -75,6 +91,13 @@ class TakePlot(FindHome[Lot | Plot]):
     buys: Buys | None = None
     """For a craft that may buy out a poorer household."""
     takes: float = param(guess(0.5), "years", "from choosing a place to living there", least=0)
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if self.buys is not None and self.buys.most != 1:
+            raise ValueError(
+                f"{self}: a household buys one plot, and `most` of its `buys` is {self.buys.most}"
+            )
 
     @property
     def reads(self) -> tuple[View[Any], ...]:
@@ -131,12 +154,8 @@ class TakePlot(FindHome[Lot | Plot]):
         frames = [one.frame for one in some]
         streets = [one.street if isinstance(one, Lot) else one.road for one in some]
         tastes = [one.taste if isinstance(one, Lot) else ask.draws_of(one, "taste").random() for one in some]
-        # One steps out into the middle of the street. The front of a plot may lie in the cell beside it, and
-        # then the walk would begin with some 30 metres over rough ground, for this lot and not for the next.
-        lines = np.array([ask.find(Road, street).geom for street in streets], object)
-        fronts = shapely.points(np.array([frame.at(0.5, 0) for frame in frames]).reshape(-1, 2))
-        steps = shapely.line_interpolate_point(lines, shapely.line_locate_point(lines, fronts))
-        places = Places([frame.at(0.5, MIDDLE) for frame in frames], shapely.get_coordinates(steps), streets)
+        steps = steps_out(ask, [frame.at(0.5, 0) for frame in frames], streets)
+        places = Places([frame.at(0.5, MIDDLE) for frame in frames], steps, streets)
         return places, tastes
 
     def in_order(self, members: Sequence[Group]) -> Sequence[Group]:

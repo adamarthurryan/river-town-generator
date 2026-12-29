@@ -17,7 +17,7 @@ from types import ModuleType
 
 from townkit.common.beginning import SENTENCES
 from townkit.common.households import Household, Households, WithoutHome, WithoutHouse, home_of
-from townkit.common.kinds import Building, Plot, Road
+from townkit.common.kinds import Building, Compound, Plot, Road
 from townkit.kernel.people import Group
 from townkit.kernel.reasons import Sentences
 from townkit.kernel.records import Record
@@ -172,6 +172,7 @@ def who_and_what(towns: Sequence[Town]) -> list[Row]:
         ("plots", [len(ask.standing(Plot)) for ask in asks]),
         ("of these empty", empty),
         ("houses", [len(ask.standing(Building)) for ask in asks]),
+        ("compounds", [len(ask.standing(Compound)) for ask in asks]),
         ("metres of road", [round(sum(road.geom.length for road in ask.standing(Road))) for ask in asks]),
         ("seconds to grow it", [f"{town.seconds:.1f}" for town in towns]),
     ]

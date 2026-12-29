@@ -4,7 +4,8 @@
 
 A cause looks at the world as people see it, and says how much is lacking. **0 is nothing, and 1 is one whole
 lack**: all that it takes to be a want. 2 is twice that, such as a threat twice as high as what calls for a
-wall. A cause is asked anew each turn and remembers nothing, so a want lasts as long as its cause.
+wall. A cause may give less than 1, such as a few households without a church, and that is waited for longer.
+A cause is asked anew each turn and remembers nothing, so a want lasts as long as its cause.
 
 A pack can bring a cause of its own: a class that builds on `Condition`, or on `Cause` if it is about members.
 """

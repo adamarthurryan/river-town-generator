@@ -28,6 +28,7 @@ from townkit.model.fabric import Fabric, Piece
 from townkit.model.times import refuse_twice
 
 from .build_house import BuildHouse
+from .found_compound import FoundCompound
 
 
 class Material(Parameters):
@@ -92,9 +93,15 @@ class Wear(Process[Fabric]):
         return 1 - still_stand(clock.now) / before if before else 1
 
     def check_materials(self, sorts: ActorSorts) -> None:
-        """Refuses a house of a material that is not known here."""
+        """Refuses a house, or a building of a compound, of a material that is not known here."""
         known = [material.name for material in self.materials]
         for sort, aim, stage in sorts.stages():
-            if isinstance(stage, BuildHouse) and stage.material not in known:
-                what = f"{sort}, the aim '{aim.name}': the material"
-                refuse(LookupError(not_known(what, stage.material, known)), spot_of(stage))
+            given: list[tuple[str, Parameters]] = []
+            if isinstance(stage, BuildHouse):
+                given.append((stage.material, stage))
+            if isinstance(stage, FoundCompound):
+                given += [(building.material, building) for building in stage.buildings]
+            for material, where in given:
+                if material not in known:
+                    what = f"{sort}, the aim '{aim.name}': the material"
+                    refuse(LookupError(not_known(what, material, known)), spot_of(where))

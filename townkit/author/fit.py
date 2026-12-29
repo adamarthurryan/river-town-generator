@@ -8,6 +8,7 @@ from dataclasses import dataclass, fields
 from townkit import author
 from townkit.common.centres import CentreKind
 from townkit.common.comers import ways_of_routes
+from townkit.common.found_compound import FoundCompound
 from townkit.common.households import Craft, Emission, Households
 from townkit.common.plot_form import PlotForm
 from townkit.common.take_plot import TakePlot
@@ -59,7 +60,7 @@ def check_plot_forms(parts: Parts) -> None:
     """Two forms would divide the same streets in two ways."""
     forms: list[PlotForm] = []
     for _, _, stage in parts.sorts.stages():
-        if isinstance(stage, TakePlot) and stage.form not in forms:
+        if isinstance(stage, TakePlot | FoundCompound) and stage.form not in forms:
             forms.append(stage.form)
     for other in forms[1:]:
         text = (
@@ -88,25 +89,28 @@ def crafts_of(parts: Parts) -> list[Craft]:
 
 
 def check_crafts(parts: Parts) -> None:
-    """What a craft gives off is a field of its own name, and one field for all that give off that name."""
-    made_by_crafts = {field.name for field in parts.fields if isinstance(field, Emitted)}
+    """What a craft or a compound gives off is a field of its own name, and one field for all that give off
+    that name."""
+    made_by_them = {field.name for field in parts.fields if isinstance(field, Emitted)}
+    given = [(f"the craft '{craft.name}'", one) for craft in crafts_of(parts) for one in craft.emits]
+    founders = {id(stage): stage for _, _, stage in parts.sorts.stages() if isinstance(stage, FoundCompound)}
+    given += [(str(founder), one) for founder in founders.values() for one in founder.emits]
     first: dict[str, Emission] = {}
-    for craft in crafts_of(parts):
-        for emission in craft.emits:
-            if emission.name not in made_by_crafts:
-                text = (
-                    f"the craft '{craft.name}' gives off '{emission.name}', and that is the name of a field "
-                    "there is already. Give what it gives off a name of its own"
-                )
-                refuse(ValueError(text), spot_of(emission))
-                continue
-            before = first.setdefault(emission.name, emission)
-            if (before.measures, before.low, before.high) != (emission.measures, emission.low, emission.high):
-                text = (
-                    f"the craft '{craft.name}' gives off '{emission.name}' with other words than the one at "
-                    f"{spot_of(before)}. Give one field the same `measures`, `low` and `high`"
-                )
-                refuse(ValueError(text), spot_of(emission))
+    for whose, emission in given:
+        if emission.name not in made_by_them:
+            text = (
+                f"{whose} gives off '{emission.name}', and that is the name of a field there is already. "
+                "Give what it gives off a name of its own"
+            )
+            refuse(ValueError(text), spot_of(emission))
+            continue
+        before = first.setdefault(emission.name, emission)
+        if (before.measures, before.low, before.high) != (emission.measures, emission.low, emission.high):
+            text = (
+                f"{whose} gives off '{emission.name}' with other words than the one at {spot_of(before)}. "
+                "Give one field the same `measures`, `low` and `high`"
+            )
+            refuse(ValueError(text), spot_of(emission))
 
 
 # ---- What people weigh

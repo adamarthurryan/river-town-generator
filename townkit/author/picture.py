@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw, ImageFont
 from shapely import LineString, Point, Polygon
 
 from townkit.common.comers import Comers
-from townkit.common.kinds import Building, Heart, Plot, Road, Vacancy
+from townkit.common.kinds import Building, Compound, Heart, Plot, Road, Vacancy
 from townkit.common.widen_street import WIDTHS, grade_of
 from townkit.ground.features import Crossing
 from townkit.ground.field import Field
@@ -40,6 +40,11 @@ PLOT_EDGE = (120, 130, 90)
 HOUSE = (150, 62, 40)
 CRAFT = (70, 60, 140)
 EMPTY = (190, 180, 172)
+YARD = (176, 204, 150)
+YARD_EDGE = (90, 110, 70)
+PAVED = (222, 206, 178)
+PUBLIC = (70, 70, 84)
+"""A building of a compound, such as a church."""
 FORD = (240, 220, 90)
 ON_FIELD = (70, 70, 70)
 """Houses, where the colours belong to a field."""
@@ -78,6 +83,8 @@ class Scene:
     roads: Sequence[tuple[LineString, float]] = ()
     """Each with how wide it is drawn, in metres."""
     plots: Sequence[Polygon] = ()
+    yards: Sequence[tuple[Polygon, Colour]] = ()
+    """The ground of compounds, of earth or paved."""
     houses: Sequence[tuple[Polygon, Colour]] = ()
     names: Sequence[tuple[str, Place]] = ()
     """What is written beside a place, whatever the size of the picture."""
@@ -102,6 +109,8 @@ def town_scene(
     ask = world.ask
     hearts = ask.stood_in(Heart, year)
     plots = ask.stood_in(Plot, year)
+    compounds = ask.stood_in(Compound, year)
+    public = {compound.id for compound in compounds}
     return Scene(
         title=title,
         ground=ask.ground(Ground),
@@ -111,14 +120,28 @@ def town_scene(
             for road in ask.stood_in(Road, year)
         ],
         plots=[plot.geom for plot in plots],
+        yards=[(compound.geom, PAVED if compound.ground else YARD) for compound in compounds],
         houses=[
-            (house.geom, ON_FIELD if shade else colour_of(house, year))
+            (house.geom, ON_FIELD if shade else PUBLIC if house.plot in public else colour_of(house, year))
             for house in ask.stood_in(Building, year)
         ],
-        names=[(comers.place, comers.begins) for comers in ask.stood_in(Comers, year)],
+        names=[
+            *((comers.place, comers.begins) for comers in ask.stood_in(Comers, year)),
+            *((compound.title, below(compound.geom)) for compound in compounds),
+        ],
         numbers=[(str(plot.id), plot.frame.at(0.5, 0.65)) for plot in plots],
         shade=shade,
     )
+
+
+def below(outline: Polygon) -> Place:
+    """A place for a name under an outline, so that it hides nothing in it."""
+    _, _, _, south = outline.bounds
+    return outline.centroid.x, south + NAME_BELOW
+
+
+NAME_BELOW = 7.0
+"""Metres from the south edge of a yard to its name."""
 
 
 def colour_of(house: Building, year: int) -> Colour:
@@ -213,6 +236,11 @@ def draw_map(scene: Scene, window: Window) -> Image.Image:
         fill = None if scene.shade else PLOT
         line = window.on_paper(plot.exterior.coords, FINE)
         pen.polygon(line, fill=fill, outline=PLOT_EDGE, width=max(1, round(0.4 * scale)))
+    for yard, colour in scene.yards:
+        line = window.on_paper(yard.exterior.coords, FINE)
+        pen.polygon(
+            line, fill=None if scene.shade else colour, outline=YARD_EDGE, width=max(1, round(0.6 * scale))
+        )
     for house, colour in scene.houses:
         pen.polygon(window.on_paper(house.exterior.coords, FINE), fill=colour)
     if scene.heart:
@@ -311,6 +339,9 @@ def key_of(scene: Scene) -> list[tuple[str, Colour]]:
         (bool(ground.features_of(Crossing)), "crossing (outline)", FORD),
         (bool(scene.roads), "road", ROAD),
         (bool(scene.plots), "plot (outline)" if scene.shade else "plot", PLOT_EDGE if scene.shade else PLOT),
+        (any(colour == YARD for _, colour in scene.yards), "yard of a compound", YARD),
+        (any(colour == PAVED for _, colour in scene.yards), "paved yard", PAVED),
+        (PUBLIC in colours, "church, or another building of a compound", PUBLIC),
         (HOUSE in colours, "house", HOUSE),
         (CRAFT in colours, "house of a craft", CRAFT),
         (EMPTY in colours, "house that stands empty", EMPTY),

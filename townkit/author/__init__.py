@@ -13,6 +13,7 @@ from townkit.common.build_house import BuildHouse, FrontHouse
 from townkit.common.centres import FAITH, HEART, POWER, TRADE, WATER, CentreKind
 from townkit.common.cut_lane import CutLane, few_free_places
 from townkit.common.find_heart import FindHeart
+from townkit.common.found_compound import CompoundBuilding, FoundCompound, Yard, unserved
 from townkit.common.households import Craft, Emission, Households, households
 from townkit.common.strips import Strips
 from townkit.common.take_plot import Buys, TakePlot
@@ -120,4 +121,8 @@ __all__ = [
     "slope_of",
     "smoothed",
     "source",
+    "CompoundBuilding",
+    "FoundCompound",
+    "Yard",
+    "unserved",
 ]

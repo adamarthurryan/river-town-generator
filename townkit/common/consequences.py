@@ -59,11 +59,16 @@ def measures(ask: Ask) -> Measures:
 
 @view(depends=(Building, Plot))
 def built(ask: Ask) -> tuple[Piece, ...]:
-    """All that fire and wear may know. A house on a plot that stands empty is kept up by nobody."""
-    left = {plot.id: plot.empty[-1].since for plot in ask.standing(Plot) if not plot.is_lived_on}
+    """All that fire and wear may know: the houses on plots. A house on a plot that stands empty is kept up by
+    nobody. The buildings of a compound are left out, as in the old generator: whoever holds it keeps them up.
+    """
+    plots = ask.standing(Plot)
+    on_plots = {plot.id for plot in plots}
+    left = {plot.id: plot.empty[-1].since for plot in plots if not plot.is_lived_on}
     return tuple(
         Piece(house.id, house.geom, house.material, house.built_in, left.get(house.plot))
         for house in ask.standing(Building)
+        if house.plot in on_plots
     )
 
 

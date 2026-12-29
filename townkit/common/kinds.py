@@ -11,6 +11,7 @@ from numpy.typing import NDArray
 from shapely import LineString, Point, Polygon
 
 from townkit.kernel.records import Link, Record, Saved, Working, record
+from townkit.model.fields import Emits
 
 from .centres import HEART, CentreKind
 from .frame import Frame, Place
@@ -143,6 +144,9 @@ class Compound(Record[Polygon]):
     """What people come here for, such as to pray. Whoever founds it says so."""
     apart: Working[float] = 0.0
     """Metres from its middle within which nobody cuts a lane, as round a castle. Whoever founds it says."""
+    emits: Working[tuple[Emits, ...]] = ()
+    """What it gives off, each a field for others to weigh, such as the nearness of a church. Whoever founds
+    it says."""
 
 
 @record("", detail=OUTLINE)

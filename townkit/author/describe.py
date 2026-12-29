@@ -70,6 +70,9 @@ PARTS: dict[str, tuple[object, ...]] = {
         author.FrontHouse,
         author.CutLane,
         author.WidenStreet,
+        author.FoundCompound,
+        author.Yard,
+        author.CompoundBuilding,
     ),
     "What else they want": (
         author.Aim,
@@ -79,6 +82,7 @@ PARTS: dict[str, tuple[object, ...]] = {
         author.households,
         author.few_free_places,
         author.busy_streets,
+        author.unserved,
     ),
     "The times": (author.Context, author.Dated, author.Era, author.Growth, author.Route, author.Arrivals),
 }

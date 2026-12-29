@@ -44,7 +44,7 @@ from townkit.model.fields import Emits, Emitted, Emitter
 from townkit.model.projects import Project
 from townkit.model.times import refuse_twice
 
-from .kinds import Building, Plot, Vacancy
+from .kinds import Building, Compound, Plot, Vacancy
 
 # ---- What a pack writes
 
@@ -302,26 +302,47 @@ def come_to_work(world: World, tx: Transaction, cohort: Actor, count: int) -> li
 
 
 def emitted_fields(sorts: Iterable[ActorSort], known: Collection[str]) -> list[Emitted]:
-    """A field for each name that crafts give off, from where they work: plots that are lived on by one of
-    the craft. A name that is `known` as another field is left out: `check` refuses it."""
+    """A field for each name that crafts or compounds give off: from plots that are lived on by one of the
+    craft, and from compounds that their founders said give it off. A name that is `known` as another field is
+    left out: `check` refuses it."""
+    # Here and not at the top, for a compound knows households: who sells, and who wants a home again.
+    from .found_compound import FoundCompound
+
+    sorts = list(sorts)
+    by_name: dict[str, list[tuple[str, Emission, Emitter[Any]]]] = {}
     crafts = [craft for sort in sorts if isinstance(sort, Households) for craft in sort.crafts]
-    by_name: dict[str, list[tuple[Craft, Emission]]] = {}
-    for craft in crafts:
-        for emission in craft.emits:
-            if emission.name not in known:
-                by_name.setdefault(emission.name, []).append((craft, emission))
+    given = [
+        (craft.name, one, Emitter(Plot, one, works_at(craft))) for craft in crafts for one in craft.emits
+    ]
+    founders = {
+        id(stage): stage
+        for sort in sorts
+        for aim in sort.every_aim()
+        for stage in aim.project.stages
+        if isinstance(stage, FoundCompound)
+    }
+    emissions = {id(one): (founder.title, one) for founder in founders.values() for one in founder.emits}
+    given += [(title, one, Emitter(Compound, one, gives_off(one))) for title, one in emissions.values()]
+    for whose, emission, emitter in given:
+        if emission.name not in known:
+            by_name.setdefault(emission.name, []).append((whose, emission, emitter))
     return [
         Emitted(
             name=name,
-            meaning=f"what crafts give off: {', '.join(craft.name for craft, _ in given)}. Each gives its "
-            "strength on the spot, fading with the distance, and all add up",
-            low=given[0][1].low,
-            high=given[0][1].high,
-            measures=given[0][1].measures,
-            emitters=tuple(Emitter(Plot, emission, works_at(craft)) for craft, emission in given),
+            meaning=f"what is given off by {', '.join(dict.fromkeys(whose for whose, _, _ in found))}. Each "
+            "gives its strength on the spot, fading with the distance, and all add up",
+            low=found[0][1].low,
+            high=found[0][1].high,
+            measures=found[0][1].measures,
+            emitters=tuple(emitter for _, _, emitter in found),
         )
-        for name, given in by_name.items()
+        for name, found in by_name.items()
     ]
+
+
+def gives_off(emission: Emission) -> Callable[[Compound], bool]:
+    """Whether a compound gives this off: its founder said so."""
+    return lambda compound: any(one is emission for one in compound.emits)
 
 
 def works_at(craft: Craft) -> Callable[[Plot], bool]:
