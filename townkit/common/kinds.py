@@ -142,6 +142,9 @@ class Building(Record[Polygon]):
     outbuilding: Working[bool] = False
     """Part of the house on its plot, such as a workshop in the yard or a room over the lane. It falls with
     the house, and wear does not see it by itself."""
+    gave_way: Working[str | None] = None
+    """If a blow brought it down, such as a fire: the weakness of the materials that gave way first in it
+    (`burns`), or "" if none did. None if no blow did. Whoever builds again there shuns those materials."""
 
     @property
     def built_in(self) -> int:

@@ -16,7 +16,8 @@ and nothing of `take_plot` applies. Then the household wants a house, and this i
 build by `build_on`. `Households` makes the second want by itself, from the project of the home, and the wants
 of what is built later beside the house: see `townkit.common.outbuildings`.
 
-**What it is built of** is one draw over `materials`, and **how high** two draws, as in the old generator: a
+**What it is built of** is one draw over `materials`. Where a blow brought the last house down, what gave way
+first in it is chosen less (`Material.after_loss`). And **how high** two draws, as in the old generator: a
 second floor with a chance of `means + second`, a third with `means x third`, as far as the condition
 `max_floors` allows. The draws belong to the plot and the year.
 """
@@ -44,7 +45,7 @@ from townkit.model.projects import Case, Chosen, Options, Project
 from .centres import HEART
 from .households import Household, home_of, house_on, last_houses
 from .kinds import Building, Plot
-from .materials import Material, chances, choose
+from .materials import Material, chances, choose, salvage
 from .outbuildings import FillYard, SpanLane, WorkYard
 from .split_join import JoinPlots, Split
 from .walking import ON_FOOT, Walking
@@ -214,8 +215,15 @@ class BuildHouse(Project[Plot]):
     ) -> tuple[str, int]:
         times = outlook.view(self.the_times)
         rng = tx.ask.draws_of(plot, f"a house of {tx.ask.year}")
+        place = plot.frame.at(0.5, 0)
         weights = chances(
-            self.materials, times, tx.ask.ground(Ground), plot.frame.at(0.5, 0), household.means
+            self.materials,
+            times,
+            tx.ask.ground(Ground),
+            place,
+            household.means,
+            salvaged=[salvage(tx.ask, one, place) for one in self.materials],
+            shunned=shunned_on(tx.ask, plot),
         )
         chosen = choose(weights, rng)
         if chosen is None:
@@ -255,3 +263,11 @@ class BuildHouse(Project[Plot]):
 
     def yard_words(self, key: str) -> dict[str, str]:
         return {f"{key}.yard": self.work_yard.because} if self.work_yard else {}
+
+
+def shunned_on(ask: Ask, plot: Plot) -> str:
+    """The weakness of the materials that gave way first in the blow that brought the last house on this plot
+    down, such as `burns`. Empty if none did, or if no blow did."""
+    last = ask.view(last_houses).get(plot.id)
+    house = None if last is None else ask.find(Building, last)
+    return (house.gave_way or "") if house else ""

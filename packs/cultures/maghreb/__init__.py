@@ -72,7 +72,11 @@ from .dead_ends import DeadEnd, Privacy
 # Fez houses have walls of brick, rubble stone, the two mixed, or rammed earth (the research, "Houses").
 # Households choose among these by one draw: by the pull of each, which the times change
 # (`packs/contexts/medieval_maghreb.py`), how near its rock is, and what they can pay.
-EARTH = Material(name="earth", lasts=guess((80, 210)), pull="material.earth.pull")
+# Rammed earth falls first when the ground shakes, and whoever builds again after an earthquake chooses it
+# less (the old `weak` and `after_loss`).
+EARTH = Material(
+    name="earth", lasts=guess((80, 210)), pull="material.earth.pull", weak=True, after_loss=guess(0.6)
+)
 STONE = Material(
     name="stone",
     lasts=guess((150, 380)),
@@ -561,6 +565,8 @@ def culture(site: Site) -> Culture:
             crafts=(tanner(site), dyer(), smith()),
             few_rich=guess(2.2),
             bidders=guess(3),
+            # The old owners rebuilt after an earthquake by a chance of 0.3 in a turn of 5 years: 5 / -ln 0.7.
+            rebuild=guess(14.0),
             aims=(
                 # The old newcomers laid out a dead end before they settled, if a place there beat the last
                 # free place they would take by `bid`, 0.1.

@@ -10,6 +10,9 @@ toll. Here it is carried out, by rules that hold for every kind of thing and ask
 - An address follows the street: whoever faced it faces the nearest piece that is left. If there is none,
   it is the nearest street.
 - Ground that was gained or lost is recorded, and so is the sea, anew each time its shore moves.
+- **A blow** (`Struck`), such as a fire, reaches what stands by its own chance. What is built of a material
+  with the weakness it names falls; the rest by the chance it gives. The ground where things fell is marked
+  for as long as the blow says (`Damage`). A compound goes on: its stone walls and open yard stop a fire.
 
 **Nothing is mended here.** Streets that are cut in two stay so, and nobody is given a home. People want that,
 and see to it: see `docs/redesign/3-direction-b-actors.md`, "Wants that are always there".
@@ -28,7 +31,7 @@ from shapely.geometry.base import BaseGeometry
 from townkit.ground.features import Shore
 from townkit.ground.field import Places
 from townkit.ground.ground import Ground, GroundChange
-from townkit.ground.process import Falls, Harm, Process
+from townkit.ground.process import Falls, Harm, Process, Struck
 from townkit.ground.shapes import GRID, largest
 from townkit.ground.site import Land
 from townkit.kernel.ask import Ask
@@ -54,7 +57,8 @@ from .households import (
     households,
     leave,
 )
-from .kinds import Bridge, Building, Compound, LostGround, NewGround, Plot, Road, Sea
+from .kinds import Bridge, Building, Compound, Damage, LostGround, NewGround, Plot, Road, Sea
+from .materials import Material
 
 LAND_ITSELF = Sea | NewGround
 ONLY_WHOLE = (Building, Bridge)
@@ -114,8 +118,11 @@ def chart_the_sea(tx: Transaction, ground: Ground) -> None:
 
 
 class InATown(Parameters):
-    """The rules above, with their numbers. `Run` is handed one."""
+    """The rules above, with their numbers. `Run` is handed one, with the materials of the people there."""
 
+    materials: tuple[Material, ...] = ()
+    """What houses are built of, so that a blow knows what gives way first. A name that is not here gives way
+    as `others` says."""
     margin: float = param(guess(5.0), "m", "how near new water nothing stays", least=0)
     keeps: float = param(
         guess(2 / 3), "share", "of its first ground, what a plot or a yard needs to go on", least=0, most=1
@@ -132,6 +139,12 @@ class InATown(Parameters):
         "a piece of lost ground that is smaller is not recorded (old `losses.take`)",
         least=0,
     )
+    scar_round: float = param(
+        guess(12.0), "m", "how far round the plots where houses fell a scar reaches (old `damage`)", least=0
+    )
+    scar_edge: float = param(
+        guess(6.0), "m", "how much of that is taken back again, which rounds it off (old `damage`)", least=0
+    )
 
     @property
     def measures(self) -> View[Measures]:
@@ -140,6 +153,13 @@ class InATown(Parameters):
     @property
     def built(self) -> View[tuple[Piece, ...]]:
         return built
+
+    @property
+    def enclosed(self) -> View[BaseGeometry | None]:
+        # Here and not at the top, for a wall clears its ground by these rules.
+        from .wall import enclosed
+
+        return enclosed
 
     # ---- The ground
 
@@ -224,10 +244,36 @@ class InATown(Parameters):
             }
         else:
             chances = harm.chances
+        struck = harm.struck
+        known = {material.name: material for material in self.materials}
+        fell: list[Building] = []
         for house in standing:
-            if world.rng(house, str(process)).random() < chances.get(house.id, 0):
+            chance = chances.get(house.id, 0)
+            if struck is not None and chance > 0:
+                material = known.get(house.material)
+                chance *= 1.0 if material and material.has(struck.always) else struck.others
+            if world.rng(house, str(process)).random() < chance:
+                if struck is not None:
+                    tx.change(house).gave_way = struck.always
                 tx.end(house)
+                fell.append(house)
         fall_with_their_houses(tx)
+        if struck is not None and struck.scar > 0 and fell:
+            self.scar(tx, fell, struck, process)
+
+    def scar(self, tx: Transaction, fell: list[Building], struck: Struck, process: Process[Any]) -> None:
+        """The ground where houses fell, round their plots, shows it for some years. A compound is left out:
+        its stone walls and its open yard stand (the old `damage`)."""
+        ask = tx.ask
+        plots = [ask.find(Record, house.plot).geom for house in fell]
+        area = shapely.union_all(plots).buffer(self.scar_round).buffer(-self.scar_edge)
+        compounds = [one.geom for one in ask.near(Compound, area, 0)]
+        if compounds:
+            area = shapely.difference(area, shapely.union_all(compounds), grid_size=GRID)
+        until = ask.year + round(struck.scar)
+        for outline in shapely.get_parts(area).tolist():
+            if isinstance(outline, Polygon) and outline.area > SLIVER:
+                tx.add(Damage, title=process.because, geom=outline, end=until, why=Reason("scar.healed"))
 
     # ---- Who lives there
 

@@ -31,6 +31,7 @@ from townkit.kernel.params import Parameters, made_anew, spot_of
 from townkit.kernel.reasons import check_facts
 from townkit.kernel.refusals import called_from, gathering, refuse
 from townkit.model.actors import ActorSort, ActorSorts
+from townkit.model.fabric import OnFabric
 from townkit.model.times import refuse_twice
 
 
@@ -83,6 +84,9 @@ class Culture(Parameters):
     """Without it, a town is called after its scenario and seed."""
     farmland: Farmland | None = None
     """Without it, the viewer has the words of north-west Europe."""
+    harms: tuple[OnFabric, ...] = ()
+    """What befalls what they build, besides wear, and spreads through it: a `Fire`. How well their houses
+    burn is their own (row 263 of `DECISIONS.md`)."""
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -90,6 +94,7 @@ class Culture(Parameters):
         if not self.name.strip():
             raise ValueError("a culture needs a name")
         refuse_twice(f"materials of {self}", self.materials)
+        refuse_twice(f"harms of {self}", self.harms)
         for key, sentence in self.words.items():
             if key in SENTENCES:
                 check_facts(key, sentence, ())
@@ -157,6 +162,10 @@ class Culture(Parameters):
         """What time does to what they build. It follows from the materials."""
         wear = Wear(materials=self.materials, because=self.worn)
         return named_after(self.name, wear)
+
+    def blows(self) -> tuple[OnFabric, ...]:
+        """Its harms in one run, each named after the culture as its actors are."""
+        return tuple(named_after(self.name, harm) for harm in self.harms)
 
 
 def named_after[Kind: Parameters](pack: str, thing: Kind) -> Kind:

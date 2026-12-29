@@ -21,7 +21,7 @@ FOR_SITES = """
     Bluff Capability Climate Clock Counts Crossing Effect Feature Field Flow Going Ground Harm Layer Marks
     Numbers Parameters Place Places Process Shore Sight Site Unit WayIn WaysByLand cell_centres cells_at
     fading happens noise param polygons_of slope_of smoothed GroundChange Landing distance_to lines_at
-    pieces_of read_between ways_from WeighsLandings
+    pieces_of read_between ways_from WeighsLandings Earthquake Struck PER_HUNDRED
 """.split()
 
 
@@ -95,10 +95,13 @@ def test_it_can_be_read_in_one_go() -> None:
     # took some 670 words: three projects (`Enclose`, `OpenGate`, `TakeDown`) and three causes, with what
     # no pack sets on one line. Its texts are many, for a wall names its gates and posterns and says why
     # each is there. The limit was 9100. The quay and places overseas (5.9) took some 250 words, and the quay
-    # as a works in stretches (`stretch`, `each`, `draws`, its step) some 160 more. The limit is 9600.
+    # as a works in stretches (`stretch`, `each`, `draws`, its step) some 160 more. The limit was 9600. The
+    # fire, what gives way in a blow and building again after it (5.4) took some 470 words: `Fire` shows what
+    # every process has (its name, title and sentences), and its numbers that no pack sets are on one line.
+    # The limit is 10100.
     vocabulary, packs, _ = describe().partition(PACKS)
     assert packs
-    assert len(vocabulary.split()) < 9600
+    assert len(vocabulary.split()) < 10100
 
 
 def test_the_command(capsys: pytest.CaptureFixture[str]) -> None:

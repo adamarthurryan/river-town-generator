@@ -24,6 +24,7 @@ from townkit.common.kinds import (
     Bridge,
     Building,
     Compound,
+    Damage,
     Gate,
     Hall,
     Heart,
@@ -68,6 +69,8 @@ SHOP = (215, 120, 30)
 """A small shop, in a market or round a yard."""
 MARKET = (236, 222, 196)
 FORD = (240, 220, 90)
+SCAR = (235, 90, 20)
+"""The outline of where a blow struck, such as a fire, while it shows."""
 QUAY = (30, 30, 30)
 QUAY_WIDTH = 2.5
 """Metres, as a quay is drawn."""
@@ -130,6 +133,8 @@ class Scene:
     walls: Sequence[LineString] = ()
     """Town walls, drawn with a gap at each of their `gates`."""
     gates: Sequence[Point] = ()
+    scars: Sequence[Polygon] = ()
+    """Where a blow struck, while it shows: drawn as an outline."""
     shade: Shade | None = None
     keyed: Sequence[tuple[str, Colour]] = ()
     """What the key says besides, such as the colour of each material."""
@@ -187,6 +192,7 @@ def town_scene(
         walls=[wall.geom for wall in ask.stood_in(Wall, year)],
         gates=[gate.geom for gate in ask.stood_in(Gate, year)],
         quays=[quay.geom for quay in ask.stood_in(Quay, year)],
+        scars=[scar.geom for scar in ask.stood_in(Damage, year)],
         yards=[
             *((market.geom, MARKET) for market in markets),
             *((hall.geom, YARD) for hall in halls),
@@ -251,10 +257,18 @@ class Window:
         return 0 <= place[0] - self.west <= self.wide and 0 <= place[1] - self.north <= self.high
 
 
-def draw(scene: Scene, pixels: int, metres: float | None = None, *, with_key: bool = True) -> Image.Image:
-    """The whole map, or so many metres round the heart. `pixels` is how wide the map is. The key says what
-    each colour is, and has a scale. With it there are metres along the edges, to find a place again."""
-    window = window_of(scene, pixels, metres)
+def draw(
+    scene: Scene,
+    pixels: int,
+    metres: float | None = None,
+    *,
+    with_key: bool = True,
+    around: Point | None = None,
+) -> Image.Image:
+    """The whole map, or so many metres round the heart, or `around` another place. `pixels` is how wide the
+    map is. The key says what each colour is, and has a scale. With it there are metres along the edges, to
+    find a place again."""
+    window = window_of(scene, pixels, metres, around)
     font = ImageFont.load_default(12)
     picture = draw_map(scene, window)
     pen = ImageDraw.Draw(picture)
@@ -275,13 +289,14 @@ def draw(scene: Scene, pixels: int, metres: float | None = None, *, with_key: bo
     return framed
 
 
-def window_of(scene: Scene, pixels: int, metres: float | None) -> Window:
+def window_of(scene: Scene, pixels: int, metres: float | None, around: Point | None = None) -> Window:
     ground = scene.ground
-    if metres is None or scene.heart is None:
+    middle = around or scene.heart
+    if metres is None or middle is None:
         return Window(0, 0, ground.width, ground.height, pixels / ground.width)
     wide, high = min(metres, ground.width), min(metres, ground.height)
-    west = min(max(scene.heart.x - wide / 2, 0), ground.width - wide)
-    north = min(max(scene.heart.y - high / 2, 0), ground.height - high)
+    west = min(max(middle.x - wide / 2, 0), ground.width - wide)
+    north = min(max(middle.y - high / 2, 0), ground.height - high)
     return Window(west, north, wide, high, pixels / wide)
 
 
@@ -330,6 +345,8 @@ def draw_map(scene: Scene, window: Window) -> Image.Image:
             if isinstance(piece, LineString) and not piece.is_empty:
                 line = window.on_paper(piece.coords, FINE)
                 pen.line(line, fill=WALL, width=max(2, round(WALL_WIDTH * scale)), joint="curve")
+    for scar in scene.scars:
+        pen.line(window.on_paper(scar.exterior.coords, FINE), fill=SCAR, width=max(3, round(1.2 * scale)))
     if scene.heart:
         [(east, south)] = window.on_paper(scene.heart.coords, FINE)
         pen.ellipse((east - 10, south - 10, east + 10, south + 10), fill=HEART, outline="white", width=3)
@@ -428,6 +445,7 @@ def key_of(scene: Scene) -> list[tuple[str, Colour]]:
         (bool(scene.quays), "quay", QUAY),
         (bool(scene.blind), "dead end", BLIND),
         (bool(scene.walls), "town wall, open at its gates", WALL),
+        (bool(scene.scars), "where a fire, a storm or an earthquake struck (outline)", SCAR),
         (bool(scene.plots), "plot (outline)" if scene.shade else "plot", PLOT_EDGE if scene.shade else PLOT),
         (any(colour == YARD for _, colour in scene.yards), "yard of a compound", YARD),
         (any(colour == PAVED for _, colour in scene.yards), "paved yard", PAVED),

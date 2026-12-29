@@ -178,6 +178,8 @@ def check_needs(parts: Parts) -> None:
             refuse(LookupError(text), spot_of(stage))
     for shock in parts.context.shocks:
         offer.refuse_wrong(shock.weights, spot_of(shock))
+    for harm in parts.harms:
+        offer.refuse_wrong(harm.weights, spot_of(harm))
     culture = parts.culture
     if culture.land_value:
         # Land value cannot weigh itself, and it is not there yet when its own fields are looked for.
@@ -213,7 +215,11 @@ def conditions_nobody_reads(parts: Parts) -> list[Course]:
     read = {route.condition for route in context.routes} | {context.trade}
     read.update(name for shock in context.shocks for name in shock.conditions)
     read.update(name for sort in parts.sorts for aim in sort.every_aim() for name in aim.when.conditions)
-    weights = [*parts.sorts.weights(), *(shock.weights for shock in context.shocks)]
+    weights = [
+        *parts.sorts.weights(),
+        *(shock.weights for shock in context.shocks),
+        *(harm.weights for harm in parts.harms),
+    ]
     views = [view for field in parts.fields.used_by(*weights) for view in field.reads]
     read.update(name for view in [*views, *parts.sorts.reads()] for name in view.all_conditions)
     return [course for course in context.conditions if course.name not in read]

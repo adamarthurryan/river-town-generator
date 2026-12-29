@@ -38,6 +38,29 @@ from .maps import Numbers, locked
 # ---- What a process can give back
 
 
+@dataclass(frozen=True)
+class Struck:
+    """What a blow says besides where it reached: what gives way first, and how long the place shows it.
+
+    It names a weakness of a material in a word, and does not know which materials there are: whoever carries
+    it out does. So a site's earthquake and a people's houses of earth meet only in the word `weak`.
+    """
+
+    always: str = ""
+    """What is built of a material with this weakness falls wherever the blow reaches: `burns`, `weak`. Empty
+    if no material gives way first."""
+    others: float = 1.0
+    """The chance that the rest falls where the blow reaches, from 0 to 1."""
+    scar: float = 0.0
+    """For how many years the ground where things fell shows it. 0 for no scar."""
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.others <= 1:
+            raise ValueError(f"`others` of a blow is a chance, from 0 to 1, and not {self.others}")
+        if self.scar < 0:
+            raise ValueError(f"a scar lasts 0 years or more, not {self.scar}")
+
+
 @dataclass(frozen=True, eq=False)
 class Harm:
     """A force that passes over the land and leaves the ground as it is, such as the shaking of an earthquake.
@@ -46,7 +69,8 @@ class Harm:
     """
 
     force: Numbers
-    """A map of the ground: the chance that what stands in a cell falls, from 0 to 1."""
+    """A map of the ground: the chance that the blow reaches what stands in a cell, from 0 to 1."""
+    struck: Struck = Struck()
 
     def __post_init__(self) -> None:
         force = np.array(self.force, float)
@@ -62,6 +86,9 @@ class Falls:
     chances: Mapping[int, float]
     """By the id of the piece: the chance that it falls, from 0 to 1. Each draws for itself later. So wear can
     say how likely it is at some age, and needs to draw nothing."""
+    struck: Struck | None = None
+    """For a blow, such as a fire: the chances are those that it reaches each piece, and this says what gives
+    way. None for what falls of age, which is no blow."""
 
 
 type Effect = GroundChange | Harm | Falls

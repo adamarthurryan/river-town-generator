@@ -73,7 +73,12 @@ class Wear(Process[Fabric]):
         choose from, a building in a yard, a shop, or one of a compound. One of a known name and other
         numbers is refused too, for wear would not read them."""
         known = {material.name: material for material in self.materials}
+        seen: set[int] = set()
         for sort, aim, stage in sorts.stages():
+            # A house is the project of more than one aim: to build it, and to build it again after a blow.
+            if id(stage) in seen:
+                continue
+            seen.add(id(stage))
             given: list[tuple[str, Parameters, Material | None]] = []
             if isinstance(stage, BuildHouse):
                 given += [(one.name, one, one) for one in stage.materials]
