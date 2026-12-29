@@ -4,6 +4,45 @@ The user asked on Dec 29, 2026 for as much as can be done of phases 4, 5 and 5b 
 
 Decisions taken on the way are marked **taken, to confirm**. Each says what was chosen, why, and what the other way would have been.
 
+## Start here (the lead, at the end of phase 5)
+
+Phases 4, 5 and 5b are done. In seeds 1 to 8 of the four scenarios (`rivertown`, `harbour`, `medina`, `medina_harbour`) the town rules find nothing, with no list of known faults. So do the oasis medinas, seeds 1 to 8. The towns end a little smaller than the old ones with events (medians 352/428, 353/392, 406/471, 419/434). The same events come in about as many towns.
+
+Pictures to look at first:
+- `medina-harbour-5.10-seed4.png`
+- `rivertown-5.10-seed1.png`
+- `harbour-5.10-seed8.png`
+- `conquest-medina-1.png`
+- `oasis-medina-1.png`
+- `plague-rivertown-2.png`
+- `fire-river-2-1400-before-after.png`
+- `after-a-loss-2.png`
+
+The batch pages are `planning/reports/now/<scenario>-new.html`, beside `<scenario>.html`.
+
+The questions that matter most. All of them are below too, task by task, with some 75 smaller decisions marked "taken, to confirm".
+
+1. **Speed.** The limit is 60 s a town.
+   - The medina takes 41 to 75 s.
+   - The oasis medina takes 70 to 80 s on five of eight seeds.
+   - The harbour medina takes 54 to 107 s.
+
+   Three speed passes changed no town and gained little. No one place costs much: lanes and dead ends weighed against free places, paths and walks. Raise the limit, or allow a larger change? The larger change would keep lane plans while nothing near them changes, and have dead ends plan fewer lanes that cut into plots (see "Faster after 5.9b").
+2. **Row 385, what the times and blows may see.** Three places lean on its letter:
+   - the times read `drawn`, how many more households what stands draws (5.1);
+   - the plague reads it too (5.5);
+   - the fire weighs `density` and `fire_risk`, which come from where homes and smiths stand (5.4).
+
+   Confirm, or say what they should see instead. The old harbour's `decline` waits on the same question (5.10, proposal).
+3. **The size of the code (row 388).** 1.67 times what it replaced, code only, and 2.06 with the packs, by the count of the end of phase 5. At the end of phase 4 it was 1.95 and 2.21, by a formula now stale. The lead went on past the line (end of phase 4).
+4. **The shape of the river towns.** They have far fewer lanes than the old (10 to 18 % of street length, against 45 to 49 %), and grow arms along the roads. Two things do not change this:
+   - The market (5.1) comes late, about 1190 to 1260, and does not pull the town together.
+   - The wall (5.2) makes the towns less compact. The ground inside it stays mostly empty while houses string out beyond the gates. Why is not yet known.
+
+   The research's missing behaviours are proposed, not built: building in the market place, plots near it split as they rise in worth, and streets laid out by a lord.
+5. **Who owns an actor.** The conqueror is the culture's (5.9b), and the army is a condition of the context. The plague, fire and storm are the context's and the site's, as before.
+
+
 ## Before 4.5
 
 - **Lanes cut by a craft for itself** keep a margin of 0.8 (`Craft.way_margin`), while lanes for homes have 0 (row 393). The same reasoning may hold for both. To look at with the crafts in 4.9.
