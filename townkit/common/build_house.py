@@ -45,7 +45,7 @@ from .centres import HEART
 from .households import Household, home_of, house_on, last_houses
 from .kinds import Building, Plot
 from .materials import Material, chances, choose
-from .outbuildings import FillYard, SpanLane
+from .outbuildings import FillYard, SpanLane, WorkYard
 from .split_join import JoinPlots, Split
 from .walking import ON_FOOT, Walking
 
@@ -122,6 +122,8 @@ class BuildHouse(Project[Plot]):
     second: float = param(guess(0.1), "share", "added to the means, the chance of a second floor", least=0)
     third: float = param(guess(0.7), "share", "times the means, the chance of a third floor", least=0)
     fill_yard: FillYard | None = None
+    work_yard: WorkYard | None = None
+    """What a craft builds in the yard with its house, if the yard has no building yet."""
     span_lane: SpanLane | None = None
     split: Split | None = None
     """Whether the heirs split a wide plot near the heart in two when the house is worn out."""
@@ -189,7 +191,7 @@ class BuildHouse(Project[Plot]):
         material, floors = self.material_and_floors(tx, plot, household, outlook)
         door = self.form.door(tx.ask, plot, outline)
         before = tx.ask.view(last_houses).get(plot.id)
-        return tx.add(
+        house = tx.add(
             Building,
             cause=why,
             geom=outline,
@@ -201,6 +203,11 @@ class BuildHouse(Project[Plot]):
             door=door,
             replaces=[] if before is None else [before],
         )
+        if self.work_yard:
+            want = chosen.case.want
+            key = want.actor.sort.reason_key(want.aim)
+            self.work_yard.build(tx, plot, house, chosen.rng, Reason(f"{key}.yard"))
+        return house
 
     def material_and_floors(
         self, tx: Transaction, plot: Plot, household: Household, outlook: Outlook
@@ -240,8 +247,11 @@ class BuildHouse(Project[Plot]):
     def sentences(self, key: str) -> dict[str, str]:
         split = {f"{key}.split": self.split.because} if self.split else {}
         join = {f"{key}.joined": self.join.joined} if self.join else {}
-        return super().sentences(key) | split | join
+        return super().sentences(key) | split | join | self.yard_words(key)
 
     def words(self, key: str) -> Mapping[str, str]:
         """The sentences for a house that goes up, or changes hands, with a plot."""
-        return {f"{key}.house": self.when_new, f"{key}.changed": self.when_changed}
+        return {f"{key}.house": self.when_new, f"{key}.changed": self.when_changed} | self.yard_words(key)
+
+    def yard_words(self, key: str) -> dict[str, str]:
+        return {f"{key}.yard": self.work_yard.because} if self.work_yard else {}

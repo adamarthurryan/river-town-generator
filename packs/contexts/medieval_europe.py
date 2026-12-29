@@ -7,6 +7,7 @@ the usual ones for the region and its numbers guesses. The second names no sourc
 
 from townkit.author import Arrivals, Context, Dated, Era, Growth, guess
 
+# It swells the traffic on the roads (`Context.trade`), as the old `trade.volume` did.
 TRADE = Dated(
     name="trade",
     meaning="how much passes on the roads, next to the year 1000",
@@ -55,6 +56,7 @@ MERGING = Dated(
 
 context = Context(
     name="medieval_europe",
+    trade="trade",
     conditions=(
         TRADE,
         WALL_WORTH,

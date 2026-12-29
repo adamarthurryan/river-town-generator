@@ -12,6 +12,7 @@ from townkit.common.arrivals import Arrivals, Growth
 from townkit.common.back_to_field import BackToField, nobody_uses
 from townkit.common.build_house import BuildHouse, FrontHouse
 from townkit.common.centres import FAITH, HEART, POWER, TRADE, WATER, CentreKind
+from townkit.common.countryside import Farmland
 from townkit.common.courtyards import CourtyardHouse, Courtyards
 from townkit.common.cut_lane import CutLane, few_free_places
 from townkit.common.find_heart import FindHeart
@@ -19,7 +20,7 @@ from townkit.common.found_compound import CompoundBuilding, FoundCompound, Yard,
 from townkit.common.households import Craft, Emission, Households, households
 from townkit.common.land_value import LandValue
 from townkit.common.materials import Material
-from townkit.common.outbuildings import FillYard, SpanLane
+from townkit.common.outbuildings import FillYard, SpanLane, WorkYard
 from townkit.common.shops import Booths, LetShops, ShopStreet, ShopTrade, empty_shops
 from townkit.common.split_join import JoinPlots, Split
 from townkit.common.strips import Strips
@@ -42,7 +43,7 @@ from townkit.model.actors import Aim, Body, Given
 from townkit.model.causes import above, at_least
 from townkit.model.times import Context, Dated, Era, Route
 
-from .culture import Culture, changed
+from .culture import Culture, TownName, changed
 from .scenario import Scenario
 
 __all__ = [
@@ -82,6 +83,7 @@ __all__ = [
     "Era",
     "Feature",
     "Field",
+    "Farmland",
     "FillYard",
     "FindHeart",
     "Flow",
@@ -115,6 +117,7 @@ __all__ = [
     "Split",
     "Strips",
     "TakePlot",
+    "TownName",
     "Unit",
     "Walking",
     "Wayfarers",
@@ -122,6 +125,7 @@ __all__ = [
     "WaysByLand",
     "WearRoad",
     "WidenStreet",
+    "WorkYard",
     "above",
     "at_least",
     "busy_streets",

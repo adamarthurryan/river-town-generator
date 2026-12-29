@@ -13,7 +13,7 @@ from jsonschema import Draft202012Validator
 from shapely import MultiPoint, Polygon
 
 from packs.sites.river import dry_valley, green_valley
-from townkit.author import grown, saving
+from townkit.author import Farmland, TownName, grown, saving
 from townkit.author.commands import main
 from townkit.author.growing import grow
 from townkit.author.scenario import Scenario, begin_town, put_together
@@ -71,7 +71,14 @@ def test_it_has_all_that_the_viewers_read(tmp_path: Path) -> None:
     assert era["start"] >= 1040
     assert {place["name"] for place in meta["places"]} >= {"Ashby"}
     assert meta["trades"] == [{"id": "fisher", "title": "Fisher"}]
-    assert meta["country"] == {"ground": "green"}
+    assert meta["country"] == {
+        "ground": "green",
+        "fields": "strips",
+        "dry_title": "Ploughed strips",
+        "wet_title": "Water meadow",
+    }
+    assert meta["name"] in {"Ashford", "Ashwade", "Elmford", "Elmwade", "Wilford", "Wilwade"}
+    assert meta["scenario"] == hamlet.name
     kinds = {row["kind"] for row in rows}
     assert kinds >= {"grid", "contour", "river", "trees", "field", "road", "plot", "building"}
 
@@ -139,7 +146,7 @@ def test_grow_makes_pages_that_list_the_towns(tmp_path: Path) -> None:
     grown.make_pages(tmp_path, "hamlet-2")
     for name in grown.PAGES:
         page = (tmp_path / name).read_text(encoding="utf-8")
-        assert 'const TOWNS=[["hamlet-1", "Hamlet 1, 1000 to 1100"], ["hamlet-2", ' in page
+        assert 'const TOWNS=[["hamlet-1", "Ashwade (Hamlet, seed 1), 1000 to 1100"], ["hamlet-2", ' in page
         assert "millford" not in page
 
 
@@ -148,3 +155,20 @@ def test_grow_refuses_as_the_other_commands_do(tmp_path: Path, capsys: pytest.Ca
     assert main(["grow", HAMLET, "--seed", "1", "--year", "900", "--out", str(file)]) == 2
     assert "900" in capsys.readouterr().out
     assert not file.exists()
+
+
+def test_a_town_is_named_by_its_seed_alone() -> None:
+    name = TownName(parts=(("Ash", "Elm", "Wil", "Oak"), ("ford", "wade", "by")))
+    names = [name.draw(seed) for seed in range(1, 40)]
+    assert names == [name.draw(seed) for seed in range(1, 40)]
+    assert len(set(names)) > 6
+    assert TownName(parts=(("Ayn ",), ("al-Luz",))).draw(3) == "Ayn al-Luz"
+
+
+def test_a_name_and_what_is_grown_need_their_words() -> None:
+    with pytest.raises(ValueError, match="one piece in each"):
+        TownName(parts=(("Ash",), ()))
+    with pytest.raises(ValueError, match="Known: strips, trees"):
+        Farmland(planted="vines", dry="Vineyard", wet="Water meadow")  # pyright: ignore[reportArgumentType]
+    with pytest.raises(ValueError, match="`wet` says what"):
+        Farmland(planted="trees", dry="Olive grove", wet=" ")

@@ -19,10 +19,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import field, fields
 
 from townkit.common.beginning import SENTENCES
+from townkit.common.countryside import Farmland
 from townkit.common.land_value import LandValue
 from townkit.common.walking import ON_FOOT, Walking
 from townkit.common.wear import Material, Wear
 from townkit.ground.field import Field
+from townkit.kernel.chance import Chance
 from townkit.kernel.hints import is_of, shown
 from townkit.kernel.names import not_known
 from townkit.kernel.params import Parameters, made_anew, spot_of
@@ -30,6 +32,28 @@ from townkit.kernel.reasons import check_facts
 from townkit.kernel.refusals import called_from, gathering, refuse
 from townkit.model.actors import ActorSort, ActorSorts
 from townkit.model.times import refuse_twice
+
+
+class TownName(Parameters):
+    """How these people name a town: one piece from each list, drawn by the seed, and joined as they are
+    written. Put a space at the end of a piece where one belongs.
+
+    TownName(parts=(("Harrow", "Ald", "Mill"), ("ton", "ham", "stead")))         # Millham
+    TownName(parts=(("Ayn ",), ("ar-Rumman", "al-Luz")))                          # Ayn al-Luz
+    """
+
+    parts: tuple[tuple[str, ...], ...]
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if not self.parts or not all(self.parts):
+            text = "TownName: give one list of pieces or more, and one piece in each or more"
+            refuse(ValueError(text), spot_of(self))
+
+    def draw(self, seed: int) -> str:
+        """The same seed gives the same name, whatever else the town does."""
+        rng = Chance(seed).rng("the name of the town", "pieces")
+        return "".join(pieces[int(rng.integers(len(pieces)))] for pieces in self.parts)
 
 
 class Culture(Parameters):
@@ -55,6 +79,10 @@ class Culture(Parameters):
     fields: tuple[Field, ...] = ()
     """Fields of its own, which every town does not have, such as one its pack writes: for its people, and
     any other part, to weigh. Each has a name of its own."""
+    town_name: TownName | None = None
+    """Without it, a town is called after its scenario and seed."""
+    farmland: Farmland | None = None
+    """Without it, the viewer has the words of north-west Europe."""
 
     def __post_init__(self) -> None:
         super().__post_init__()

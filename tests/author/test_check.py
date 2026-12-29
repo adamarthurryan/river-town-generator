@@ -68,7 +68,7 @@ MISTAKES: dict[str, tuple[tuple[Swap, ...], str, tuple[str, ...]]] = {
     "an actor's name used twice": (
         (("    return c", '    c.add(Households(name="household", title="more", home=HOME))\n    return c'),),
         'c.add(Households(name="household", title="more", home=HOME))',
-        ("the name 'household' already", ".py:91", "`change`"),
+        ("the name 'household' already", ".py:100", "`change`"),
     ),
     "a craft's name used twice": (
         (("(fisher(site),)", "(fisher(site), fisher(site))"),),
@@ -121,7 +121,7 @@ MISTAKES: dict[str, tuple[tuple[Swap, ...], str, tuple[str, ...]]] = {
             ("worn=", 'land_value=LandValue(needs={"centrality": 1.0, "trafic": 0.1}), worn='),
             ("    FLOW,\n", "    FLOW,\n    LandValue,\n"),
         ),
-        "c = Culture(",
+        "land_value=LandValue(",
         ("its `land_value`: the field 'trafic' is not known", "Did you mean 'traffic'?"),
     ),
     "land value that weighs itself": (
@@ -129,7 +129,7 @@ MISTAKES: dict[str, tuple[tuple[Swap, ...], str, tuple[str, ...]]] = {
             ("worn=", 'land_value=LandValue(needs={"land_value": 1.0}), worn='),
             ("    FLOW,\n", "    FLOW,\n    LandValue,\n"),
         ),
-        "c = Culture(",
+        "land_value=LandValue(",
         ("its `land_value`: the field 'land_value' is not known",),
     ),
     "a map of a field there is not": (
@@ -360,6 +360,8 @@ def test_a_condition_that_nobody_reads_is_a_note_and_no_mistake(
     assert "Only a note" in capsys.readouterr().out
     # Beside a mistake it would only be in the way.
     assert not plant(unread, ("weight=guess(2.0)", "weight=-1")).notes
+    # The context's own `trade` reads it.
+    assert not plant(unread, ('name="quiet_times",', 'name="quiet_times",\n    trade="trade",')).notes
 
 
 def test_a_craft_that_nobody_takes_up_is_a_note(plant: Plant) -> None:

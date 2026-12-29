@@ -71,4 +71,7 @@ def title_of(path: Path) -> str:
     with path.open(encoding="utf-8") as lines:
         next(lines)
         meta = json.loads(next(lines).rstrip(",\n"))
-    return f"{meta['name']}, {meta['start']} to {meta['end']}"
+    named = meta["name"]
+    if meta.get("scenario") and not named.startswith(meta["scenario"]):
+        named += f" ({meta['scenario']}, seed {meta['seed']})"
+    return f"{named}, {meta['start']} to {meta['end']}"

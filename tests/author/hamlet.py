@@ -16,6 +16,7 @@ from townkit.author import (
     Culture,
     Dated,
     Era,
+    Farmland,
     FindHeart,
     FrontHouse,
     Growth,
@@ -27,6 +28,7 @@ from townkit.author import (
     Site,
     Strips,
     TakePlot,
+    TownName,
     Wayfarers,
     WearRoad,
     guess,
@@ -78,7 +80,14 @@ def fisher(site: Site) -> Craft:
 
 
 def culture(site: Site) -> Culture:
-    c = Culture(name="ford_people", materials=(TIMBER,), worn="Worn out and pulled down")
+    c = Culture(
+        name="ford_people",
+        materials=(TIMBER,),
+        worn="Worn out and pulled down",
+        # A town is named by one piece from each list. Without it, after its scenario and seed.
+        town_name=TownName(parts=(("Ash", "Elm", "Wil"), ("ford", "wade") if site.has(FLOW) else ("by",))),
+        farmland=Farmland(planted="strips", dry="Ploughed strips", wet="Water meadow"),
+    )
     c.add(
         Wayfarers(
             name="travellers",

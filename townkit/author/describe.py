@@ -58,6 +58,8 @@ PARTS: dict[str, tuple[object, ...]] = {
         author.Walking,
         author.Errand,
         author.LandValue,
+        author.TownName,
+        author.Farmland,
     ),
     "Who is there": (
         ActorSort,
@@ -80,6 +82,7 @@ PARTS: dict[str, tuple[object, ...]] = {
         author.CourtyardHouse,
         Outbuilding,
         author.FillYard,
+        author.WorkYard,
         author.SpanLane,
         author.Split,
         author.JoinPlots,

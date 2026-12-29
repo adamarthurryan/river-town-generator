@@ -6,6 +6,7 @@ that no route takes is from a place nearby.
 
     comers = who_comes(world, land, context, nearby=("Ashby", "Thorpe", ...))      # refuses what does not fit
     travellers_on(ask, road)                                                       # how many pass there today
+    swollen_by_trade(ask)                                                          # times so many, for trade
 
 Each place outside is a group in the world, the `Comers`. How many come from it follows the times. Its chances
 go by its own name, so one more route changes nothing for the others but the way in that it takes from them.
@@ -53,6 +54,9 @@ class Comers(Group):
     """How many come, next to a route of weight 1, before the times have their say."""
     condition: str = ""
     """The condition that this is multiplied by, if any."""
+    trade: str = ""
+    """The context's `trade`: the condition that all who pass on the roads are multiplied by. The same for
+    all comers."""
 
 
 def coming(ask: Ask, comers: Comers) -> float:
@@ -74,6 +78,15 @@ def travellers_on(ask: Ask, road: Road) -> float:
     return sum(passing_between(ask, *pair, pull) for pair, pull in road.passing.items())
 
 
+def swollen_by_trade(ask: Ask) -> float:
+    """How many times more pass on the roads than the routes send: the context's `trade` today, or 1.
+
+    It is not in `travellers_on`, for it swells the traffic and not the roads: travellers wear a way for as
+    many as the places send, as in the old generator, where `trade.volume` counted only in the traffic."""
+    names = {one.trade for one in ask.standing(Comers) if one.trade}
+    return max(0.0, ask.condition(names.pop())) if names else 1.0
+
+
 # ---- Who comes by which way in
 
 
@@ -86,6 +99,7 @@ class Arrival:
     way: WayIn
     weight: float
     condition: str = ""
+    trade: str = ""
 
 
 def who_comes(world: World, land: Land, context: Context, nearby: Sequence[str]) -> list[Arrival]:
@@ -106,12 +120,12 @@ def who_comes(world: World, land: Land, context: Context, nearby: Sequence[str])
         if route is None:
             name = f"way in {number + 1}"
             weight = float(world.rng(name, "weight").uniform(*context.nearby))
-            arrivals.append(Arrival(name, names[number], way, weight))
+            arrivals.append(Arrival(name, names[number], way, weight, trade=context.trade))
             continue
         called = shuffled(world, named(route), list(route.places or (route.name,)))
         place = next((name for name in called if name not in used), called[0])
         used.add(place)
-        arrivals.append(Arrival(route.name, place, way, route.weight, route.condition))
+        arrivals.append(Arrival(route.name, place, way, route.weight, route.condition, context.trade))
     return arrivals
 
 
@@ -186,6 +200,7 @@ def bring_comers(tx: Transaction, travellers: Actor, land: Land, arrivals: Seque
             draw=land.start,
             weight=one.weight,
             condition=one.condition,
+            trade=one.trade,
         )
 
 

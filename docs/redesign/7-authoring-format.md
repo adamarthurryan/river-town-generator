@@ -67,9 +67,9 @@ A sketch. The names will move; the shape is the point. Actors, aims, crafts, cau
 ```python
 """North-west Europe: timber towns on long plots along the street.
 Research: ideas/settlement-generator.md."""
-from townkit.author import (FLOW, SHORE, Aim, BackToField, Body, BuildHouse, Craft, Culture, CutLane, Emission, Enclose, FrontHouse,
-                            Given, Hall, FillYard, Households, JoinPlots, LandValue, Material, Split, Strips, TakePlot, Told, Wall,
-                            WidenStreet, above, at_least, busy_streets, few_free_places, guess, households, nobody_uses, none_stands)
+from townkit.author import (CROSSING, FLOW, SHORE, Aim, BackToField, Body, BuildHouse, Craft, Culture, CutLane, Emission, Enclose, FrontHouse,
+                            Farmland, Given, Hall, FillYard, Households, JoinPlots, LandValue, Material, Split, Strips, TakePlot,
+                            Told, TownName, Wall, WidenStreet, WorkYard, above, at_least, busy_streets, few_free_places, guess, households, nobody_uses, none_stands)
 from packs.traditions import waterside
 from . import projects                                   # what only this culture does
 
@@ -88,7 +88,8 @@ HOUSE = BuildHouse(form=FrontHouse(), materials=MATERIALS, max_floors='building.
                    join=JoinPlots(up_to=guess(24), rate='plot.merge_rate', empty=guess(0.012),  # heirs, by the times;
                                   because='A neighbour bought the empty plot', joined='Two plots joined'))  # neighbours
 TANNERY = BuildHouse(form=FrontHouse(), materials=MATERIALS, use='tannery', walking=WALKING,
-                     because='The tannery is built again')
+                     work_yard=WorkYard(use='tan yard', material=TIMBER, because='The tanner needs room to work'),
+                     because='The tannery is built again')      # the work yard goes up with the house
 
 
 def culture(site: Site) -> Culture:
@@ -99,6 +100,9 @@ def culture(site: Site) -> Culture:
         walking=WALKING,
         land_value=LandValue(needs={'centrality': 1.0, 'traffic': 0.2, 'nuisance': -0.5}),   # the field `land_value`
         maps={'land_value': 'Land value', 'nuisance': 'Nuisance'},   # what the viewer may colour the town by
+        town_name=TownName(parts=(('Harrow', 'Mill', 'Stan'),          # one piece of each, drawn by the seed
+                                  ('ford', 'bridge') if site.has(CROSSING) else ('ton', 'ham'))),
+        farmland=Farmland(planted='strips', dry='Ploughed strips', wet='Water meadow'),   # what is grown round it
     )
 
     of_tanner = {'water': 2.4, 'near.trade': 1.5, 'steepness': -9.0}
@@ -187,6 +191,8 @@ scenario = Scenario(
 ```
 
 The last line has the defaults, and may be left out. `peoples` holds functions, since a culture depends on the site. There is one so far; several come with the towns that have more than one people.
+
+**Trade on the roads** is the context's: `Context(..., trade='trade')` names one of its conditions, which multiplies all who pass on the roads, whichever way they come. It swells the traffic in the streets, and so what is paved and what land is worth; it wears no new road. A route's own `condition` says how many come by that one route.
 
 **Lists are tuples.** What a constructor was given cannot change behind its back.
 

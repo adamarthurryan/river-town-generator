@@ -259,6 +259,9 @@ class Context(Parameters):
         "what each way in weighs that no route takes, as the weight of a route: the least and the most",
         least=0,
     )
+    trade: str = ""
+    """The condition that multiplies all who pass on the roads, as trade grows or fails. It swells the
+    traffic, not the roads."""
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -268,6 +271,7 @@ class Context(Parameters):
         known = [one.name for one in self.conditions]
         read = [(f"the route '{one.name}'", one, [one.condition]) for one in self.routes if one.condition]
         read += [(str(one), one, list(one.conditions)) for one in self.shocks]
+        read += [(str(self), self, [self.trade])] if self.trade else []
         for whose, one, names in read:
             for name in names:
                 if name not in known:

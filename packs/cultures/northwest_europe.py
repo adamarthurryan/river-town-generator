@@ -20,6 +20,7 @@ from townkit.author import (
     Culture,
     CutLane,
     Emission,
+    Farmland,
     FillYard,
     FindHeart,
     FoundCompound,
@@ -32,9 +33,11 @@ from townkit.author import (
     Split,
     Strips,
     TakePlot,
+    TownName,
     Wayfarers,
     WearRoad,
     WidenStreet,
+    WorkYard,
     Yard,
     busy_streets,
     few_free_places,
@@ -127,15 +130,32 @@ BACK = BackToField(
 )
 
 
-NUISANCE_OF_TANNERS = Emission(
-    name="nuisance",
-    measures="Stench and smoke of work nearby",
-    low="Clean air",
-    high="Foul",
-    strength=guess(0.6),
-    reach=guess(45.0),
+def nuisance(strength: float, reach: float) -> Emission:
+    """Stench and smoke, as the tanner, the dyer and the smith give it off, each by its own numbers.
+    Households weigh it by their means (`lean`), and it makes land cheap."""
+    return Emission(
+        name="nuisance",
+        measures="Stench and smoke of work nearby",
+        low="Clean air",
+        high="Foul",
+        strength=strength,
+        reach=reach,
+    )
+
+
+NUISANCE_OF_TANNERS = nuisance(strength=guess(0.6), reach=guess(45.0))
+NUISANCE_OF_DYERS = nuisance(strength=guess(0.35), reach=guess(35.0))
+NUISANCE_OF_SMITHS = nuisance(strength=guess(0.3), reach=guess(30.0))
+
+FIRE_OF_SMITHS = Emission(
+    name="fire_risk",
+    measures="Forges nearby, which may set the houses round them alight",
+    low="No forge near",
+    high="By a forge",
+    strength=guess(0.5),
+    reach=guess(30.0),
 )
-"""Households weigh it by their means (`lean`), and it makes land cheap."""
+"""Nobody weighs it yet. The old great fire began sooner near a forge (phase 5)."""
 
 
 NEAR_A_CHURCH = Emission(
@@ -195,6 +215,27 @@ CHURCH = FoundCompound(
 )
 
 
+def craft_house(use: str, yard: str, title: str) -> BuildHouse:
+    """The house of a craft, with what it needs in the yard. The old yards were all of timber."""
+    return BuildHouse(
+        form=FrontHouse(),
+        materials=MATERIALS,
+        max_floors=FLOORS,
+        use=use,
+        work_yard=WorkYard(use=yard, material=TIMBER, because=f"The {title.lower()} needs room to work"),
+        because="Built again on the same plot, for the same work",
+        when_new=f"A {use} for a new {title.lower()}",
+        when_changed=f"Turned into a {use} by who moved in",
+    )
+
+
+# Each craft that has a lane of its own wants it when the ground behind beats the best free place, by
+# `way_margin`. The old margin was 0.8, the worth of not having to cut a lane. As for the lanes of homes (row
+# 393), what a lane offers now counts its walk, its empty street and its real lots, so a margin on top counted
+# them twice. So it is 0 here too.
+OWN_LANE_MARGIN = guess(0.0)
+
+
 def tanner(site: Site) -> Craft:
     """Where water runs, the tanners keep below the town, for they foul it."""
     needs = {
@@ -208,22 +249,17 @@ def tanner(site: Site) -> Craft:
     }
     if site.has(FLOW):
         needs["flow.below"] = guess(1.2)
+        because = "Hides need running water, and nobody upstream wants the smell"
+    else:
+        because = "Hides need water, and the smell keeps other people away"
     home = TakePlot(
         form=STRIPS,
-        house=BuildHouse(
-            form=FrontHouse(),
-            materials=MATERIALS,
-            max_floors=FLOORS,
-            use="tannery",
-            because="Built again on the same plot, for the same work",
-            when_new="A tannery for a new tanner",
-            when_changed="Turned into a tannery by who moved in",
-        ),
+        house=craft_house("tannery", "tan yard", "Tanner"),
         needs=needs,
         # Hides are soaked and rinsed in running water. With 2.4 for water alone, some went 600 m from the
         # river, only to be downstream. A water of 0.2 is some 65 m from the bank.
         only_where={"water": guess(0.2)},
-        because="Room for a tan yard",
+        because=because,
     )
     return Craft(
         name="tanner",
@@ -232,7 +268,73 @@ def tanner(site: Site) -> Craft:
         share=guess(0.035),
         emits=(NUISANCE_OF_TANNERS,),
         way=CutLane(weighs_as=home, because="A way to ground that suits a tanner"),
-        way_margin=guess(0.8),
+        way_margin=OWN_LANE_MARGIN,
+    )
+
+
+def dyer(site: Site) -> Craft:
+    """By the water, as the tanner, but nearer those who buy the cloth, and away from the tanners."""
+    needs = {
+        "water": guess(2.2),
+        "near.heart": guess(2.2),
+        "walk.heart": guess(-8.0),
+        "traffic": guess(0.1),
+        "steepness": guess(-9.0),
+        "flood": guess(-0.3),
+        # Not right beside the tanners, who foul the water.
+        "nuisance": guess(-0.5),
+        "land_value": guess(-0.2),
+        "taste": guess(0.3),
+    }
+    if site.has(FLOW):
+        needs["flow.below"] = guess(0.6)
+        because = "Cloth must be rinsed in the river, not far from the people who buy it"
+    else:
+        because = "Cloth must be rinsed by the water, not far from the people who buy it"
+    home = TakePlot(
+        form=STRIPS,
+        house=craft_house("dye house", "drying shed", "Dyer"),
+        needs=needs,
+        # Cloth is rinsed in the water, as hides are, so a dyer cannot do without it either.
+        only_where={"water": guess(0.2)},
+        because=because,
+    )
+    return Craft(
+        name="dyer",
+        title="Dyer",
+        home=home,
+        share=guess(0.025),
+        emits=(NUISANCE_OF_DYERS,),
+        way=CutLane(weighs_as=home, because="A way to ground that suits a dyer"),
+        way_margin=OWN_LANE_MARGIN,
+    )
+
+
+def smith() -> Craft:
+    """By the busy streets, but away from the crowd, for a forge sets fire to its neighbours."""
+    home = TakePlot(
+        form=STRIPS,
+        house=craft_house("smithy", "forge", "Smith"),
+        needs={
+            # Carts to mend and horses to shoe.
+            "traffic": guess(0.8),
+            "density": guess(-0.8),
+            "near.heart": guess(2.4),
+            "walk.heart": guess(-10.0),
+            "steepness": guess(-9.0),
+            "flood": guess(-1.1),
+            "land_value": guess(-0.3),
+            "taste": guess(0.3),
+        },
+        because="Carts and horses pass here, and there is room around the fire",
+    )
+    # The old smith had no lane of its own.
+    return Craft(
+        name="smith",
+        title="Smith",
+        home=home,
+        share=guess(0.025),
+        emits=(NUISANCE_OF_SMITHS, FIRE_OF_SMITHS),
     )
 
 
@@ -258,14 +360,41 @@ LAND_VALUE = LandValue(
 
 
 def culture(site: Site) -> Culture:
+    at_a_crossing = site.has(CROSSING)
     c = Culture(
         name="northwest_europe",
         materials=MATERIALS,
         worn="Worn out and pulled down",
         land_value=LAND_VALUE,
         maps={"land_value": "Land value", "nuisance": "Nuisance"},
+        words={
+            "begin.title": "A few houses at the ford" if at_a_crossing else "A few houses where tracks meet",
+            "begin.note": "Travellers already cross here."
+            if at_a_crossing
+            else "Travellers already rest here.",
+        },
+        town_name=TownName(
+            parts=(
+                (
+                    "Harrow",
+                    "Ald",
+                    "Wen",
+                    "Mill",
+                    "Oster",
+                    "Bram",
+                    "Kels",
+                    "Thorn",
+                    "Eller",
+                    "Stan",
+                    "Marl",
+                    "Cope",
+                ),
+                ("ford", "wade", "bridge", "hythe") if at_a_crossing else ("ton", "ham", "stead"),
+            )
+        ),
+        farmland=Farmland(planted="strips", dry="Ploughed strips", wet="Water meadow"),
     )
-    halt = "Travellers rest here, near the crossing" if site.has(CROSSING) else "Travellers rest here"
+    halt = "Travellers rest here, near the crossing" if at_a_crossing else "Travellers rest here"
     c.add(
         Wayfarers(
             name="travellers",
@@ -296,7 +425,7 @@ def culture(site: Site) -> Culture:
             name="household",
             title="household",
             home=HOME,
-            crafts=(tanner(site),),
+            crafts=(tanner(site), dyer(site), smith()),
             few_rich=guess(2.2),
             bidders=guess(3),
         ),

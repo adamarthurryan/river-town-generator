@@ -40,7 +40,7 @@ from townkit.kernel.views import EVERY_CONDITION, View, view
 from townkit.kernel.world import World
 
 from .centres import HEART, CentreKind
-from .comers import Comers, travellers_on
+from .comers import Comers, swollen_by_trade, travellers_on
 from .kinds import Compound, Heart, Landmark, Plot, Road, TrafficCount
 
 # ---- Streets
@@ -226,11 +226,16 @@ class Walking(Parameters):
 
     @cached_property
     def traffic(self) -> View[Traffic]:
-        """The households, and the travellers on the roads they have worn, as many as come in these times."""
+        """The households, and the travellers on the roads they have worn, as many as come in these times and
+        as trade swells them (the context's `trade`)."""
 
         def traffic(ask: Ask) -> Traffic:
             of_town = ask.view(self.walkers)
-            flow = {road.id: of_town.flow[road.id] + travellers_on(ask, road) for road in ask.standing(Road)}
+            trade = swollen_by_trade(ask)
+            flow = {
+                road.id: of_town.flow[road.id] + trade * travellers_on(ask, road)
+                for road in ask.standing(Road)
+            }
             return Traffic(of_town.walkers, MappingProxyType(flow))
 
         # Each place outside has a condition of its own, whose name the context gave.

@@ -16,11 +16,12 @@ from tests.common.first_roads import (
     small_land,
 )
 from townkit.common.beginning import begin
-from townkit.common.comers import Comers, coming, travellers_on
+from townkit.common.comers import Comers, coming, swollen_by_trade, travellers_on
 from townkit.common.kinds import Road
+from townkit.common.walking import ON_FOOT
 from townkit.ground.site import WayIn
 from townkit.kernel.records import Record
-from townkit.model.times import Route
+from townkit.model.times import Context, Route
 from townkit.model.turn import Run
 
 COAST = Route(name="the coast road", side="west", weight=3.0)
@@ -114,3 +115,29 @@ def test_how_many_come_follows_the_times() -> None:
     assert max(now) > max(then)
     run.world.set_conditions({"trade": -1.0})
     assert coming(ask, coast) == 0
+
+
+def test_trade_swells_the_traffic_and_not_the_travellers_on_a_road() -> None:
+    context = Context(name="trading times", conditions=(STEADY,), routes=(COAST,), trade="trade")
+    run = begun(context)
+    ask = run.world.ask
+    roads = ask.standing(Road)
+    run.world.set_conditions({"trade": 1.0})
+    then = [travellers_on(ask, road) for road in roads]
+    flow_then = ask.view(ON_FOOT.traffic, now=True).flow
+    run.world.set_conditions({"trade": 3.0})
+    assert [travellers_on(ask, road) for road in roads] == then
+    assert swollen_by_trade(ask) == 3.0
+    flow_now = ask.view(ON_FOOT.traffic, now=True).flow
+    assert [flow_now[road.id] for road in roads] == pytest.approx([3 * flow_then[road.id] for road in roads])
+
+
+def test_without_trade_as_many_pass_as_the_routes_send() -> None:
+    run = begun(on_a_route(COAST, trade=STEADY))
+    run.world.set_conditions({"trade": 3.0})
+    assert swollen_by_trade(run.world.ask) == 1.0
+
+
+def test_trade_must_be_a_condition_of_the_context() -> None:
+    with pytest.raises(LookupError, match="the condition 'traed'"):
+        Context(name="trading times", conditions=(STEADY,), trade="traed")

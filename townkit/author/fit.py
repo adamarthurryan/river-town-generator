@@ -195,8 +195,8 @@ def notes_on(parts: Parts) -> list[str]:
     """What is no mistake, for a pack may be ahead of what can read it. Each has its line."""
     unread = [
         f"{spot_of(course)}: nobody reads the condition '{course.name}': no route, shock, aim, project or "
-        "field. So it does nothing. Leave it if something will read it later. If not, name it where it "
-        f'should count, such as `Route(..., condition="{course.name}")`, or take it out'
+        "field, nor the context's `trade`. So it does nothing. Leave it if something will read it later. If "
+        f'not, name it where it should count, such as `Route(..., condition="{course.name}")`, or take it out'
         for course in conditions_nobody_reads(parts)
     ]
     nobody_comes = [
@@ -210,7 +210,7 @@ def notes_on(parts: Parts) -> list[str]:
 
 def conditions_nobody_reads(parts: Parts) -> list[Course]:
     context = parts.context
-    read = {route.condition for route in context.routes}
+    read = {route.condition for route in context.routes} | {context.trade}
     read.update(name for shock in context.shocks for name in shock.conditions)
     read.update(name for sort in parts.sorts for aim in sort.every_aim() for name in aim.when.conditions)
     weights = [*parts.sorts.weights(), *(shock.weights for shock in context.shocks)]

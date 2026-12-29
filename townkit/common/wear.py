@@ -77,6 +77,8 @@ class Wear(Process[Fabric]):
             given: list[tuple[str, Parameters, Material | None]] = []
             if isinstance(stage, BuildHouse):
                 given += [(one.name, one, one) for one in stage.materials]
+                if stage.work_yard:
+                    given.append((stage.work_yard.material.name, stage.work_yard, stage.work_yard.material))
             if isinstance(stage, FillYard):
                 given.append((stage.material.name, stage.material, stage.material))
             if isinstance(stage, LetShops):

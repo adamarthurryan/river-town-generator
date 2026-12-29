@@ -27,6 +27,7 @@ from townkit.kernel.ask import Ask
 from townkit.kernel.change import Transaction
 from townkit.kernel.params import Parameters, guess, param
 from townkit.kernel.people import Group
+from townkit.kernel.reasons import Reason
 from townkit.kernel.views import View
 from townkit.model.actors import members_of
 from townkit.model.causes import Cause, Eyes, Lack
@@ -180,17 +181,54 @@ class FillYard(Outbuilding):
         return self.material.name
 
     def outline(self, ask: Ask, plot: Plot, house: Building, rng: np.random.Generator) -> Polygon | str:
-        """On one side of the yard, from just behind the house. The draws are those of the old generator."""
-        frame, shed = plot.frame, self.shed
-        right = int(rng.choice([0, 1]))
-        along = (shed.edge, rng.uniform(*shed.wide)) if right else (rng.uniform(*shed.wide), 1 - shed.edge)
-        start = back_of(house, plot) + rng.uniform(0, shed.edge)
-        end = min(1 - shed.edge, start + rng.uniform(*shed.deep))
-        if end <= start:
-            return "there is no room in the yard"
-        walls = frame.part(along, (start, end)).intersection(plot.geom.buffer(-0.3), grid_size=GRID)
-        piece = max(polygons_of(walls).geoms, key=lambda one: one.area, default=Polygon())
-        return piece if piece.area > shed.smallest else "there is no room in the yard"
+        return in_the_yard(self.shed, plot, house, rng)
+
+
+def in_the_yard(shed: Shed, plot: Plot, house: Building, rng: np.random.Generator) -> Polygon | str:
+    """On one side of the yard, from just behind the house. The draws are those of the old generator."""
+    frame = plot.frame
+    right = int(rng.choice([0, 1]))
+    along = (shed.edge, rng.uniform(*shed.wide)) if right else (rng.uniform(*shed.wide), 1 - shed.edge)
+    start = back_of(house, plot) + rng.uniform(0, shed.edge)
+    end = min(1 - shed.edge, start + rng.uniform(*shed.deep))
+    if end <= start:
+        return "there is no room in the yard"
+    walls = frame.part(along, (start, end)).intersection(plot.geom.buffer(-0.3), grid_size=GRID)
+    piece = max(polygons_of(walls).geoms, key=lambda one: one.area, default=Polygon())
+    return piece if piece.area > shed.smallest else "there is no room in the yard"
+
+
+class WorkYard(Parameters):
+    """What a craft builds in its yard with its house: a tan yard, a forge. It falls with the house.
+
+    BuildHouse(..., use="smithy", work_yard=WorkYard(use="forge", material=TIMBER, because="..."))
+    """
+
+    use: str
+    material: Material
+    because: str
+    """Why it stands, as a plain fact."""
+    shed: Shed = Shed()
+
+    def build(
+        self, tx: Transaction, plot: Plot, house: Building, rng: np.random.Generator, why: Reason
+    ) -> None:
+        """If the yard has no building yet, and there is room. Otherwise nothing is built, as in the old."""
+        if any(not one.spans for one in outbuildings_on(tx.ask, plot)):
+            return
+        outline = in_the_yard(self.shed, plot, house, rng)
+        if isinstance(outline, str):
+            return
+        tx.add(
+            Building,
+            cause=why,
+            geom=outline,
+            plot=plot.id,
+            material=self.material.name,
+            use=self.use,
+            floors=1,
+            outbuilding=True,
+        )
 
 
 def back_of(house: Building, plot: Plot) -> float:

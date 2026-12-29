@@ -51,15 +51,18 @@ def meta_of(run: Run, parts: Parts) -> Row:
         if isinstance(sort, Households)
         for craft in sort.crafts
     ]
+    culture = parts.culture
+    named = culture.town_name.draw(run.world.seed) if culture.town_name else None
+    farmland = culture.farmland.row() if culture.farmland else {}
     return {
-        "name": f"{parts.scenario.name} {run.world.seed}",
+        "name": named or f"{parts.scenario.name} {run.world.seed}",
         "scenario": parts.scenario.name,
         "heart": coordinates(ask.ever(Heart)[-1].geom, 0),
         "places": [place_row(one) for one in ask.ever(Comers)],
         "layers": [{"title": title, "start": year, "part": "context"} for year, title in run.times.told()],
         "rock": [layer.name for layer in ground.layers],
         "flow": currents(ground),
-        "country": {"ground": parts.site.climate},
+        "country": {"ground": parts.site.climate, **farmland},
         "water": parts.site.water_name,
         "trades": trades,
         "widths": list(street_widths(run.sorts)),
