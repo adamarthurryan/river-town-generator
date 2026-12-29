@@ -117,7 +117,7 @@ def refuse_unmarked(cls: type) -> None:
 def columns_of(cls: type) -> Iterator[Column]:
     """The saved attributes of a class and of those it builds on, the shapes last."""
     hints = {name: hint for base in reversed(cls.__mro__) for name, hint in hints_of(base).items()}
-    taken = {"kind", "by", "holes"}
+    taken = {"kind", "by", "decided", "holes"}
     saved = [one for one in fields(cls) if get_origin(hints[one.name]) is Saved]
     for one in sorted(saved, key=lambda one: one.name in ("was", "geom")):
         key = one.metadata.get("key", one.name)
@@ -189,6 +189,9 @@ def to_saved(thing: Record[Any], words: Words) -> dict[str, Plain]:
         except TypeError as error:
             raise TypeError(f"{thing!r}, {column.name}: {error}") from error
     row["by"] = thing.by.mover.value
+    if decided := thing.cause.decided:
+        # These may be small, such as a slope. So they keep three digits, and not one decimal.
+        row["decided"] = [decided.name, *(float(f"{one:.3g}") for one in (decided.here, decided.average))]
     if isinstance(thing.geom, Polygon) and thing.geom.interiors:
         row["holes"] = [coordinates(Polygon(hole), thing.detail) for hole in thing.geom.interiors]
     return row
@@ -197,7 +200,7 @@ def to_saved(thing: Record[Any], words: Words) -> dict[str, Plain]:
 def saved_keys(kind: type[Record[Any]]) -> frozenset[str]:
     """Every key that a row of this kind can have."""
     holes = {"holes"} if issubclass(kind.shape, Polygon) else set[str]()
-    return frozenset({"kind", "by", *holes, *(column.key for column in kind.columns)})
+    return frozenset({"kind", "by", "decided", *holes, *(column.key for column in kind.columns)})
 
 
 def to_plain(value: object, detail: float, words: Words) -> Plain:

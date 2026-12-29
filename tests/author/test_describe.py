@@ -11,8 +11,8 @@ from townkit.kernel.params import parameters_of
 # What only a site needs. A site is written after `packs/sites/river.py`, and by its docstrings.
 FOR_SITES = """
     Bluff Capability Climate Clock Counts Crossing Effect Feature Field Flow Going Ground Harm Layer Marks
-    Numbers Parameters Place Places Process Shore Sight Site WayIn WaysByLand cell_centres cells_at fading
-    happens noise param polygons_of slope_of smoothed
+    Numbers Parameters Place Places Process Shore Sight Site Unit WayIn WaysByLand cell_centres cells_at
+    fading happens noise param polygons_of slope_of smoothed
 """.split()
 
 
@@ -47,7 +47,8 @@ def test_what_a_field_needs_and_what_a_sentence_may_name() -> None:
 def test_how_far_a_field_reaches() -> None:
     lines = describe().splitlines()
     [water] = [number for number, line in enumerate(lines) if line.startswith("- water: ")]
-    assert lines[water + 1] == "  - reach: 40 m, how far from the water about a third is left"
+    assert lines[water + 1] == '  - a reader sees "Nearness to open water: 100 of 100"'
+    assert lines[water + 2] == "  - reach: 40 m, how far from the water about a third is left"
 
 
 def test_the_packs_are_named() -> None:

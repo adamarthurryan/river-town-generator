@@ -78,13 +78,22 @@ def test_only_the_fields_in_use_are_kept() -> None:
 def test_a_field_without_a_text_is_refused() -> None:
     with pytest.raises(ValueError, match="Column: a field needs a text for `meaning`"):
         Column(name="planted", numbers=(), meaning=" ")
+    with pytest.raises(ValueError, match="Column: a field needs a text for `measures`"):
+        Column(name="planted", numbers=(), measures="")
 
 
 # ---- What things give off
 
 
 def nuisance(*emitters: Emitter[Any]) -> Emitted:
-    return Emitted(name="nuisance", meaning="smoke and stench", low="Clean", high="Foul", emitters=emitters)
+    return Emitted(
+        name="nuisance",
+        meaning="smoke and stench",
+        low="Clean",
+        high="Foul",
+        measures="Smoke",
+        emitters=emitters,
+    )
 
 
 def test_what_is_given_off_fades_with_the_distance_and_adds_up() -> None:

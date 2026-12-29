@@ -8,7 +8,6 @@ import time
 from collections import Counter
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
-from typing import Any
 
 from townkit.common.beginning import SENTENCES
 from townkit.common.households import Household, Households, WithoutHome, WithoutHouse, home_of
@@ -19,8 +18,8 @@ from townkit.kernel.records import Record
 from townkit.kernel.store import Entry
 from townkit.kernel.world import World
 from townkit.model.actors import ActorSort, Aim
-from townkit.model.projects import Project
-from townkit.model.pursue import Attempt, Best, Watcher
+from townkit.model.projects import MEASURED
+from townkit.model.pursue import Attempt, Watcher
 from townkit.model.wants import Want
 
 from .fit import conditions_nobody_reads
@@ -39,8 +38,8 @@ class Tally(Watcher):
         self.done: Counter[str] = Counter()
         self.failed: Counter[tuple[str, str]] = Counter()
         """By the want, and why it came to nothing."""
-        self.no_sentence: Counter[tuple[str, str]] = Counter()
-        """By the want, and the field that decided and has no sentence."""
+        self.decided: Counter[tuple[str, str]] = Counter()
+        """By the want, and the field or the project's own number that set the chosen place apart."""
 
     def wanted(self, want: Want) -> None:
         self.turns_wanted[aim_of(want)] += 1
@@ -53,15 +52,8 @@ class Tally(Watcher):
             self.failed[aim, f"given up: {attempt.given_up}"] += 1
         else:
             self.done[aim] += 1
-            self._look_for_a_sentence(aim, attempt.want.aim.project, attempt.best)
-
-    def _look_for_a_sentence(self, aim: str, project: Project[Any], best: Best) -> None:
-        """A field that decides and has no sentence is most often one that was forgotten."""
-        leading = best.scores.leading(best.place)
-        # The numbers of the project itself, such as a taste, need none.
-        no_need = {*project.because_of, *(column.name for column in project.own)}
-        if leading and leading[0][0] not in no_need:
-            self.no_sentence[aim, leading[0][0]] += 1
+            if attempt.reason and attempt.reason.decided:
+                self.decided[aim, attempt.reason.decided.name] += 1
 
 
 @dataclass(frozen=True)
@@ -117,7 +109,7 @@ def about(parts: Parts, towns: Sequence[Town]) -> str:
         *table("Who and what is there", who_and_what(towns), seeds),
         *table("Done for each want, so many times", what_was_done(parts, towns), seeds),
         *table("Tried for a want, and came to nothing", what_failed(towns), seeds),
-        *table("Decided by a field that has no sentence in `because_of`", what_has_no_sentence(towns), seeds),
+        *table("What decided between places, so many times", what_decided(towns), seeds),
         *table("Fell or ended", what_ended(parts, towns), seeds),
         *table("Sentences given, by so many acts", often, seeds),
         *listed("Sentences never given", never or ["none"]),
@@ -173,8 +165,8 @@ def what_failed(towns: Sequence[Town]) -> list[Row]:
     return by_want([town.tally.failed for town in towns])
 
 
-def what_has_no_sentence(towns: Sequence[Town]) -> list[Row]:
-    return by_want([town.tally.no_sentence for town in towns])
+def what_decided(towns: Sequence[Town]) -> list[Row]:
+    return by_want([town.tally.decided for town in towns])
 
 
 def by_want(counts: Sequence[Counter[tuple[str, str]]]) -> list[Row]:
@@ -213,7 +205,8 @@ def entries_of(world: World) -> dict[int, Entry]:
 
 
 def sentences_of(parts: Parts, towns: Sequence[Town]) -> dict[str, str]:
-    """All that the packs and the vocabulary have, by key, but for those of crafts that nobody has."""
+    """All that the packs and the vocabulary have, by key, but for those of crafts that nobody has. That which
+    is made from what decided is left out too: `what_decided` counts it."""
     found = {**SENTENCES}
     for _, sentences in parts.sentences():
         found.update(sentences)
@@ -221,7 +214,7 @@ def sentences_of(parts: Parts, towns: Sequence[Town]) -> dict[str, str]:
     for sort, aim in all_aims(parts):
         if craft_of(aim) in crafts_nobody_has(parts, towns):
             left_out.update(aim.project.sentences(sort.reason_key(aim)))
-    return {key: sentence for key, sentence in found.items() if key not in left_out}
+    return {key: sentence for key, sentence in found.items() if key not in left_out and sentence != MEASURED}
 
 
 def sentences_given(world: World) -> Counter[str]:

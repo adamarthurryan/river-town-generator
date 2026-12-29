@@ -95,7 +95,7 @@ There is no "one event in a turn". Nature does not queue behind a market charter
 ```python
 class CutLane(Project[Line]):
     name: str = 'cut_lane'
-    because: str = 'A lane into the backland'                       # the sentence, if no field decided
+    because: str = 'A lane into the backland'                       # the sentence, if nothing set the place apart
     gap: float = param(guess(44), 'm', 'ground further than this from any street is unreached')
 
     def options(self, case) -> Options[Line]: ...                   # what could be done now: a table, so a thousand cost no more than one
@@ -152,7 +152,9 @@ In B the land takes the ground and that is all it does. The wants arise from the
 
 **Works that take time.** A wall can stand half built for thirty years, and stop when the money does. See the next section.
 
-**The reason is the decision.** A score is a sum of weighted fields. The field that set the winning option apart from the average one *is* the reason, and not the one with the largest share, which may be as large everywhere: `because.traffic = "Frontage on a busy street"`, `because.near.trade = "Close to the market"`. Today that sentence is chosen by an `if` chain in `Town.claim()` that guesses at what the score saw. But the field that set an option apart says "better than elsewhere", and the sentence says "good". So it is only used if the number lies in the better half of what the field can give. If not, the record has the general sentence of the project. (Agreed at review R3.a, row 383. Review R3.c asks again what is said when the strongest reason is not true.)
+**The reason is the decision.** A score is a sum of weighted fields. The field that set the winning option apart from the average one *is* the reason, and not the one with the largest share, which may be as large everywhere. Today the reason is chosen by an `if` chain in `Town.claim()` that guesses at what the score saw.
+
+**It is recorded as numbers, and the sentence is made from them.** The record holds the field, its value here and the average of all places that were free: `"decided": ["walk.heart", 0.171, 0.216]`. Each field and each column has a name for readers that says what is measured and claims nothing, and a unit. So every pack gets a sentence for nothing: "Length of walk to the middle of the town: 10 min, average 13". It is true whether the walk is short or only shorter than others. A pack may word it otherwise in `because_of`, on top of the numbers. The general sentence of the project, `because`, is left for where nothing set the place apart, and for acts that are no choice between places, such as which road is worn first. A taste is a measure like any other: if it decided, the reason says "Personal liking for the place, drawn by chance". (Agreed by the user on Dec 29, 2026. It takes the place of the rule of review R3.a, by which a sentence was only used where it was true.)
 
 ## Long works
 

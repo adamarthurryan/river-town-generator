@@ -50,9 +50,9 @@ A model does not tire of syntax and does not need a format that is kind to the e
    | --- | --- | --- |
    | `python -m townkit check <scenario>` | Types, ranges, imports, capabilities, words, ways in. A condition that nobody reads is told in a note, which is no mistake | Some 1 s |
    | `python -m townkit describe` | The vocabulary | At once |
-   | `python -m townkit try <scenario> [--seeds 1-3] [--until year]` | Warnings that hold for any town, and then facts, a column for each seed: who came, what was done for each want, what came to nothing and why, what fell, how often each sentence was given and which never | The time of the towns |
+   | `python -m townkit try <scenario> [--seeds 1-3] [--until year]` | Warnings that hold for any town, and then facts, a column for each seed: who came, what was done for each want, what came to nothing and why, how often each measure decided, what fell, how often each sentence was given and which never | The time of the towns |
    | `python -m townkit look <scenario> [--seed n] [--year y] [--field name] [--close]` | A PNG of the town, or of a field over its land, which a model can open and read, with metres along the edges and a key. `--close` has the ids of the plots | A town's time |
-   | `python -m townkit explain <scenario> [--seed n] (--at east,south or --id n) [--year y]` | Why this thing is here: its life, the want, and the place that was taken beside the next best and the average, by field, with the score and why it was given its sentence | A town's time |
+   | `python -m townkit explain <scenario> [--seed n] (--at east,south or --id n) [--year y]` | Why this thing is here: its life, the want, and the place that was taken beside the next best and the average, by field, with the score and what set it apart | A town's time |
    | `python -m townkit grow <scenario> [--seed n] [--year y] [--out file]` | The whole town as a file for the viewers. Without `--out` it goes into `web/grown/`, with pages that open the towns there | A town's time |
 
    The last four run `check` first, and stop with what it says. `try`, `look` and `explain` take `--as tanner`, to see where a craft would live that nobody has yet. A scenario is given by its name, or by a path inside the project. Each grows the town anew, for the same seed gives the same town, and nothing that is read here can be out of date. They end with 0 if all is well, 1 if something is wrong with the scenario or a seed gives no town, and 2 if what was typed cannot be answered. Still to come in `try`: the rules (they are in `tests/rules.py`, which `townkit` may not lean on, and read a saved file), and actors against chance (4.10).
@@ -109,8 +109,7 @@ def culture(site: Site) -> Culture:
             form=STRIPS, house=HOUSE,
             needs={'near.heart': 4.0, 'steepness': -9.0, 'flood': -3.0, 'traffic': 0.4},
             lean={'land_value': 1.2, 'nuisance': -2.0},          # the rich add these, the poor take them away
-            because='A place to live',                            # and by what decided, where that is true:
-            because_of={'traffic': 'Frontage on a busy street', 'near.heart': 'Close to the middle of the town'},
+            because='A place to live',                            # if nothing set the place apart. Else what decided is told
         ),
     ))
 

@@ -42,12 +42,6 @@ HOME = TakePlot(
         "taste": guess(0.5),
     },
     because="Room for one more house along the street",
-    because_of={
-        "near.heart": "Close to where travellers stop",
-        "walk.heart": "A short walk from where travellers stop",
-        "flood": "A spot that stays dry",
-        "neighbours": "Next to other houses",
-    },
 )
 
 
@@ -62,14 +56,8 @@ def tanner(site: Site) -> Craft:
         "flood": guess(-0.2),
         "taste": guess(0.3),
     }
-    because_of = {
-        "water": "By the water that hides need",
-        "near.heart": "Close to where travellers stop",
-        "walk.heart": "A short walk from where travellers stop",
-    }
     if site.has(FLOW):
         needs["flow.below"] = guess(1.2)
-        because_of["flow.below"] = "Downstream, where they foul the water for fewer people"
     return Craft(
         name="tanner",
         title="Tanner",
@@ -85,7 +73,6 @@ def tanner(site: Site) -> Craft:
             ),
             needs=needs,
             because="Room for a tan yard",
-            because_of=because_of,
         ),
     )
 
@@ -116,11 +103,7 @@ def culture(site: Site) -> Culture:
             ),
             way=WearRoad(because="The easiest way from {one} to {other}"),
             # The usual -2.2 left some hearts in a wet meadow, with the houses on dry land beyond.
-            halt=FindHeart(
-                because=halt,
-                needs={"wet": guess(-4.0)},
-                because_of={"wet": "Travellers rest here, on dry ground"},
-            ),
+            halt=FindHeart(because=halt, needs={"wet": guess(-4.0)}),
         ),
         Households(
             name="household",

@@ -93,6 +93,7 @@ class Column(Field):
     meaning: str = "planted"
     low: str = "Little"
     high: str = "Much"
+    measures: str = "Planted"
 
     numbers: tuple[Any, ...]
 
@@ -107,6 +108,7 @@ class Asking(Field):
     meaning: str = "planted"
     low: str = "Little"
     high: str = "Much"
+    measures: str = "Planted"
 
     asks: View[Any]
     says: tuple[View[Any], ...]

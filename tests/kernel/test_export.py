@@ -14,7 +14,7 @@ from shapely import LineString, Point, Polygon, box
 from townkit.kernel.clock import Clock
 from townkit.kernel.export import VERSION, Row, save
 from townkit.kernel.people import Group
-from townkit.kernel.reasons import Reason
+from townkit.kernel.reasons import Measured, Reason
 from townkit.kernel.records import Link, Mover, Record, Saved, Source, Working, record, saved_keys
 from townkit.kernel.schema import schema_of
 from townkit.kernel.world import World
@@ -263,7 +263,7 @@ def written(folder: Path) -> list[Any]:
             outlet=(1.0, 2.0),
             salt=True,
         )
-        tx.add(Reeds, geom=Point(1, 1), spring=0)
+        tx.add(Reeds, geom=Point(1, 1), spring=0, cause=Reason("reeds", decided=Measured("wet", 0.5, 0.2)))
         tx.add(Brook, geom=LineString([(0, 0), (9, 0)]), springs=[0, 1], into=3)
     world.advance()
     with world.act(by=RAIN, why=WET) as tx:
@@ -296,6 +296,7 @@ def test_the_schema_has_the_keys_that_are_saved() -> None:
         (3, {"g": [0, 0, 1, 1]}),
         (3, {"by": "nobody"}),
         (3, {"title": 3}),
+        (4, {"decided": ["wet", 0.5]}),
         (4, {"g": [0, 0, 1]}),
         (4, {"spring": "the first"}),
         (5, {"into": 1.5}),

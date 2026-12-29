@@ -61,14 +61,14 @@ MISTAKES: dict[str, tuple[tuple[Swap, ...], str, tuple[str, ...]]] = {
         ("'flod' is not known", "Did you mean 'flood'?", "the aim 'home.fisher'", "steepness"),
     ),
     "a centre that nobody makes": (
-        (('"near.heart": guess(3.2)', '"near.trade": guess(3.2)'), ('"near.heart":', '"near.trade":')),
+        (('"near.heart": guess(3.2)', '"near.trade": guess(3.2)'),),
         "HOME = TakePlot(",
         ("'near.trade' needs 'centre.trade'", "nobody here makes one", "near.heart"),
     ),
     "an actor's name used twice": (
         (("    return c", '    c.add(Households(name="household", title="more", home=HOME))\n    return c'),),
         'c.add(Households(name="household", title="more", home=HOME))',
-        ("the name 'household' already", ".py:95", "`change`"),
+        ("the name 'household' already", ".py:90", "`change`"),
     ),
     "a craft's name used twice": (
         (("(fisher(site),)", "(fisher(site), fisher(site))"),),
@@ -96,9 +96,9 @@ MISTAKES: dict[str, tuple[tuple[Swap, ...], str, tuple[str, ...]]] = {
         ("TakePlot", "Missing: because (text)"),
     ),
     "a sentence that nobody reads": (
-        (('"water": "Close to the boats"', '"watr": "Close to the boats"'),),
-        FISHERS_HOME,
-        ("the reason 'watr' is not known", "Did you mean 'water'?", "a name that `needs` weighs"),
+        (('"walk.heart": "{here}', '"walk.hart": "{here}'),),
+        "HOME = TakePlot(",
+        ("the reason 'walk.hart' is not known", "Did you mean 'walk.heart'?", "a name that `needs` weighs"),
     ),
     "a sentence of the vocabulary that there is not": (
         (("worn=", 'words={"comers.cam": "From afar"}, worn='),),

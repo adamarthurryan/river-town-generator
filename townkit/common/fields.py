@@ -3,6 +3,7 @@
 All numbers are those of the old generator, `rivertown/fields.py`, which had no source for them.
 """
 
+import math
 from collections.abc import Iterable
 from typing import Any, ClassVar
 
@@ -10,7 +11,7 @@ import numpy as np
 import shapely
 
 from townkit.ground.features import FLOW
-from townkit.ground.field import NOT_SAID, Field, Places, Sight, fading
+from townkit.ground.field import NOT_SAID, PER_HUNDRED, PERCENT, Field, Places, Sight, Unit, fading
 from townkit.ground.maps import Numbers
 from townkit.kernel.ask import Ask
 from townkit.kernel.capabilities import Capability
@@ -29,8 +30,8 @@ class Steepness(Field):
     meaning: str = "how much steeper it is than what costs a builder nothing, in metres for each metre"
     low: str = "Level"
     high: str = "Steep"
-    # So a slope of up to 8.5% counts as level where a reason is given. Some four tenths of the river valleys
-    # are steeper.
+    measures: str = "Slope above what costs a builder nothing"
+    unit: ClassVar[Unit] = PERCENT
     runs: ClassVar[tuple[float, float]] = (0, 0.05)
 
     free: float = param(guess(0.06), "share", "a slope that costs a builder nothing", least=0)
@@ -45,6 +46,8 @@ class Flood(Field):
     meaning: str = "0 on dry land, 1 if the front or the middle of the place floods, 2 if both do"
     low: str = "Dry"
     high: str = "Floods"
+    measures: str = "Parts of the place that flood, its front and its middle"
+    unit: ClassVar[Unit] = Unit(" of 2")
     runs: ClassVar[tuple[float, float]] = (0, 2)
 
     def at(self, sight: Sight, places: Places) -> Numbers:
@@ -59,6 +62,8 @@ class Water(Field):
     meaning: str = "how near open water is: 1 at the bank or the shore, 0 far from it"
     low: str = "Far from water"
     high: str = "At the water"
+    measures: str = "Nearness to open water"
+    unit: ClassVar[Unit] = PER_HUNDRED
 
     reach: float = param(guess(40.0), "m", "how far from the water about a third is left", least=1)
 
@@ -75,12 +80,18 @@ class FlowBelow(Field):
     )
     low: str = "Upstream"
     high: str = "Downstream"
+    measures: str = "How far downstream of {centre}, with upstream below 0"
+    unit: ClassVar[Unit] = PER_HUNDRED
     runs: ClassVar[tuple[float, float]] = (-1, 1)
 
     centre: CentreKind = HEART
     """From where it is measured. If there are several, only what is below all of them is below. If there is
     none, it is 0 everywhere."""
     far: float = param(guess(200.0), "m", "from here on it makes no difference how far", least=1)
+
+    def __post_init__(self) -> None:
+        name_the_centre(self)
+        super().__post_init__()
 
     @property
     def requires(self) -> tuple[Capability, ...]:
@@ -109,6 +120,8 @@ class Near(Field):
     meaning: str = "how near a centre is on foot: 1 there, 0 far from it, and 0 everywhere if there is none"
     low: str = "Far"
     high: str = "Near"
+    measures: str = "Nearness on foot to {centre}"
+    unit: ClassVar[Unit] = PER_HUNDRED
 
     centre: CentreKind
     walking: Walking = ON_FOOT
@@ -119,6 +132,7 @@ class Near(Field):
 
     def __post_init__(self) -> None:
         name_after_centre(self, "near")
+        name_the_centre(self)
         super().__post_init__()
 
     @property
@@ -142,7 +156,8 @@ class Walk(Field):
     meaning: str = "hours on foot to a centre, by street or not. 0 everywhere if there is none"
     low: str = "Close by"
     high: str = "A long walk"
-    # So up to four or five minutes, 360 m, is not far where a reason is given.
+    measures: str = "Length of walk to {centre}"
+    unit: ClassVar[Unit] = Unit(" min", lambda hours: 60 * hours)
     runs: ClassVar[tuple[float, float]] = (0, 0.15)
 
     centre: CentreKind
@@ -151,6 +166,7 @@ class Walk(Field):
 
     def __post_init__(self) -> None:
         name_after_centre(self, "walk")
+        name_the_centre(self)
         super().__post_init__()
 
     @property
@@ -173,12 +189,19 @@ def name_after_centre(field: Near | Walk, sort: str) -> None:
         object.__setattr__(field, "name", f"{sort}.{field.centre.short}")
 
 
+def name_the_centre(field: Near | Walk | FlowBelow) -> None:
+    """Puts what the centre is where `measures` has `{centre}`."""
+    object.__setattr__(field, "measures", field.measures.replace("{centre}", field.centre.meaning))
+
+
 class Passers(Field):
     name: str = "traffic"
     meaning: str = "how many pass in front, on a scale of logarithms: the first passers-by matter most"
     low: str = "Quiet"
     high: str = "Busy"
-    # So a street is called busy from 11 passers on. The old generator called it so above 10.
+    measures: str = "Passers-by on the street in front"
+    # The average is taken before this, on the scale that is weighed. So a few busy streets hardly raise it.
+    unit: ClassVar[Unit] = Unit(seen_as=math.expm1)
     runs: ClassVar[tuple[float, float]] = (0, 5)
 
     walking: Walking = ON_FOOT
@@ -219,6 +242,7 @@ class Neighbours(Field):
     meaning: str = "how many homes are next to the place, from 0 to the most that count"
     low: str = "Alone"
     high: str = "Among neighbours"
+    measures: str = "Homes next door, up to the most that count"
     runs: ClassVar[tuple[float, float]] = (0, 3)
     live: ClassVar[bool] = True
 
@@ -240,6 +264,8 @@ class Density(Field):
     meaning: str = "how thickly people live round about: 0 where nobody does, 1 in a full quarter"
     low: str = "Open"
     high: str = "Crowded"
+    measures: str = "Homes round about, beside those of a full quarter"
+    unit: ClassVar[Unit] = PERCENT
     live: ClassVar[bool] = True
 
     within: float = param(guess(100.0), "m", "how far round about reaches", least=1)

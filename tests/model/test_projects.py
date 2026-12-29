@@ -18,7 +18,7 @@ from townkit.kernel.capabilities import check_contracts
 from townkit.kernel.change import Transaction
 from townkit.kernel.params import guess, param
 from townkit.kernel.people import Group
-from townkit.kernel.reasons import Sentences
+from townkit.kernel.reasons import Measured, Sentences
 from townkit.kernel.views import View
 from townkit.kernel.world import World
 from townkit.model.actors import ActorSorts, Aim, Body
@@ -36,8 +36,8 @@ class Pick(Project[str]):
     name: str = "pick"
     because: str = "One was wanted"
     own: ClassVar[tuple[Column, ...]] = (
-        Column("price", guess(-1.0), "what it costs", runs=(0, 10)),
-        Column("size", 1.0, "how large it is", runs=(0, 10)),
+        Column("price", guess(-1.0), "what it costs", "Price"),
+        Column("size", 1.0, "how large it is", "Size"),
     )
 
     what: tuple[str, ...]
@@ -81,17 +81,26 @@ def picked(project: Project[str], *numbers: Planted) -> tuple[str, str] | None:
     return (done[0].option, done[0].reason.key) if done else None
 
 
+def told(project: Project[str], *numbers: Planted) -> str:
+    """The sentence for what was taken."""
+    world, eyes, want = wanting(project, *numbers)
+    [done] = pursue(world, eyes, want)
+    words = Sentences()
+    words.add("a test", ActorSorts("a test", [want.actor.sort]).sentences())
+    return words(done.reason)
+
+
 # ---- Choosing
 
 
 def test_the_best_is_taken_by_columns_and_fields_together() -> None:
     of = ("a", "b", "c")
-    assert picked(Pick(what=of, prices=(1, 5, 9), sizes=(2, 7, 9))) == ("b", "commune.something")
+    assert picked(Pick(what=of, prices=(1, 5, 9), sizes=(2, 7, 9))) == ("b", "commune.something.size")
     # A pack can weigh a column otherwise, and add a field.
     dear = Pick(what=of, prices=(1, 5, 9), sizes=(2, 7, 9), needs={"price": -2.0})
-    assert picked(dear) == ("a", "commune.something")
+    assert picked(dear) == ("a", "commune.something.price")
     sunny = Pick(what=of, prices=(1, 5, 9), sizes=(2, 7, 9), needs={"sun": 5.0})
-    assert picked(sunny, Planted(name="sun", numbers=(0, 0, 1))) == ("c", "commune.something")
+    assert picked(sunny, Planted(name="sun", numbers=(0, 0, 1))) == ("c", "commune.something.sun")
 
 
 def test_nothing_is_recorded_if_there_is_no_option_or_none_is_worth_it() -> None:
@@ -148,19 +157,26 @@ def test_who_lacks_two_things_at_once_does_both_the_better_first() -> None:
 def test_the_reason_is_what_set_the_winner_apart_and_not_its_largest_share() -> None:
     texts = {"size": "It is large", "price": "It is cheap"}
     project = Pick(what=("a", "b"), prices=(1, 9), sizes=(10, 10), because_of=texts)
-    assert picked(project) == ("a", "commune.something.price")
+    [done] = pursue(*wanting(project))
+    assert (done.option, done.reason.key) == ("a", "commune.something.price")
+    # The numbers are there as they were weighed, whatever the pack says of them.
+    assert done.reason.decided == Measured("price", 1, 5)
 
 
-def test_a_sentence_is_only_given_where_it_is_true() -> None:
-    texts = {"sun": "In the sun"}
-    project = Pick(what=("a", "b"), prices=(0, 0), sizes=(0, 0), needs={"sun": 1.0}, because_of=texts)
-    assert picked(project, Planted(name="sun", numbers=(0.2, 0.9))) == ("b", "commune.something.sun")
-    # The sunnier of two dark places is taken for its sun, and is not in the sun.
-    assert picked(project, Planted(name="sun", numbers=(0.1, 0.3))) == ("b", "commune.something")
-    # What is shunned is good where there is little of it.
-    shunned = Pick(what=("a", "b"), prices=(0, 0), sizes=(0, 0), needs={"sun": -1.0}, because_of=texts)
-    assert picked(shunned, Planted(name="sun", numbers=(0.2, 0.9))) == ("a", "commune.something.sun")
-    assert picked(shunned, Planted(name="sun", numbers=(0.7, 0.9))) == ("a", "commune.something")
+def test_the_strongest_reason_is_given_though_the_place_is_poor() -> None:
+    project = Pick(what=("a", "b"), prices=(0, 0), sizes=(0, 0), needs={"sun": 1.0})
+    # The sunnier of two dark places is taken for its sun.
+    assert told(project, Planted(name="sun", numbers=(0.1, 0.3))) == "Planted: 0.3, average 0.2"
+    shunned = Pick(what=("a", "b"), prices=(0, 0), sizes=(0, 0), needs={"sun": -1.0})
+    assert told(shunned, Planted(name="sun", numbers=(0.7, 0.9))) == "Planted: 0.7, average 0.8"
+
+
+def test_a_pack_may_word_what_decided() -> None:
+    texts = {"size": "{here} large, and {average} elsewhere"}
+    project = Pick(what=("a", "b"), prices=(0, 0), sizes=(1, 4), because_of=texts)
+    assert told(project) == "4 large, and 2.5 elsewhere"
+    with pytest.raises(LookupError, match="the fact 'hare' is not known. Did you mean 'here'"):
+        Pick(what=("a",), because_of={"size": "{hare} large"})
 
 
 def test_with_one_option_or_all_alike_nothing_decided() -> None:
@@ -170,15 +186,17 @@ def test_with_one_option_or_all_alike_nothing_decided() -> None:
     assert picked(alike) == ("a", "commune.something")
 
 
-def test_no_weaker_field_stands_in_for_the_one_that_decided() -> None:
-    project = Pick(
-        what=("a", "b"),
-        prices=(0, 1),
-        sizes=(4, 1),
-        because_of={"price": "It is cheap", "size": "It is large"},
-    )
-    # The size decided, and 4 of 10 is not large. That it is cheap is true, but was not what decided.
-    assert picked(project) == ("a", "commune.something")
+class PickWithoutPlaces(Pick):
+    """What it weighs only says which comes first."""
+
+    def options(self, case: Case) -> Options[str]:
+        table = super().options(case)
+        return Options(table.what, own=table.own)
+
+
+def test_what_is_no_choice_between_places_has_the_general_reason() -> None:
+    [done] = pursue(*wanting(PickWithoutPlaces(what=("a", "b"), prices=(1, 9), sizes=(0, 0))))
+    assert (done.option, done.reason.key, done.reason.decided) == ("a", "commune.something", None)
 
 
 # ---- A cohort
@@ -338,7 +356,9 @@ def test_what_all_projects_of_a_people_need_is_known_before_a_town_is_grown() ->
     words.add("a test", sorts.sentences())
     assert set(sorts.sentences()) == {
         "household.home",
+        "household.home.near.trade",
         "household.chapel",
+        "household.chapel.near.heart",
         "household.chapel.step",
         "household.chapel.done",
         "household.chapel.given_up",

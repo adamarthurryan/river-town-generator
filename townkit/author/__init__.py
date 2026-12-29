@@ -17,7 +17,7 @@ from townkit.common.take_plot import TakePlot
 from townkit.common.wear import Material
 from townkit.common.wear_road import Wayfarers, WearRoad
 from townkit.ground.features import CROSSING, FLOW, SHORE, Bluff, Crossing, Feature, Flow, Shore
-from townkit.ground.field import Field, Places, Sight, fading
+from townkit.ground.field import Field, Places, Sight, Unit, fading
 from townkit.ground.ground import Going, Ground, Layer, slope_of
 from townkit.ground.maps import Counts, Marks, Numbers, Place, cell_centres, cells_at
 from townkit.ground.process import Effect, Harm, Process, happens
@@ -82,6 +82,7 @@ __all__ = [
     "Site",
     "Strips",
     "TakePlot",
+    "Unit",
     "Wayfarers",
     "WayIn",
     "WaysByLand",

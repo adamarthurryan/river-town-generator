@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from shapely import LineString, MultiPolygon, Point, Polygon, box
 
-from townkit.kernel.reasons import Reason
+from townkit.kernel.reasons import Measured, Reason
 from townkit.kernel.records import (
     Earlier,
     Mover,
@@ -85,6 +85,12 @@ def test_the_first_record_of_all_is_a_good_one_to_replace() -> None:
     assert to_saved(spring(replaces=[0]), words)["replaces"] == [0]
 
 
+def test_what_decided_is_saved_beside_the_sentence() -> None:
+    row = to_saved(spring(cause=Reason("spring.near", decided=Measured("slope", 0.012345, 12.34))), words)
+    assert row["cause"] == "spring.near {}"
+    assert row["decided"] == ["slope", 0.0123, 12.3]
+
+
 def test_working_data_is_never_saved() -> None:
     assert "flow" not in to_saved(spring(flow=3.0), words)
     assert "flow" not in saved_keys(Spring)
@@ -112,7 +118,7 @@ def test_numbers_from_an_array_are_saved_as_plain_ones() -> None:
 
 
 def test_the_keys_of_a_kind_are_known_without_a_record() -> None:
-    base = {"id", "kind", "start", "end", "maker", "by", "cause", "why", "replaces", "was", "g"}
+    base = {"id", "kind", "start", "end", "maker", "by", "cause", "decided", "why", "replaces", "was", "g"}
     assert saved_keys(Well) == base
     assert saved_keys(Spring) == base | {"holes", "title", "source", "deep", "salt"}
 

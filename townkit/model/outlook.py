@@ -74,8 +74,8 @@ class Scores:
     def leading(self, option: int) -> list[tuple[str, float]]:
         """The fields that speak for an option, with their lead, the strongest first.
 
-        It says "better than most here", which is not yet "good": for that look at the value. It is empty if
-        nothing sets the option apart, as when there is only one.
+        It says "better than most here", which is not yet "good". It is empty if nothing sets the option
+        apart, as when there is only one.
         """
         leads = self.leads[option]
         order = np.argsort(-leads, kind="stable")

@@ -1,15 +1,35 @@
 # The redesign: plan of work
 
-Dec 28, 2026. Status: **approved by the user; under way. Phase 1 is done (tasks 1.1 to 1.9), and its reviews R1.a, R1.b and R1.c are held. Phase 2 is done (tasks 2.1 to 2.5). The tasks of phase 3 are done (3.1 to 3.11), and its reviews R3.a and R3.b are held. Work stops now at R3.c and R3.d: see `planning/reviews/r3c-pack/` and `planning/reviews/r3d-trial/`.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Next is phase 4: task 4.0, then 4.1, then the stop R4.a.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
-1. Read, in this order: `CLAUDE.md`; this plan; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md` and `7-authoring-format.md`; then `docs/how-it-works.md`, "Start here" and section 13, for the generator that exists.
-2. The tasks of a phase are done one by one, each by a subagent with the task, its "done when" and the standards below as its brief. A task is not begun before those it needs are done and checked.
-3. **Stop at each design review** (phases 1 and 3). Prepare what its row lists, show it to the user, and wait. Work stops now at R3.c and R3.d.
-4. The design in `docs/redesign/` is a sketch. Where building shows it to be wrong, change it there, say so, and add a row to `DECISIONS.md`. Do not bend the code to fit the sketch.
-5. The old generator in `rivertown/` is not changed. It is the measure until phase 9.
-6. Nothing in this plan is to be tuned towards a story or a picture. See the principles in `CLAUDE.md`.
+**Where it stands.** The new generator grows villages: roads, plots, houses, for north-west Europe on the river, from 1000 to 1750. They are ribbons along the roads, for there are no lanes yet. The design was tried in phase 3 and the user said to go on (rows 387 to 391).
+
+**Do this first:**
+
+1. `pip install -r requirements.txt -r requirements-dev.txt`, then the checks: `ruff format --check`, `ruff check`, `pyright`, `pytest` (some two minutes). All are clean.
+2. Grow a town and look at it: `python -m townkit grow rivertown --seed 1`, `python -m http.server -d web`, `http://localhost:8000/grown/`. Then `python -m townkit try rivertown --seeds 1-3`, and `explain` on one house.
+3. Read, in this order: `CLAUDE.md`; `DECISIONS.md` from row 350; this plan, down to "Standards", and phase 4; `planning/reviews/r3d-trial/README.md`; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md`, `7-authoring-format.md`. For lanes, `docs/how-it-works.md` where it tells of them, and the lane cut in `rivertown/`.
+4. The handover notes stand under their tasks, and are long. Read those of the tasks that yours leans on. For 4.1: 3.2, 3.4 and 3.7.
+5. Begin with 4.0 and 4.1. **Then stop, and show the user the towns (R4.a).**
+
+**How the work is run:**
+
+- The tasks of a phase are done one by one, each by a subagent with the task, its "done when", the standards and the handover notes it needs as its brief. A task is not begun before those it needs are done.
+- **Whoever leads checks each task before the next begins:** reads the code, opens the pictures, and runs all four checks again. Then a handover note, a commit and a push.
+- **Stop at each review.** Prepare what its row lists, with "For you to decide" first, in plain words, with a recommendation. Then wait. Answers go into `DECISIONS.md` if they are of direction, and into the design.
+- The design in `docs/redesign/` is a sketch. Where building shows it to be wrong, change it there and say so. Do not bend the code to fit it.
+- The old generator in `rivertown/`, `web/` and the old tests are not changed. They are the measure until phase 9.
+- Nothing is tuned towards a story or a picture. See the principles in `CLAUDE.md`.
+
+**What phases 1 to 3 taught:**
+
+- A town that passes every test may still make no sense. A tanner on a hill, a hamlet in a wet meadow and a village of one line all passed. Pictures and `explain` found them.
+- Give each review something real to look at, with numbers from a script that is kept beside it.
+- A guess that decides something (a cut-off, a share) is measured on whole towns before it is put to the user. Sometimes the answer is that no cut-off is needed (row 389).
+- A fresh author who may not read the code finds what those who wrote it cannot see.
+- A name in a pack is part of the chances: a pack, an actor or an aim that is renamed grows another town.
 
 ## Goal
 
@@ -35,6 +55,12 @@ A new generator, beside the old one, that grows the five scenarios of today at l
 | The new generator is built beside the old one. `townkit` and `packs` will do as names for now | user | 359 |
 | The review of the towns of sprint 1a is skipped | user | 359 |
 | The oasis site comes straight after phase 5 | user | 359 |
+| Homes and great works take their turn by urgency; people respond in the same turn; nature sees the ground only | user | 381 to 386 |
+| The design stands. Lanes come first, and the user sees those towns before the rest of phase 4 | user | 387 |
+| About twice the code of the old generator is expected; it is counted at the end of phase 4 | user | 388 |
+| What decided a choice is recorded as data, and named by what was measured | user | 389 |
+| A pack may say "only where" | user | 390 |
+| The format of a pack stands; its authors say how it was to use | user | 391 |
 
 ## Three choices this plan makes
 
@@ -734,7 +760,7 @@ The first phase in which something grows. It is also the trial of the design: if
 > - **`weights_for(who)`** may differ for each member, but names the same fields. **For 3.7 and 4.5:** the lean of rich and poor goes there. Give a field that only the lean uses the weight 0 in `needs`.
 > - **For 4.3, a price that is costly to work out:** let `options` score the sites roughly with `case.outlook.score`, and give the best few with their price.
 >
-> **The reason** is the strongest lead, if it has a sentence in `because_of` and its number lies in the better half of what the field runs over (`good`, a parameter). Else it is `because`. No weaker field takes its place. Its key is `household.home.near.heart`: the sort, the aim, the field. 3.9 puts the name of the pack in front. **For 3.7:** `runs` now has a second use. A slope of 21% passes for level, so `Steepness.runs` needs a smaller range.
+> **The reason** (changed after R3.c, see the note under 3.11) was at first the strongest lead, if it has a sentence in `because_of` and its number lies in the better half of what the field runs over (`good`, a parameter). Else it is `because`. No weaker field takes its place. Its key is `household.home.near.heart`: the sort, the aim, the field. 3.9 puts the name of the pack in front. **For 3.7:** `runs` now has a second use. A slope of 21% passes for level, so `Steepness.runs` needs a smaller range.
 >
 > **Works.**
 >
@@ -873,12 +899,19 @@ The first phase in which something grows. It is also the trial of the design: if
 > **Not caught:** a viewer that starts to read something new; nothing but the pictures holds the two together.
 >
 > **Handover, 3.11, the packs.** `packs/cultures/northwest_europe.py`, `packs/contexts/medieval_europe.py`, `packs/scenarios/rivertown.py`. They were written by a fresh agent that saw only `describe`, the hamlet and the old data, and no code. `check` found nothing wrong at the first try; what did not make sense was found by `try`, `look` and `explain`. Its log is `planning/reviews/r3c-pack/author-log.md`. The numbers are those of the old data, but for three: homes shun floods more (-2.0), the heart shuns wet ground more (-4.0), and tanners want water more (5.0), or they settled on a hill, 600 m from the river. `trade` and `wall.worth` are there, and nobody reads them yet.
+>
+> **After R3.c: what decided, as data (row 389).** The strongest lead is always the reason. It is saved with the plot: `"decided":["walk.heart",0.17,0.22]`, the measure, its value here and the average of what was free. Each `Field` and each `Column` of a project has a required `measures`, its name for readers, and may have a `Unit`. From these comes the sentence every pack gets for nothing: "Length of walk to the middle of the town: 10 min, average 13". `because` is for where nothing set the place apart, or no place was chosen. `because_of` is an option that most packs leave out. `good` is gone, and so is all that asked whether a sentence is true. Towns of seeds 1 to 3 are the same as before but for the wording. The kernel got `Reason.decided` and one column in the file.
+>
+> - **For whoever adds a field or a column:** give it a name that is true whether there is much of it or little.
+> - The `trials.py` of R3.a and R3.c show how it was then, and do not run any more.
+>
+> **Reviews R3.c and R3.d, held Dec 29, 2026.** Rows 387 to 391. The order and size of phase 4 were changed to match, and the notes of phases 1 to 3 that had no owner were given one in the tables of phases 4 to 7. Not given a task: a pack that sets the numbers of a field, such as how far nearness reaches (when a culture needs it), and faults of the old river land that were kept to be equal to it, such as banks up to 4 m off (9.3).
 
 > **Handover, 3.11, before the reviews R3.c and R3.d.** Mended after the log of the first author. The kernel was not opened.
 >
 > - `check` names a condition that nobody reads, as a note: it is no mistake, and the exit code stays 0. New notes go into `notes_on` in `fit.py`.
 > - `describe` gives the numbers of each field, such as how far it reaches, and the length of a line. `try`, `look` and `explain` take `--as tanner`: all who come then settle as tanners do.
-> - `try` names a field that decided and has no sentence in `because_of`. The hamlet has a sentence for `walk.heart`.
+> - The hamlet had sentences for `walk.heart`, and `try` named fields without one. Both went with row 389.
 > - A file outside the project is refused with what to do.
 > - **Left for the user,** in the two reviews: how a reason is worded, a least value for a wish ("only where"), and whether to go on. What must change in this plan, with the notes that have no owner, is in `planning/reviews/r3d-trial/README.md`. It is not yet done here.
 
@@ -909,27 +942,37 @@ Tasks 3.1, 3.2, 3.6, 3.7, 3.8 and 3.10 need no stop of their own.
 
 ### Phase 4: the fabric of a town
 
-Everything that fills a town in, short of its great events. Ported from `Town` piece by piece, each as a project, a want or a view. Tasks 4.1 to 4.7 can go side by side.
+Everything that fills a town in, short of its great events. Ported from `Town` piece by piece, each as a project, a want or a view. **4.0 and 4.1 come first, then a stop (R4.a).** After that, do tasks in turn, or two at a time: many touch `take_plot`, `common/kinds.py` and the vocabulary.
 
 | # | Task | Size | Needs |
 | --- | --- | --- | --- |
-| 4.1 | `cut_lane`, answering the want `frontage`, held by the commune and the ruler; a craft's own lane (`way`) | L | 3 |
-| 4.2 | Crafts: a share of the households, their own needs, what they emit, buying out a household (`buys`) | M | 3 |
-| 4.3 | Compounds: `found_compound`, answering "so many households unserved"; with and without a yard. From R3.a (rows 382 and 383): let people walk to each kind of centre and not only to the heart, and look again at homes choosing ground before great works | L | 3 |
-| 4.4 | Materials and the conditions that change their pull; floors; rooms over lanes; yards built over | M | 3 |
-| 4.5 | Land value as a view; the lean of rich and poor; a plot changing hands | M | 3 |
-| 4.6 | Plots split and joined; empty plots; lanes nobody built on | M | 3 |
-| 4.7 | Shops, and the trades that bid for them | M | 4.3 |
-| 4.8 | The plot form `courtyards`, and the project `dead_end` in the Maghreb pack: the first logic that belongs to one culture | L | 4.1 |
-| 4.9 | The packs: north-west Europe and the Maghreb in full but for great works; the traditions; the dry valley; both contexts' conditions | M | 4.1 to 4.8 |
+| 4.0 | Tools, which "done when" below leans on. `tools/grow.py` grows new towns too, so that `report.py` lays batches beside the old ones. A few small new towns are saved under `tests/`, as the measure of what a change did. `try` asks the town rules. A list of all guesses (`describe --guesses`), if it is a few lines | M | 3 |
+| 4.1 | `cut_lane`, answering the want `frontage`, held by the commune and the ruler; a craft's own lane (`way`). What a lane keeps away from (once the role `apart`). Busy streets are widened and paved, by their traffic: records have a place for it, and nothing sets it | L | 4.0 |
+| 4.2 | Crafts: a share of the households, their own needs, what they emit, buying out a household (`buys`). **"Only where"** (row 390): a least value for a wish. If no place will do, the want fails and says so; `try` tells how often. It is for what a thing cannot do without, not a way to steer | M | 4.1 |
+| 4.3 | Centres: people walk to each kind of centre and not only to the heart; look again at homes choosing ground before great works (rows 382 and 383); one name for ground that floods, where homes say `flood` and the heart `wet` | M | 4.1 |
+| 4.3b | Compounds: `found_compound`, answering "so many households unserved"; with and without a yard | M | 4.3 |
+| 4.4 | Materials and the conditions that change their pull; floors; rooms over lanes; yards built over | M | 4.1 |
+| 4.5 | Land value as a view; the lean of rich and poor; a plot changing hands. The maps of fields in the saved file (old row 99; left out in 3.11) | M | 4.1 |
+| 4.6 | Plots split and joined; empty plots; lanes nobody built on, and roads that nobody uses any more | M | 4.1 |
+| 4.7 | Shops, and the trades that bid for them | M | 4.3b |
+| 4.8 | The plot form `courtyards`, and the project `dead_end` in the Maghreb pack: the first logic that belongs to one culture. It needs a new module, `townkit.author.making`: what a pack may import to write a project of its own | L | 4.1 |
+| 4.9 | The packs: north-west Europe and the Maghreb in full but for great works; the traditions; the dry valley; both contexts' conditions, with trade that swells the traffic on the roads (`trade` is written down, and no route reads it); the name of a town; a word from the culture for what is grown. **Two authors for the Maghreb**, below | M | 4.1 to 4.8 |
 | 4.10 | `tests/sense.py` for the new generator: do actors stand where their needs want them | M | 4.9 |
 | 4.11 | The first standing want: a house with no street in reach wants a **way out** | M | 4.1 |
+
+**4.1** is the proof that a town fills in behind its streets. The only sign so far is a trial in 3.7: with four lanes drawn by hand all of 300 households found a home, where 60 had not. Look also at houses at the edge of the map. If the next house weighs the walk and finds the ribbon as good as the lane, that is a finding about the design, to be shown and not tuned away.
+
+| Stop | After | Why here | To look at | Questions to settle |
+| --- | --- | --- | --- | --- |
+| **R4.a Lanes** | 4.1 | The one large thing that phase 3 left unproven (row 387) | Towns of seeds 1 to 3 at some 50, 175 and all homes, beside those of `r3d-trial` and the old generator's. How far half of the homes live from the middle: 310 m in the ribbon of seed 1, 168 m in the old town. Who cut each lane, and why, for five lanes | Does a ribbon become a town? Does anybody cut lanes against another? Go on with the rest of phase 4? |
+
+**4.9, two authors** (row 391). The Maghreb pack is written twice from one brief: by a fresh agent that sees only `describe` and the example, and by one that knows the code. Each fills in the log ("Writing a pack", below). Laid side by side: rounds of `check`, mistakes, ways round, questions, and how sensible the towns are. Where only the first stumbles, `describe` or a message is at fault; where both do, it is the format. One pair gives hints and no proof. The better pack is kept. That a blind author can write packs is a means to a good format, not an aim.
 
 **4.8** is the proof of the first aim. The Maghreb's dead ends are today a table, `[lanes.closed]`, with switches all through `town.py`. Here they are one file in one pack. If the kernel or `common/` must change to let it in, that is a finding to write down.
 
 **4.11** comes here, not in phase 5, because lanes that are given up (4.6) already need it.
 
-*Done when* batches of eight river towns and eight medinas, with no great events, are laid beside the old generator's reports with events switched off: plots, streets, materials over time and the sorting of rich and poor are alike in kind; `sense` gives no agent a worse verdict than today; and the rule `ways_out` finds nothing in any of them.
+*Done when* batches of eight river towns and eight medinas, with no great events, are laid beside the old generator's reports with events switched off: plots, streets, materials over time and the sorting of rich and poor are alike in kind; `sense` gives no agent a worse verdict than today; and the rule `ways_out` finds nothing in any of them. **The code is counted again** (`planning/reviews/r3d-trial/trials.py code`, row 388): if what the towns need, without the kernel and the author tools, is more than twice what it replaced, stop and simplify before phase 5.
 
 ---
 
@@ -937,10 +980,10 @@ Everything that fills a town in, short of its great events. Ported from `Town` p
 
 | # | Task | Size | Needs |
 | --- | --- | --- | --- |
-| 5.1 | Works of a body of people, as *given* wants at first: a stronghold, an open square, a market street, a bridge at a `Crossing` | L | 4 |
+| 5.1 | Works of a body of people, as *given* wants at first: a stronghold, an open square, a market street, a bridge at a `Crossing`; travellers who have a way and take the new bridge | L | 4 |
 | 5.2 | The wall: `enclose`, gates, the wall coming down and the ring street. The standing want: a street that people use and that meets a wall wants a **gate**. The cells of a wall must meet side by side, or walkers slip through the corners (2.3) | L | 4 |
-| 5.3 | Told acts: titles and notes with facts, the words when nothing was hit, the closing question | S | 5.1 |
-| 5.4 | Processes of harm: fire (a process that starts and spreads; holders who want to rebuild), storm, earthquake | M | 4 |
+| 5.3 | Told acts: titles and notes with facts, the words when nothing was hit, the closing question; labels on the time line that give way to others, and which pack an event is from | S | 5.1 |
+| 5.4 | Processes of harm: fire (a process that starts and spreads, and stops at a town wall; holders who want to rebuild), storm, earthquake | M | 4 |
 | 5.5 | Shocks from the times: plague (who is hit goes by exposure); households that leave | M | 4 |
 | 5.6 | The harbour site: the coast, shelter, the sea bed, `Shore` and landings; silting and the sea taking land, as processes | L | 2 |
 | 5.7 | Ground gained and lost, in the kernel: what stood there ends, and nothing more | M | 5.6 |
@@ -1003,12 +1046,12 @@ This is `planning/sprint-1b-livelihoods.md`, on the new model. Its research task
 | --- | --- | --- | --- |
 | 7.1 | The research note on towns that shrank or failed (1b, task 1) | M | |
 | 7.2 | Livelihoods: things offer livings; the context says how many people look for one; `arrivals` goes | L | 6, 7.1 |
-| 7.3 | People leave when a livelihood ends; a town may fail | M | 7.2 |
+| 7.3 | People leave when a livelihood ends; a town may fail. What a household does that never finds a home: leave after some years (suggested), lodge, or settle for worse. To be put to the user | M | 7.2 |
 | 7.4 | Rebuild, move or give up: a want lasts while its cause does, and needs someone who can pay | L | 7.2 |
 | 7.5 | Upkeep of what is public | M | 7.4 |
 | 7.6 | Wants with a cause, one at a time, each with its research: a market from trade that passes; a wall from threat and wealth; a bridge from traffic at the crossing | L | 7.2 |
 | 7.7 | Nature's dates go: each process has a rate that follows from its own state | M | 5.4, 5.6 |
-| 7.8 | How a town ended, in the record and the viewer | M | 7.3 |
+| 7.8 | How a town ended, in the record and the viewer; households in the saved file (row 375) | M | 7.3 |
 | 7.9 | Balance, on batches. No number is changed to get a story | M | 7.2 to 7.8 |
 
 **7.4 and 7.5.** Going on with a long work is weighed the same way: what is left to pay, against what else its holders want. The plainer reasons of 5.1 give way to this.
@@ -1058,7 +1101,17 @@ From phase 3 on, this is how every pack in this plan is written, and how later o
 5. `python -m townkit try <scenario> --seeds 1-3`. Read the warnings, what came to nothing, and the sentences that were never given. `--until` gives a small town.
 6. `python -m townkit look`, and open the pictures. A town that ran is not a town that makes sense. Ask `explain` about whatever looks odd.
 7. Logic the vocabulary lacks: a class in the pack. If two packs need it, it moves to `common/`. If the kernel must change, stop and write down why.
-8. A batch of eight with `tools/report.py`; a row in `DECISIONS.md`.
+8. A batch of eight with `tools/report.py`.
+9. **Leave a log** beside the review or the note (row 391), with the same questions each time. The first is `planning/reviews/r3c-pack/author-log.md`.
+   - What was unclear in `describe` or the example, and what did you guess?
+   - Which word meant something else than you took it for? What showed it?
+   - What could not be said, and what did you do instead?
+   - Which messages were enough to mend a fault at once, and which were not? Quote them.
+   - What did you say twice?
+   - How many rounds of `check` and of `try`, and what changed after each?
+   - What would you change first?
+
+   Whoever leads mends what is small, and lists the rest for the next review.
 
 ## Risks, and what guards against each
 
@@ -1127,6 +1180,6 @@ All 360 rows of `DECISIONS.md` were read on Dec 28, 2026. Most are about one cul
 
 ## Open decisions
 
-None is left. All were settled by the user on Dec 28, 2026, and are in "What is settled" above. The first below was settled at review R1.a: plain dataclasses for records (row 367), and both tried again for the vocabulary at task 3.9.
+None blocks the work. One waits for phase 7: what a household does that never finds a home (task 7.3). The rest were settled by the user, and are in "What is settled" above. The first below was settled at review R1.a: plain dataclasses for records (row 367), and both tried again for the vocabulary at task 3.9.
 
 1. **Plain dataclasses with checks of our own, or a library** (such as pydantic) for records and the vocabulary? To be settled at review R1.a, by trying both on three records. One way through is a library at the edge, where packs are written, and plain dataclasses inside the kernel, where speed counts.

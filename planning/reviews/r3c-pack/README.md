@@ -1,5 +1,7 @@
 # R3.c: the pack, as a model writes it
 
+**Held Dec 29, 2026.** Question 1 was answered in another way: what decided is always recorded, as data, and named by what was measured, so no test of truth is needed (row 389). So what this page says of the general sentence is how it was then. Questions 2 and 3: yes (rows 390, 391).
+
 For the design review after task 3.11 of `planning/redesign-plan.md`. A pack is the description of a site, a culture or a context. The first real ones were written by a fresh agent that saw only the printed vocabulary, the small example and the old data, and none of the code. Its own log is [author-log.md](author-log.md). Every number here comes from [trials.py](trials.py) or from that log.
 
 In one paragraph: **it worked.** Three files were written before anything was checked, and the first check found nothing wrong. What went wrong later was not the writing but the meaning: two words were understood otherwise than they work. The commands that show a town brought both to light. The gaps the author named are mended, but for two that are choices for you.

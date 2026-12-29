@@ -1,5 +1,7 @@
 # R3.d: the trial as a whole
 
+**Held Dec 29, 2026.** Go on, lanes first (row 387); the size of the code is accepted, and counted again after phase 4 (row 388). What this page wants changed in the plan is changed.
+
 For the design review after task 3.11 of `planning/redesign-plan.md`, the end of phase 3. Phase 4 ports most of the old generator onto this, so it is the last cheap moment to change the design. Every number comes from [trials.py](trials.py), run for this review, unless another place is named. The review of how a pack is written is beside it, in [r3c-pack](../r3c-pack/README.md).
 
 In one paragraph: **the design holds, and the towns are not towns yet.** The new generator grows villages in which each household chose its place, breaks none of the town rules, says why each house is where it is, and takes a fifth of the time. But the villages are ribbons of houses along the roads. That is what the plan foresaw, for lanes come in phase 4. The price is code: it is already as large as the old generator, with about a third of the old one ported.

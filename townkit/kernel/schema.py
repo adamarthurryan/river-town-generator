@@ -14,7 +14,7 @@ from shapely import LineString, Point, Polygon
 from shapely.geometry.base import BaseGeometry
 
 from .export import VERSION, Json, Row
-from .reasons import Reason
+from .reasons import Measured, Reason
 from .records import Link, Mover, Record, Source, hints_of
 
 
@@ -83,6 +83,10 @@ def kind_schema(kind: type[Record[Any]]) -> dict[str, Json]:
     properties: dict[str, Json] = {
         "kind": {"const": kind.kind},
         "by": {"enum": [mover.value for mover in Mover]},
+        "decided": {
+            **value_schema(Measured, kind.shape),
+            "description": "what set its place apart: the measure, its value here, and the average",
+        },
     }
     required = ["kind", "by"]
     for column in kind.columns:

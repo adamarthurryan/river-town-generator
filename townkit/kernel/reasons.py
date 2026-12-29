@@ -3,10 +3,21 @@
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from string import Formatter
+from typing import NamedTuple
 
 from .names import not_known
 
 type Fact = str | int | float
+
+
+class Measured(NamedTuple):
+    """What decided a choice: the number that set one option apart, as it was weighed."""
+
+    name: str
+    here: float
+    """What it is for the option that was chosen."""
+    average: float
+    """What it is on average for all that could have been chosen."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -15,6 +26,8 @@ class Reason:
 
     key: str
     facts: Mapping[str, Fact] = field(default_factory=dict)
+    decided: Measured | None = None
+    """For a choice between places. It is saved as it is, whatever the sentence says."""
 
 
 type Words = Callable[[Reason], str]

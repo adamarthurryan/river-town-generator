@@ -47,10 +47,9 @@ HOME = TakePlot(
         "flood": guess(-1.1),
     },
     because="Room for one more house",
+    # Most packs leave this out. It words one measure otherwise than "Length of walk to ...: 2 min, ...".
     because_of={
-        "near.heart": "Close to the middle of the hamlet",
-        "walk.heart": "A short walk from the middle of the hamlet",
-        "flood": "A dry spot",
+        "walk.heart": "{here} on foot to the middle of the hamlet, {average} from the average free place"
     },
 )
 
@@ -73,10 +72,6 @@ def fisher(site: Site) -> Craft:
             ),
             needs=needs,
             because="Room to dry the nets",
-            because_of={
-                "water": "Close to the boats",
-                "walk.heart": "A short walk from the middle of the hamlet",
-            },
         ),
     )
 

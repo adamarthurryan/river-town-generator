@@ -13,7 +13,7 @@ from shapely import box
 
 from packs.sites.river import dry_valley, green_valley
 from tests.common import hand_made_world as hand_made
-from tests.common.first_roads import QUIET, comers_of, lines_of, run_on
+from tests.common.first_roads import QUIET, TRAVELLERS, comers_of, lines_of, run_on
 from townkit.common.beginning import begin
 from townkit.common.kinds import Heart, Road
 from townkit.common.road_net import RoadNet
@@ -23,6 +23,7 @@ from townkit.ground.site import Land, MapSize
 from townkit.kernel.export import Row, save
 from townkit.kernel.reasons import Sentences
 from townkit.kernel.schema import schema_of
+from townkit.model.actors import ActorSorts
 from townkit.model.turn import Run
 
 RULES: Any = importlib.import_module("rules")
@@ -73,14 +74,8 @@ def test_the_same_seed_gives_the_same_roads() -> None:
 
 
 WORDS = Sentences()
-WORDS.add(
-    "the test",
-    {
-        "comers.came": "People came this way before there was a town",
-        "travellers.way": "Worn by those who go between {one} and {other}",
-        "travellers.halt": "Where the ways meet",
-    },
-)
+WORDS.add("the times", {"comers.came": "People came this way before there was a town"})
+WORDS.add("the travellers", ActorSorts("a test", [TRAVELLERS]).sentences())
 
 
 def test_the_saved_town_opens_and_keeps_the_rules(tmp_path: Path) -> None:

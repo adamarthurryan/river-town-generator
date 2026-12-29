@@ -39,8 +39,8 @@ A pack is Python that describes. It imports `townkit.author` and other packs, an
 All is given by keyword. What has no default must be given. `guess(3)` marks a number without a source, and
 `source(3, "ideas/note.md, part")` says where one is from. Round a pair it is `guess((7, 12))`.
 Lines have 110 characters at most: `ruff format` and `ruff check` see to that.
-A sentence is a plain fact, and is only used where it is true. In braces it may name what is listed under
-`sentences may name`, and nothing else.
+A sentence is a plain fact. In braces it may name what is listed under `sentences may name`, and nothing else.
+Why a place was chosen is recorded and worded without you, so most packs leave `because_of` out.
 Then run `python -m townkit check <scenario>`, and when it is clean `try` (what came of a few towns, as text),
 `look` (a picture to open) and `explain` (why a thing stands where it does): each has `--help`. `--as tanner`
 shows where a craft would live. `grow` writes a town to a file for the viewers, with all its years.
@@ -94,7 +94,8 @@ def about_class(cls: type, described: Collection[object]) -> str:
         lines[-1] += ways_to_give(one, described)
     if issubclass(cls, Project):
         lines += [
-            f"- weighs also `{one.name}`, {plain(one.weight)} if `needs` does not say: {one.meaning}"
+            f"- weighs also `{one.name}`, {plain(one.weight)} if `needs` does not say: {one.meaning}. "
+            f'Its name for readers: "{one.measures}"'
             for one in cls.own
         ]
         lines += [f"- sentences may name {{{name}}}: {meaning}" for name, meaning in cls.quotes.items()]
@@ -207,6 +208,8 @@ def about_fields() -> str:
             )
             whose = ", ".join(names[type(field)])
             lines.append(f"- {whose}: {field.meaning}. From {low:g} to {high:g}{needs}")
+            most, _ = field.unit.written(high, low)
+            lines.append(f'  - a reader sees "{field.measures}: {most}"')
             lines += [
                 f"  - {one.name}: {plain(one.default)} {one.unit}, {one.meaning}"
                 for one in parameters_of(field)

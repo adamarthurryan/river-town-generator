@@ -9,7 +9,7 @@ import shapely
 from shapely import Point
 
 from townkit.ground.features import Bluff
-from townkit.ground.field import Places
+from townkit.ground.field import PERCENT, Places, Unit
 from townkit.ground.ground import Ground
 from townkit.ground.maps import Place
 from townkit.kernel.capabilities import Capability
@@ -30,11 +30,27 @@ class FindHeart(Project[Place]):
 
     name: str = "find_heart"
     own = (
-        Column("passing", guess(0.35), "travellers who come by", runs=(0, 8)),
-        Column("away", guess(-1 / 90), "metres from what draws people here", runs=(0, 260)),
-        Column("slope", guess(-14.0), "metres up for each metre along", runs=(0, 0.3)),
-        Column("wet", guess(-2.2), "1 if it floods now and then"),
-        Column("bluff", guess(1.2), "1 if a height that stands out is near"),
+        Column("passing", guess(0.35), "travellers who come by", "Travellers who come by"),
+        Column(
+            "away",
+            guess(-1 / 90),
+            "metres from what draws people here",
+            "Distance to what draws people here",
+            Unit(" m"),
+        ),
+        Column("slope", guess(-14.0), "metres up for each metre along", "Slope of the ground", PERCENT),
+        Column(
+            "wet",
+            guess(-2.2),
+            "1 if it floods now and then",
+            "Whether it floods now and then (1 if so, 0 if not)",
+        ),
+        Column(
+            "bluff",
+            guess(1.2),
+            "1 if a height that stands out is near",
+            "Whether a height that stands out is near (1 if so, 0 if not)",
+        ),
     )
 
     within: float = param(guess(260.0), "m", "how far from what draws people here they stop", least=0)

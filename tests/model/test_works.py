@@ -89,12 +89,13 @@ def test_a_works_is_founded_and_goes_up_in_steps() -> None:
     assert (works.end, works.finished) == (1030, True)
     assert works.why == Reason("parish.chapel.done")
     keys = [entry.why.key for entry in world.history.of(works.id)]
-    assert keys == ["parish.chapel", *["parish.chapel.step"] * 3]
+    assert keys == ["parish.chapel.near.heart", *["parish.chapel.step"] * 3]
     words = Sentences()
     words.add("a test", sorts.sentences())
     row = to_saved(works, words)
     assert row["why"] == "It is finished"
     assert row["finished"] is True
+    assert str(row["decided"]).startswith("['near.heart', ")
     assert len(works.parts) == 4
     schema: Any = schema_of([Works])
     Draft202012Validator(schema["$defs"]["works"]).validate(row)
@@ -287,7 +288,7 @@ def test_another_takes_it_over_when_its_holder_is_gone() -> None:
     assert works.holder == canons.id
     steps = world.history.of(works.id)
     assert [one.why.key for one in steps] == [
-        "parish.chapel",
+        "parish.chapel.near.heart",
         "parish.chapel.step",
         *["canons.chapel.step"] * 2,
     ]
@@ -417,7 +418,7 @@ def test_a_project_that_says_less_than_its_plan_is_refused() -> None:
 
 @pytest.mark.parametrize("step", [2, 5, 10])
 def test_with_an_open_plan_each_step_picks_the_next(step: int) -> None:
-    dig = DigStone(step=DigOn(needs={"water": 5.0}, because_of={"water": "It lies near the water"}))
+    dig = DigStone(step=DigOn(needs={"water": 5.0}, because_of={"water": "{here} near the water"}))
     aim = Aim(name="stone", project=dig, when=above("piety", 0.5) & none_stands(Compound))
     masons = Body(name="masons", title="masons", aims=(aim,))
     world = crossroads(step)

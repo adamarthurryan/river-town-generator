@@ -49,15 +49,6 @@ WEAR = Wear(because="Worn out and pulled down", materials=(TIMBER,))
 
 STRIPS = Strips(width=(7, 12.5), depth=(28, 44))
 
-BECAUSE = {
-    "near.heart": "Close to the middle of the town",
-    "walk.heart": "Not far from the middle of the town",
-    "traffic": "Frontage on a busy street",
-    "steepness": "Level ground",
-    "flood": "A dry spot",
-    "neighbours": "Next to others who live here",
-}
-
 
 def household(least: float | None = -0.2) -> TakePlot:
     """`least` is what today's households settle for on poorer ground, if there is no better."""
@@ -74,7 +65,6 @@ def household(least: float | None = -0.2) -> TakePlot:
             "neighbours": guess(0.22),
             "taste": guess(0.5),
         },
-        because_of=BECAUSE,
         least=least,
     )
 
@@ -100,11 +90,6 @@ TANNER = Craft(
             "steepness": guess(-9.0),
             "flood": guess(-0.2),
             "taste": guess(0.3),
-        },
-        because_of={
-            "water": "Hides need running water",
-            "flow.below": "Nobody upstream wants the smell",
-            "near.heart": BECAUSE["near.heart"],
         },
     ),
 )

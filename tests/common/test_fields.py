@@ -22,6 +22,13 @@ def read(name: str, places: Places, world: World | None = None) -> list[float]:
     return Outlook(world or new_world(), FIELDS).read(name, places).tolist()
 
 
+def test_a_measure_names_its_centre() -> None:
+    told = {field.name: field.measures for field in FIELDS}
+    assert told["walk.heart"] == "Length of walk to the middle of the town"
+    assert told["near.trade"] == "Nearness on foot to a place to trade"
+    assert FlowBelow(centre=TRADE).measures.startswith("How far downstream of a place to trade")
+
+
 def test_a_gentle_slope_costs_nothing() -> None:
     # The land rises by a tenth, and is level by the stream.
     assert read("steepness", Places([(200, 200), (200, 5)])) == pytest.approx([0.04, 0])

@@ -1,6 +1,7 @@
 """`try`, `look` and `explain` on the hamlet: what they say of it, and that they change nothing by looking."""
 
 import re
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -68,29 +69,26 @@ def test_try_counts_the_same_as_the_town(capsys: pytest.CaptureFixture[str]) -> 
     assert f"{columns}  plots\n" in told
     assert f"{columns}  household.home, by `take_plot`\n" in told
     assert "- nobody has the craft 'fisher'" in told
-    assert '- household.home.flood: "A dry spot"' in told
+    assert '- household.home: "Room for one more house"' in told
     assert "Room to dry the nets" not in told
 
 
-def test_try_names_a_field_that_decides_and_has_no_sentence() -> None:
-    def without(site: Site) -> Culture:
-        people = culture(site)
-        people.change(people.find(Households, "household").home, because_of={})
-        return people
-
-    title = "Decided by a field that has no sentence"
-    told, _ = try_out(with_other(peoples=(without,)), [1], EARLY)
-    assert "  household.home, near.heart\n" in told.partition(title)[2]
+def test_try_counts_what_decided_in_each_choice_of_a_place() -> None:
     told, _ = try_out(scenario, [1], EARLY)
-    # A taste needs none, nor does what only the project knows.
-    assert "taste" not in told.partition(title)[2].partition("Fell or ended")[0]
+    counted = told.partition("What decided between places")[2].partition("Fell or ended")[0]
+    homes = [line.split() for line in counted.splitlines() if "household.home," in line]
+    world = grow(scenario, 1, EARLY).world
+    decided = [plot.cause.decided.name for plot in world.ask.ever(Plot) if plot.cause.decided]
+    assert {name: int(count) for count, _, name in homes} == Counter(decided)
+    # The roads are weighed too, but only for which comes first.
+    assert "travellers.way" not in counted
 
 
 def test_a_craft_that_nobody_takes_can_be_seen(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["try", HAMLET, "--as", "fisher", "--seeds", "1", "--until", str(EARLY)]) == 0
     told = capsys.readouterr().out
     assert "Hamlet as fisher, 1000 to 1030" in told
-    assert '"Close to the boats"' in told.partition("Sentences never given")[0]
+    assert '"Built for a fisher"' in told.partition("Sentences never given")[0]
     assert "nobody has the craft" not in told
     file = tmp_path / "fishers.png"
     typed = ["look", HAMLET, "--as", "fisher", "--year", str(EARLY), "--out", str(file)]
@@ -186,8 +184,8 @@ def plot() -> Plot:
 
 def test_explain_has_the_table_of_the_choice(plot: Plot) -> None:
     told = explain(scenario, 1, entry_id=plot.id, year=EARLY)
-    assert '"Close to the middle of the hamlet"' in told
-    assert "So it has the sentence of `near.heart`" in told
+    assert '"Nearness on foot to the middle of the town: ' in told
+    assert "`near.heart` set it apart most" in told
     rows = {line.split()[0]: line.split()[1:] for line in told.splitlines() if line.startswith("  ")}
     assert {"near.heart", "walk.heart", "steepness", "flood", "taste"} <= rows.keys()
     # The numbers must agree with each other: weight x (here - average) is the lead, and the leads add up.
@@ -205,12 +203,6 @@ def test_a_place_an_id_and_the_house_there_give_the_same(plot: Plot) -> None:
     house = re.search(r"- Building (\d+)", by_place)
     assert house
     assert by_place == explain(scenario, 1, entry_id=int(house[1]), year=EARLY)
-
-
-def test_a_general_sentence_is_explained_too() -> None:
-    plots = grow(scenario, 1, scenario.last).world.ask.standing(Plot)
-    general = next(one for one in plots if one.cause.key.endswith(".home"))
-    assert "So it has the general sentence, `because`" in explain(scenario, 1, entry_id=general.id)
 
 
 # ---- What is typed

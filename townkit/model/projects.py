@@ -8,7 +8,7 @@
         def years(self, option: Place) -> float: ...                    # how long it takes
         def carry_out(self, tx: Transaction, chosen: Chosen[Place]) -> None: ...
 
-    TakePlace(needs={"near.heart": 4.0, "steepness": -9.0}, because_of={"near.heart": "Close to the middle"})
+    TakePlace(needs={"near.heart": 4.0, "steepness": -9.0}, because_of={"near.heart": "..."})
 
 **What a project does not do** is weigh, choose, open the act, or say why. That is alike for all, and is in
 `pursue.py`. A project that may take longer than a turn builds on `LongProject`, in `works.py`.
@@ -28,13 +28,13 @@ from typing import TYPE_CHECKING, Any, ClassVar
 import numpy as np
 from numpy.typing import ArrayLike
 
-from townkit.ground.field import Places
+from townkit.ground.field import Places, Unit
 from townkit.ground.maps import Numbers
 from townkit.kernel.ask import Ask
 from townkit.kernel.capabilities import Capability
 from townkit.kernel.change import Transaction
 from townkit.kernel.names import not_known
-from townkit.kernel.params import Parameters, guess, param, spot_of
+from townkit.kernel.params import Parameters, param, spot_of
 from townkit.kernel.people import Group
 from townkit.kernel.reasons import Fact, Reason, check_facts
 from townkit.kernel.refusals import refuse
@@ -59,8 +59,14 @@ class Column:
     """How much it counts if a pack does not say. It may be a guess."""
     meaning: str
     """What it is, with its unit: "homes that must be bought"."""
-    runs: tuple[float, float] = (0, 1)
-    """From where to where it runs, as a rule, as for a field."""
+    measures: str
+    """What a reader sees it as, which claims nothing, as for a field: "Homes that must be bought"."""
+    unit: Unit = Unit()
+
+
+MEASURED = "{measure}: {here}, average {average}"
+"""The sentence for whatever decided, if a pack has none of its own."""
+MEASURED_FACTS = ("measure", "here", "average")
 
 
 class Options[Option]:
@@ -73,7 +79,10 @@ class Options[Option]:
         own: Mapping[str, ArrayLike] | None = None,
         only_for: Sequence[Group] | None = None,
     ) -> None:
-        """`places` says where each one is, for the fields. `own` has a number for each, for each column.
+        """`places` says where each one is, for the fields. Without it this is no choice between places, such
+        as which part of a works is next, and the reason is `because`, whatever was weighed.
+
+        `own` has a number for each option, for each column.
 
         `only_for` is for what a member of a cohort can do with what is its own, such as its plot: it says who
         may choose each one. Without it, all may choose any.
@@ -138,22 +147,18 @@ class Project[Option](Parameters, ABC):
 
     name: str
     because: str
-    """The sentence for why it was done, if nothing more can be said."""
+    """The sentence for why it was done, where nothing set the place apart, or where none was chosen."""
     needs: Mapping[str, float] = field(default_factory=dict[str, float])
     """The weight of each field, and of any number of its own that should count otherwise than it does."""
     because_of: Mapping[str, str] = field(default_factory=dict[str, str])
-    """A sentence for a name in `needs`, for when it was this that decided. Write it as a plain fact, such as
-    "Close to the market". It is only used where that is so: see `good`."""
+    """Most packs leave it out: what decided is given as "Length of walk to the middle of the town: 10 min,
+    average 13". A sentence here stands in place of that, for a name in `needs`. It is given whether the
+    place is good or only better than others. So word it as a measure or a comparison, such as "{here} on foot
+    to the market, {average} from elsewhere", and not as a claim, such as "Close to the market". It may name
+    {measure}, {here} and {average}."""
 
     least: float | None = param(
         None, "points", "what scores less is not worth it. If it is left open, any will do"
-    )
-    good: float = param(
-        guess(0.5),
-        "share",
-        "how far up its run a number must be for its sentence to be true, or down if it is shunned",
-        least=0,
-        most=1,
     )
 
     own: ClassVar[tuple[Column, ...]] = ()
@@ -172,8 +177,9 @@ class Project[Option](Parameters, ABC):
                     "misspelt in `needs`, mend it there"
                 )
                 refuse(LookupError(text + advice), spot_of(self))
-        for name, sentence in {"because": self.because, **self.because_of}.items():
-            check_facts(name, sentence, self.quotes)
+        check_facts("because", self.because, self.quotes)
+        for name, sentence in self.because_of.items():
+            check_facts(name, sentence, (*self.quotes, *MEASURED_FACTS))
 
     def __str__(self) -> str:
         return f"the project '{self.name}'"
@@ -241,4 +247,6 @@ class Project[Option](Parameters, ABC):
 
     def sentences(self, key: str) -> dict[str, str]:
         """Every sentence it may give as a reason, by its key."""
-        return {key: self.because} | {f"{key}.{name}": one for name, one in self.because_of.items()}
+        return {key: self.because} | {
+            f"{key}.{name}": self.because_of.get(name, MEASURED) for name in self.weights.numbers
+        }

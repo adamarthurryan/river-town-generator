@@ -22,7 +22,7 @@ from townkit.kernel.reasons import Reason, Sentences
 from townkit.kernel.records import Record
 from townkit.kernel.store import Entry
 from townkit.kernel.world import World
-from townkit.model.pursue import Attempt, Best, Table, Watcher
+from townkit.model.pursue import Attempt, Best, Watcher
 
 from .growing import WrongAskError, aim_of, grow, number, why_nothing, year_in
 from .scenario import Scenario, put_together
@@ -55,8 +55,8 @@ class Choice:
     average: Numbers
     next_best: Numbers | None
     where_next: Place | None
-    sentence: str
-    """Why it was given this sentence and no other."""
+    set_apart: str
+    """What decided, in words."""
     gave_up: tuple[str, ...]
     """Why better ones could not be done, the best first."""
 
@@ -108,28 +108,17 @@ def in_short(attempt: Attempt, best: Best, reason: Reason, gave_up: tuple[str, .
         average=scores.values.mean(axis=0),
         next_best=None if second is None else scores.values[second].copy(),
         where_next=where,
-        sentence=why_this_sentence(attempt.table, best),
+        set_apart=what_set_apart(best),
         gave_up=gave_up,
     )
 
 
-def why_this_sentence(table: Table[Any], best: Best) -> str:
+def what_set_apart(best: Best) -> str:
     leading = best.scores.leading(best.place)
-    general = "So it has the general sentence, `because`."
     if not leading:
-        return f"Nothing set it apart from the others. {general}"
+        return "Nothing set it apart from the others. So it has the general sentence, `because`."
     name, lead = leading[0]
-    column = table.names.index(name)
-    value = number(best.scores.values[best.place, column])
-    low, high = table.runs[column]
-    first = f"`{name}` set it apart most, with a lead of {number(lead)}"
-    run = f"the better part of its run, which is from {low:g} to {high:g}"
-    if name not in table.project.because_of:
-        text = f"{first}. `because_of` has no sentence for that. {general}"
-    elif table.what_decided(best) is None:
-        text = f"{first}. But {value} is not in {run}, so its sentence would not be true. {general}"
-    else:
-        text = f"{first}, and {value} is in {run}. So it has the sentence of `{name}`."
+    text = f"`{name}` set it apart most, with a lead of {number(lead)}."
     if close := [f"`{other}` ({number(much)})" for other, much in leading[1:] if much >= ALMOST * lead]:
         text += f" Nearly as strong: {', '.join(close)}."
     return text
@@ -268,7 +257,7 @@ class Telling:
             f"\nThe choice of {act.year}: {self.name(choice.who)} wanted `{choice.aim}`, since "
             f"{choice.cause}, and took {options}.",
             *self.table(choice),
-            choice.sentence,
+            choice.set_apart,
         ]
         if choice.where_next:
             lines.append(f"The next best was at {choice.where_next[0]:.0f},{choice.where_next[1]:.0f}.")

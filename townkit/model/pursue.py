@@ -30,19 +30,20 @@ from typing import Any
 
 import numpy as np
 
+from townkit.ground.field import Field
 from townkit.ground.maps import Counts, Marks, Numbers
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import Transaction
 from townkit.kernel.clock import Clock
 from townkit.kernel.people import Group
-from townkit.kernel.reasons import Reason
+from townkit.kernel.reasons import Measured, Reason
 from townkit.kernel.store import stands_in
 from townkit.kernel.world import World
 
 from .causes import Eyes
 from .fields import Weights
 from .outlook import Scores
-from .projects import Case, Chosen, Options, Project
+from .projects import Case, Chosen, Column, Options, Project
 from .wants import Want, want_of
 from .works import LongProject, Step, Works
 
@@ -79,8 +80,8 @@ class Table[Option]:
         self.open: Marks = np.ones(len(options), bool)
         """Which can still be chosen."""
         self._live: list[int] = []
-        self.runs: list[tuple[float, float]] = []
-        """For each name, from where to where its numbers run, as a rule."""
+        self.measures: list[Field | Column] = []
+        """What stands behind each name."""
         own = {one.name: one for one in project.own}
         if own.keys() != options.own.keys():
             raise ValueError(
@@ -89,10 +90,10 @@ class Table[Option]:
         for column, name in enumerate(self.names):
             if name in own:
                 self.values[:, column] = options.own[name]
-                self.runs.append(own[name].runs)
+                self.measures.append(own[name])
                 continue
             field = case.outlook.fields.find(name, str(project))
-            self.runs.append(field.runs)
+            self.measures.append(field)
             if field.live:
                 self._live.append(column)
             self._read(column)
@@ -126,25 +127,22 @@ class Table[Option]:
             return None
         return Best(int(left[place]), place, scores, left)
 
-    def what_decided(self, best: Best) -> str | None:
-        """The field or column that set this option apart, if it has a sentence and the sentence is true.
-
-        It is the one with the strongest lead. That says "better than elsewhere", and a sentence says "good".
-        So the number must also lie in the better part of its run. If it does not, no weaker one is put in its
-        place, for it was not that which decided.
-        """
+    def reason_for(self, best: Best, key: str) -> Reason:
+        """What set this option apart: the field or column with the strongest lead. Its numbers go with the
+        reason, and a sentence for them. If nothing did, or if this is no choice between places, it is the
+        general reason of the project."""
+        facts = self.project.facts(self.options.what[best.row])
         leading = best.scores.leading(best.place)
-        if not leading:
-            return None
+        if not leading or self.options.places is None:
+            return Reason(key, facts)
         name, _ = leading[0]
         column = self.names.index(name)
-        return name if name in self.project.because_of and self._is_good(best, column) else None
-
-    def _is_good(self, best: Best, column: int) -> bool:
-        low, high = self.runs[column]
-        worst, finest = (low, high) if best.scores.weights[column] > 0 else (high, low)
-        way_up = (self.values[best.row, column] - worst) / (finest - worst)
-        return bool(way_up > self.project.good)
+        values = best.scores.values[:, column]
+        decided = Measured(name, float(values[best.place]), float(values.mean()))
+        measure = self.measures[column]
+        here, average = measure.unit.written(decided.here, decided.average)
+        told = {"measure": measure.measures, "here": here, "average": average}
+        return Reason(f"{key}.{name}", {**facts, **told}, decided)
 
 
 def list_options[Option](world: World, eyes: Eyes, want: Want, project: Project[Option]) -> Table[Option]:
@@ -161,8 +159,7 @@ def choice_of[Option](
     if best is None:
         return None
     option = table.options.what[best.row]
-    decided = table.what_decided(best)
-    reason = Reason(f"{key}.{decided}" if decided else key, table.project.facts(option))
+    reason = table.reason_for(best, key)
     rng = world.rng(who, f"{table.case.want.aim.name}: carry out")
     return best, Chosen(table.case, option, who, float(best.scores.total[best.place]), reason, rng)
 

@@ -79,7 +79,9 @@ class WearRoad(Project[Journey]):
     """The way that is easiest over the ground and the roads there are. What of it is new becomes a road."""
 
     name: str = "wear_road"
-    own = (Column("travellers", 1.0, "how many go between the two places", runs=(0, 5)),)
+    own = (
+        Column("travellers", 1.0, "how many go between the two places", "Travellers between the two places"),
+    )
     quotes = {"one": "the place that they come from", "other": "the place that they go to"}
 
     worn: float = param(guess(0.3), "share", "what going by road costs, next to the ground under it", least=0)

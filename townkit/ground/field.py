@@ -5,6 +5,8 @@
         meaning: str = "how much shade there is: 1 in deep wood, 0 in the open"
         low: str = "Sun"
         high: str = "Shade"
+        measures: str = "Shade"
+        unit: ClassVar[Unit] = PER_HUNDRED
 
         deep: float = param(guess(1.0), "share", "wood as thick as this gives full shade", least=0.1)
 
@@ -19,6 +21,7 @@ The contract is here and not with the model, because a site may have fields of i
 """
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, ClassVar, Protocol, Self
 
@@ -102,6 +105,38 @@ class Sight:
         return self._answers.view(view)
 
 
+@dataclass(frozen=True)
+class Unit:
+    """How a reader sees a number: `Unit(" min", lambda hours: 60 * hours)` writes 0.2 as "12 min"."""
+
+    after: str = ""
+    """What stands after the number, with a space before it if it needs one."""
+    seen_as: Callable[[float], float] = float
+    """From the number that is weighed to the one that is read."""
+
+    def written(self, here: float, average: float) -> tuple[str, str]:
+        """Both as short as they can be read, with more digits only while they look alike. The second has no
+        unit, for it stands beside the first."""
+        first = second = ""
+        for more in range(3):
+            first, second = (as_read(self.seen_as(number), more) for number in (here, average))
+            if first != second:
+                break
+        return first + self.after, second
+
+
+def as_read(number: float, more: int = 0) -> str:
+    """A whole number from 10 on, and below that a decimal: 147, 13, 2.4, 0.7, 0.05. `more` adds digits."""
+    size = abs(number)
+    whole = len(str(int(size))) if size >= 1 else 0
+    digits = whole + more + (size < 10)
+    return f"{round(float(f'{number:.{digits}g}'), 3) + 0.0:g}"
+
+
+PER_HUNDRED = Unit(" of 100", lambda share: 100 * share)
+PERCENT = Unit("%", lambda share: 100 * share)
+
+
 class Field(Parameters, ABC):
     """The base of all fields. The numbers it works with are its parameters, so a pack can set them."""
 
@@ -113,16 +148,20 @@ class Field(Parameters, ABC):
     """The least of it in a few words, for the key of a map."""
     high: str
     """The most of it, in the same way."""
+    measures: str
+    """What is measured, as a reader sees it: "Length of walk to the middle". It must be true whether there is
+    much of it or little, so it claims nothing: not "A short walk"."""
+    unit: ClassVar[Unit] = Unit()
+    """How its numbers are written for a reader."""
     runs: ClassVar[tuple[float, float]] = (0, 1)
-    """From where to where it runs, as a rule. A map is coloured between the two. Nothing is cut off there.
-    A sentence such as "Close to the market" is taken to be true in the better half of it."""
+    """From where to where it runs, as a rule. A map is coloured between the two. Nothing is cut off there."""
     live: ClassVar[bool] = False
     """Whether it sees what stands at the moment it is asked. If not, it sees the town as it was when people
     began to choose this turn, and so all of them see the same."""
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        for what in ("name", "meaning", "low", "high"):
+        for what in ("name", "meaning", "low", "high", "measures"):
             if not getattr(self, what).strip():
                 raise ValueError(f"{type(self).__name__}: a field needs a text for `{what}`")
 

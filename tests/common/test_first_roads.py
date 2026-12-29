@@ -124,7 +124,7 @@ def test_the_heart_is_on_a_road_near_the_ford_and_dry() -> None:
     assert min(road.geom.distance(heart.geom) for road in world.ask.standing(Road)) < 0.1
     assert ground.distance_to_water[ground.cell_at((heart.geom.x, heart.geom.y))] >= 33
     assert heart.geom.distance(Point(229, 35)) < 100
-    assert heart.by.name == "travellers" and heart.cause.key == "travellers.halt"
+    assert heart.by.name == "travellers" and heart.cause.key.startswith("travellers.halt.")
 
 
 def test_a_land_where_nobody_can_stop_is_refused() -> None:
@@ -142,7 +142,8 @@ def test_road_and_heart_are_there_before_the_first_household() -> None:
     begin(run, land)
     made = [act.why.key for act in run.world.history.acts]
     ways = made.count("travellers.way")
-    assert made == ["comers.came", *["travellers.way"] * ways, "travellers.halt"] and ways == 6
+    assert made[:-1] == ["comers.came", *["travellers.way"] * ways] and ways == 6
+    assert made[-1].startswith("travellers.halt")
 
 
 def test_nothing_is_done_before_the_town_twice() -> None:

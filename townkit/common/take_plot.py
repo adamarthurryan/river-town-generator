@@ -5,7 +5,6 @@
         form=STRIPS,
         house=HOUSE,
         needs={"near.heart": 3.2, "steepness": -9.0},
-        because_of={"near.heart": "Close to the middle of the town"},
     )
 
 The options are all lots along the streets that are free now, and all plots that stand empty, with a house or
@@ -19,7 +18,7 @@ from typing import Any, ClassVar
 import numpy as np
 import shapely
 
-from townkit.ground.field import Places
+from townkit.ground.field import PER_HUNDRED, Places
 from townkit.kernel.change import Transaction
 from townkit.kernel.params import guess, param
 from townkit.kernel.people import Group
@@ -42,7 +41,13 @@ class TakePlot(FindHome[Lot | Plot]):
 
     name: str = "take_plot"
     own: ClassVar[tuple[Column, ...]] = (
-        Column("taste", guess(0.5), "whatever else people like about it, drawn for each place"),
+        Column(
+            "taste",
+            guess(0.5),
+            "whatever else people like about it, drawn for each place",
+            "Personal liking for the place, drawn by chance",
+            PER_HUNDRED,
+        ),
     )
 
     form: PlotForm
