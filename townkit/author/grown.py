@@ -7,7 +7,9 @@ are made anew each time. Git leaves the folder out, and the chosen towns in `web
 
 import json
 import re
+from collections.abc import Collection
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from .growing import grow, year_in
 from .look import facts_of
@@ -39,6 +41,16 @@ def grow_to_file(scenario: Scenario, seed: int, year: int | None = None, file: P
             f"In 3D: http://localhost:8000/grown/3d.html?town={path.stem}",
         ]
     return "\n".join(lines)
+
+
+def town_text(scenario: Scenario, seed: int, year: int | None = None, left_out: Collection[str] = ()) -> str:
+    """The file that `grow --out` would write, as text. For the tools in `tools/`, and the towns that are kept
+    in `tests/` as a measure, which leave out `saving.LAND_AND_WOOD`."""
+    run = grow(scenario, seed, year_in(scenario, year))
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "town.json"
+        save_town(run, put_together(scenario), path, left_out)
+        return path.read_text(encoding="utf-8")
 
 
 def make_pages(folder: Path, opened: str) -> None:

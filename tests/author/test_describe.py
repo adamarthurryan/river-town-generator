@@ -1,12 +1,20 @@
 """`describe` says all that a pack can use, and says it briefly."""
 
+from pathlib import Path
+
 import pytest
 
 from townkit import author
 from townkit.author.commands import main
 from townkit.author.describe import PARTS, describe
+from townkit.author.guesses import OF_THE_VOCABULARY, guesses_in, walk
+from townkit.author.scenario import put_together
 from townkit.common.fields import fields_of_every_town
-from townkit.kernel.params import parameters_of
+from townkit.kernel.params import guess, parameters_of, spot_of
+from townkit.model.fields import Weights
+
+from .hamlet import TIMBER
+from .hamlet import scenario as hamlet
 
 # What only a site needs. A site is written after `packs/sites/river.py`, and by its docstrings.
 FOR_SITES = """
@@ -63,3 +71,30 @@ def test_it_can_be_read_in_one_go() -> None:
 def test_the_command(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["describe"]) == 0
     assert "### TakePlot" in capsys.readouterr().out
+
+
+# ---- --guesses
+
+
+def test_guesses_are_listed_by_the_line_that_made_them() -> None:
+    told = guesses_in(put_together(hamlet))
+    lines = told.splitlines()
+    numbers = [line for line in lines if line.startswith("- ")]
+    assert lines[0].startswith(f"{len(numbers)} numbers that the scenario 'Hamlet' is grown from are guesses")
+    spot = spot_of(TIMBER)
+    assert spot
+    made = lines.index(f"tests/author/hamlet.py:{spot.line}")
+    assert lines[made + 1].startswith("- Material.lasts = (45, 130) years: how old")
+    assert OF_THE_VOCABULARY in lines
+    assert "- Walk.pace = 4800 m (as the default): how far one gets in an hour" in numbers
+    assert not [line for line in numbers if ".first = " in line and "Scenario" in line]
+
+
+def test_a_weight_that_is_a_guess_is_listed() -> None:
+    weights = Weights("the craft 'tanner'", {"water": guess(2.0), "near.heart": 1.0})
+    assert list(walk(weights, (), None, set())) == [(None, "- the craft 'tanner': the weight of 'water' = 2")]
+
+
+def test_describe_lists_the_guesses_of_a_scenario(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["describe", "--guesses", str(Path(__file__).with_name("hamlet.py"))]) == 0
+    assert "Material.lasts" in capsys.readouterr().out

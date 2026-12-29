@@ -3,11 +3,12 @@
 import re
 from collections import Counter
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from PIL import Image
 
-from townkit.author import Aim, BuildHouse, Context, Culture, Dated, FrontHouse, MapSize, above
+from townkit.author import Aim, BuildHouse, Context, Culture, Dated, FrontHouse, MapSize, above, trial
 from townkit.author.commands import main, seeds_in
 from townkit.author.explain import Choices, explain
 from townkit.author.growing import NotGrownError, grow
@@ -117,6 +118,36 @@ def test_try_says_that_nobody_came() -> None:
     told, all_grew = try_out(with_other(context=quiet), [1], EARLY)
     assert all_grew
     assert "seed 1: nobody came to live here" in told
+
+
+def test_try_asks_the_town_rules() -> None:
+    told, _ = try_out(scenario, [1], EARLY)
+    assert "What the town rules found (tests/rules.py):\n- nothing" in told
+    assert "breaks the town rules" not in told
+
+
+def test_try_warns_of_what_the_town_rules_find(monkeypatch: pytest.MonkeyPatch) -> None:
+    def problems(_: object) -> list[SimpleNamespace]:
+        return [
+            SimpleNamespace(rule="ways_out", year=1020 + one, text=f"plot {one} has no way out")
+            for one in range(7)
+        ]
+
+    def from_file(path: Path) -> Path:
+        return path
+
+    rules = SimpleNamespace(from_file=from_file, problems=problems)
+    monkeypatch.setattr(trial, "town_rules", lambda: rules)
+    told, _ = try_out(scenario, [1], EARLY)
+    assert "- seed 1 breaks the town rules 7 times: see below" in told
+    assert "- seed 1: ways_out, 1024: plot 4 has no way out" in told
+    assert f"- seed 1: and {7 - trial.BROKEN_LINES} more" in told
+
+
+def test_try_says_when_the_town_rules_are_not_there(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(trial, "town_rules", lambda: None)
+    told, _ = try_out(scenario, [1], EARLY)
+    assert "- not asked, for there is no" in told
 
 
 def test_who_finds_nothing_is_told_with_the_reason() -> None:

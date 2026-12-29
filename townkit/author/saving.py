@@ -5,6 +5,7 @@
 The kernel writes the records and the log. All else that the viewers read of a town is put together here.
 """
 
+from collections.abc import Collection
 from pathlib import Path
 
 from townkit.common.comers import Comers
@@ -18,11 +19,17 @@ from townkit.model.turn import Run
 
 from .scenario import Parts
 
+LAND_AND_WOOD = ("grid", "contour", "trees")
+"""Rows that make up most of a small file, and say nothing of the town itself: the heights and rock of every
+cell, the lines of height, and the wood. The towns kept in `tests/` as a measure leave them out."""
 
-def save_town(run: Run, parts: Parts, path: Path) -> None:
-    """Writes the town as it is now. It changes nothing, so a town that is saved twice gives the same file."""
+
+def save_town(run: Run, parts: Parts, path: Path, left_out: Collection[str] = ()) -> None:
+    """Writes the town as it is now. It changes nothing, so a town that is saved twice gives the same file.
+    Rows of the kinds in `left_out` are not written, such as `LAND_AND_WOOD`."""
     ground = run.first_ground
     rows = [*land_rows(ground), *Countryside().rows(run.world, ground)]
+    rows = [row for row in rows if row["kind"] not in left_out]
     save(run.world, path, parts.words(), meta_of(run, parts), rows)
 
 

@@ -13,7 +13,9 @@ from .describe import describe
 from .explain import explain
 from .growing import NotGrownError, WrongAskError, sound_scenario
 from .grown import grow_to_file
+from .guesses import guesses_in
 from .look import FOLDER, look
+from .scenario import put_together
 from .trial import try_out
 
 ABOUT = """\
@@ -35,7 +37,7 @@ def run_check(typed: argparse.Namespace) -> int:
 
 
 def run_describe(typed: argparse.Namespace) -> int:
-    print(describe())
+    print(guesses_in(put_together(sound_scenario(typed.guesses))) if typed.guesses else describe())
     return 0
 
 
@@ -116,7 +118,13 @@ def parser() -> argparse.ArgumentParser:
         one.add_argument("--seed", type=int, default=1, help="which town (1)")
         one.add_argument("--year", type=int, help="as it is in this year (the last of the scenario)")
 
-    command("describe", run_describe, "the vocabulary: every class, number and field there is")
+    describes = command("describe", run_describe, "the vocabulary: every class, number and field there is")
+    describes.add_argument(
+        "--guesses",
+        metavar="SCENARIO",
+        help="instead, every number marked as a guess that a town of this scenario is grown from, "
+        "by the line of the pack that made what it is of",
+    )
 
     scenario_of(command("check", run_check, "all that is wrong with a scenario, before a town is grown"))
 

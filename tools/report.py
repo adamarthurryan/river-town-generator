@@ -3,9 +3,10 @@ looked at after a change, beside the page from before it. It gives no marks and 
 
     python tools/report.py harbour 1-8                  seeds 1 to 8 of scenarios/harbour.toml, to planning/reports/now/harbour.html
     python tools/report.py harbour 3 7 20-25 --to DIR   other seeds, to another folder
+    python tools/report.py rivertown 1-8 --new          the new generator: packs/scenarios/rivertown.py, to planning/reports/now/rivertown-new.html
 
 The page needs no server and no other file. It is made from the saved rows of each town and from the scenario, so it also shows conditions, events and eras
-that did not exist when this was written."""
+that did not exist when this was written. Of a pack it knows only the eras of its context, for the new generator has no events yet."""
 import argparse, json, os, sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
@@ -17,6 +18,8 @@ PLAIN = {'earliest', 'latest', 'spread', 'houses', 'odds', 'chance', 'gap'}
 LINKS = {'after': 'event', 'layer': 'era'}; OUTSIDE = 'site', 'context'                                     # those that name an event or an era. The rest ask about the state of the town
 MAP, WIDE, LEFT, RIGHT, CHAR = 385, 1160, 150, 1070, 6.1                       # pixels: the width of a map and of a timeline, where its line begins and ends, and a letter
 MOST = .96                                                                     # share of the households of every town that the maps have room for
+WIDTHS = 2.6, 4.4, 6.2, 8                                                      # metres across a street of each grade, where the file does not say, as in the viewer
+FOUNDING = {'found', 'begin.title'}                                            # the first line of the log, in the old generator and in the new
 
 words = lambda id: id.replace('_', ' ').replace('-', ' ').capitalize()
 count = lambda n, one, many=None: f'{n} {one if n == 1 else many or one + "s"}'
@@ -29,8 +32,8 @@ class Town:
         self.rows, self.meta, self.seed = rows, rows[0], seed; m = self.meta; self.peoples = [sc, *sc.get('then', [])]
         self.records = [e for e in rows if 'id' in e]; self.houses = grow.houses(rows)
         self.causes = len({e[k] for e in self.records for k in ('cause', 'why') if e.get(k)})
-        log = [dict(l, people=grow.people(m, l['year'])) for l in m['log'] if l['id'] != 'found']; self.log = log
-        self.eras = [dict(l, year=l['start'], people=grow.people(m, l['start'])) for l in m['layers']]
+        log = [dict(l, people=grow.people(m, l['year'])) for l in m['log'] if l['id'] not in FOUNDING]; self.log = log
+        self.eras = [dict(l, id=l.get('id', l['title']), year=l['start'], people=grow.people(m, l['start'])) for l in m['layers']]          # the new generator names an era by its title
         self.events, self.founded = [l for l in log if not l.get('minor')], [l for l in log if l.get('minor')]
         for l in self.events: l['waited'] = self.waited(l)
 
@@ -90,7 +93,7 @@ def drawn(t, size):
     x, y = (max(0, min(a - s, c - s / 2)) if a > s else (a - s) / 2 for a, c, s in zip((m['w'], m['h']), m['heart'], (size, tall))); water = [e for e in t.rows if e['kind'] == 'river'] + (of('sea') or [e for e in t.records if e['kind'] == 'lost'])
     big = {e['id'] for e in of('compound', 'hall')}; B = of('building'); trades = {d['id']: d['title'] for d in m['trades']}; plain = [b for b in B if b.get('plot') not in big and not b.get('trade')]; label = lambda e: f'{e["title"]}, {e["start"]}'
     out = [f'<rect class="land" width="{m["w"]}" height="{m["h"]}"/>', path(water, 'water')]
-    out += [path([e for e in of('road') if grade(e) == g], 'road', False).replace('/>', f' stroke-width="{w}"/>') for g, w in enumerate(m['widths'])] + [path(of('trace'), 'trace', False), path(plain, 'house')]
+    out += [path([e for e in of('road') if grade(e) == g], 'road', False).replace('/>', f' stroke-width="{w}"/>') for g, w in enumerate(m.get('widths', WIDTHS))] + [path(of('trace'), 'trace', False), path(plain, 'house')]
     out += [path([e], 'market', tip=label(e)) for e in of('market')] + [path([b for b in B if b.get('trade') == k], 'trade', tip=name) for k, name in trades.items()]
     out += [path([e], 'yard', tip=label(e)) for e in of('compound', 'hall')] + [path([b for b in B if b.get('plot') in big], 'grand')]
     out += [path([e], 'gone', False, f'{e["title"]}, {e["start"]} to {e["end"]}') for e in t.records if e['kind'] == 'wall' and e.get('end') is not None] + [path([e], 'wall', False, label(e)) for e in of('wall')] + [path([e], 'quay', False, label(e)) for e in of('quay')]
@@ -164,8 +167,9 @@ def often(towns, sc):
     seen = lambda i, of: {l['id']: l['title'] for t in towns for l in of(t) if l['people'] == i}
     for i, p in enumerate(peoples):
         who = f'{escape(p.get("people", ""))}: ' if len(peoples) > 1 else ''; part = lambda name: who + name if who else name.capitalize(); ids = {e['id'] for e in p['events']}
-        rows += [part('events')] + [add(e['id'], escape(e['title']), i, lambda t: t.events, escape(', '.join(f'{words(k).lower()} {words(v).lower()}' if k in LINKS else asked(k, v) for k, v in waits(e.get('when', {}))))) for e in p['events']]
-        rows += [add(k, escape(v), i, lambda t: t.events, 'what the site did') for k, v in seen(i, lambda t: t.events).items() if k not in ids]
+        events = [add(e['id'], escape(e['title']), i, lambda t: t.events, escape(', '.join(f'{words(k).lower()} {words(v).lower()}' if k in LINKS else asked(k, v) for k, v in waits(e.get('when', {}))))) for e in p['events']]
+        events += [add(k, escape(v), i, lambda t: t.events, 'what the site did') for k, v in seen(i, lambda t: t.events).items() if k not in ids]
+        if events: rows += [part('events')] + events                       # a pack has none yet
         first = {k: a['title'] for k, a in p['agents'].items() if a.get('project') == 'compound'}
         if first: rows += [part('foundings')] + [add(k, escape(v), i, lambda t: t.founded) for k, v in first.items()]
         if p.get('layers'): rows += [part('eras, by the year they reached the town')] + [add(l['id'], escape(l['title']), i, lambda t: t.eras) for l in p['layers']]
@@ -212,7 +216,7 @@ def page(towns, lost, sc, name):
     thrown = ''.join(f'<p>Seed {s} gave no town. The generator failed: {escape(why)}.</p>' for s, why in lost)
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}: {count(len(towns), "town")}</title><style>{CSS}</style></head><body>
-<h1>{title}</h1><p>{count(len(towns), "town")} from <code>scenarios/{escape(name)}.toml</code>, {m["start"]} to {m["end"]}, seeds {", ".join(str(t.seed) for t in towns)}. Made by <code>tools/report.py</code>.</p>{thrown}
+<h1>{title}</h1><p>{count(len(towns), "town")} from <code>{escape(sc.get('file', f'scenarios/{name}.toml'))}</code>, {m["start"]} to {m["end"]}, seeds {", ".join(str(t.seed) for t in towns)}. Made by <code>tools/report.py</code>.</p>{thrown}
 <h2>The towns at the end</h2><p>Every map is {size} m across, round the heart of the town. A few houses far out may be cut off.</p><div class="key">{"".join(key)}</div><div class="maps">{maps}</div>
 <h2>What happened, and when</h2><div class="key">{"".join(dates)}</div><div class="scroll">{years(m)}{"".join(map(timeline, towns))}</div>
 <h2>What followed from what</h2><p>Events whose conditions in the scenario name an earlier event or an era, or ask about the state of the town. Dates, chances and the size of the town are left out.</p>{followed(towns)}
@@ -222,24 +226,25 @@ def page(towns, lost, sc, name):
 """
 
 
-def grown(job): return job[1], *grow.grow(*job)
+def grown(job): new, name, seed = job; return seed, *(grow.new_town(name, seed) if new else grow.grow(name, seed))
 
 
 def seeds(words): return sorted({s for w in words for a, _, b in [w.partition('-')] for s in range(int(a), int(b or a) + 1)})
 
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument('scenario', help='the name of a file in scenarios/'); p.add_argument('seeds', nargs='+', help='such as 1-8, or 3 7 20-25')
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument('scenario', help='the name of a file in scenarios/, or in packs/scenarios/ with --new'); p.add_argument('seeds', nargs='+', help='such as 1-8, or 3 7 20-25')
+    p.add_argument('--new', action='store_true', help='grow them with the new generator, to a page of their own: NAME-new.html')
     p.add_argument('--to', default=os.path.join(grow.ROOT, 'planning', 'reports', 'now'), metavar='DIR'); p.add_argument('--jobs', type=int, default=os.cpu_count()); p = p.parse_args()
-    if not os.path.exists(grow.path(p.scenario)): sys.exit(f'there is no scenario "{p.scenario}"')
+    if not os.path.exists((grow.pack_path if p.new else grow.path)(p.scenario)): sys.exit(f'there is no scenario "{p.scenario}"' + (' in packs/scenarios/' if p.new else ''))
     try: todo = seeds(p.seeds)
     except ValueError: sys.exit(f"cannot read the seeds {p.seeds}; write them as 1-8, or 3 7 20-25")
-    sc = grow.scenario.load(grow.path(p.scenario)); towns, lost = [], []
+    sc = grow.pack(p.scenario) if p.new else grow.scenario.load(grow.path(p.scenario)); towns, lost = [], []
     with ProcessPoolExecutor(p.jobs) as pool:
-        for seed, text, why in pool.map(grown, [(p.scenario, s) for s in todo]):
+        for seed, text, why in pool.map(grown, [(p.new, p.scenario, s) for s in todo]):
             if text is None: lost.append((seed, why)); print(f'seed {seed} gave no town, the generator failed: {why}', flush=True)
             else: towns.append(Town(json.loads(text), seed, sc)); print(f'{towns[-1].meta["name"]} (seed {seed}): {count(towns[-1].houses, "household")}', flush=True)
     if not towns: sys.exit('no town to report on')
-    os.makedirs(p.to, exist_ok=True); out = os.path.join(p.to, p.scenario + '.html')
+    os.makedirs(p.to, exist_ok=True); out = os.path.join(p.to, p.scenario + '-new' * p.new + '.html')
     with open(out, 'w') as f: f.write(page(towns, lost, sc, p.scenario))
     print(f'{out}: {os.path.getsize(out) / 1000:.0f} kB')

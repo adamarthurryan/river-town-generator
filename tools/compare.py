@@ -4,6 +4,7 @@
     python tools/compare.py millford medina      only these: names of towns, or of scenarios
     python tools/compare.py --against some/dir   against the files in another folder
     python tools/compare.py --write              also save what was grown over the files it was compared with, once the change has been explained
+    python tools/compare.py --new                the small towns of the new generator in tests/packs/grown/towns.toml, against the files there
 
 The exit status is 1 if anything differs, and 0 if nothing does or if it was saved.
 
@@ -18,6 +19,8 @@ MADE = {'scenario', 'options'}                                                 #
 LAND = 'grid', 'contour', 'river', 'depth'
 COUNTRY = 'field', 'trees', 'regrowth'
 MOST = 8                                                                       # lines of one sort before the rest are only counted
+NEW = os.path.join('tests', 'packs', 'grown')                                  # where the small towns of the new generator are kept
+LEFT_OUT = 'grid', 'contour', 'trees'                                          # rows they leave out, as townkit.author.saving.LAND_AND_WOOD
 
 short = lambda text, n=90: text if len(text) <= n else text[:n - 3].rstrip() + '...'
 
@@ -70,7 +73,7 @@ def story(meta, eras=False):
     """Events, or eras, by the people they belong to, their id and which of that name they are."""
     n = Counter(); out = {}
     for l in (dict(l, year=l['start']) for l in meta['layers']) if eras else meta['log']:
-        k = grow.people(meta, l['year']), l['id']; n[k] += 1; out[(*k, n[k])] = l
+        k = grow.people(meta, l['year']), l.get('id', l['title']); n[k] += 1; out[(*k, n[k])] = l          # the new generator names an era by its title
     return out
 
 
@@ -128,7 +131,8 @@ def differences(old, new):
 
 def look(job):
     """Grow one town and compare it: (name, whether it differs, lines, the text to save if any)."""
-    t, folder = job; file = os.path.join(folder, t['name'] + '.json'); new, why = grow.grow(t['scenario'], t['seed'], t.get('options'), t.get('note', ''))
+    t, folder, young = job; file = os.path.join(folder, t['name'] + '.json')
+    new, why = grow.new_town(t['scenario'], t['seed'], t.get('until'), LEFT_OUT) if young else grow.grow(t['scenario'], t['seed'], t.get('options'), t.get('note', ''))
     if new is None: return t['name'], True, [f'there is no town any more, the generator fails: {why}'], None
     if not os.path.exists(file): return t['name'], True, ['there is no saved file'], new
     old = grow.read(file)
@@ -136,21 +140,24 @@ def look(job):
     lines = differences(json.loads(old), json.loads(new)); return t['name'], bool(lines), lines, new
 
 
-def viewer_towns():
-    with open(os.path.join(grow.ROOT, 'tools', 'viewer-towns.toml'), 'rb') as f: return tomllib.load(f)['towns']
+def viewer_towns(new=False):
+    """The towns of the viewer, or the small towns of the new generator."""
+    with open(os.path.join(grow.ROOT, *(NEW, 'towns.toml') if new else ('tools', 'viewer-towns.toml')), 'rb') as f: return tomllib.load(f)['towns']
 
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('only', nargs='*', help='names of towns or scenarios (default: all)'); p.add_argument('--write', action='store_true', help='save what was grown'); p.add_argument('--against', default=os.path.join(grow.ROOT, 'web'), metavar='DIR', help='the folder to compare with (default: web/)')
-    p.add_argument('--jobs', type=int, default=os.cpu_count()); p = p.parse_args(); towns = viewer_towns(); known = {t[k] for t in towns for k in ('name', 'scenario')}
-    if odd := set(p.only) - known: sys.exit(f'no viewer town or scenario "{sorted(odd)[0]}"; there are: {", ".join(sorted(known))}')
+    p.add_argument('only', nargs='*', help='names of towns or scenarios (default: all)'); p.add_argument('--write', action='store_true', help='save what was grown'); p.add_argument('--against', metavar='DIR', help='the folder to compare with (default: web/, or tests/packs/grown/ with --new)')
+    p.add_argument('--new', action='store_true', help='the small towns of the new generator in tests/packs/grown/towns.toml')
+    p.add_argument('--jobs', type=int, default=os.cpu_count()); p = p.parse_args(); towns = viewer_towns(p.new); known = {t[k] for t in towns for k in ('name', 'scenario')}
+    if odd := set(p.only) - known: sys.exit(f'no {"such" if p.new else "viewer"} town or scenario "{sorted(odd)[0]}"; there are: {", ".join(sorted(known))}')
+    p.against = p.against or os.path.join(grow.ROOT, NEW if p.new else 'web')
     if p.write: os.makedirs(p.against, exist_ok=True)
     towns = [t for t in towns if not p.only or {t['name'], t['scenario']} & set(p.only)]; differ = failed = 0
     with ProcessPoolExecutor(p.jobs) as pool:
-        for t, (name, other, lines, text) in zip(towns, pool.map(look, [(t, p.against) for t in towns])):
+        for t, (name, other, lines, text) in zip(towns, pool.map(look, [(t, p.against, p.new) for t in towns])):
             saved = p.write and text is not None; differ += other; failed += other and not saved
-            print(f'{name} ({t["scenario"]} {t["seed"]}): {"differs" if other else "the same"}' + (', saved' if saved else ''), *lines, sep='\n    ', flush=True)
+            print(f'{name} ({t["scenario"]} {t["seed"]}{f" until {t['until']}" if "until" in t else ""}): {"differs" if other else "the same"}' + (', saved' if saved else ''), *lines, sep='\n    ', flush=True)
             if saved:
                 with open(os.path.join(p.against, name + '.json'), 'w') as f: f.write(text)
     print(f'{len(towns) - differ} of {len(towns)} are the same'); sys.exit(failed > 0)

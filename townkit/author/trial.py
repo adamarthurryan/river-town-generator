@@ -1,13 +1,19 @@
 """`try`: grows a scenario for a few seeds, and says in short text what came of it.
 
-It has facts and no marks. What it warns of holds for any town, such as that nobody came. Whether a town is a
-good one, no number here says: `look` at it. A fact is not there to be aimed at.
+It has facts and no marks. What it warns of holds for any town, such as that nobody came, or that it breaks
+one of the town rules. Whether a town is a good one, no number here says: `look` at it. A fact is not there to
+be aimed at.
 """
 
+import importlib.util
 import time
 from collections import Counter
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import ModuleType
 
 from townkit.common.beginning import SENTENCES
 from townkit.common.households import Household, Households, WithoutHome, WithoutHouse, home_of
@@ -20,14 +26,21 @@ from townkit.kernel.world import World
 from townkit.model.actors import ActorSort, Aim
 from townkit.model.projects import MEASURED
 from townkit.model.pursue import Attempt, Watcher
+from townkit.model.turn import Run
 from townkit.model.wants import Want
 
 from .fit import conditions_nobody_reads
 from .growing import NotGrownError, aim_of, grow, why_nothing, without_pack, year_in
+from .saving import LAND_AND_WOOD, save_town
 from .scenario import Parts, Scenario, put_together
 
 DATES = 5
 """For how many dates the number of households is told."""
+RULES_FILE = Path(__file__).parents[2] / "tests" / "rules.py"
+"""The rules that every town must obey, of either generator. They read a saved file only, and stay where they
+are until the old generator goes (phase 9). So they are loaded by their path, and each town is saved."""
+BROKEN_LINES = 5
+"""How many of the faults that the rules find in one town are told. The rest are counted."""
 
 
 class Tally(Watcher):
@@ -64,6 +77,8 @@ class Town:
     world: World
     tally: Tally
     seconds: float
+    broken: Sequence[str] | None
+    """What the town rules found, each as a line. None if they could not be asked."""
 
 
 type Row = tuple[str, Sequence[object]]
@@ -84,7 +99,8 @@ def try_out(scenario: Scenario, seeds: Sequence[int], until: int | None = None) 
         except NotGrownError as error:
             faults.append(str(error))
             continue
-        towns.append(Town(seed, run.world, tally, time.perf_counter() - began))
+        seconds = time.perf_counter() - began
+        towns.append(Town(seed, run.world, tally, seconds, broken_rules(run, parts)))
     told = [about(parts, towns)] if towns else []
     return "\n\n".join([*told, *faults]), not faults
 
@@ -106,6 +122,9 @@ def about(parts: Parts, towns: Sequence[Town]) -> str:
     lines = [
         f"{scenario.name}, {scenario.first} to {towns[0].world.year}, in turns of {scenario.turn} years.",
         *listed("Warnings", warnings),
+        *listed(
+            f"What the town rules found ({RULES_FILE.relative_to(RULES_FILE.parents[1])})", told_rules(towns)
+        ),
         *table("Who and what is there", who_and_what(towns), seeds),
         *table("Done for each want, so many times", what_was_done(parts, towns), seeds),
         *table("Tried for a want, and came to nothing", what_failed(towns), seeds),
@@ -255,11 +274,53 @@ def crafts_nobody_has(parts: Parts, towns: Sequence[Town]) -> set[str]:
     return crafts - there
 
 
+# ---- The town rules
+
+
+@cache
+def town_rules() -> ModuleType | None:
+    """The rules, or None if `tests/rules.py` is not beside `townkit/`, as in a copy of the package alone."""
+    if not RULES_FILE.is_file():
+        return None
+    found = importlib.util.spec_from_file_location("town_rules", RULES_FILE)
+    if found is None or found.loader is None:
+        return None
+    rules = importlib.util.module_from_spec(found)
+    found.loader.exec_module(rules)
+    return rules
+
+
+def broken_rules(run: Run, parts: Parts) -> list[str] | None:
+    """Each fault that the rules find in the town as it is now, as a line. The land is not needed for them."""
+    rules = town_rules()
+    if rules is None:
+        return None
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "town.json"
+        save_town(run, parts, path, LAND_AND_WOOD)
+        problems = rules.problems(rules.from_file(path))
+    return [f"{problem.rule}, {problem.year}: {problem.text}" for problem in problems]
+
+
+def told_rules(towns: Sequence[Town]) -> list[str]:
+    if any(town.broken is None for town in towns):
+        return [f"not asked, for there is no {RULES_FILE}"]
+    lines: list[str] = []
+    for town in towns:
+        broken = town.broken or []
+        lines += [f"seed {town.seed}: {line}" for line in broken[:BROKEN_LINES]]
+        if len(broken) > BROKEN_LINES:
+            lines.append(f"seed {town.seed}: and {len(broken) - BROKEN_LINES} more")
+    return lines or ["nothing"]
+
+
 # ---- What looks wrong, whatever the town
 
 
 def warnings_of(parts: Parts, towns: Sequence[Town]) -> Iterator[str]:
     for town in towns:
+        if town.broken:
+            yield f"seed {town.seed} breaks the town rules {len(town.broken)} times: see below"
         came = town.world.ask.ever(Household)
         if not came:
             yield f"seed {town.seed}: nobody came to live here"

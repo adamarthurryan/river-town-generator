@@ -1,0 +1,26 @@
+# Small towns of the new generator, kept as the measure of what a change did. Each is grown until a year, and
+# saved without the land and the wood (`saving.LAND_AND_WOOD`), which make up most of a small file. The land
+# is held by tests/packs/test_river_as_before.py.
+#
+#     python tools/compare.py --new             grow them again, and say how they differ from the files here
+#     python tools/compare.py --new --write     and save them, once the change is explained
+#
+# tests/packs/test_grown_as_saved.py fails while they differ, and asks the town rules of each.
+
+[[towns]]
+name = "rivertown-1"
+scenario = "rivertown"
+seed = 1
+until = 1200
+
+[[towns]]
+name = "rivertown-2"
+scenario = "rivertown"
+seed = 2
+until = 1200
+
+[[towns]]
+name = "rivertown-3"
+scenario = "rivertown"
+seed = 3
+until = 1200
