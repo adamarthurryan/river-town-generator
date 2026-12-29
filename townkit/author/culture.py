@@ -19,6 +19,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import field, fields
 
 from townkit.common.beginning import SENTENCES
+from townkit.common.land_value import LandValue
 from townkit.common.walking import ON_FOOT, Walking
 from townkit.common.wear import Material, Wear
 from townkit.kernel.hints import is_of, shown
@@ -45,6 +46,11 @@ class Culture(Parameters):
     walking: Walking = ON_FOOT
     """How they walk, and where they go each day. Their fields are given it, and each project that has a
     `walking` must be given the same object."""
+    land_value: LandValue | None = None
+    """What makes land dear to them. Without it there is no field `land_value`."""
+    maps: Mapping[str, str] = field(default_factory=dict[str, str])
+    """The fields a reader may colour the town by in the viewer, each with its title: `{"land_value": "Land
+    value"}`."""
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -98,13 +104,18 @@ class Culture(Parameters):
         number = len(self.materials)
         assert isinstance(walking, Walking)
         object.__setattr__(self, "walking", walking)
+        if self.land_value:
+            value, *now = now
+            assert isinstance(value, LandValue)
+            object.__setattr__(self, "land_value", value)
         object.__setattr__(self, "materials", tuple(now[:number]))
         vars(self)["_sorts"][:] = now[number:]
 
     # ---- What is made of it
 
     def _all(self) -> tuple[Parameters, ...]:
-        return (self.walking, *self.materials, *self.sorts)
+        value = (self.land_value,) if self.land_value else ()
+        return (self.walking, *value, *self.materials, *self.sorts)
 
     def actors(self) -> ActorSorts:
         """The actors of one run."""

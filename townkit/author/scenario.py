@@ -16,9 +16,11 @@ from dataclasses import dataclass
 from functools import partial
 
 from townkit.common.beginning import SENTENCES, begin, bring_people
+from townkit.common.charts import Charts
 from townkit.common.consequences import IN_A_TOWN
 from townkit.common.fields import fields_of_every_town
 from townkit.common.households import emitted_fields
+from townkit.common.land_value import land_value_field
 from townkit.common.walking import count_traffic
 from townkit.common.wear import Wear
 from townkit.ground.site import Land, MapSize, Site
@@ -114,7 +116,10 @@ class Parts:
             sorts=self.sorts,
             fields=self.fields,
             consequences=IN_A_TOWN,
-            noted=(partial(count_traffic, walking=self.culture.walking),),
+            noted=(
+                partial(count_traffic, walking=self.culture.walking),
+                Charts(self.fields, self.culture.maps),
+            ),
             watcher=watcher,
         )
 
@@ -141,6 +146,8 @@ def put_together(scenario: Scenario) -> Parts:
     sorts = culture.actors()
     fields = [*fields_of_every_town(walking=culture.walking), *site.own_fields()]
     fields += emitted_fields(sorts, [field.name for field in fields])
+    if culture.land_value:
+        fields.append(land_value_field(culture.land_value, fields))
     return Parts(
         scenario=scenario,
         culture=culture,

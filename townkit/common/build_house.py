@@ -144,7 +144,12 @@ class BuildHouse(Project[Plot]):
         return self.takes
 
     def carry_out(self, tx: Transaction, chosen: Chosen[Plot]) -> None:
-        self.build_on(tx, chosen.option, tx.ask.find(Household, chosen.who.id), chosen, chosen.reason)
+        # Here and not at the top, for who bids weighs places as a home does, and a home builds a house.
+        from .change_hands import hand_over
+
+        builder, why = hand_over(tx, chosen, tx.ask.find(Household, chosen.who.id))
+        if builder is not None:
+            self.build_on(tx, chosen.option, builder, chosen, why)
 
     def build_on(
         self, tx: Transaction, plot: Plot, household: Household, chosen: Chosen[Any], why: Reason

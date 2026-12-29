@@ -15,6 +15,7 @@ from townkit.common.cut_lane import CutLane, few_free_places
 from townkit.common.find_heart import FindHeart
 from townkit.common.found_compound import CompoundBuilding, FoundCompound, Yard, unserved
 from townkit.common.households import Craft, Emission, Households, households
+from townkit.common.land_value import LandValue
 from townkit.common.materials import Material
 from townkit.common.outbuildings import FillYard, SpanLane
 from townkit.common.strips import Strips
@@ -83,6 +84,7 @@ __all__ = [
     "Growth",
     "Harm",
     "Households",
+    "LandValue",
     "Layer",
     "MapSize",
     "Marks",

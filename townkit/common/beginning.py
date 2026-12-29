@@ -31,9 +31,12 @@ SENTENCES = {
     "begin.title": "Travellers stop here",
     "begin.note": "Their roads were here before the town.",
     "traffic.counted": "So many go by here",
+    "plot.sold": "The heirs were outbid for the plot when the house was worn out",
+    "plot.bought": "Built again by who outbid the heirs for the plot",
 }
-"""Why those are there who came before the first turn, what a reader is told of the first year, and why a
-street has a number (`walking.count_traffic`). A pack may give other words."""
+"""Why those are there who came before the first turn, what a reader is told of the first year, why a
+street has a number (`walking.count_traffic`), and why a plot changed hands (`change_hands.py`). A pack may
+give other words."""
 
 
 class NoTownError(Exception):

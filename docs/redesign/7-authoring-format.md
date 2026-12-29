@@ -68,7 +68,7 @@ A sketch. The names will move; the shape is the point. Actors, aims, crafts, cau
 """North-west Europe: timber towns on long plots along the street.
 Research: ideas/settlement-generator.md."""
 from townkit.author import (FLOW, SHORE, Aim, Body, BuildHouse, Craft, Culture, CutLane, Emission, Enclose, FrontHouse, Given, Hall,
-                            FillYard, Households, Material, Strips, TakePlot, Told, Wall, WidenStreet, above, at_least, busy_streets,
+                            FillYard, Households, LandValue, Material, Strips, TakePlot, Told, Wall, WidenStreet, above, at_least, busy_streets,
                             few_free_places, guess, households, none_stands)
 from packs.traditions import waterside
 from . import projects                                   # what only this culture does
@@ -94,6 +94,8 @@ def culture(site: Site) -> Culture:
         materials=MATERIALS,
         worn='Worn out',
         walking=WALKING,
+        land_value=LandValue(needs={'centrality': 1.0, 'traffic': 0.2, 'nuisance': -0.5}),   # the field `land_value`
+        maps={'land_value': 'Land value', 'nuisance': 'Nuisance'},   # what the viewer may colour the town by
     )
 
     of_tanner = {'water': 2.4, 'near.trade': 1.5, 'steepness': -9.0}
@@ -116,7 +118,8 @@ def culture(site: Site) -> Culture:
         lean={'land_value': 1.2, 'nuisance': -2.0},              # the rich add these, the poor take them away
         because='A place to live',                                # if nothing set the place apart. Else what decided is told
     )
-    c.add(Households(name='household', title='household', crafts=(tanner,), home=home))
+    c.add(Households(name='household', title='household', crafts=(tanner,), home=home,
+                     bidders=guess(3)))                     # who bid against the heirs when a house is worn out
 
     lane = CutLane(needs={'near.heart': guess(3.0)}, because='A lane into the backland')
     widen = WidenStreet(widths=(2.6, 4.4, 6.2, 8), walking=WALKING,

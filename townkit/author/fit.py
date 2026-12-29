@@ -10,6 +10,7 @@ from townkit.common.centres import CentreKind
 from townkit.common.comers import ways_of_routes
 from townkit.common.found_compound import FoundCompound
 from townkit.common.households import Craft, Emission, Households
+from townkit.common.land_value import NAME as LAND_VALUE
 from townkit.common.plot_form import PlotForm
 from townkit.common.take_plot import TakePlot
 from townkit.common.walking import Walking
@@ -177,6 +178,14 @@ def check_needs(parts: Parts) -> None:
             refuse(LookupError(text), spot_of(stage))
     for shock in parts.context.shocks:
         offer.refuse_wrong(shock.weights, spot_of(shock))
+    culture = parts.culture
+    if culture.land_value:
+        # Land value cannot weigh itself, and it is not there yet when its own fields are looked for.
+        value = Offer(offer.site, {**offer.fields}, offer.provided)
+        value.fields.pop(LAND_VALUE, None)
+        weights = Weights(f"{culture}, its `land_value`", culture.land_value.needs)
+        value.refuse_wrong(weights, spot_of(culture.land_value))
+    offer.refuse_wrong(Weights(f"{culture}, its `maps`", dict.fromkeys(culture.maps, 1.0)), spot_of(culture))
 
 
 # ---- What is there for nothing

@@ -1,6 +1,6 @@
 # Small towns of the new generator, kept as the measure of what a change did. Each is grown until a year, and
-# saved without the land and the wood (`saving.LAND_AND_WOOD`), which make up most of a small file. The land
-# is held by tests/packs/test_river_as_before.py.
+# saved without the land, the wood and the maps of fields (`saving.LAND_AND_WOOD`), which make up most of a
+# small file. The land is held by tests/packs/test_river_as_before.py.
 #
 #     python tools/compare.py --new             grow them again, and say how they differ from the files here
 #     python tools/compare.py --new --write     and save them, once the change is explained

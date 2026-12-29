@@ -28,7 +28,7 @@ from typing import NamedTuple, cast
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter, label
+from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter, label, map_coordinates
 from skimage.graph import MCP_Geometric
 from skimage.measure import find_contours
 
@@ -171,6 +171,12 @@ def smoothed(values: Numbers, width: float) -> Numbers:
     """The map with each cell made the mean of those round it, the near ones counting most (a Gaussian). The
     width is in cells."""
     return cast(Numbers, gaussian_filter(values, width))
+
+
+def read_between(values: Numbers, rows: Numbers, columns: Numbers) -> Numbers:
+    """A map read at rows and columns that need not be whole, each from the four cells round it. Beyond the
+    edge it is the nearest cell."""
+    return cast(Numbers, map_coordinates(values, [rows, columns], order=1, mode="nearest"))
 
 
 def noise(

@@ -8,6 +8,7 @@ The kernel writes the records and the log. All else that the viewers read of a t
 from collections.abc import Collection
 from pathlib import Path
 
+from townkit.common.charts import Charts, grid
 from townkit.common.comers import Comers
 from townkit.common.countryside import Countryside
 from townkit.common.households import Households
@@ -20,16 +21,22 @@ from townkit.model.turn import Run
 
 from .scenario import Parts
 
-LAND_AND_WOOD = ("grid", "contour", "trees")
+LAND_AND_WOOD = ("grid", "contour", "trees", "map")
 """Rows that make up most of a small file, and say nothing of the town itself: the heights and rock of every
-cell, the lines of height, and the wood. The towns kept in `tests/` as a measure leave them out."""
+cell, the lines of height, the wood, and the maps of fields, which are worked out from the rest. The towns
+kept in `tests/` as a measure leave them out."""
 
 
 def save_town(run: Run, parts: Parts, path: Path, left_out: Collection[str] = ()) -> None:
     """Writes the town as it is now. It changes nothing, so a town that is saved twice gives the same file.
     Rows of the kinds in `left_out` are not written, such as `LAND_AND_WOOD`."""
     ground = run.first_ground
-    rows = [*land_rows(ground), *Countryside().rows(run.world, ground)]
+    charts = [*(one.rows() for one in run.noted if isinstance(one, Charts))]
+    rows = [
+        *land_rows(ground),
+        *Countryside().rows(run.world, ground),
+        *(row for some in charts for row in some),
+    ]
     rows = [row for row in rows if row["kind"] not in left_out]
     save(run.world, path, parts.words(), meta_of(run, parts), rows)
 
@@ -56,6 +63,7 @@ def meta_of(run: Run, parts: Parts) -> Row:
         "water": parts.site.water_name,
         "trades": trades,
         "widths": list(street_widths(run.sorts)),
+        "mapgrid": grid(ground),
         "closing": "",
     }
 

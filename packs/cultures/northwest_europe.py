@@ -24,6 +24,7 @@ from townkit.author import (
     FoundCompound,
     FrontHouse,
     Households,
+    LandValue,
     Material,
     Site,
     Strips,
@@ -86,6 +87,8 @@ HOME = TakePlot(
         "neighbours": guess(0.22),
         "taste": guess(0.5),
     },
+    # The rich look for dear land and clean air, the poor for what is cheap.
+    lean={"land_value": guess(1.0), "nuisance": guess(-0.8)},
     because="Room for one more house along the street",
 )
 
@@ -105,7 +108,7 @@ NUISANCE_OF_TANNERS = Emission(
     strength=guess(0.6),
     reach=guess(45.0),
 )
-"""Nobody here weighs it yet. The old households did in their `lean`, by their means, which is task 4.5."""
+"""Households weigh it by their means (`lean`), and it makes land cheap."""
 
 
 NEAR_A_CHURCH = Emission(
@@ -173,6 +176,7 @@ def tanner(site: Site) -> Craft:
         "walk.heart": guess(-8.0),
         "steepness": guess(-9.0),
         "flood": guess(-0.2),
+        "land_value": guess(-0.5),
         "taste": guess(0.3),
     }
     if site.has(FLOW):
@@ -205,8 +209,35 @@ def tanner(site: Site) -> Craft:
     )
 
 
+# What makes land dear: the walk to the middle, alike in a town of any size, the passers-by in front, the
+# crowd round about, dry ground and clean air. The numbers are the old generator's, but for `traffic`.
+LAND_VALUE = LandValue(
+    needs={
+        "centrality": guess(1.0),
+        # The old number is 0.1. In Gloucester in 1455 a lane in the centre paid about half the rent of a main
+        # street there (log of the rent -0.71). In Hull in 1347 rent fell by about a quarter for each doubling
+        # of the distance from the busy centre (-0.43 x ln 2 = -0.30). So a street counted some 2.4 doublings.
+        # Here a central street and a central lane differ by about 2.5 in `traffic`, and a doubling between
+        # 100 and 300 m takes some 0.22 off `centrality`: 2.4 x 0.22 / 2.5 = 0.21. Each figure is from one
+        # town, so it is a guess. Source: ideas/research/medieval-town-morphology-research.md, "What a
+        # place was worth".
+        "traffic": guess(0.2),
+        "density": guess(0.2),
+        "flood": guess(-0.1),
+        "nuisance": guess(-0.5),
+    },
+    smooth=guess(25.0),
+)
+
+
 def culture(site: Site) -> Culture:
-    c = Culture(name="northwest_europe", materials=MATERIALS, worn="Worn out and pulled down")
+    c = Culture(
+        name="northwest_europe",
+        materials=MATERIALS,
+        worn="Worn out and pulled down",
+        land_value=LAND_VALUE,
+        maps={"land_value": "Land value", "nuisance": "Nuisance"},
+    )
     halt = "Travellers rest here, near the crossing" if site.has(CROSSING) else "Travellers rest here"
     c.add(
         Wayfarers(
@@ -240,6 +271,7 @@ def culture(site: Site) -> Culture:
             home=HOME,
             crafts=(tanner(site),),
             few_rich=guess(2.2),
+            bidders=guess(3),
         ),
         Body(
             name="commune",

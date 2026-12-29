@@ -116,6 +116,27 @@ MISTAKES: dict[str, tuple[tuple[Swap, ...], str, tuple[str, ...]]] = {
         "emits=(Emission(",
         ("the craft 'fisher' gives off 'water'", "a name of its own"),
     ),
+    "a misspelt field in land value": (
+        (
+            ("worn=", 'land_value=LandValue(needs={"centrality": 1.0, "trafic": 0.1}), worn='),
+            ("    FLOW,\n", "    FLOW,\n    LandValue,\n"),
+        ),
+        "c = Culture(",
+        ("its `land_value`: the field 'trafic' is not known", "Did you mean 'traffic'?"),
+    ),
+    "land value that weighs itself": (
+        (
+            ("worn=", 'land_value=LandValue(needs={"land_value": 1.0}), worn='),
+            ("    FLOW,\n", "    FLOW,\n    LandValue,\n"),
+        ),
+        "c = Culture(",
+        ("its `land_value`: the field 'land_value' is not known",),
+    ),
+    "a map of a field there is not": (
+        (("worn=", 'maps={"land_value": "Land value"}, worn='),),
+        "c = Culture(",
+        ("its `maps`: the field 'land_value' is not known",),
+    ),
     "a field in only_where that is not weighed": (
         (
             (

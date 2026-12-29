@@ -110,6 +110,12 @@ class CutLane(Project[Target]):
         ),
     )
 
+    seldom_set: ClassVar[tuple[str, ...]] = (
+        *("gap", "deepest", "farthest", "steep", "bank", "every", "spacing", "plots", "gone_round", "wall"),
+        *("most", "through", "opposite", "trim", "bend", "shortest", "clear", "cut", "piece", "takes"),
+    )
+    """Numbers that `describe` gives on one line, for no pack sets them."""
+
     weighs_as: Project[Any] | None = None
     """For a craft's own lane: places are weighed as this project weighs a home, such as the craft's
     `TakePlot`, and not by `needs`. Give one or the other."""

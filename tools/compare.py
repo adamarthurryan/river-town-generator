@@ -20,7 +20,7 @@ LAND = 'grid', 'contour', 'river', 'depth'
 COUNTRY = 'field', 'trees', 'regrowth'
 MOST = 8                                                                       # lines of one sort before the rest are only counted
 NEW = os.path.join('tests', 'packs', 'grown')                                  # where the small towns of the new generator are kept
-LEFT_OUT = 'grid', 'contour', 'trees'                                          # rows they leave out, as townkit.author.saving.LAND_AND_WOOD
+LEFT_OUT = 'grid', 'contour', 'trees', 'map'                                   # rows they leave out, as townkit.author.saving.LAND_AND_WOOD
 
 short = lambda text, n=90: text if len(text) <= n else text[:n - 3].rstrip() + '...'
 

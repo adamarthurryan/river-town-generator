@@ -151,6 +151,9 @@ class CompoundBuilding(Parameters):
 class Yard(Parameters):
     """Open ground round the buildings: a rectangle behind a front on the street."""
 
+    seldom_set: ClassVar[tuple[str, ...]] = ("free", "bought", "left", "inside")
+    """Numbers that `describe` gives on one line, for no pack sets them."""
+
     width: tuple[float, float] = param((40.0, 50.0), "m", "along the street: least and most", least=1)
     depth: tuple[float, float] = param((40.0, 50.0), "m", "back from it: least and most", least=1)
     free: float = param(guess(0.85), "share", "of it, left by streets and water", least=0, most=1)

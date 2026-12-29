@@ -190,6 +190,18 @@ class Walk(Field):
         return walk_from(ways, places, sight.ground.cells_at(places.fronts)) / self.pace
 
 
+class Centrality(Near):
+    """Nearness to the heart that fades alike in a town of any size, as the old `centrality`. Land value
+    weighs it."""
+
+    name: str = "centrality"
+    meaning: str = "how near the heart is on foot, alike in a town of any size: 1 there, 0 far from it"
+    measures: str = "Nearness on foot to {centre}, alike in any town"
+    centre: CentreKind = HEART
+    reach: float = param(guess(260.0), "m", "a walk after which about a third is left", least=1)
+    growth: float = param(0.0, "m", "how much further that is for each step of the square root of the homes")
+
+
 def name_after_centre(field: Near | Walk, sort: str) -> None:
     if not field.name:
         object.__setattr__(field, "name", f"{sort}.{field.centre.short}")
@@ -306,6 +318,7 @@ def fields_of_every_town(
         Water(),
         FlowBelow(),
         *to_centres,
+        Centrality(walking=walking),
         Passers(walking=walking),
         Neighbours(),
         Density(),

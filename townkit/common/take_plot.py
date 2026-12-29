@@ -13,7 +13,9 @@ of a people use one plot form, or each would divide the streets in another way.
 """
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import field
+from functools import cached_property
 from typing import Any, ClassVar
 
 import numpy as np
@@ -27,6 +29,8 @@ from townkit.kernel.params import Parameters, guess, param
 from townkit.kernel.people import Group
 from townkit.kernel.reasons import Reason
 from townkit.kernel.views import View
+from townkit.model.fields import Weights
+from townkit.model.outlook import Outlook
 from townkit.model.projects import Case, Chosen, Column, Options
 
 from .build_house import BuildHouse
@@ -88,6 +92,9 @@ class TakePlot(FindHome[Lot | Plot]):
     form: PlotForm
     """One object for all who settle here, or they would divide the same streets in two ways."""
     house: BuildHouse
+    lean: Mapping[str, float] = field(default_factory=dict[str, float])
+    """Weights that a household of means m adds (2m - 1) times to `needs`: the rich add them, the poor take
+    them off. `{"land_value": 1.0}`."""
     buys: Buys | None = None
     """For a craft that may buy out a poorer household."""
     takes: float = param(guess(0.5), "years", "from choosing a place to living there", least=0)
@@ -160,6 +167,31 @@ class TakePlot(FindHome[Lot | Plot]):
 
     def in_order(self, members: Sequence[Group]) -> Sequence[Group]:
         return sorted(members, key=lambda one: -one.means if isinstance(one, Household) else 0)
+
+    @cached_property
+    def weights(self) -> Weights:
+        """With each field of `lean` that `needs` does not name, at 0."""
+        columns = {one.name: one.weight for one in self.own}
+        given: dict[str, Any] = columns | dict(self.by_default) | dict(self.needs)
+        return Weights(str(self), given | {name: 0.0 for name in self.lean if name not in given})
+
+    def weights_for(self, who: Group) -> Weights:
+        if not self.lean or not isinstance(who, Household):
+            return self.weights
+        lean = Weights(f"{self}, its `lean`", self.lean).numbers
+        leaning = 2 * who.means - 1
+        numbers = {
+            name: weight + leaning * lean.get(name, 0.0) for name, weight in self.weights.numbers.items()
+        }
+        return Weights(self.weights.whose, numbers)
+
+    def leaning(self, outlook: Outlook, places: Places) -> Numbers:
+        """How much better each place suits the richest than one of middling means: the fields of `lean`,
+        weighed. The poorest feel the opposite."""
+        total = np.zeros(len(places))
+        for name, weight in Weights(f"{self}, its `lean`", self.lean).numbers.items():
+            total += weight * outlook.read(name, places, whose=f"{self}, its `lean`")
+        return total
 
     def years(self, option: Lot | Plot) -> float:
         return self.takes

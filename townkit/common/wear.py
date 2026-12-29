@@ -29,6 +29,7 @@ from townkit.model.times import refuse_twice
 
 from .build_house import BuildHouse
 from .found_compound import FoundCompound
+from .households import WORN_OUT
 from .materials import Material
 from .outbuildings import FillYard
 
@@ -36,7 +37,7 @@ from .outbuildings import FillYard
 class Wear(Process[Fabric]):
     """What time does to houses."""
 
-    name: str = "wear"
+    name: str = WORN_OUT
     title: str = "time"
     because: str = "Worn out"
 

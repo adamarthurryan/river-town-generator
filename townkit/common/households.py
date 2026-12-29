@@ -46,6 +46,10 @@ from townkit.model.times import refuse_twice
 
 from .kinds import Building, Compound, Plot, Vacancy
 
+WORN_OUT = "wear"
+"""The name of the process by which houses wear out. A house that ended by it, and by nothing else, is worn
+out, and its plot may change hands (`change_hands.py`)."""
+
 # ---- What a pack writes
 
 
@@ -90,6 +94,9 @@ class Craft(Parameters):
     """A lane of their own, `CutLane(weighs_as=home, ...)`, which they cut to ground that suits them if no
     free place does as well by `way_margin`. Without it they take what is free."""
     way_margin: float = param(guess(0.8), "points", "how much better ground behind must suit them")
+    stays: float = param(
+        guess(1.0), "points", "when its house is worn out, how much better a free place must suit it to move"
+    )
 
 
 class Households(ActorSort):
@@ -106,6 +113,10 @@ class Households(ActorSort):
     few_rich: float = param(
         guess(2.2), "power", "how much rarer the rich are than the poor. At 1 all means are alike", least=0.1
     )
+    bidders: int = param(
+        0, "households", "newcomers who bid against the heirs for a plot whose house is worn out", least=0
+    )
+    bids: float = param(guess(0.5), "points", "how far a bid may differ from what the place is worth to one")
 
     def __post_init__(self) -> None:
         super().__post_init__()

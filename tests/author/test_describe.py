@@ -6,7 +6,7 @@ import pytest
 
 from townkit import author
 from townkit.author.commands import main
-from townkit.author.describe import PARTS, describe
+from townkit.author.describe import PARTS, describe, plain
 from townkit.author.guesses import OF_THE_VOCABULARY, guesses_in, walk
 from townkit.author.scenario import put_together
 from townkit.common.fields import fields_of_every_town
@@ -35,7 +35,13 @@ def test_every_number_and_field_is_there() -> None:
     classes = [one for some in PARTS.values() for one in some if isinstance(one, type)]
     numbers = [one for cls in classes if issubclass(cls, author.Parameters) for one in parameters_of(cls)]
     assert len(numbers) > 50
-    assert not [one.name for one in numbers if f"- {one.name}: " not in told]
+    # Those that no pack sets stand on one line, by name and value.
+    seldom = [f" {one.name} {plain(one.default)} {one.unit}" for one in numbers]
+    assert not [
+        one.name
+        for one, short in zip(numbers, seldom, strict=True)
+        if f"- {one.name}: " not in told and short not in told
+    ]
     assert not [one.name for one in fields_of_every_town() if one.name not in told]
 
 
@@ -65,8 +71,9 @@ def test_the_packs_are_named() -> None:
 
 
 def test_it_can_be_read_in_one_go() -> None:
-    # 5000 until crafts came (4.2), 6100 with compounds (4.3b), 6500 with materials (4.4). What could go
-    # first: the many numbers of `CutLane` and `Yard` that no pack sets, which could be one line each.
+    # 5000 until crafts came (4.2), 6100 with compounds (4.3b), 6500 with materials (4.4). Land value (4.5)
+    # made room for itself: the numbers of `CutLane` and `Yard` that no pack sets are one line each
+    # (`seldom_set`). What could go next: the same for `FoundCompound` and `FrontHouse`.
     assert len(describe().split()) < 6500
 
 

@@ -51,7 +51,14 @@ A pattern to copy: `tests/author/hamlet.py`.
 
 PARTS: dict[str, tuple[object, ...]] = {
     "A scenario": (author.Scenario, author.MapSize),
-    "A culture": (author.Culture, author.changed, author.Material, author.Walking, author.Errand),
+    "A culture": (
+        author.Culture,
+        author.changed,
+        author.Material,
+        author.Walking,
+        author.Errand,
+        author.LandValue,
+    ),
     "Who is there": (
         ActorSort,
         author.Wayfarers,
@@ -111,14 +118,20 @@ def about_class(cls: type, described: Collection[object]) -> str:
     bases = [base for base in cls.__mro__[1:] if base in described]
     said = {one.name: one for base in bases for one in fields(base)}
     lines = [f"### {cls.__name__}{f' ({bases[0].__name__})' if bases else ''}", first_paragraph(cls)]
+    seldom: list[str] = []
     for one in fields(cls):
         # Of what a base has too, only a default of its own is news.
         if one.name in said and said[one.name].default is one.default:
             continue
         if not is_for_a_pack(one, described):
             continue
+        if one.name in getattr(cls, "seldom_set", ()) and isinstance(one.default, Parameter):
+            seldom.append(f"{one.name} {plain(one.default.default)} {one.default.unit}")
+            continue
         lines.append(about_attribute(one, "" if one.name in said else texts_below(cls).get(one.name, "")))
         lines[-1] += ways_to_give(one, described)
+    if seldom:
+        lines.append(f"- seldom set, each with its meaning in the code: {', '.join(seldom)}")
     if issubclass(cls, Project):
         lines += [
             f"- weighs also `{one.name}`, {plain(one.weight)} if `needs` does not say: {one.meaning}. "
