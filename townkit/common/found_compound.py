@@ -435,7 +435,8 @@ class FoundCompound(Project[Site]):
         facts: dict[str, Fact] = {"name": name, "plots": len(plots)}
         title = Reason(f"{key}.told" if first else f"{key}.told_again", facts)
         short = Reason(f"{key}.short") if first and self.short else None
-        tx.tell(title, Reason(f"{key}.note", facts), short=short)
+        # A compound is marked as the old ones were: it gives way to the great works and what happened.
+        tx.tell(title, Reason(f"{key}.note", facts), short=short, minor=True)
 
     def booths(self, site: Site, rng: np.random.Generator) -> tuple[Stall, ...]:
         """The old `booths`, round the inside of the yard, clear of the way in from the street."""

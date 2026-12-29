@@ -193,6 +193,16 @@ c.add(Body(name='merchants', title='the merchants', aims=(
 
 It is a works: its front goes up a stretch at a time (`stretch` metres in `each` years), and only with the last is the water behind filled in, its street laid, and does it serve. One aim gives the first quay and a new one whenever none serves (silt left it dry, or the sea took it); only the first draws. **Places overseas** are named by the travellers, `Wayfarers(..., overseas=('Varrenholm', 'Lisk'))`, and weighed by the context, `Context(..., overseas=(1.2, 2.4))`, as `nearby`. Those who come by water come ashore at the landing in use, the quay that ships reach, and come as often as the access by water lets them.
 
+**What is told** (5.3). Every act that changes the town is told in the log by the words of whoever did it: a project's `told`, `note` and `short` (the mark on the time line). A process of the site or a shock of the context is told only if it has a `Telling`, the words of the old event, with those for when it hit nothing:
+
+```python
+told=Telling(title='The sea takes part of the town', note='Houses it takes, ground and all: {lost}.',
+             title_none='The sea takes a strip of shore', note_none='No house stood there.', short='Land lost',
+             closing='Part of this town lies under the sea. Can you tell where the shore was cut?')
+```
+
+A process may quote `lost` (houses and shops it took) and `metres` (how far the shore moved in); a shock `households`. `every_time=False` tells only the first, as silt that begins to settle. The **closing question** is that of the last act told that has one (`closing` of a `Telling`, of `Enclose` and `TakeDown`, `closing_again` of `BuildQuay`), or else the scenario's `closing`, or the culture's. One that hit nothing asks nothing. A compound's mark is minor, and gives way to the others on the time line. Which part an act is from (culture, site or context) is known by who did it, and the viewer says so.
+
 **Compounds and kinds of centre** (4.3b, and after 4.9b). A body founds a compound when households are unserved by its kind of centre: `unserved(mosque, serves=source(115, ...), reach=guess(400))`, the first of `centre_of`. A pack may make kinds of its own, `CentreKind("centre.baths", "a bathhouse")`: people walk to them and are unserved by them, but they have no field. One for the whole town is `unserved(great_mosque, most=1)`: wanted as the town grows, by `serves` households, until one stands.
 
 **Small shops** (task 4.7) are let by whoever laid them out, to the trade that bids most for each, while it has fewer than its share. A row of them along the busy streets near the heart is a market; a compound may have them round its yard (`FoundCompound(shops=Booths())`). The Maghreb's suq would read:

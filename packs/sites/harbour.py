@@ -42,6 +42,7 @@ from townkit.author import (
     Process,
     Shore,
     Site,
+    Telling,
     WayIn,
     WeighsLandings,
     cell_centres,
@@ -477,6 +478,12 @@ class Silting(Process[Ground]):
     title: str = "the sea"
     because: str = "Sand and mud settled in the quiet water of the bay"
     gained: str = "Ground the sea has left"
+    told: Telling | None = Telling(
+        title="The harbour begins to silt up",
+        note="The shore creeps outwards, and ships must lie further off.",
+        short="Silting",
+        every_time=False,
+    )
 
     odds: float = param(guess(0.5), "share", "of the bays that silt up at all", least=0, most=1)
     each_year: float = param(guess(0.05), "a year", "how often it begins, while it may", least=0)
@@ -566,6 +573,15 @@ class SeaTakesLand(Process[Ground]):
     title: str = "the sea"
     because: str = "Storm after storm cut into the shore, until a strip of it went in one night"
     lost: str = "Land the sea took"
+    told: Telling | None = Telling(
+        title="The sea takes part of the town",
+        note="Houses it takes, ground and all: {lost}. The shore there now lies up to {metres} m further in.",
+        title_none="The sea takes a strip of shore",
+        note_none="No house stood there. The shore there now lies up to {metres} m further in.",
+        short="Land lost",
+        closing="Part of this town lies under the sea. Can you tell where the shore was cut? "
+        "Switch on “What is gone” to see what stood there.",
+    )
 
     odds: float = param(guess(0.2), "share", "of the coasts where it happens at all", least=0, most=1)
     each_year: float = param(guess(0.03), "a year", "how often, while it may", least=0)

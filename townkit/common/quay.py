@@ -213,10 +213,17 @@ class BuildQuay(LongProject[QuaySite], LaysWay[QuaySite]):
     told: str = "A quay is built"
     told_again: str = "A new quay on the new shore"
     note: str = "It stands {metres} m out from the shore."
-    note_again: str = "It stands {moved} m from the old landing."
+    note_again: str = "It stands {moved} m from the old quay."
+    short: str = ""
+    """On the time line, for the first quay."""
+    short_again: str = ""
+    """On the time line, for a later one."""
+    closing_again: str = ""
+    """What a reader is asked at the end, if a new quay was built where the old one no longer served, and
+    nothing later has a question."""
     quotes: ClassVar[Mapping[str, str]] = {
         "metres": "how far out from the shore it stands",
-        "moved": "how far it is from the landing in use",
+        "moved": "for a later quay, how far it is from the last one",
     }
 
     length: tuple[float, float] = param(guess((110.0, 170.0)), "m", "how long: the least and the most")
@@ -261,11 +268,13 @@ class BuildQuay(LongProject[QuaySite], LaysWay[QuaySite]):
         landings = ground.features_of(Landing)
         if in_use is None or not landings:
             return Options([])
-        again = bool(ask.ever(Quay))
+        quays = ask.ever(Quay)
+        again = bool(quays)
         best = landings[0].best_near(ground, in_use.place, self.again_within if again else self.within)
         if best is None:
             return Options([])
-        moved = float(np.hypot(*np.subtract(best.place, in_use.place)))
+        # As it is told: from the last quay, which the sea or the silt has left, as the old `new_landing`.
+        moved = quays[-1].geom.distance(Point(best.place)) if again else 0.0
         length = float(case.rng.uniform(*self.length))
         out = float(case.rng.uniform(*self.out))
         return Options([QuaySite(best, length, out, moved, again)])
@@ -322,7 +331,10 @@ class BuildQuay(LongProject[QuaySite], LaysWay[QuaySite]):
         quay = tx.add(Quay, title=self.title, geom=edge, draws=draws)
         facts = dict(self.facts(site))
         again = "_again" if site.again else ""
-        tx.tell(Reason(f"{key}.told{again}", facts), Reason(f"{key}.note{again}", facts))
+        short = Reason(f"{key}.short{again}") if (self.short_again if site.again else self.short) else None
+        closing = Reason(f"{key}.closing_again") if site.again and self.closing_again else None
+        title, note = Reason(f"{key}.told{again}", facts), Reason(f"{key}.note{again}", facts)
+        tx.tell(title, note, short=short, closing=closing)
         return [quay]
 
     def link(self, ask: Ask, street: LineString, along: Sequence[Road], own: Polygon) -> LineString | None:
@@ -389,7 +401,12 @@ class BuildQuay(LongProject[QuaySite], LaysWay[QuaySite]):
             f"{key}.note": self.note,
             f"{key}.note_again": self.note_again,
         }
-        return super().sentences(key) | told
+        more = {
+            f"{key}.short": self.short,
+            f"{key}.short_again": self.short_again,
+            f"{key}.closing_again": self.closing_again,
+        }
+        return super().sentences(key) | told | {key: text for key, text in more.items() if text}
 
 
 def places_of(points: Iterable[Iterable[float]]) -> list[Place]:

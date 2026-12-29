@@ -126,8 +126,12 @@ class RaiseStretch(Step[Stretch]):
                 "inside": round(100 * share_inside(ask, part.area)),
             }
             short = Reason(f"{part.key}.short") if by.short else None
+            closing = Reason(f"{part.key}.closing") if by.closing else None
             tx.tell(
-                Reason(f"{part.key}.closed", facts), Reason(f"{part.key}.closed_note", facts), short=short
+                Reason(f"{part.key}.closed", facts),
+                Reason(f"{part.key}.closed_note", facts),
+                short=short,
+                closing=closing,
             )
         return (wall, *gates)
 
@@ -218,6 +222,8 @@ class Enclose(LongProject[Circuit]):
     closed_note: str = "It has {gates} gates. {inside}% of the houses are inside."
     short: str = ""
     """On the time line, when it is closed."""
+    closing: str = ""
+    """What a reader is asked at the end, if it was closed and nothing later has a question."""
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -412,7 +418,8 @@ class Enclose(LongProject[Circuit]):
             f"{key}.postern": self.postern_cause,
         }
         short = {f"{key}.short": self.short} if self.short else {}
-        return super().sentences(key) | own | short
+        closing = {f"{key}.closing": self.closing} if self.closing else {}
+        return super().sentences(key) | own | short | closing
 
 
 def piece_of(line: LineString, start: float, end: float) -> LineString:
@@ -525,6 +532,8 @@ class TakeDown(LaysWay[Standing]):
     told: str = "The wall comes down"
     note: str = "Its line becomes a ring street. {outside}% of the houses were already outside."
     short: str = ""
+    closing: str = ""
+    """What a reader is asked at the end, if nothing later has a question."""
     bends: tuple[float, ...] = param(
         guess((12.5, 5.0, 0.5)), "m", "how far along the ring street its bends are spread, tried in turn"
     )
@@ -574,7 +583,8 @@ class TakeDown(LaysWay[Standing]):
             tx.change(laid[0]).draws = self.draws.draw
         facts: dict[str, Fact] = {"outside": round(100 * (outside[0] if outside else 0))}
         short = Reason(f"{key}.short") if self.short else None
-        tx.tell(Reason(f"{key}.told", facts), Reason(f"{key}.note", facts), short=short)
+        closing = Reason(f"{key}.closing") if self.closing else None
+        tx.tell(Reason(f"{key}.told", facts), Reason(f"{key}.note", facts), short=short, closing=closing)
 
     def ring_along(self, ask: Ask, piece: LineString) -> LineString:
         """Smooth, unless that would clip a yard or the river."""
@@ -592,7 +602,8 @@ class TakeDown(LaysWay[Standing]):
         own = {f"{key}.told": self.told, f"{key}.note": self.note, f"{key}.gone": self.gone}
         own[f"{key}.cleared"] = self.cleared
         short = {f"{key}.short": self.short} if self.short else {}
-        return super().sentences(key) | own | short
+        closing = {f"{key}.closing": self.closing} if self.closing else {}
+        return super().sentences(key) | own | short | closing
 
 
 def meets_a_street(ask: Ask, line: LineString) -> bool:

@@ -56,7 +56,15 @@ TEXT: Row = {"type": "string"}
 OTHER_ROW: Row = {"properties": {"kind": {"type": "string", "not": {"const": "meta"}}, "id": False}}
 
 LOG_LINE = closed(
-    {"year": WHOLE, "id": TEXT, "title": TEXT, "note": TEXT, "short": TEXT},
+    {
+        "year": WHOLE,
+        "id": TEXT,
+        "title": TEXT,
+        "note": TEXT,
+        "short": TEXT,
+        "minor": {"const": True},
+        "part": TEXT,
+    },
     required=["year", "id", "title", "note"],
 )
 

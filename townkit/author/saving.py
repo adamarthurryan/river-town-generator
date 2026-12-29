@@ -5,9 +5,10 @@
 The kernel writes the records and the log. All else that the viewers read of a town is put together here.
 """
 
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from pathlib import Path
 
+from townkit.common.beginning import SENTENCES
 from townkit.common.charts import Charts, SeaBed, grid
 from townkit.common.comers import Comers
 from townkit.common.countryside import Countryside
@@ -15,8 +16,10 @@ from townkit.common.households import Households
 from townkit.common.kinds import Heart
 from townkit.common.widen_street import street_widths
 from townkit.ground.land_rows import currents, land_rows
+from townkit.kernel.change import Act
 from townkit.kernel.export import Json, Row, save
-from townkit.kernel.records import coordinates
+from townkit.kernel.reasons import Words
+from townkit.kernel.records import Mover, coordinates
 from townkit.model.turn import Run
 
 from .scenario import Parts
@@ -38,7 +41,15 @@ def save_town(run: Run, parts: Parts, path: Path, left_out: Collection[str] = ()
         *(row for some in charts for row in some),
     ]
     rows = [row for row in rows if row["kind"] not in left_out]
-    save(run.world, path, parts.words(), meta_of(run, parts), rows)
+    words = parts.words()
+    save(
+        run.world,
+        path,
+        words,
+        {**meta_of(run, parts), "closing": closing(run, parts, words)},
+        rows,
+        part_of(parts),
+    )
 
 
 def meta_of(run: Run, parts: Parts) -> Row:
@@ -67,8 +78,36 @@ def meta_of(run: Run, parts: Parts) -> Row:
         "trades": trades,
         "widths": list(street_widths(run.sorts)),
         "mapgrid": grid(ground),
-        "closing": "",
     }
+
+
+def closing(run: Run, parts: Parts, words: Words) -> str:
+    """What the reader is asked at the end: from the last act told that has a question, or else the
+    scenario's, or the culture's. One that hit nothing has nothing to ask."""
+    for act in reversed(run.world.history.log):
+        if act.told and act.told.closing:
+            return words(act.told.closing)
+    return parts.scenario.closing or parts.culture.closing
+
+
+def part_of(parts: Parts) -> Callable[[Act], str | None]:
+    """Which part of the scenario an act came from, by who did it: the people of the culture, a process of
+    the site, or the times of the context. Wear is a process of the culture. The beginning, which the
+    travellers of every town make, is from none."""
+    of_site = {process.title for process in parts.site.processes}
+
+    def part(act: Act) -> str | None:
+        if act.told and act.told.title.key in SENTENCES:
+            return None
+        match act.by.mover:
+            case Mover.ACTOR:
+                return "culture"
+            case Mover.TIMES:
+                return "context"
+            case Mover.PROCESS:
+                return "site" if act.by.name in of_site else "culture"
+
+    return part
 
 
 def place_row(comers: Comers) -> Row:

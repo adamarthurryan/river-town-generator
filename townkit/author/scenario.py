@@ -50,6 +50,9 @@ class Scenario(Parameters):
     peoples: tuple[Callable[[Site], Culture], ...]
     """The function that makes the culture, and not what it makes: `(northwest_europe.culture,)`. There can be
     only one so far."""
+    closing: str = ""
+    """What a reader is asked at the end of this town, in place of the culture's, if nothing that happened has
+    a question."""
     first: int = param(1000, "year", "when the town begins")
     last: int = param(1750, "year", "when its story ends")
     turn: int = param(5, "years", "from one look at the town to the next", least=1)

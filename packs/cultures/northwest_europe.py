@@ -477,6 +477,8 @@ WALL = Enclose(
     closed="The town is walled",
     closed_note="It has {gates} gates. {inside}% of the houses are inside.",
     short="Wall",
+    closing="The wall still stands. Which streets had to bend to reach a gate? "
+    "Click a house for its history.",
 )
 
 OPEN_GATE = OpenGate(because="A new lane needed a way through the wall")
@@ -489,6 +491,8 @@ UNWALL = TakeDown(
     told="The wall comes down",
     note="Its line becomes a ring street. {outside}% of the houses were already outside.",
     short="Wall down",
+    closing="Can you tell where the wall stood? "
+    "Switch on “What is gone” to check, or click a house for its history.",
 )
 
 
@@ -581,6 +585,14 @@ def merchants(site: Site) -> tuple[Body, ...]:
     quay = BuildQuay(
         because="Ships can lie alongside, where goods had to be carried through the surf",
         draws=Draws(households=guess(70.0), per_year=guess(0.5)),
+        told="A quay is built",
+        note="More goods come by sea, and merchants want the plots behind it.",
+        short="Quay",
+        told_again="A new quay on the new shore",
+        note_again="It stands {moved} m from the old quay, on the shore as it is now.",
+        short_again="New quay",
+        closing_again="The sea once came up to the old quay. Can you find where? "
+        "Switch on “What is gone” to check.",
     )
     # The old odds were 0.95. They hold for the one aim, so a town without a first quay builds none later.
     given = Given(
@@ -643,6 +655,8 @@ def culture(site: Site) -> Culture:
         ),
         farmland=Farmland(planted="strips", dry="Ploughed strips", wet="Water meadow"),
         fields=WALL_FIELDS,
+        closing="This town never had a wall, so nothing marks where the old part ends. Can you tell? "
+        "Switch on “Colour by age” to check.",
     )
     halt = "Travellers rest here, near the crossing" if at_a_crossing else "Travellers rest here"
     c.add(

@@ -13,7 +13,8 @@ from jsonschema import Draft202012Validator
 from shapely import MultiPoint, Polygon
 
 from packs.sites.river import dry_valley, green_valley
-from townkit.author import Farmland, TownName, grown, saving
+from tests.model.toy_times import Earthquake, by_the_stream
+from townkit.author import Farmland, Telling, TownName, grown, saving
 from townkit.author.commands import main
 from townkit.author.growing import grow
 from townkit.author.scenario import Scenario, begin_town, put_together
@@ -172,3 +173,39 @@ def test_a_name_and_what_is_grown_need_their_words() -> None:
         Farmland(planted="vines", dry="Vineyard", wet="Water meadow")  # pyright: ignore[reportArgumentType]
     with pytest.raises(ValueError, match="`wet` says what"):
         Farmland(planted="trees", dry="Olive grove", wet=" ")
+
+
+# ---- What is told (5.3)
+
+
+def test_the_closing_question_is_the_scenarios_or_the_cultures_if_nothing_asks_one(tmp_path: Path) -> None:
+    run = grown_whole("green", 1)
+    path = tmp_path / "hamlet.json"
+    asks = made_anew(SCENARIOS["green"], {"closing": "Where did the first travellers stop?"}, None)
+    saving.save_town(run, put_together(asks), path)
+    assert (
+        json.loads(path.read_text(encoding="utf-8"))[0]["closing"] == "Where did the first travellers stop?"
+    )
+    saving.save_town(run, put_together(SCENARIOS["green"]), path)
+    assert json.loads(path.read_text(encoding="utf-8"))[0]["closing"] == ""
+
+
+def test_the_beginning_is_from_no_part_and_the_acts_of_people_from_the_culture() -> None:
+    run = grown_whole("green", 1)
+    part = saving.part_of(put_together(SCENARIOS["green"]))
+    parts = {act.told.title.key: part(act) for act in run.world.history.log if act.told}
+    assert parts.pop("begin.title") is None
+    assert set(parts.values()) <= {"culture"}
+
+
+def test_the_closing_question_is_that_of_the_last_act_that_hit_something() -> None:
+    asks = Telling(title="It shakes", title_none="It shakes a little", closing="What fell?")
+    run = by_the_stream(nature=(Earthquake(each_year=1000, strength=1, told=asks),), last=1030)
+    run.to_the_end()
+    assert (
+        saving.closing(run, put_together(SCENARIOS["green"]), lambda reason: reason.key)
+        == "earthquake.closing"
+    )
+    calm = by_the_stream(nature=(Earthquake(each_year=1000, strength=0, told=asks),), last=1030)
+    calm.to_the_end()
+    assert saving.closing(calm, put_together(SCENARIOS["green"]), lambda reason: reason.key) == ""

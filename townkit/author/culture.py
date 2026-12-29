@@ -83,6 +83,8 @@ class Culture(Parameters):
     """Without it, a town is called after its scenario and seed."""
     farmland: Farmland | None = None
     """Without it, the viewer has the words of north-west Europe."""
+    closing: str = ""
+    """What a reader is asked at the end of any town of theirs, if nothing that happened has a question."""
 
     def __post_init__(self) -> None:
         super().__post_init__()

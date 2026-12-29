@@ -39,6 +39,10 @@ class Told:
     note: Reason | None
     short: Reason | None = None
     """A word or two, for a mark on a time line."""
+    minor: bool = False
+    """Whether its mark gives way to those of others where they would run into each other."""
+    closing: Reason | None = None
+    """What a reader is asked at the end, if this is the last act told that has a question."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -216,12 +220,22 @@ class Transaction:
         self._store.move_ground(move.after)
         return move
 
-    def tell(self, title: Reason, note: Reason | None = None, *, short: Reason | None = None) -> None:
-        """Puts the act in the log. An act is told once. With `short` it is marked on the time line too."""
+    def tell(
+        self,
+        title: Reason,
+        note: Reason | None = None,
+        *,
+        short: Reason | None = None,
+        minor: bool = False,
+        closing: Reason | None = None,
+    ) -> None:
+        """Puts the act in the log. An act is told once. With `short` it is marked on the time line too, and a
+        `minor` mark gives way to others. `closing` is the question the town ends with, if no later act has
+        one."""
         self._check_open()
         if self._told is not None:
             raise ValueError(f"the act {self.why.key} is told already, as {self._told.title.key}")
-        self._told = Told(title, note, short)
+        self._told = Told(title, note, short, minor, closing)
 
     def give_up(self, text: str) -> NoReturn:
         """Leaves the act and undoes all of it. The code goes on after the `with`."""

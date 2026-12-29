@@ -95,10 +95,12 @@ def test_it_can_be_read_in_one_go() -> None:
     # took some 670 words: three projects (`Enclose`, `OpenGate`, `TakeDown`) and three causes, with what
     # no pack sets on one line. Its texts are many, for a wall names its gates and posterns and says why
     # each is there. The limit was 9100. The quay and places overseas (5.9) took some 250 words, and the quay
-    # as a works in stretches (`stretch`, `each`, `draws`, its step) some 160 more. The limit is 9600.
+    # as a works in stretches (`stretch`, `each`, `draws`, its step) some 160 more. The limit was 9600. The
+    # oasis (5b) and what is told (5.3: `Telling`, and the closing question of a culture, a scenario, a wall
+    # and a quay) took some 200 words, which are texts and cannot be put on one line. The limit is 9900.
     vocabulary, packs, _ = describe().partition(PACKS)
     assert packs
-    assert len(vocabulary.split()) < 9600
+    assert len(vocabulary.split()) < 9900
 
 
 def test_the_command(capsys: pytest.CaptureFixture[str]) -> None:

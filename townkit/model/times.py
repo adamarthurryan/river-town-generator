@@ -26,10 +26,11 @@ What they may know of a town is in `Measures`, and nothing else.
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Literal, Protocol
+from typing import Any, ClassVar, Literal, Protocol
 
 import numpy as np
 
+from townkit.ground.process import Telling
 from townkit.kernel.clock import Clock
 from townkit.kernel.names import not_known
 from townkit.kernel.params import Parameters, guess, param, spot_of
@@ -189,12 +190,18 @@ class Shock(Parameters, ABC):
     exposure: Mapping[str, float] = field(default_factory=dict[str, float])
     """For a toll: which fields of a home make it likelier that it is hit, each with its weight. A home with
     twice the score has twice the chance. Without any, all are alike."""
+    told: Telling | None = None
+    """How the log tells of it. Without it, it is not told. Its sentences may quote `households`: how many
+    went, or came."""
+    facts: ClassVar[tuple[str, ...]] = ("households",)
 
     def __post_init__(self) -> None:
         super().__post_init__()
         if not all(text.strip() for text in (self.name, self.title, self.because)):
             raise ValueError(f"{type(self).__name__}: a shock needs a name, a title and a sentence")
         check_facts(self.name, self.because, ())
+        if self.told:
+            self.told.check(self.name, self.facts)
 
     def __str__(self) -> str:
         return f"the shock '{self.name}'"
@@ -224,8 +231,8 @@ class Shock(Parameters, ABC):
         return Weights(f"the exposure to {self}", self.exposure)
 
     def sentences(self) -> dict[str, str]:
-        """Every sentence that may go on a record as a reason, by its key."""
-        return {self.name: self.because}
+        """Every sentence that may go on a record as a reason, or in the log, by its key."""
+        return {self.name: self.because, **(self.told.sentences(self.name) if self.told else {})}
 
 
 # ---- The context, and how it runs

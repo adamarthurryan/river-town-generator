@@ -292,3 +292,19 @@ Tasks 5b.1 to 5b.4, on the branch `claude/oasis-5b`, one commit each. 5b.5 (a to
   - In seed 2 the long channel of the larger outlet has a bare stretch near its head, where the ground is higher than its water, and its gardens begin below that.
   - `tests/test_tools.py::test_a_page_for_new_towns` fails on this branch before any change of mine; not mended. (It was mended on the main line in 5.2, and the merge keeps that.)
   - `describe` does not list a site's own fields (finding 5).
+
+### The oasis merged
+
+- 5b.1 to 5b.4 came from a branch made before 5.2 and the harbour, and are merged in. The travellers' road takes both: it comes ashore where a quay is, and on the oasis plain it goes by the water (`by_the_draw`). No kept town changed.
+
+### 5.3 Told acts
+
+- Picture: `viewer-5.3-told.png` (best). The viewer page of a new town, the harbour town seed 2 with the sea forced to take its landing, in 1400: "The sea takes part of the town. Houses it takes, ground and all: 43. The shore there now lies up to 110 m further in." Resting the pointer on it says it is from the site. On the time line the first church's mark gave way to the market and the wall, and "Land lost" moved below "New quay".
+- Ported: the old words of an event (title, the words when nothing was hit, note with facts, the mark on the time line, the closing question), the compounds' minor marks, and which part of the scenario an event is from. The viewer was not changed: the saved file now has what the old one had.
+- What nature and the times do was never told before. Now a process or a shock with a `Telling` is: silting (once), the sea taking land (with its words for no house hit). The new fire, storm, earthquake and plague can use it.
+- The closing question is the last one of what happened (the wall, the wall down, a new quay, the sea taking land), or else the scenario's, or the culture's. The kept river towns now end with the culture's question, or with the wall's.
+- **Taken, to confirm:** a process tells how many houses and shops it took (`lost`), not the old list ("3 houses and a street"), which needs English words for plurals in code.
+- **Taken, to confirm:** which part an event is from goes by who did it: people are the culture's, nature the site's, the times the context's. Nothing is the scenario's yet.
+- Mended: a new quay said "It stands 0 m from the old landing". It now says how far it is from the old quay.
+- **Left undone:** the culture's layers (stone, brick, upper floors) are not in the file, and the eras have no note; the oasis processes are not told (the old had none); the first question of one people after another (phase 6).
+- **Odd:** in the forced harbour town, "A market is chartered" is told twice (1190 and 1405): the sea took the first market place, and the ruler laid out another. It reads as if the charter came twice. 5.8 may want other words for a market place built again.

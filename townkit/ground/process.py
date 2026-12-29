@@ -24,13 +24,14 @@ import math
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 
+from townkit.kernel.change import Transaction
 from townkit.kernel.clock import Clock
 from townkit.kernel.params import Parameters
-from townkit.kernel.reasons import check_facts
+from townkit.kernel.reasons import Fact, Reason, check_facts
 
 from .ground import GroundChange
 from .maps import Numbers, locked
@@ -67,6 +68,71 @@ class Falls:
 type Effect = GroundChange | Harm | Falls
 
 
+# ---- How it is told
+
+
+@dataclass(frozen=True)
+class Telling:
+    """How the log tells of what a process or a shock did: the words of the old event.
+
+        Telling(
+            title="The sea takes part of the town",
+            note="Houses lost, ground and all: {lost}. The shore there lies up to {metres} m further in.",
+            title_none="The sea takes a strip of shore",
+            note_none="No house stood there. The shore there lies up to {metres} m further in.",
+            short="Land lost",
+            closing="Part of this town lies under the sea. Can you tell where the shore was cut?",
+        )
+
+    The facts a sentence may quote are those of what it describes: see its `facts`.
+    """
+
+    title: str
+    note: str = ""
+    title_none: str = ""
+    """In place of `title` when it hit nothing. Without it, the title is the same."""
+    note_none: str = ""
+    """In place of `note` when it hit nothing. Without it, the note is the same."""
+    short: str = ""
+    """A word or two for its mark on the time line. Without it, it has none."""
+    closing: str = ""
+    """What a reader is asked at the end, if this was the last thing told that has a question. One that hit
+    nothing asks nothing."""
+    every_time: bool = True
+    """Whether each time it does something is told, or only the first, as when silt begins to settle."""
+
+    def check(self, whose: str, facts: Iterable[str]) -> None:
+        """Refuses an empty title, and a sentence that quotes a fact that is not given."""
+        if not self.title.strip():
+            raise ValueError(f"{whose}: a telling needs a title")
+        for key, sentence in self.sentences(whose).items():
+            check_facts(key, sentence, facts)
+
+    def sentences(self, key: str) -> dict[str, str]:
+        """Its words, by the keys of their reasons."""
+        words = {
+            "told": self.title,
+            "note": self.note,
+            "told_none": self.title_none,
+            "note_none": self.note_none,
+            "short": self.short,
+            "closing": self.closing,
+        }
+        return {f"{key}.{name}": text for name, text in words.items() if text}
+
+    def tell(self, tx: Transaction, key: str, facts: Mapping[str, Fact], hit: bool) -> None:
+        """Puts the act in the log, with the words for when nothing was hit if it hit nothing."""
+        spared = not hit
+        title = f"{key}.told_none" if spared and self.title_none else f"{key}.told"
+        note = f"{key}.note_none" if spared and self.note_none else f"{key}.note" if self.note else None
+        tx.tell(
+            Reason(title, facts),
+            Reason(note, facts) if note else None,
+            short=Reason(f"{key}.short") if self.short else None,
+            closing=Reason(f"{key}.closing") if self.closing and hit else None,
+        )
+
+
 # ---- The contract
 
 
@@ -83,12 +149,19 @@ class Process[Sees](Parameters, ABC):
     """What a reader sees where it took ground away."""
     gained: str = "New ground"
     """The same where there is ground that was not there before."""
+    told: Telling | None = None
+    """How the log tells of it. Without it, it is not told. Its sentences may quote `lost`, the number of
+    houses and shops it took or brought down, and `metres`, how far the shore moved in where it took
+    ground."""
+    facts: ClassVar[tuple[str, ...]] = ("lost", "metres")
 
     def __post_init__(self) -> None:
         super().__post_init__()
         if not all(text.strip() for text in (self.name, self.title, self.because, self.lost, self.gained)):
             raise ValueError(f"{type(self).__name__}: a process needs a name, a title and a sentence")
         check_facts(self.name, self.because, ())
+        if self.told:
+            self.told.check(self.name, self.facts)
 
     def __str__(self) -> str:
         return f"the process '{self.name}'"
@@ -105,8 +178,8 @@ class Process[Sees](Parameters, ABC):
         """
 
     def sentences(self) -> dict[str, str]:
-        """Every sentence that may go on a record as a reason, by its key."""
-        return {self.name: self.because}
+        """Every sentence that may go on a record as a reason, or in the log, by its key."""
+        return {self.name: self.because, **(self.told.sentences(self.name) if self.told else {})}
 
 
 def happens(rng: np.random.Generator, clock: Clock, each_year: float) -> bool:

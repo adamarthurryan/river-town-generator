@@ -50,7 +50,7 @@ from townkit.ground.features import (
 from townkit.ground.field import Field, Places, Sight, Unit, fading
 from townkit.ground.ground import Going, Ground, GroundChange, Layer, slope_of
 from townkit.ground.maps import Counts, Marks, Numbers, Place, cell_centres, cells_at
-from townkit.ground.process import Effect, Harm, Process, happens
+from townkit.ground.process import Effect, Harm, Process, Telling, happens
 from townkit.ground.raster import distance_to, lines_at, noise, pieces_of, read_between, smoothed, ways_from
 from townkit.ground.shapes import polygons_of
 from townkit.ground.site import WATERWAY, Climate, MapSize, Site, WayIn, WaysByLand
@@ -143,6 +143,7 @@ __all__ = [
     "Place",
     "Places",
     "Process",
+    "Telling",
     "Route",
     "Scenario",
     "ShopStreet",

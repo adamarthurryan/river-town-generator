@@ -466,6 +466,8 @@ WALL = Enclose(
     closed="The town is walled",
     closed_note="It has {gates} gates. {inside}% of the houses are inside.",
     short="Wall",
+    closing="Start at a gate and find your way to the congregational mosque. "
+    "Which turnings end in a dead end, and why did people want them to?",
 )
 
 OPEN_GATE = OpenGate(because="A new lane needed a way through the wall")
@@ -542,6 +544,8 @@ def culture(site: Site) -> Culture:
             parts=(("Mashra ", "Wadi ", "Ayn ") if site.has(FLOW) else ("Ayn ",), NAMES_AFTER)
         ),
         farmland=Farmland(planted="trees", dry="Olive grove", wet="Irrigated garden"),
+        closing="Follow a lane until it ends. Whose doors open on it? "
+        "Click the lane, then a house, for their history.",
     )
     c.add(
         Wayfarers(

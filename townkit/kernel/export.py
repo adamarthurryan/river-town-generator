@@ -8,7 +8,7 @@ Nothing of the people in a world is saved. A row with an id is a record, and has
 """
 
 import json
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -34,18 +34,32 @@ type Row = Mapping[str, Json]
 # ---- Saving
 
 
-def save(world: World, path: Path, words: Words, meta: Row | None = None, rows: Iterable[Row] = ()) -> None:
+def save(
+    world: World,
+    path: Path,
+    words: Words,
+    meta: Row | None = None,
+    rows: Iterable[Row] = (),
+    part_of: Callable[[Act], str | None] = lambda act: None,
+) -> None:
     """Writes the world as it is now. `words` finds the sentence for a reason. Nothing is written on an error.
 
-    `meta` is added to the first row, and `rows` come after it. Each of `rows` needs a `kind`.
+    `meta` is added to the first row, and `rows` come after it. Each of `rows` needs a `kind`. `part_of` says
+    which part of the scenario an act that is told came from, such as `site`, for whoever reads the log.
     """
     if world.in_act:
         raise RuntimeError(f"the world cannot be saved in {world.year} while an act is open")
-    everything = [meta_row(world, words, meta or {}), *map(checked, rows), *record_rows(world, words)]
+    everything = [
+        meta_row(world, words, meta or {}, part_of),
+        *map(checked, rows),
+        *record_rows(world, words),
+    ]
     path.write_text("[\n" + ",\n".join(map(as_line, everything)) + "\n]\n", encoding="utf-8")
 
 
-def meta_row(world: World, words: Words, more: Row) -> Row:
+def meta_row(
+    world: World, words: Words, more: Row, part_of: Callable[[Act], str | None] = lambda act: None
+) -> Row:
     """What is known of the whole. Its end is the present date, which is the last one in a finished world."""
     known: Row = {
         "kind": "meta",
@@ -56,20 +70,31 @@ def meta_row(world: World, words: Words, more: Row) -> Row:
         "start": world.clock.first,
         "end": world.year,
         "step": world.clock.step,
-        "log": [log_line(act, words) for act in world.history.log],
+        "log": [log_line(act, words, part_of(act)) for act in world.history.log],
     }
     if taken := sorted(known.keys() & more.keys()):
         raise ValueError(f"the row 'meta' has these from the world, and they cannot be given: {taken}")
     return {**known, **more}
 
 
-def log_line(act: Act, words: Words) -> Row:
+def log_line(act: Act, words: Words, part: str | None = None) -> Row:
     """An act that is told. The key of its title is the `id`, which says what sort of event it was."""
     if act.told is None:
         raise ValueError(f"the act {act.why.key} is not told")
-    title, note, short = act.told.title, act.told.note, act.told.short
-    line = {"year": act.year, "id": title.key, "title": words(title), "note": words(note) if note else ""}
-    return {**line, "short": words(short)} if short else line
+    told = act.told
+    line: dict[str, Json] = {
+        "year": act.year,
+        "id": told.title.key,
+        "title": words(told.title),
+        "note": words(told.note) if told.note else "",
+    }
+    if told.short:
+        line["short"] = words(told.short)
+    if told.minor:
+        line["minor"] = True
+    if part:
+        line["part"] = part
+    return line
 
 
 def checked(row: Row) -> Row:

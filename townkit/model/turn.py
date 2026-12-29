@@ -26,6 +26,8 @@ import time
 from collections.abc import Callable, Iterable, Sequence
 from typing import Any, Protocol
 
+import shapely
+
 from townkit.ground.ground import Ground, GroundChange
 from townkit.ground.process import Effect, Falls, Harm, Process
 from townkit.kernel.change import Transaction
@@ -225,10 +227,20 @@ class Run:
         """One act for each effect, with the process as its source."""
         by = Source(Mover.PROCESS, process.title)
         with self.world.act(by=by, why=Reason(process.name)) as tx:
+            before = {piece.id for piece in tx.ask.view(self.consequences.built)}
             if isinstance(effect, GroundChange):
                 self.consequences.ground_moved(self.world, tx, effect, process)
             else:
                 self.consequences.harmed(self.world, tx, effect, process)
+            told = process.told
+            if told and (told.every_time or not self.was_told(process.name)):
+                lost = len(before - {piece.id for piece in tx.ask.view(self.consequences.built)})
+                facts = {"lost": lost, "metres": shore_moved_in(effect)}
+                told.tell(tx, process.name, facts, hit=lost > 0)
+
+    def was_told(self, key: str) -> bool:
+        """Whether an act of this reason is in the log already."""
+        return any(act.why.key == key and act.told for act in self.world.history.log)
 
     def strike(self, shock: Shock, blow: Blow) -> None:
         """A shift of the conditions holds from now on. The rest is an act, with the times as its source."""
@@ -240,10 +252,28 @@ class Run:
         # Where the homes are, how crowded it is: as things are now, and not as people find them later.
         outlook = Outlook(world, self.fields.used_by(shock.weights) if isinstance(blow, Toll) else Fields([]))
         with world.act(by=Source(Mover.TIMES, shock.title), why=Reason(shock.name)) as tx:
+            before = tx.ask.view(self.consequences.measures).households
             if isinstance(blow, Toll):
                 self.consequences.struck(world, tx, blow, shock, outlook)
             else:
                 self.consequences.came(world, tx, blow)
+            told = shock.told
+            if told and (told.every_time or not self.was_told(shock.name)):
+                households = abs(tx.ask.view(self.consequences.measures).households - before)
+                told.tell(tx, shock.name, {"households": households}, hit=households > 0)
+
+
+# ---- What is told
+
+
+def shore_moved_in(effect: Effect) -> float:
+    """How far the shore lies further in, in metres, where a move of the ground took land: the furthest any
+    corner of what was lost lies from the water before. Nothing, for any other effect."""
+    if not isinstance(effect, GroundChange) or effect.lost.is_empty:
+        return 0.0
+    water = effect.before.water_outline
+    corners = shapely.points(shapely.get_coordinates(effect.lost.boundary))
+    return round(float(shapely.distance(water, corners).max()))
 
 
 # ---- When somebody gets round to it

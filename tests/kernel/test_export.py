@@ -142,6 +142,28 @@ def test_the_log_is_written_from_the_acts_that_are_told(tmp_path: Path) -> None:
     ]
 
 
+def test_a_line_of_the_log_says_if_its_mark_gives_way_and_which_part_it_is_from(tmp_path: Path) -> None:
+    world = new_world()
+    with world.act(by=RAIN, why=WET) as tx:
+        tx.tell(Reason("flood.title"), short=Reason("flood.short"), minor=True, closing=Reason("flood.asks"))
+    add_spring(world)
+    path = tmp_path / "world.json"
+    save(world, path, words, part_of=lambda act: "site")
+    [meta, _] = json.loads(path.read_text(encoding="utf-8"))
+    # The closing question is not written with the act: whoever saves the town picks one.
+    assert meta["log"] == [
+        {
+            "year": 1200,
+            "id": "flood.title",
+            "title": "<flood.title>",
+            "note": "",
+            "short": "<flood.short>",
+            "minor": True,
+            "part": "site",
+        }
+    ]
+
+
 def test_nothing_of_the_people_is_saved(tmp_path: Path) -> None:
     world = new_world()
     with world.act(by=RAIN, why=WET) as tx:
