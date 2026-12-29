@@ -207,6 +207,14 @@ def test_frontage_is_not_lacking_while_good_places_are_free() -> None:
     assert COMMUNE.aims[0].when.look(eyes, commune_of(world)).size == 0
 
 
+def test_who_came_this_year_and_found_a_home_seeks_no_more() -> None:
+    # Else a lane was cut for them after they had settled, and often nobody came to live on it.
+    world, came = settled(90)
+    housed = [one for one in came if home_of(world.ask, one) is not None]
+    assert housed and all(one.start == world.ask.year for one in housed)
+    assert set(seekers(world.ask, None)) == {one for one in came if home_of(world.ask, one) is None}
+
+
 def test_frontage_is_lacking_when_those_who_seek_find_no_place_that_will_do() -> None:
     world, _ = settled(90)
     assert seekers(world.ask, None)

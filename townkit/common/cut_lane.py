@@ -367,12 +367,9 @@ def spread(cells: Cells, scores: Numbers, apart: float) -> list[int]:
 
 
 def seekers(ask: Ask, craft: Craft | None) -> list[Household]:
-    """Those of a craft, or of none, who seek a home this turn: who came this year, or who have none."""
-    return [
-        one
-        for one in ask.standing(Household)
-        if one.craft is craft and (one.start == ask.year or home_of(ask, one) is None)
-    ]
+    """Those of a craft, or of none, who seek a home: who have none. One who came this year and has found a
+    home already seeks no more, and a lane cut now would not be for him."""
+    return [one for one in ask.standing(Household) if one.craft is craft and home_of(ask, one) is None]
 
 
 @dataclass(frozen=True, eq=False)

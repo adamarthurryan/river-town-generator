@@ -1091,6 +1091,22 @@ Everything that fills a town in, short of its great events. Ported from `Town` p
 >
 > **Not caught, and odd:** a yard may keep thin inlets where a neighbour's plot reaches in, as the old ones did (seen in seed 1). Seed 3's first church came in 1015, with 8 households, at a chance of under 1% in a turn; that is the old rule. The reason of a church is often "Price of the plots: 0.8, average 1.4", which is true and reads oddly. The name of a church covers it in a whole map no more, but the name may stand on houses below the yard.
 
+> **Mended after 4.3b: lanes nobody needed.**
+>
+> - **What was wrong.** `seekers` (`cut_lane.py`) counted all who came this year as seeking a home, also once they had found one. A want is looked at again when its turn comes (`Want.as_it_is`), and homes are wanted with a patience of 0.5 years, the commune's lane with 3 and the ruler's with 9. So nearly always the newcomers had settled first, on the best free places, and then still counted as seekers against the places left. The lack only grew by their settling. Of the lanes cut by `frontage` to 1750, 15 of 20 in seed 1, 32 of 40 in seed 2 and 18 of 24 in seed 4 were cut after every seeker of the turn had a home. A lane then served only those who came later, and late in a town few came: in seed 2, 16 of its 40 lanes never had a plot. Both actors answered the same settled newcomers, so the commune and the ruler often cut one each in a turn: in 5, 9 and 5 turns. Now in 1, 1 and 1.
+> - **What was done.** A seeker is one who has no home (`seekers`, for `few_free_places` and `better_behind` alike). One test, `test_who_came_this_year_and_found_a_home_seeks_no_more`, fails without it. The margin and the giving up of lanes are untouched (row 392).
+> - **Numbers,** to 1750 (pieces of street not worn by travellers, as R4.a counts them; empty: nobody lives on it at the end; half: of homes, within so many metres of the heart, when there were 175):
+>
+> | Seed | Homes | Pieces, before → after | Empty at the end | Half within at 175 homes | Seconds |
+> | --- | --- | --- | --- | --- | --- |
+> | 1 | 343 | 24 → 22 | 6 → 6 | 149 → 187 m | 16.5 → 16.4 |
+> | 2 | 323 | 48 → 19 | 23 → 4 | 175 → 171 m | 21.8 → 16.3 |
+> | 3 | 172 | 6 → 7 | 2 → 1 | (167 → 160 m at 172) | 10.0 → 10.3 |
+> | 4 | 226 | 26 → 17 | 15 → 4 | 174 → 165 m | 15.9 → 14.3 |
+>
+> Over seeds 1 to 8, 72 of 162 pieces were empty at the end, and now 27 of 105. Homes are the same in every seed. Seed 1 is less close at 175 homes, for its first lane comes in 1200 and not 1150: a lane is now cut early only in turns in which the commune gets round to it before the newcomers settle. The three kept towns were saved again. The quick set passes.
+> - **Not mended, for the user** (a question of design, not a fault of code): some lanes are still cut that nobody takes, as in seed 7, where 7 of 9 pieces are empty (6 of 12 before), up the slope north of the town. Two causes. (1) Ground behind the streets is read as if from the front of the nearest street (`CutLane.behind`, as the old `fields.behind`), so the walk down the lane is not counted. That promises more than the lots on the lane give, by about as much as the margin: in seed 7 the best ground behind scored 1.9 against 1.1 for the best free place, a lane was cut, and in the next turn the best free place, lane lots included, scored 0.9. So the lack stays, and the next turn cuts another. (2) The walks are worked out once a turn, so lots on a lane cut in this turn read as off the street, and its seekers settle elsewhere; the lane is taken up, if at all, from the next turn. Weighing lane places as a home does (`CutLane(weighs_as=HOME)`) was tried and is not the answer: fewer empty lanes in seeds 1, 2 and 4, but 17 of 23 empty in seed 7, and seed 1 at 252 m.
+
 ---
 
 ### Phase 5: great works, nature and the times
