@@ -500,7 +500,8 @@ class Silting(Process[Ground]):
         left = MultiPolygon([one for one in shapely.get_parts(left).tolist() if isinstance(one, Polygon)])
         if left.area < 1:
             return [settled]
-        up = settled.after.raise_(left, to=ground.water_level + self.comes_up, wet=True)
+        dry = round(year + self.dries)
+        up = settled.after.raise_(left, to=ground.water_level + self.comes_up, wet=True, dry=dry)
         state.marsh.append((year, up.gained))
         return [settled, up]
 

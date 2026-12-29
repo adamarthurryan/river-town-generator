@@ -93,6 +93,8 @@ class Land:
     comes by water goes on by land from here. It may be in the water of a crossing: nothing stands on it."""
     ways_in: tuple[WayIn, ...]
     """One or more. The first tracks run between them, and a context lets its routes come in by them."""
+    water_name: str = ""
+    """What people call the water: the site's `water_name`."""
 
 
 class WaysByLand(Parameters):
@@ -222,7 +224,7 @@ class Site(Parameters, ABC):
             if fault := fault_of_way(ground, way):
                 raise ValueError(f"{whose}: the way in by {way.by} at {way.place} {fault}")
         self._check_promises(whose, ground, ways)
-        return Land(ground, start, ways)
+        return Land(ground, start, ways, self.water_name)
 
     def _check_promises(self, whose: str, ground: Ground, ways: tuple[WayIn, ...]) -> None:
         """What is there and what was said must be the same, or `has` gives a wrong answer."""

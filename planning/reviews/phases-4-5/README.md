@@ -183,3 +183,14 @@ Decisions taken on the way are marked **taken, to confirm**. Each says what was 
 - **Left undone:** places overseas, their names and their weight by sea (5.9); the field `exposed` and the storm (5.4); the sea in the saved file, so the web viewer shows no water on a coast yet (5.7 or 5.10). The merchants' bids are the old `buys`.
 - **Odd:** the silt band is as wide along the open coast as a fifth of the rise allows, which in 160 years is some 30 m. The old silt did the same. The town's heart stays by the first landing as the shore moves away from it.
 
+
+### 5.7 Ground gained and lost
+
+- Picture: `sea-took-the-landing-2.png` in this folder (best). The small harbour town, seed 2, close up, in 1395 (left) and 1400 (right), with the sea forced to take all within 110 m of the landing in 1400. Made by `sea_took_the_landing.py` here, with `townkit look`. The houses, plots, streets and church on that ground are gone; plots on its edge keep what is left of them. The heart is found again on the main street. Below the bite three plots are left on a piece of street that no longer reaches the town: those are for 5.8. The two halves are framed on their hearts, so they do not line up.
+- What stood on ground that is now water ends, by the process, for its reason ("A storm tide took the shore by the landing in one night"). This was there since 3.5. New here: the sea as records, drawn anew each time the shore moves, and the depth of its bed as the old row `depth`, so the web viewer can show the coast of each year; and the year new ground dries (silt: 60 years on). The river towns are the same.
+- Forced on seeds 1 to 3: some 60 houses, 35 plots, 3 or 4 streets, the church and the heart lost in each. The rules find 3 plots with no way out (seed 2), and nothing else. No walls, so no `gate`. The real small town, seeds 1 to 3: the rules find nothing; 26, 26 and 11 s.
+- **Taken, to confirm:** the sea is records, as in the old file, made by "the sea" when the town begins and replaced at each move of the shore. The other way was rows outside the records, which the viewer does not read.
+- **Taken, to confirm:** pieces of new ground under 120 m2 and of lost ground under 40 m2 are not recorded, as in the old generator.
+- **Odd:** the ways in by sea come ashore at the site's first start. When the sea takes that, travellers try and give up every turn, and seed 1 took 54 s of its 60. For 5.8 or 5.9: they should come in at the landing, which moves with the shore.
+- **Odd:** the sea shifts every id by one, and the small harbour town grows a little otherwise (334 households in seed 1, from 338). Something orders or names by id.
+- **Not done:** I have not opened the viewer in a browser; the rows are those the old harbour files had.

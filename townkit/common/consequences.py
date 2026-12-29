@@ -9,6 +9,7 @@ toll. Here it is carried out, by rules that hold for every kind of thing and ask
 - What stands on a plot or in a yard that is gone is gone with it.
 - An address follows the street: whoever faced it faces the nearest piece that is left. If there is none,
   it is the nearest street.
+- Ground that was gained or lost is recorded, and so is the sea, anew each time its shore moves.
 
 **Nothing is mended here.** Streets that are cut in two stay so, and nobody is given a home. People want that,
 and see to it: see `docs/redesign/3-direction-b-actors.md`, "Wants that are always there".
@@ -24,15 +25,17 @@ import shapely
 from shapely import LineString, Polygon
 from shapely.geometry.base import BaseGeometry
 
+from townkit.ground.features import Shore
 from townkit.ground.field import Places
 from townkit.ground.ground import Ground, GroundChange
 from townkit.ground.process import Falls, Harm, Process
 from townkit.ground.shapes import GRID, largest
+from townkit.ground.site import Land
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import NOT_BY_HAND, Transaction
 from townkit.kernel.params import Parameters, guess, param
 from townkit.kernel.reasons import Reason
-from townkit.kernel.records import Record
+from townkit.kernel.records import Mover, Record, Source
 from townkit.kernel.views import View, view
 from townkit.kernel.world import World
 from townkit.model.actors import Actor
@@ -81,6 +84,31 @@ def built(ask: Ask) -> tuple[Piece, ...]:
     )
 
 
+# ---- The sea
+
+
+def the_sea_as_found(world: World, land: Land) -> None:
+    """The sea is recorded as the first people found it, if the land has one. It is drawn anew each time
+    the shore moves (`chart_the_sea`), so the saved file shows the coast of each year."""
+    if not land.ground.features_of(Shore):
+        return
+    title = land.water_name[:1].upper() + land.water_name[1:]
+    with world.act(by=Source(Mover.PROCESS, land.water_name), why=Reason("sea.found")) as tx:
+        for outline in land.ground.water_outline.geoms:
+            tx.add(Sea, title=title, geom=outline)
+
+
+def chart_the_sea(tx: Transaction, ground: Ground) -> None:
+    """The sea as it is on this ground, in place of what it was. Nothing, where no sea was recorded."""
+    old = tx.ask.standing(Sea)
+    if not old:
+        return
+    for one in old:
+        tx.end(one)
+    for outline in ground.water_outline.geoms:
+        tx.replace(old, Sea, title=old[0].title, geom=outline)
+
+
 # ---- What becomes of it
 
 
@@ -93,6 +121,15 @@ class InATown(Parameters):
     )
     shortest: float = param(
         guess(8.0), "m", "a piece of a street that is shorter goes with the rest", least=0
+    )
+    least_gained: float = param(
+        guess(120.0), "m2", "a piece of new ground that is smaller is not recorded (old `gained`)", least=0
+    )
+    least_lost: float = param(
+        guess(40.0),
+        "m2",
+        "a piece of lost ground that is smaller is not recorded (old `losses.take`)",
+        least=0,
     )
 
     @property
@@ -109,11 +146,13 @@ class InATown(Parameters):
         self, world: World, tx: Transaction, change: GroundChange, process: Process[Any]
     ) -> None:
         tx.move_ground(change)
-        for outline in change.gained.geoms:
-            tx.add(NewGround, title=process.gained, geom=outline)
-        for outline in change.lost.geoms:
+        for outline in [one for one in change.gained.geoms if one.area > self.least_gained]:
+            tx.add(NewGround, title=process.gained, geom=outline, dry=change.dry)
+        for outline in [one for one in change.lost.geoms if one.area > self.least_lost]:
             first, now = world.clock.first, world.year
             tx.add(LostGround, title=process.lost, geom=outline, start=first, end=now, why=tx.why)
+        if not (change.lost.is_empty and change.gained.is_empty):
+            chart_the_sea(tx, change.after)
         if not change.lost.is_empty:
             self.clear(tx, shapely.buffer(change.lost, self.margin))
 

@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Phase 4 is done: tasks 4.0 to 4.11, R4.a (rows 392, 393), the mends after 4.9b, and its end, held against batches of eight towns. The count of the code said stop and simplify (2.2 times what it replaced, with the packs); the lead held that stop: the three ways to lay a road are one ("Simplified before phase 5"), and the count is 2.21. 5.6, the harbour site, is done. Next is 5.1.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Phase 4 is done: tasks 4.0 to 4.11, R4.a (rows 392, 393), the mends after 4.9b, and its end, held against batches of eight towns. The count of the code said stop and simplify (2.2 times what it replaced, with the packs); the lead held that stop: the three ways to lay a road are one ("Simplified before phase 5"), and the count is 2.21. 5.6, the harbour site, and 5.7, ground gained and lost, are done. Next is 5.1.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -1392,6 +1392,21 @@ Everything that fills a town in, short of its great events. Ported from `Town` p
 > - **The saved file has no sea.** `land_rows` tells a river only, and the old file had the sea as records, with the depth of the bed (`depth`). So the web viewer shows no water for a coast; `look` does. For 5.7 or 5.10.
 >
 > **Measured:** making the land 0.7 s (old 0.95). Nature in a town of 600 years 2.5 to 2.8 s, most of it the shelter, worked out anew at each rise. The small town grows in 26, 28 and 11 s (seeds 1 to 3).
+
+> **Handover, 5.7.** Made: the sea as records, `the_sea_as_found` and `chart_the_sea` in `townkit/common/consequences.py`; the bed of the sea for the viewer, `SeaBed` in `townkit/common/charts.py`; `dry` on `Ground.raise_` and `GroundChange`; `water_name` on `Land`. Tests are in `tests/common/test_sea.py`, on the hand-made island. The kernel and `townkit/model` were not opened.
+>
+> - **Most of the task was there already.** `InATown.ground_moved` (3.5) moved the ground, recorded what was lost and gained, and ended what stood on lost ground by the rules of `consequences.py`, in an act whose source is the process and whose reason is its `because`. 5.7 adds what the old `gained`, `losses.take` and `shore.chart` did besides, and nothing that mends.
+> - **The sea is records**, as in the old file: kind `sea`, title the site's `water_name` ("The sea"). The first are made before the travellers come (`begin`), by the process `the sea`, "As the first people here found it" (`sea.found`, a default sentence). Each move that loses or gains ground ends them and makes the new ones, which replace them. A move of the bed alone (`settle`) leaves them. Only a ground with a `Shore` has them: a river keeps its `river` rows.
+> - **The bed is a row** `depth`, as the old file had it: at each turn in which the ground moved, one sign a point on the grid of the maps, 0 to z for 0 to 9 m. The web viewer reads both as it did the old harbour's. I have not opened it in a browser.
+> - **New ground keeps the year it dries.** `raise_(..., wet=True, dry=year)`; the ground does not dry by itself, so the process says when it will. `Silting` gives `year + dries`. The draining itself is the later `raise_(wet=False)`, as before.
+> - **Ported:** pieces of new ground of 120 m2 or less and of lost ground of 40 m2 or less are not recorded (old `gained`, `losses.take`). Named params on `InATown`, guesses.
+>
+> **What the next tasks should know:**
+>
+> - **5.8:** forced with the sea taking 110 m round the landing in 1400 (`planning/reviews/phases-4-5/sea_took_the_landing.py`), each town lost some 60 houses, 35 plots, 3 or 4 streets, its church and its heart. In the same turn the travellers found a new heart and the households new homes (none was without one by 1600). The rules found 3 plots with no way out in seed 2, on a piece of street cut off south of the bite; none in seeds 1 and 3. No walls, so no `gate`.
+> - **5.8 or 5.9: the ways in by water end at `land.start`.** When the start is under water, the travellers try every turn and give up ("no way over land from Tolland to Fenmarch"), 36 to 39 times a seed. That costs 13 to 27 s: seed 1 took 54 s against 26. They should come in at the landing, which moves.
+> - **The ids of a harbour town are one higher** after the sea, and the small harbour town grows a little otherwise (334, 316, 170 households, from 338, 316, 169). Something orders or names by id. The river towns are the same.
+> - The heart that the sea took ends; nothing moves it. `find_heart` found another in the same turn.
 
 ---
 

@@ -439,12 +439,16 @@ class Ground:
         )
         return self._change_to(after, polygons_of(shapely.intersection(self.water_outline, self.outline)))
 
-    def raise_(self, area: BaseGeometry, to: float, *, wet: bool) -> "GroundChange":
+    def raise_(self, area: BaseGeometry, to: float, *, wet: bool, dry: int | None = None) -> "GroundChange":
         """The ground in an area lies at an elevation or higher, and what water was there is gone.
 
         `wet` says whether it floods from now on, as marsh does. To drain marsh, raise it with `wet=False`.
+        `dry` is the year by which wet ground will be drained, if that is known: the ground does not change by
+        itself, so whoever drains it says so, and the records of the new ground keep the year.
         Where something was laid on it, no rock is within reach and no wood stands.
         """
+        if dry is not None and not wet:
+            raise ValueError(f"ground that is dry now will not be dry by {dry}: give `dry` with `wet=True`")
         area = self._checked_on_map(area)
         if not (np.isfinite(to) and to > self.water_level):
             raise ValueError(
@@ -466,11 +470,11 @@ class Ground:
             wood=np.where(laid_on, np.minimum(self.wood, 0), self.wood),
             from_site=False,
         )
-        return self._change_to(after, area)
+        return self._change_to(after, area, dry)
 
-    def _change_to(self, after: "Ground", area: MultiPolygon) -> "GroundChange":
+    def _change_to(self, after: "Ground", area: MultiPolygon, dry: int | None = None) -> "GroundChange":
         """The change, once each feature has said what becomes of it."""
-        change = GroundChange(self, after, area)
+        change = GroundChange(self, after, area, dry)
         moved = [feature.after_move(change) for feature in self.features]
         if all(now is feature for now, feature in zip(moved, self.features, strict=True)):
             return change
@@ -534,6 +538,8 @@ class GroundChange:
     """With its features as the move left them. A crossing may have grown wider, or be gone."""
     area: MultiPolygon
     """All that was asked for, whatever was there."""
+    dry: int | None = None
+    """The year by which what was gained will be dry enough to use, if it is marsh now and that is known."""
 
     @cached_property
     def lost(self) -> MultiPolygon:

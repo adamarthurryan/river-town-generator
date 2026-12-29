@@ -11,7 +11,8 @@ in a turn sees the town as it was when all looked round. So who settles in the s
 found would not know where it is.
 
 So all this is done before the first turn, and it is all that is done before it. Its records have the first
-year. Travellers go on wanting ways as the town grows, and then they wait like all others.
+year. The sea, if there is one, is recorded as they found it. Travellers go on wanting ways as the town
+grows, and then they wait like all others.
 """
 
 from townkit.ground.site import Land
@@ -21,6 +22,7 @@ from townkit.model.actors import Actor, bring_in
 from townkit.model.turn import Run
 
 from .comers import bring_comers, who_comes
+from .consequences import the_sea_as_found
 from .kinds import Heart
 from .wear import Wear
 from .wear_road import Wayfarers
@@ -28,15 +30,16 @@ from .wear_road import Wayfarers
 SENTENCES = {
     "comers.came": "They came by here before there was a town",
     "people.came": "They were here when the town began",
+    "sea.found": "As the first people here found it",
     "begin.title": "Travellers stop here",
     "begin.note": "Their roads were here before the town.",
     "traffic.counted": "So many go by here",
     "plot.sold": "The heirs were outbid for the plot when the house was worn out",
     "plot.bought": "Built again by who outbid the heirs for the plot",
 }
-"""Why those are there who came before the first turn, what a reader is told of the first year, why a
-street has a number (`walking.count_traffic`), and why a plot changed hands (`change_hands.py`). A pack may
-give other words."""
+"""Why those are there who came before the first turn, and the sea (`consequences.the_sea_as_found`), what
+a reader is told of the first year, why a street has a number (`walking.count_traffic`), and why a plot
+changed hands (`change_hands.py`). A pack may give other words."""
 
 
 class NoTownError(Exception):
@@ -58,6 +61,7 @@ def begin(run: Run, land: Land) -> None:
         if isinstance(process, Wear):
             process.check_materials(run.sorts)
     arrivals = who_comes(world, land, run.context, sort.nearby)
+    the_sea_as_found(world, land)
     with world.act(by=Source(Mover.TIMES, run.context.name), why=Reason("comers.came")) as tx:
         bring_comers(tx, bring_in(world, tx, sort), land, arrivals)
     [travellers] = [actor for actor in world.ask.standing(Actor) if actor.sort is sort]

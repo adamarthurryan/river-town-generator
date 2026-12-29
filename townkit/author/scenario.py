@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from functools import partial
 
 from townkit.common.beginning import SENTENCES, begin, bring_people
-from townkit.common.charts import Charts
+from townkit.common.charts import Charts, SeaBed
 from townkit.common.consequences import IN_A_TOWN
 from townkit.common.fields import fields_of_every_town
 from townkit.common.households import emitted_fields
@@ -119,6 +119,7 @@ class Parts:
             noted=(
                 partial(count_traffic, walking=self.culture.walking),
                 Charts(self.fields, self.culture.maps),
+                SeaBed(),
             ),
             watcher=watcher,
         )
