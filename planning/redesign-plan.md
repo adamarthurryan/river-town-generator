@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Tasks 4.0 and 4.1 are done. Work stops at R4.a (`planning/reviews/r4a-lanes/README.md`) until the user has looked.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Tasks 4.0 and 4.1 are done, and R4.a is held (row 392). Next is 4.2.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -12,7 +12,7 @@ Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are d
 2. Grow a town and look at it: `python -m townkit grow rivertown --seed 1`, `python -m http.server -d web`, `http://localhost:8000/grown/`. Then `python -m townkit try rivertown --seeds 1-3`, and `explain` on one house.
 3. Read, in this order: `CLAUDE.md`; `DECISIONS.md` from row 350; this plan, down to "Standards", and phase 4; `planning/reviews/r3d-trial/README.md`; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md`, `7-authoring-format.md`. For lanes, `docs/how-it-works.md` where it tells of them, and the lane cut in `rivertown/`.
 4. The handover notes stand under their tasks, and are long. Read those of the tasks that yours leans on. For 4.1: 3.2, 3.4 and 3.7.
-5. Begin with 4.0 and 4.1. **Then stop, and show the user the towns (R4.a).**
+5. 4.0 and 4.1 are done, and R4.a is held (row 392). Go on with 4.2, then the rest of phase 4 in turn. For lanes, read the handover of 4.1.
 
 **How the work is run:**
 

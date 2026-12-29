@@ -1,5 +1,7 @@
 # R4.a: lanes
 
+**Held Dec 29, 2026.** Go on with phase 4, as recommended in all three questions (row 392).
+
 For the stop after task 4.1 of `planning/redesign-plan.md`. Every number comes from [lanes.py](lanes.py). "Ribbon" is the new generator as it was before lanes (task 4.0), "old" is `rivertown/`.
 
 In one sentence: **the ribbon becomes a town.** Lanes run back from the main street near the heart and fill with houses, and at 175 homes half the homes live as close to the middle as in the old town.
