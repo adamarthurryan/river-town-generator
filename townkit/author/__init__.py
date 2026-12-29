@@ -28,12 +28,23 @@ from townkit.common.take_plot import Buys, TakePlot
 from townkit.common.walking import Errand, Walking
 from townkit.common.wear_road import Wayfarers, WearRoad
 from townkit.common.widen_street import WidenStreet, busy_streets
-from townkit.ground.features import CROSSING, FLOW, SHORE, Bluff, Crossing, Feature, Flow, Shore
+from townkit.ground.features import (
+    CROSSING,
+    FLOW,
+    LANDING,
+    SHORE,
+    Bluff,
+    Crossing,
+    Feature,
+    Flow,
+    Landing,
+    Shore,
+)
 from townkit.ground.field import Field, Places, Sight, Unit, fading
-from townkit.ground.ground import Going, Ground, Layer, slope_of
+from townkit.ground.ground import Going, Ground, GroundChange, Layer, slope_of
 from townkit.ground.maps import Counts, Marks, Numbers, Place, cell_centres, cells_at
 from townkit.ground.process import Effect, Harm, Process, happens
-from townkit.ground.raster import noise, smoothed
+from townkit.ground.raster import distance_to, lines_at, noise, pieces_of, read_between, smoothed, ways_from
 from townkit.ground.shapes import polygons_of
 from townkit.ground.site import WATERWAY, Climate, MapSize, Site, WayIn, WaysByLand
 from townkit.kernel.capabilities import Capability
@@ -51,6 +62,7 @@ __all__ = [
     "FAITH",
     "FLOW",
     "HEART",
+    "LANDING",
     "POWER",
     "SHORE",
     "TRADE",
@@ -91,11 +103,13 @@ __all__ = [
     "Given",
     "Going",
     "Ground",
+    "GroundChange",
     "Growth",
     "Harm",
     "Households",
     "JoinPlots",
     "LandValue",
+    "Landing",
     "LetShops",
     "Layer",
     "MapSize",
@@ -140,6 +154,11 @@ __all__ = [
     "households",
     "nobody_uses",
     "noise",
+    "pieces_of",
+    "read_between",
+    "lines_at",
+    "distance_to",
+    "ways_from",
     "param",
     "polygons_of",
     "slope_of",

@@ -10,7 +10,7 @@ from typing import Any, ClassVar
 import numpy as np
 import shapely
 
-from townkit.ground.features import FLOW
+from townkit.ground.features import FLOW, LANDING, Landing
 from townkit.ground.field import NOT_SAID, PER_HUNDRED, PERCENT, Field, Places, Sight, Unit, fading
 from townkit.ground.maps import Numbers
 from townkit.kernel.ask import Ask
@@ -112,6 +112,30 @@ class FlowBelow(Field):
             return np.zeros(len(places))
         below = [sight.ground.metres_below((east, south), places.middles) for east, south in centres.tolist()]
         return np.clip(np.min(below, axis=0) / self.far, -1, 1)
+
+
+class NearLanding(Field):
+    """In a straight line, as the old field: ships are seen from afar, and goods are carried the short way."""
+
+    name: str = "landing"
+    meaning: str = "how near the place is where boats come in: 1 there, 0 far from it"
+    low: str = "Far from the landing"
+    high: str = "At the landing"
+    measures: str = "Nearness to where boats come in"
+    unit: ClassVar[Unit] = PER_HUNDRED
+
+    reach: float = param(guess(90.0), "m", "how far from the landing about a third is left", least=1)
+
+    @property
+    def requires(self) -> tuple[Capability, ...]:
+        return (LANDING,)
+
+    def at(self, sight: Sight, places: Places) -> Numbers:
+        landings = sight.ground.features_of(Landing)
+        if not landings:
+            return np.zeros(len(places))
+        metres = np.min([np.hypot(*(places.middles - landing.place).T) for landing in landings], axis=0)
+        return fading(np.asarray(metres, float), self.reach)
 
 
 # ---- Of the walk to a centre, and of the street in front
@@ -317,6 +341,7 @@ def fields_of_every_town(
         Flood(),
         Water(),
         FlowBelow(),
+        NearLanding(),
         *to_centres,
         Centrality(walking=walking),
         Passers(walking=walking),

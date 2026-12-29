@@ -6,10 +6,12 @@ The numbers come from the old generator, `scenarios/cultures/northwest-europe.to
 for any of them, so all are guesses here too.
 """
 
+from packs.traditions import waterside
 from townkit.author import (
     CROSSING,
     FAITH,
     FLOW,
+    LANDING,
     Aim,
     BackToField,
     Body,
@@ -250,6 +252,10 @@ def tanner(site: Site) -> Craft:
     if site.has(FLOW):
         needs["flow.below"] = guess(1.2)
         because = "Hides need running water, and nobody upstream wants the smell"
+    elif site.has(LANDING):
+        # There is no downstream on a coast: people keep the smell from the landing.
+        needs["landing"] = guess(-1.2)
+        because = "Hides need water, and the smell keeps other people away"
     else:
         because = "Hides need water, and the smell keeps other people away"
     home = TakePlot(
@@ -359,20 +365,61 @@ LAND_VALUE = LandValue(
 )
 
 
+def by_the_sea(site: Site) -> tuple[Craft, ...]:
+    """The old `[on.sea]`: merchants, fishers and shipwrights, of `packs/traditions/waterside.py`."""
+    if not site.has(LANDING):
+        return ()
+    return waterside.crafts(
+        form=STRIPS,
+        way_margin=OWN_LANE_MARGIN,
+        merchant=waterside.Named(
+            title="Merchant",
+            house=craft_house("merchant's house", "warehouse", "Merchant"),
+            because="Goods come ashore here, and the long plot has room for a warehouse",
+            share=guess(0.05),
+        ),
+        fisher=waterside.Named(
+            title="Fisher",
+            house=craft_house("fisher's house", "net shed", "Fisher"),
+            because="Boats can be pulled up on the shore, and nets dried beside it",
+            share=guess(0.045),
+        ),
+        shipwright=waterside.Named(
+            title="Shipwright",
+            house=craft_house("shipwright's house", "boat shed", "Shipwright"),
+            because="Hulls are built on open ground close to the water",
+            share=guess(0.012),
+        ),
+    )
+
+
+def first_words(site: Site) -> tuple[str, str, tuple[str, ...]]:
+    """How the founding is told, and the last parts of the name of a town: by a ford, a beach, or neither."""
+    if site.has(CROSSING):
+        return (
+            "A few houses at the ford",
+            "Travellers already cross here.",
+            ("ford", "wade", "bridge", "hythe"),
+        )
+    if site.has(LANDING):
+        return (
+            "A few huts above the beach",
+            "Boats already come ashore here.",
+            ("mouth", "haven", "ness", "wick"),
+        )
+    return "A few houses where tracks meet", "Travellers already rest here.", ("ton", "ham", "stead")
+
+
 def culture(site: Site) -> Culture:
     at_a_crossing = site.has(CROSSING)
+    title, note, last_parts = first_words(site)
     c = Culture(
         name="northwest_europe",
         materials=MATERIALS,
         worn="Worn out and pulled down",
         land_value=LAND_VALUE,
         maps={"land_value": "Land value", "nuisance": "Nuisance"},
-        words={
-            "begin.title": "A few houses at the ford" if at_a_crossing else "A few houses where tracks meet",
-            "begin.note": "Travellers already cross here."
-            if at_a_crossing
-            else "Travellers already rest here.",
-        },
+        words={"begin.title": title, "begin.note": note},
         town_name=TownName(
             parts=(
                 (
@@ -389,7 +436,7 @@ def culture(site: Site) -> Culture:
                     "Marl",
                     "Cope",
                 ),
-                ("ford", "wade", "bridge", "hythe") if at_a_crossing else ("ton", "ham", "stead"),
+                last_parts,
             )
         ),
         farmland=Farmland(planted="strips", dry="Ploughed strips", wet="Water meadow"),
@@ -425,7 +472,7 @@ def culture(site: Site) -> Culture:
             name="household",
             title="household",
             home=HOME,
-            crafts=(tanner(site), dyer(site), smith()),
+            crafts=(tanner(site), dyer(site), smith(), *by_the_sea(site)),
             few_rich=guess(2.2),
             bidders=guess(3),
         ),

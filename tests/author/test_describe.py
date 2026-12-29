@@ -20,7 +20,8 @@ from .hamlet import scenario as hamlet
 FOR_SITES = """
     Bluff Capability Climate Clock Counts Crossing Effect Feature Field Flow Going Ground Harm Layer Marks
     Numbers Parameters Place Places Process Shore Sight Site Unit WayIn WaysByLand cell_centres cells_at
-    fading happens noise param polygons_of slope_of smoothed
+    fading happens noise param polygons_of slope_of smoothed GroundChange Landing distance_to lines_at
+    pieces_of read_between ways_from
 """.split()
 
 

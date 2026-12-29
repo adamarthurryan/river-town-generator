@@ -34,6 +34,9 @@ from .maps import Cell, Cells, Counts, Marks, Numbers, Place, cell_centres, cell
 from .raster import distance_to, grown, pieces_of, smoothed, ways_from
 from .shapes import GRID, checked_area, polygons_of
 
+INLAND_SMOOTHING = 4.0
+"""Cells. The way inland is that of the water's edge smoothed over about this many cells, as the old coast."""
+
 NO_ROCK = -1
 """In the map of rock: none within reach, for it lies under ground that was laid on it."""
 
@@ -380,6 +383,21 @@ class Ground:
         # A metre further in, or the edge of the map would be taken for a shore.
         return shoreline_of(sea, self.outline.buffer(-1 - margin, join_style="mitre"))
 
+    def inland(self, place: Place) -> tuple[float, float]:
+        """The way away from open water at a place near it, as a step of 1 metre. (0, 0) far from any."""
+        southward, eastward = self._away_from_water
+        cell = self.cell_at(place)
+        east, south = float(eastward[cell]), float(southward[cell])
+        length = float(np.hypot(east, south))
+        return (east / length, south / length) if length > 1e-9 else (0.0, 0.0)
+
+    @cached_property
+    def _away_from_water(self) -> tuple[Numbers, Numbers]:
+        # Water is -1 and ground 1, smoothed over some 4 cells: it rises towards the ground.
+        sides = smoothed(np.where(self.water, -1.0, 1.0), INLAND_SMOOTHING)
+        southward, eastward = np.gradient(sides)
+        return locked(np.asarray(southward, float)), locked(np.asarray(eastward, float))
+
     @cached_property
     def _centres(self) -> tuple[Numbers, Numbers]:
         return cell_centres(self.rows, self.columns, self.cell)
@@ -403,6 +421,23 @@ class Ground:
             from_site=False,
         )
         return self._change_to(after, area)
+
+    def settle(self, bed: Numbers) -> "GroundChange":
+        """The bed under open water lies at these heights, as when silt settles or is scoured away.
+
+        The map is read only under the water, which stays where it is: a bed that would come up out of it lies
+        level with it. To make ground of that, `raise_` it after. All the water counts as the area that moved,
+        and nothing is lost or gained.
+        """
+        bed = np.asarray(bed, float)
+        if bed.shape != self.elevation.shape or not np.isfinite(bed).all():
+            raise ValueError(f"a bed is a map of {self.elevation.shape} finite heights, not {bed.shape}")
+        after = replace(
+            self,
+            elevation=np.where(self.water, np.minimum(bed, self.water_level), self.elevation),
+            from_site=False,
+        )
+        return self._change_to(after, polygons_of(shapely.intersection(self.water_outline, self.outline)))
 
     def raise_(self, area: BaseGeometry, to: float, *, wet: bool) -> "GroundChange":
         """The ground in an area lies at an elevation or higher, and what water was there is gone.
@@ -512,5 +547,6 @@ class GroundChange:
 
     def _from(self, dry: Ground, under: Ground) -> MultiPolygon:
         """The part of the area that is water in the second ground and not in the first."""
-        water = shapely.intersection(self.area, under.water_outline, grid_size=GRID)
+        # Where the area meets the water along a line, the line is dropped: the overlay takes no mixture.
+        water = polygons_of(shapely.intersection(self.area, under.water_outline, grid_size=GRID))
         return polygons_of(shapely.difference(water, dry.water_outline, grid_size=GRID))

@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Phase 4 is done: tasks 4.0 to 4.11, R4.a (rows 392, 393), the mends after 4.9b, and its end, held against batches of eight towns. The count of the code said stop and simplify (2.2 times what it replaced, with the packs); the lead held that stop: the three ways to lay a road are one ("Simplified before phase 5"), and the count is 2.21. Next is 5.1.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Phase 4 is done: tasks 4.0 to 4.11, R4.a (rows 392, 393), the mends after 4.9b, and its end, held against batches of eight towns. The count of the code said stop and simplify (2.2 times what it replaced, with the packs); the lead held that stop: the three ways to lay a road are one ("Simplified before phase 5"), and the count is 2.21. 5.6, the harbour site, is done. Next is 5.1.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -1372,6 +1372,26 @@ Everything that fills a town in, short of its great events. Ported from `Town` p
 **5.8.** The measure of this task is what it removes. Today's faults `gate`, `emptied`, `rerouted` and `abandoned` (`tests/known.py`) should not be mended one by one: they should have no place left to come from.
 
 *Done when* the four scenarios grow whole for seeds 1 to 8; `tests/rules.py` finds nothing in any of them, with **no list of known faults**; a town that loses its market place to the sea moves its centre, joins its streets and houses its people with no code that says "after the sea"; and batch reports are laid beside the old generator's.
+
+> **Handover, 5.6.** Made: `packs/sites/harbour.py` (`Coast`, `green_coast`, `dry_coast`, and the processes `Silting` and `SeaTakesLand`), `packs/traditions/waterside.py`, the coast in `packs/cultures/northwest_europe.py`, and the small scenario `tests/packs/harbour_town.py`. In `townkit/ground`: the feature `Landing` and the capability `LANDING`, `Ground.settle` and `Ground.inland`, and `first` for `lines_at`. In `townkit/common/fields.py` the field `landing`. Tests are in `tests/packs/test_harbour.py`, `test_harbour_as_before.py`, `tests/ground/` and `tests/common/test_fields.py`. The kernel and `townkit/model` were not opened.
+>
+> - **The coast is the old one, to the last bit**, for `harbour` and `medina-harbour`, seeds 1 to 8 (`test_harbour_as_before.py`, all with `--full`): water and its outline, flood land, rock, wood, roughness, slope, cost, hauls, the height of the land, the landing, the way inland and the start. Under the water the elevation is the bed, from the old `level`. A few cells of the drawn land lie in the water and keep their height (0 to 19 in seeds 1 to 3), and some 40 to 60 of the drawn sea are dry and lie level with it; neither changes the slope. **Not equal: the ways in by water**, drawn from the site's own stream.
+> - **The parts** are those of the river: `Coastline`, `SeaBed`, `Heights`, `Landings`, `Shelter`, and `Rock` and `Cover` taken from `packs/sites/river.py`. Every number is the old one, marked a guess.
+> - **The landing is a feature of the ground**, with its place on the edge of the water and the way inland. It keeps to the edge: where the shore moves it goes to the nearest place on the new one, as the old landing did while there was no quay. The quay of 5.9 is a record, and the landing in use is then where the quay is. The field `landing` (old numbers) reads the features, so 5.9 adds the quays to it.
+> - **The sea bed rises by `Ground.settle(bed)`**: a new bed under the water, which stays where it is. What comes up is then made ground with `raise_`. So a process makes two changes in a turn, and the second starts from the first.
+> - **Silting** comes to half the bays (old odds 0.5), and begins by a chance of 0.05 a year, between `earliest` and `latest`, which the scenario gives (the old event's years). Every 20 years the bed rises by `metres x 20 / years`, a fifth of that in open water. What comes up is marsh, 0.3 m above the sea, and is raised dry, to 1 m, 60 years later (the old `drains`). Held against the old silt over 160 years, seeds 1 and 3: the shore differs by less than 300 m2, and by up to 7 cells.
+> - **The sea takes land** on a fifth of the coasts (old odds 0.2), once, by a chance of 0.03 a year: a lens 150 to 280 m long and up to 35 to 65 m deep, sunk 1.6 m, chosen along the shore by how open the water is over how high the ground. The old `weak_shore`, with its smoothing written again in the pack.
+> - **Mended:** `GroundChange._from` failed with "Overlay input is mixed-dimension" where the area met the water along a line (4.11). It drops the lines first. Test: `test_an_area_over_the_river_that_meets_the_lake_along_a_line`.
+> - **The culture on a coast** did not fail. Ported from the old `[on.sea]`: merchants, fishers and shipwrights by way of `waterside`, the tanner keeping from the landing, the words of the founding and the endings of names (`-mouth`, `-haven`). Fishers' and shipwrights' lanes have the margin of the culture's own crafts, 0.
+>
+> **What the next tasks should know:**
+>
+> - **5.7:** a silt change gives `gained`, then a change with nothing gained when the marsh dries. `NewGround.dry` is not set yet: the year is `start` + `Silting.dries`. The act of `settle` moves no ground that anyone stands on.
+> - **5.9:** the quay needs the best landing near the last one. `Landings.best` scores the whole shore; give it a `near` and `within`, as the old `landings(near, within)`. The old `reach` goes by how far it is to deep water: `distance_to` of the water deeper than `Landings.deep` (`water_level - elevation`). Places overseas, their names (`Varrenholm`, ...) and their weights by sea (1.2 to 2.4) are not ported: ways in by water take a name from `nearby` and the weights by land.
+> - **5.4:** the storm needs `exposed` (old: near the water and low), which is not ported.
+> - **The saved file has no sea.** `land_rows` tells a river only, and the old file had the sea as records, with the depth of the bed (`depth`). So the web viewer shows no water for a coast; `look` does. For 5.7 or 5.10.
+>
+> **Measured:** making the land 0.7 s (old 0.95). Nature in a town of 600 years 2.5 to 2.8 s, most of it the shelter, worked out anew at each rise. The small town grows in 26, 28 and 11 s (seeds 1 to 3).
 
 ---
 

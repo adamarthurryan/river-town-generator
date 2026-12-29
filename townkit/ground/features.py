@@ -28,6 +28,7 @@ if TYPE_CHECKING:
 CROSSING = Capability("feature.crossing", "an easy way over what is hard to go over")
 FLOW = Capability("feature.flow", "water that runs one way")
 SHORE = Capability("feature.shore", "the edge of a sea")
+LANDING = Capability("feature.landing", "a place on a shore where boats come in")
 
 
 @dataclass(frozen=True)
@@ -180,6 +181,58 @@ class Shore(Feature):
             raise ValueError(f"the sea of a shore is said to be at {self.sea}, where there is no open water")
         if ground.shoreline(self).is_empty:
             raise ValueError(f"the sea at {self.sea} meets no ground on the map, so it has no shore")
+
+
+@dataclass(frozen=True)
+class Landing(Feature):
+    """A place on the water's edge where boats can come in: sheltered water, deep water near, and dry ground
+    behind. The site finds it. What people build there, such as a quay, is a record and does not move it.
+
+    It keeps to the edge of the water. Where the shore moves, by silt or by the sea taking land, it goes to
+    the nearest place on the new edge. So boats come ashore by the silt until a quay is built.
+    """
+
+    provides = (LANDING,)
+
+    place: Place
+    """On the water's edge."""
+    inland: tuple[float, float]
+    """The way up from the water, as a step of 1 metre."""
+
+    KEEP_OFF: ClassVar[float] = 20.0
+    """Metres from the edge of the map, within which it is not moved: that edge is no shore."""
+
+    def __post_init__(self) -> None:
+        if not np.isfinite((*self.place, *self.inland)).all():
+            raise ValueError(f"every number of a landing must be finite: {self}")
+        if abs(np.hypot(*self.inland) - 1) > 1e-6:
+            raise ValueError(f"the way inland from a landing must be a step of 1 metre, not {self.inland}")
+
+    def check(self, ground: "Ground") -> None:
+        if not ground.outline.covers(Point(self.place)):
+            raise ValueError(f"the landing at {self.place} is off the map")
+        if ground.water_outline.boundary.distance(Point(self.place)) > ground.cell:
+            raise ValueError(f"the landing at {self.place} is not on the water's edge")
+
+    def after_move(self, change: "GroundChange") -> "Landing | None":
+        """At the nearest place of the new edge, if that is not where it is. Gone if no edge is left."""
+        edge = shapely.intersection(
+            change.after.water_outline.boundary,
+            change.after.outline.buffer(-self.KEEP_OFF, join_style="mitre"),
+        )
+        if edge.is_empty:
+            return None
+        here = Point(self.place)
+        if edge.distance(here) < STILL_THERE:
+            return self
+        east, south = shapely.shortest_line(here, edge).coords[-1]
+        place = (float(east), float(south))
+        inland = change.after.inland(place)
+        return replace(self, place=place, inland=self.inland if inland == (0.0, 0.0) else inland)
+
+
+STILL_THERE = 0.01
+"""Metres. A landing this close to the water's edge is on it."""
 
 
 @dataclass(frozen=True)

@@ -1,17 +1,21 @@
 """The fields of every town, held against what can be seen on a small valley."""
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
+import shapely
 
 from tests.model.small_world import act, add_plot, found_centre, make_street, new_world, put_heart, settle
 from townkit.common.centres import COMMON_CENTRES, FAITH, HEART, TRADE, CentreKind
-from townkit.common.fields import FlowBelow, Near, fields_of_every_town
+from townkit.common.fields import FlowBelow, Near, NearLanding, fields_of_every_town
 from townkit.common.find_heart import FindHeart
 from townkit.common.kinds import Vacancy
 from townkit.common.walking import NEW_STREET
-from townkit.ground.field import Places
+from townkit.ground.features import Landing
+from townkit.ground.field import Places, Sight
+from townkit.ground.ground import Ground
 from townkit.kernel.capabilities import Contract, check_contracts
 from townkit.kernel.world import World
 from townkit.model.fields import Fields, Weights
@@ -191,8 +195,24 @@ def test_each_field_stays_where_it_says_it_runs() -> None:
     for field in FIELDS:
         if field.name.startswith("walk."):
             continue  # Far from any street a walk is longer than it is as a rule.
+        if field.name == "landing":
+            continue  # The valley has no landing.
         found = outlook.map_of(field.name)
         least, most = field.runs
         assert least <= found.min()
         assert found.max() <= most
         assert np.ptp(found) > 0
+
+
+def test_the_landing_is_near_in_a_straight_line_and_fades() -> None:
+    ground = new_world().ask.ground(Ground)
+    edge = shapely.get_coordinates(ground.water_outline.boundary)[3]
+    landing = Landing(place=(float(edge[0]), float(edge[1])), inland=(0.0, 1.0))
+    with_landing = replace(ground, features=(*ground.features, landing))
+    field = NearLanding()
+    sight = Sight(field, with_landing, Outlook(new_world(), FIELDS))
+    near = field.at(sight, Places([landing.place, (landing.place[0] + 90, landing.place[1])]))
+    assert near.tolist() == pytest.approx([1, math.exp(-1)])
+    assert field.at(Sight(field, ground, Outlook(new_world(), FIELDS)), Places([landing.place])).tolist() == [
+        0
+    ]

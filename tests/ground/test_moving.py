@@ -81,6 +81,16 @@ def test_an_area_in_two_pieces_and_over_an_edge_of_the_lake() -> None:
     assert sorted(piece.bounds for piece in change.lost.geoms) == [(0, 0, 20, 20), (190, 100, 200, 120)]
 
 
+def test_an_area_over_the_river_that_meets_the_lake_along_a_line() -> None:
+    """The overlay took no mixture of areas and lines, and stopped a town (found in 4.11)."""
+    change = make_ground().sink(box(170, 70, 200, 90), depth=1.5)
+    assert surface_of(change.lost) == 20 * 20
+    assert change.gained.is_empty
+    back = change.after.raise_(box(170, 70, 200, 90), to=3, wet=False)
+    assert surface_of(back.gained) == 30 * 20
+    assert back.lost.is_empty
+
+
 def test_sinking_what_is_water_already_loses_nothing_and_never_makes_it_less_deep() -> None:
     ground = make_ground()
     after = ground.sink(box(162, 50, 178, 80), depth=0.5).after
@@ -89,6 +99,32 @@ def test_sinking_what_is_water_already_loses_nothing_and_never_makes_it_less_dee
     change = ground.sink(box(162, 50, 178, 80), depth=9)
     assert change.lost.is_empty
     assert change.after.elevation_at((170, 60)) == WATER_LEVEL - 9
+
+
+# ---- The bed under the water
+
+
+def test_the_bed_settles_under_the_water_and_the_water_stays() -> None:
+    ground = make_ground()
+    bed = ground.elevation + 1.5
+    change = ground.settle(bed)
+    after = change.after
+    assert after.elevation_at(IN_RIVER) == 1.5
+    assert after.elevation_at(WEST) == ground.elevation_at(WEST)
+    assert (after.water == ground.water).all()
+    assert change.lost.is_empty and change.gained.is_empty
+    # A bed that would come up out of the water lies level with it, until it is raised.
+    high = ground.settle(ground.elevation + 9).after
+    assert high.elevation_at(IN_RIVER) == WATER_LEVEL
+    assert high.water[high.cell_at(IN_RIVER)]
+
+
+def test_a_bed_that_is_no_map_of_the_ground_is_refused() -> None:
+    ground = make_ground()
+    with pytest.raises(ValueError, match="a bed is a map"):
+        ground.settle(ground.elevation[:, 1:])
+    with pytest.raises(ValueError, match="a bed is a map"):
+        ground.settle(np.full(ground.elevation.shape, np.nan))
 
 
 # ---- Raising
