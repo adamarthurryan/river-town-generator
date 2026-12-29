@@ -68,7 +68,7 @@ MISTAKES: dict[str, tuple[tuple[Swap, ...], str, tuple[str, ...]]] = {
     "an actor's name used twice": (
         (("    return c", '    c.add(Households(name="household", title="more", home=HOME))\n    return c'),),
         'c.add(Households(name="household", title="more", home=HOME))',
-        ("the name 'household' already", ".py:90", "`change`"),
+        ("the name 'household' already", ".py:91", "`change`"),
     ),
     "a craft's name used twice": (
         (("(fisher(site),)", "(fisher(site), fisher(site))"),),
@@ -104,6 +104,27 @@ MISTAKES: dict[str, tuple[tuple[Swap, ...], str, tuple[str, ...]]] = {
         (("worn=", 'words={"comers.cam": "From afar"}, worn='),),
         "c = Culture(",
         ("Did you mean 'comers.came'?",),
+    ),
+    "a craft that gives off a field there is": (
+        (
+            (
+                "share=guess(0.045),",
+                'share=guess(0.045),\n        emits=(Emission(name="water", measures="Fish"),),',
+            ),
+            ("    Craft,\n", "    Craft,\n    Emission,\n"),
+        ),
+        "emits=(Emission(",
+        ("the craft 'fisher' gives off 'water'", "a name of its own"),
+    ),
+    "a field in only_where that is not weighed": (
+        (
+            (
+                '            because="Room to dry the nets",\n',
+                '            because="Room to dry the nets",\n            only_where={"watr": 0.2},\n',
+            ),
+        ),
+        FISHERS_HOME,
+        ("`only_where`, the field 'watr' is not known", "Did you mean 'water'?"),
     ),
     "a wrong word in braces": (
         (("to {other}", "to {othr}"),),
@@ -292,6 +313,13 @@ def test_a_condition_that_nobody_reads_is_a_note_and_no_mistake(
     assert "Only a note" in capsys.readouterr().out
     # Beside a mistake it would only be in the way.
     assert not plant(unread, ("weight=guess(2.0)", "weight=-1")).notes
+
+
+def test_a_craft_that_nobody_takes_up_is_a_note(plant: Plant) -> None:
+    findings = plant(("share=guess(0.045),", ""))
+    assert not findings.refusals
+    [note] = findings.notes
+    assert "the craft 'fisher' has a `share` of 0" in note
 
 
 def test_a_file_outside_the_project_is_told_where_it_may_lie(tmp_path: Path) -> None:

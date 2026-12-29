@@ -30,7 +30,7 @@ from townkit.model.turn import Run
 from townkit.model.wants import Want
 
 from .fit import conditions_nobody_reads
-from .growing import NotGrownError, aim_of, grow, why_nothing, without_pack, year_in
+from .growing import NO_PLACE, NotGrownError, aim_of, grow, why_nothing, without_pack, year_in
 from .saving import LAND_AND_WOOD, save_town
 from .scenario import Parts, Scenario, put_together
 
@@ -60,7 +60,8 @@ class Tally(Watcher):
     def tried(self, attempt: Attempt) -> None:
         aim = aim_of(attempt.want)
         if attempt.best is None:
-            self.failed[aim, f"nothing found: {why_nothing(attempt)}"] += 1
+            why = why_nothing(attempt)
+            self.failed[aim, why if why.startswith(NO_PLACE) else f"nothing found: {why}"] += 1
         elif attempt.given_up is not None:
             self.failed[aim, f"given up: {attempt.given_up}"] += 1
         else:
@@ -159,6 +160,10 @@ def who_and_what(towns: Sequence[Town]) -> list[Row]:
     rows: list[Row] = []
     for year in [*(clock.first + turn * clock.step for turn in turns), clock.now]:
         rows.append((f"households in {year}", [len(ask.stood_in(Household, year)) for ask in asks]))
+    crafts = sorted({one.craft.name for some in there for one in some if one.craft})
+    for craft in crafts:
+        having = [sum(bool(one.craft and one.craft.name == craft) for one in some) for some in there]
+        rows.append((f"of these of the craft '{craft}'", having))
     homeless = [sum(home_of(ask, one) is None for one in some) for ask, some in zip(asks, there, strict=True)]
     empty = [sum(not plot.is_lived_on for plot in ask.standing(Plot)) for ask in asks]
     return [

@@ -50,12 +50,20 @@ A pattern to copy: `tests/author/hamlet.py`.
 PARTS: dict[str, tuple[object, ...]] = {
     "A scenario": (author.Scenario, author.MapSize),
     "A culture": (author.Culture, author.changed, author.Material),
-    "Who is there": (ActorSort, author.Wayfarers, author.Households, author.Craft, author.Body),
+    "Who is there": (
+        ActorSort,
+        author.Wayfarers,
+        author.Households,
+        author.Craft,
+        author.Emission,
+        author.Body,
+    ),
     "What they do": (
         Project,
         author.WearRoad,
         author.FindHeart,
         author.TakePlot,
+        author.Buys,
         author.Strips,
         author.BuildHouse,
         author.FrontHouse,

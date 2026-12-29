@@ -20,7 +20,7 @@ the options. Chance in a choice is a column too, such as a taste that is drawn f
 """
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, ClassVar
@@ -29,7 +29,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from townkit.ground.field import Places, Unit
-from townkit.ground.maps import Numbers
+from townkit.ground.maps import Marks, Numbers
 from townkit.kernel.ask import Ask
 from townkit.kernel.capabilities import Capability
 from townkit.kernel.change import Transaction
@@ -78,6 +78,7 @@ class Options[Option]:
         places: Places | None = None,
         own: Mapping[str, ArrayLike] | None = None,
         only_for: Sequence[Group] | None = None,
+        open_to: Callable[[Group], Marks] | None = None,
     ) -> None:
         """`places` says where each one is, for the fields. Without it this is no choice between places, such
         as which part of a works is next, and the reason is `because`, whatever was weighed.
@@ -86,11 +87,15 @@ class Options[Option]:
 
         `only_for` is for what a member of a cohort can do with what is its own, such as its plot: it says who
         may choose each one. Without it, all may choose any.
+
+        `open_to` says which a member may choose, if that depends on who he is, such as a plot that only a
+        richer household can buy: a mark for each option.
         """
         self.what: Sequence[Option] = tuple(what)
         self.places = places
         self.own: dict[str, Numbers] = {name: np.array(one, float) for name, one in (own or {}).items()}
         self.only_for = None if only_for is None else np.array([one.id for one in only_for], int)
+        self.open_to = open_to
         if self.only_for is not None and len(self.only_for) != len(self.what):
             raise ValueError(f"{len(self.what)} options cannot be for {len(self.only_for)} members")
         if places is not None and len(places) != len(self.what):
@@ -157,6 +162,9 @@ class Project[Option](Parameters, ABC):
     to the market, {average} from elsewhere", and not as a claim, such as "Close to the market". It may name
     {measure}, {here} and {average}."""
 
+    only_where: Mapping[str, float] = field(default_factory=dict[str, float])
+    """The least value of a field in `needs`, for what cannot be done without it: a place with less is no
+    option. If none is left, nothing is done this turn. It is not a way to steer."""
     least: float | None = param(
         None, "points", "what scores less is not worth it. If it is left open, any will do"
     )
@@ -176,6 +184,14 @@ class Project[Option](Parameters, ABC):
                     " A sentence in `because_of` stands under a name that `needs` weighs. If the name is "
                     "misspelt in `needs`, mend it there"
                 )
+                refuse(LookupError(text + advice), spot_of(self))
+        columns = [one.name for one in self.own]
+        for name in self.only_where:
+            if name not in self.weights.numbers or name in columns:
+                text = not_known(
+                    f"{self}: `only_where`, the field", name, self.field_weights(str(self)).numbers
+                )
+                advice = " It names a field that `needs` weighs, for what cannot be done without it"
                 refuse(LookupError(text + advice), spot_of(self))
         check_facts("because", self.because, self.quotes)
         for name, sentence in self.because_of.items():
@@ -238,6 +254,18 @@ class Project[Option](Parameters, ABC):
     def stages(self) -> tuple["Project[Any]", ...]:
         """The project, and the one for its steps if it has any."""
         return (self,)
+
+    @cached_property
+    def least_values(self) -> Weights:
+        """Of `only_where`, the numbers without their marks."""
+        return Weights(f"{self}, `only_where`", self.only_where)
+
+    def would_do(self, outlook: "Outlook", places: Places) -> Marks:
+        """Which places have at least what `only_where` asks, by the fields as the outlook has them."""
+        found = np.ones(len(places), bool)
+        for name, least in self.least_values.numbers.items():
+            found &= outlook.read(name, places, whose=str(self)) >= least
+        return found
 
     def field_weights(self, whose: str) -> Weights:
         """Only those of fields, for whoever checks them or takes the outlook. `whose` is for a refusal."""

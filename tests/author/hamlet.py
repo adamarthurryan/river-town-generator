@@ -62,6 +62,7 @@ def fisher(site: Site) -> Craft:
     return Craft(
         name="fisher",
         title="Fisher",
+        share=guess(0.045),
         home=TakePlot(
             form=STRIPS,
             house=BuildHouse(

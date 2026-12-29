@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from townkit.common.beginning import SENTENCES, begin, bring_people
 from townkit.common.consequences import IN_A_TOWN
 from townkit.common.fields import fields_of_every_town
+from townkit.common.households import emitted_fields
 from townkit.common.walking import count_traffic
 from townkit.common.wear import Wear
 from townkit.ground.site import Land, MapSize, Site
@@ -136,14 +137,17 @@ def put_together(scenario: Scenario) -> Parts:
     culture, context, site = culture_of(scenario), scenario.context, scenario.site
     shocks = tuple(named_after(context.name, shock) for shock in context.shocks)
     processes = tuple(named_after(site.name, process) for process in site.processes)
+    sorts = culture.actors()
+    fields = [*fields_of_every_town(), *site.own_fields()]
+    fields += emitted_fields(sorts, [field.name for field in fields])
     return Parts(
         scenario=scenario,
         culture=culture,
-        sorts=culture.actors(),
+        sorts=sorts,
         wear=culture.wear(),
         context=made_anew(context, {"shocks": shocks}, spot_of(context)),
         site=made_anew(site, {"processes": processes}, spot_of(site)),
-        fields=Fields([*fields_of_every_town(), *site.own_fields()]),
+        fields=Fields(fields),
     )
 
 

@@ -12,6 +12,7 @@ from townkit.kernel.params import Parameter, Parameters, parameters_of, spot_of
 from townkit.kernel.refusals import Spot
 from townkit.model.actors import ActorSorts
 from townkit.model.fields import Fields, Weights
+from townkit.model.projects import Project
 
 from .describe import plain
 from .scenario import Parts
@@ -54,6 +55,12 @@ def walk(thing: object, ours: tuple[Path, ...], where: Spot | None, seen: set[in
             given = getattr(thing, one.name)
             # A default object is the vocabulary's, whoever made the object it is in.
             yield from walk(given, ours, None if given is one.default else where, seen)
+        if isinstance(thing, Project):
+            # What `needs` and `only_where` hold is marked in them, and kept with the weights.
+            yield from walk(thing.weights, ours, where, seen)
+            for name, mark in thing.least_values.marks.items():
+                if mark.guess:
+                    yield where, f"- {thing}: only where '{name}' is {plain(mark.value)} or more"
     elif isinstance(thing, Weights):
         for name, mark in thing.marks.items():
             if mark.guess:

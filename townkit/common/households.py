@@ -23,7 +23,7 @@ such years too. `move_in` and `leave` write them, and `homes_agree` is a check f
 """
 
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
@@ -31,14 +31,16 @@ from typing import Any
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import Act, Transaction
 from townkit.kernel.names import not_known
-from townkit.kernel.params import Parameters, guess, param
+from townkit.kernel.params import Parameters, guess, param, spot_of
 from townkit.kernel.people import Group
 from townkit.kernel.reasons import Reason
+from townkit.kernel.refusals import refuse
 from townkit.kernel.store import stands_in
 from townkit.kernel.views import view
 from townkit.kernel.world import World
 from townkit.model.actors import Actor, ActorSort, Aim, members_of
 from townkit.model.causes import Cause, Eyes, Lack
+from townkit.model.fields import Emits, Emitted, Emitter
 from townkit.model.projects import Project
 from townkit.model.times import refuse_twice
 
@@ -54,15 +56,33 @@ class FindHome[Option](Project[Option]):
     """How it builds. If the house falls and the plot is still theirs, they want another, by this alone."""
 
 
+class Emission(Emits):
+    """What a craft gives off where it works, such as stench: a field of this name for others to weigh. Each
+    gives `strength` on the spot, a third of it `reach` metres off, and all add up."""
+
+    name: str
+    """As `needs` names it: `nuisance`."""
+    measures: str
+    """As a reader sees it: "Stench of work nearby"."""
+    low: str = "Little"
+    """The ends, in the key of a picture."""
+    high: str = "Much"
+
+
 class Craft(Parameters):
-    """What some households do for a living, if it says where they must live. So far nobody who comes
-    takes one: how many do is task 4.2."""
+    """What some households do for a living, if it says where they must live. Newcomers take it up while
+    fewer than `share` of all households have it."""
 
     name: str
     title: str
     """As a reader sees it: `Tanner`."""
     home: Project[Any]
     """How they come by a place to live and work: a `TakePlot`."""
+    share: float = param(
+        0.0, "share", "of all households, how many the town keeps in this work", least=0, most=1
+    )
+    emits: tuple[Emission, ...] = ()
+    """What their work gives off."""
     patience: float = param(
         guess(0.5), "years", "how long such a household goes on without a place", least=0.01
     )
@@ -86,6 +106,13 @@ class Households(ActorSort):
     few_rich: float = param(
         guess(2.2), "power", "how much rarer the rich are than the poor. At 1 all means are alike", least=0.1
     )
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        total = sum(craft.share for craft in self.crafts)
+        if total > 1:
+            text = f"{self}: the shares of its crafts add up to {total:g}, which is more than all households"
+            refuse(ValueError(text), spot_of(self))
 
     def check_names(self) -> None:
         refuse_twice(f"crafts of {self}", self.crafts)
@@ -247,6 +274,59 @@ def come(
         means = float(world.rng(name, "means").random() ** sort.few_rich)
         came.append(tx.add(Household, name=name, belongs_to=[cohort.id], means=means, craft=its_craft))
     return came
+
+
+def come_to_work(world: World, tx: Transaction, cohort: Actor, count: int) -> list[Household]:
+    """So many households come. Of them, as many take up each craft as the town is short of: its `share` of
+    all households who will be here, less those who have it. The rest have no craft.
+
+    This is the old generator's `short`. Who has a craft and finds no home yet still has it. A craft that has
+    lost people is short again, so newcomers take it up. Those that are shortest choose first, then by name,
+    so the order of the crafts in a pack does not count.
+    """
+    sort = cohort.sort
+    if not isinstance(sort, Households):
+        raise TypeError(f"{sort} has no households, so none can come to it")
+    there = members_of(tx.ask, cohort, Household)
+    working = Counter(one.craft.name for one in there if one.craft)
+    short = {
+        craft.name: round(craft.share * (len(there) + count)) - working[craft.name] for craft in sort.crafts
+    }
+    came: list[Household] = []
+    left = count
+    for name in sorted(short, key=lambda name: (-short[name], name)):
+        taking = max(0, min(short[name], left))
+        came += come(world, tx, cohort, taking, craft=name)
+        left -= taking
+    return [*came, *come(world, tx, cohort, left)]
+
+
+def emitted_fields(sorts: Iterable[ActorSort], known: Collection[str]) -> list[Emitted]:
+    """A field for each name that crafts give off, from where they work: plots that are lived on by one of
+    the craft. A name that is `known` as another field is left out: `check` refuses it."""
+    crafts = [craft for sort in sorts if isinstance(sort, Households) for craft in sort.crafts]
+    by_name: dict[str, list[tuple[Craft, Emission]]] = {}
+    for craft in crafts:
+        for emission in craft.emits:
+            if emission.name not in known:
+                by_name.setdefault(emission.name, []).append((craft, emission))
+    return [
+        Emitted(
+            name=name,
+            meaning=f"what crafts give off: {', '.join(craft.name for craft, _ in given)}. Each gives its "
+            "strength on the spot, fading with the distance, and all add up",
+            low=given[0][1].low,
+            high=given[0][1].high,
+            measures=given[0][1].measures,
+            emitters=tuple(Emitter(Plot, emission, works_at(craft)) for craft, emission in given),
+        )
+        for name, given in by_name.items()
+    ]
+
+
+def works_at(craft: Craft) -> Callable[[Plot], bool]:
+    """Whether one of the craft lives and works on a plot."""
+    return lambda plot: plot.is_lived_on and plot.trade == craft.name
 
 
 def move_in(tx: Transaction, household: Household, plot: Plot) -> None:

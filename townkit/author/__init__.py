@@ -12,9 +12,9 @@ from townkit.common.arrivals import Arrivals, Growth
 from townkit.common.build_house import BuildHouse, FrontHouse
 from townkit.common.cut_lane import CutLane, few_free_places
 from townkit.common.find_heart import FindHeart
-from townkit.common.households import Craft, Households, households
+from townkit.common.households import Craft, Emission, Households, households
 from townkit.common.strips import Strips
-from townkit.common.take_plot import TakePlot
+from townkit.common.take_plot import Buys, TakePlot
 from townkit.common.wear import Material
 from townkit.common.wear_road import Wayfarers, WearRoad
 from townkit.common.widen_street import WidenStreet, busy_streets
@@ -46,6 +46,7 @@ __all__ = [
     "Bluff",
     "Body",
     "BuildHouse",
+    "Buys",
     "Capability",
     "Climate",
     "Clock",
@@ -57,6 +58,7 @@ __all__ = [
     "CutLane",
     "Dated",
     "Effect",
+    "Emission",
     "Era",
     "Feature",
     "Field",

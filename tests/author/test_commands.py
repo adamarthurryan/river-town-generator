@@ -15,7 +15,7 @@ from townkit.author.growing import NotGrownError, grow
 from townkit.author.look import look
 from townkit.author.scenario import Scenario, begin_town, put_together
 from townkit.author.trial import Tally, try_out
-from townkit.common.households import Households
+from townkit.common.households import Household, Households
 from townkit.common.kinds import Heart, Plot
 from townkit.common.wear_road import Wayfarers
 from townkit.ground.site import Site
@@ -65,22 +65,26 @@ def test_an_earlier_year_is_that_of_the_whole_town() -> None:
 def test_try_counts_the_same_as_the_town(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["try", HAMLET, "--seeds", "1,3", "--until", str(EARLY)]) == 0
     told = capsys.readouterr().out
-    plots = [len(grow(hamlet, seed, EARLY).world.ask.standing(Plot)) for seed in (1, 3)]
-    columns = "".join(f"{count:>9}" for count in plots)
-    assert f"{columns}  plots\n" in told
-    assert f"{columns}  household.home, by `take_plot`\n" in told
-    assert "- nobody has the craft 'fisher'" in told
+    worlds = [grow(hamlet, seed, EARLY).world for seed in (1, 3)]
+    plots = [len(world.ask.standing(Plot)) for world in worlds]
+    assert f"{''.join(f'{count:>9}' for count in plots)}  plots\n" in told
+    fishers = [sum(bool(one.craft) for one in world.ask.standing(Household)) for world in worlds]
+    assert f"{''.join(f'{count:>9}' for count in fishers)}  of these of the craft 'fisher'\n" in told
+    others = [count - fisher for count, fisher in zip(plots, fishers, strict=True)]
+    assert f"{''.join(f'{count:>9}' for count in others)}  household.home, by `take_plot`\n" in told
     assert '- household.home: "Room for one more house"' in told
-    assert "Room to dry the nets" not in told
 
 
 def test_try_counts_what_decided_in_each_choice_of_a_place() -> None:
     told, _ = try_out(scenario, [1], EARLY)
     counted = told.partition("What decided between places")[2].partition("Fell or ended")[0]
-    homes = [line.split() for line in counted.splitlines() if "household.home," in line]
+    homes = [line.split() for line in counted.splitlines() if "household.home" in line]
+    by_name: Counter[str] = Counter()
+    for count, _, name in homes:
+        by_name[name] += int(count)
     world = grow(scenario, 1, EARLY).world
     decided = [plot.cause.decided.name for plot in world.ask.ever(Plot) if plot.cause.decided]
-    assert {name: int(count) for count, _, name in homes} == Counter(decided)
+    assert by_name == Counter(decided)
     # The roads are weighed too, but only for which comes first.
     assert "travellers.way" not in counted
 

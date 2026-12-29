@@ -13,23 +13,23 @@ import numpy as np
 
 from townkit.common.beginning import begin
 from townkit.common.build_house import BuildHouse, FrontHouse
-from townkit.common.consequences import InATown
+from townkit.common.consequences import IN_A_TOWN
 from townkit.common.fields import fields_of_every_town
 from townkit.common.find_heart import FindHeart
-from townkit.common.households import Craft, Household, Households, come
+from townkit.common.households import Craft, Households
 from townkit.common.strips import Strips
 from townkit.common.take_plot import TakePlot
 from townkit.common.wear import Material, Wear
 from townkit.common.wear_road import Wayfarers, WearRoad
 from townkit.ground.process import Process
 from townkit.ground.site import Land
-from townkit.kernel.change import Check, Transaction
+from townkit.kernel.change import Check
 from townkit.kernel.clock import Clock
 from townkit.kernel.params import guess, param
 from townkit.kernel.reasons import Reason
 from townkit.kernel.records import Mover, Source
 from townkit.kernel.world import World
-from townkit.model.actors import Actor, ActorSorts, bring_in
+from townkit.model.actors import ActorSorts, bring_in
 from townkit.model.fabric import Fabric
 from townkit.model.fields import Fields
 from townkit.model.times import Blow, Context, Measures, Newcomers, Shock
@@ -72,6 +72,7 @@ def household(least: float | None = -0.2) -> TakePlot:
 TANNER = Craft(
     name="tanner",
     title="Tanner",
+    share=guess(0.035),
     home=TakePlot(
         because="Hides need room to dry",
         form=STRIPS,
@@ -124,20 +125,6 @@ class Growing(Shock):
             yield Newcomers(missing)
 
 
-class WithTanners(InATown):
-    """Of those who come, so many are tanners. Task 4.2 gives crafts their share."""
-
-    tanners: float = param(guess(0.035), "share", "of all households", least=0, most=1)
-
-    def came(self, world: World, tx: Transaction, newcomers: Newcomers) -> None:
-        there = tx.ask.standing(Household)
-        cohort = next(actor for actor in tx.ask.standing(Actor) if isinstance(actor.sort, Households))
-        wanted = round(self.tanners * (len(there) + newcomers.count))
-        more = max(0, wanted - sum(one.craft is TANNER for one in there))
-        come(world, tx, cohort, newcomers.count - more)
-        come(world, tx, cohort, more, craft=TANNER.name)
-
-
 def river_town(
     land: Land,
     seed: int,
@@ -147,7 +134,6 @@ def river_town(
     steady: int = 0,
     on_fabric: Sequence[Process[Fabric]] = (),
     least: float | None = -0.2,
-    tanners: float = 0.035,
     checks: Sequence[Check] = (),
 ) -> Run:
     """A run that has begun: the roads and the heart are there, and nobody lives here yet. It grows for
@@ -160,7 +146,7 @@ def river_town(
         sorts=ActorSorts("the stand-in", [TRAVELLERS, people]),
         fields=Fields(fields_of_every_town()),
         on_fabric=on_fabric,
-        consequences=WithTanners(tanners=tanners),
+        consequences=IN_A_TOWN,
     )
     begin(run, land)
     with world.act(by=Source(Mover.TIMES, "quiet times"), why=Reason("people.came")) as tx:

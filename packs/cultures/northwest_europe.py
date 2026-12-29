@@ -15,6 +15,7 @@ from townkit.author import (
     Craft,
     Culture,
     CutLane,
+    Emission,
     FindHeart,
     FrontHouse,
     Households,
@@ -58,11 +59,21 @@ LANE = CutLane(needs={"near.heart": guess(3.0)}, because="A way in to unbuilt la
 WIDEN = WidenStreet(because="So many passed that the street was widened and paved")
 
 
+NUISANCE_OF_TANNERS = Emission(
+    name="nuisance",
+    measures="Stench and smoke of work nearby",
+    low="Clean air",
+    high="Foul",
+    strength=guess(0.6),
+    reach=guess(45.0),
+)
+"""Nobody here weighs it yet. The old households did in their `lean`, by their means, which is task 4.5."""
+
+
 def tanner(site: Site) -> Craft:
     """Where water runs, the tanners keep below the town, for they foul it."""
     needs = {
-        # The old number is 2.4. With it some went far from the river, only to be downstream.
-        "water": guess(5.0),
+        "water": guess(2.4),
         "near.heart": guess(1.5),
         "walk.heart": guess(-8.0),
         "steepness": guess(-9.0),
@@ -82,12 +93,17 @@ def tanner(site: Site) -> Craft:
             when_changed="Turned into a tannery by who moved in",
         ),
         needs=needs,
+        # Hides are soaked and rinsed in running water. With 2.4 for water alone, some went 600 m from the
+        # river, only to be downstream. A water of 0.2 is some 65 m from the bank.
+        only_where={"water": guess(0.2)},
         because="Room for a tan yard",
     )
     return Craft(
         name="tanner",
         title="Tanner",
         home=home,
+        share=guess(0.035),
+        emits=(NUISANCE_OF_TANNERS,),
         way=CutLane(weighs_as=home, because="A way to ground that suits a tanner"),
         way_margin=guess(0.8),
     )

@@ -41,7 +41,7 @@ def sound_scenario(name: str, craft: str | None = None) -> Scenario:
 
 def all_as(scenario: Scenario, craft: str) -> Scenario:
     """The same, but whoever comes seeks a home, builds, and cuts a lane of their own, as those of one craft
-    do. It shows where they would live, for so far nobody who comes takes a craft (4.2)."""
+    do. It shows where they would live if there were many of them."""
     [people] = scenario.peoples
 
     def with_one_home(site: Site) -> Culture:
@@ -109,9 +109,19 @@ def why_nothing(attempt: Attempt) -> str:
         return "there was no option at all"
     if not table.open.any():
         return "every option was taken, or had failed, this turn"
-    if table.options.only_for is not None and attempt.who.id not in table.options.only_for:
+    mine = table.open_to(attempt.who)
+    if not mine.any():
         return "none of the options was for them"
+    if not (mine & table.would_do()).any():
+        least = table.project.least_values.numbers.items()
+        return (
+            f"{NO_PLACE}, only where {' and '.join(f'{name} is {value:g}' for name, value in least)} or more"
+        )
     return f"none of the options left scores {table.project.least:g}, the `least` of the project"
+
+
+NO_PLACE = "no place would do"
+"""How the want fails if `only_where` left nothing: a fact that `try` counts."""
 
 
 def number(value: float) -> str:

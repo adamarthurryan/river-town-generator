@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from townkit import author
 from townkit.common.centres import CentreKind
 from townkit.common.comers import ways_of_routes
-from townkit.common.households import Households
+from townkit.common.households import Craft, Emission, Households
 from townkit.common.plot_form import PlotForm
 from townkit.common.take_plot import TakePlot
 from townkit.common.wear_road import Wayfarers
@@ -19,7 +19,7 @@ from townkit.kernel.names import nearest
 from townkit.kernel.params import spot_of
 from townkit.kernel.refusals import Spot, refuse
 from townkit.kernel.world import World
-from townkit.model.fields import Weights
+from townkit.model.fields import Emitted, Weights
 from townkit.model.times import Course
 
 from .scenario import Parts, Scenario
@@ -36,6 +36,7 @@ def check_fit(parts: Parts) -> list[Land]:
     parts.wear.check_materials(parts.sorts)
     check_who_is_there(parts)
     check_plot_forms(parts)
+    check_crafts(parts)
     check_needs(parts)
     lands = [coarse_land(parts.scenario, seed) for seed in SEEDS]
     check_names_nearby(parts, lands)
@@ -63,6 +64,32 @@ def check_plot_forms(parts: Parts) -> None:
             "share one. Make it once, as in `STRIPS = Strips(...)`, and give that to each `form`"
         )
         refuse(ValueError(text), spot_of(other))
+
+
+def crafts_of(parts: Parts) -> list[Craft]:
+    return [craft for sort in parts.sorts if isinstance(sort, Households) for craft in sort.crafts]
+
+
+def check_crafts(parts: Parts) -> None:
+    """What a craft gives off is a field of its own name, and one field for all that give off that name."""
+    made_by_crafts = {field.name for field in parts.fields if isinstance(field, Emitted)}
+    first: dict[str, Emission] = {}
+    for craft in crafts_of(parts):
+        for emission in craft.emits:
+            if emission.name not in made_by_crafts:
+                text = (
+                    f"the craft '{craft.name}' gives off '{emission.name}', and that is the name of a field "
+                    "there is already. Give what it gives off a name of its own"
+                )
+                refuse(ValueError(text), spot_of(emission))
+                continue
+            before = first.setdefault(emission.name, emission)
+            if (before.measures, before.low, before.high) != (emission.measures, emission.low, emission.high):
+                text = (
+                    f"the craft '{craft.name}' gives off '{emission.name}' with other words than the one at "
+                    f"{spot_of(before)}. Give one field the same `measures`, `low` and `high`"
+                )
+                refuse(ValueError(text), spot_of(emission))
 
 
 # ---- What people weigh
@@ -136,12 +163,19 @@ def check_needs(parts: Parts) -> None:
 
 def notes_on(parts: Parts) -> list[str]:
     """What is no mistake, for a pack may be ahead of what can read it. Each has its line."""
-    return [
+    unread = [
         f"{spot_of(course)}: nobody reads the condition '{course.name}': no route, shock, aim, project or "
         "field. So it does nothing. Leave it if something will read it later. If not, name it where it "
         f'should count, such as `Route(..., condition="{course.name}")`, or take it out'
         for course in conditions_nobody_reads(parts)
     ]
+    nobody_comes = [
+        f"{spot_of(craft)}: the craft '{craft.name}' has a `share` of 0, so nobody who comes takes it up. "
+        "Give the share of all households that live by it"
+        for craft in crafts_of(parts)
+        if craft.share == 0
+    ]
+    return unread + nobody_comes
 
 
 def conditions_nobody_reads(parts: Parts) -> list[Course]:

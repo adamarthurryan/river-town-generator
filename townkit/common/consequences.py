@@ -41,7 +41,7 @@ from townkit.model.outlook import Outlook
 from townkit.model.times import Measures, Newcomers, Shock, Toll
 from townkit.model.works import SLIVER, Works
 
-from .households import Household, Households, come, home_of, households, leave
+from .households import Household, Households, come_to_work, home_of, households, leave
 from .kinds import Bridge, Building, Compound, LostGround, NewGround, Plot, Road, Sea
 
 LAND_ITSELF = Sea | NewGround
@@ -196,7 +196,7 @@ class InATown(Parameters):
         cohorts = [actor for actor in tx.ask.standing(Actor) if isinstance(actor.sort, Households)]
         if len(cohorts) != 1:
             raise ValueError(f"{len(cohorts)} peoples live here, and newcomers must know which they join")
-        come(world, tx, cohorts[0], newcomers.count)
+        come_to_work(world, tx, cohorts[0], newcomers.count)
 
 
 IN_A_TOWN = InATown()

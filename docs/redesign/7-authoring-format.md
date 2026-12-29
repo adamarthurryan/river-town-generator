@@ -67,7 +67,7 @@ A sketch. The names will move; the shape is the point. Actors, aims, crafts, cau
 ```python
 """North-west Europe: timber towns on long plots along the street.
 Research: ideas/settlement-generator.md."""
-from townkit.author import (FLOW, SHORE, Aim, Body, BuildHouse, Craft, Culture, CutLane, Emits, Enclose, FrontHouse, Given, Hall,
+from townkit.author import (FLOW, SHORE, Aim, Body, BuildHouse, Craft, Culture, CutLane, Emission, Enclose, FrontHouse, Given, Hall,
                             Households, Material, Strips, TakePlot, Told, Wall, WidenStreet, above, at_least, busy_streets,
                             few_free_places, guess, households, none_stands)
 from packs.traditions import waterside
@@ -97,8 +97,9 @@ def culture(site: Site) -> Culture:
         waterside.add_to(c)                               # a tradition is a function
     tanner = Craft(
         name='tanner', title='Tanner', share=guess(0.035),
-        emits={'nuisance': Emits(strength=0.6, reach=45)},
+        emits=(Emission(name='nuisance', measures='Stench of work nearby', strength=0.6, reach=45),),
         home=TakePlot(form=STRIPS, house=TANNERY, needs=of_tanner,
+                      only_where={'water': guess(0.2)},       # what they cannot do without: no place is an option without it
                       because='Hides need water, and the smell keeps other people away'),
     )
 

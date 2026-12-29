@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Tasks 4.0 and 4.1 are done, and R4.a is held (row 392). Next is 4.2.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Tasks 4.0, 4.1 and 4.2 are done, and R4.a is held (row 392). Next is 4.3.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -12,7 +12,7 @@ Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are d
 2. Grow a town and look at it: `python -m townkit grow rivertown --seed 1`, `python -m http.server -d web`, `http://localhost:8000/grown/`. Then `python -m townkit try rivertown --seeds 1-3`, and `explain` on one house.
 3. Read, in this order: `CLAUDE.md`; `DECISIONS.md` from row 350; this plan, down to "Standards", and phase 4; `planning/reviews/r3d-trial/README.md`; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md`, `7-authoring-format.md`. For lanes, `docs/how-it-works.md` where it tells of them, and the lane cut in `rivertown/`.
 4. The handover notes stand under their tasks, and are long. Read those of the tasks that yours leans on. For 4.1: 3.2, 3.4 and 3.7.
-5. 4.0 and 4.1 are done, and R4.a is held (row 392). Go on with 4.2, then the rest of phase 4 in turn. For lanes, read the handover of 4.1.
+5. 4.0, 4.1 and 4.2 are done, and R4.a is held (row 392). Go on with 4.3, then the rest of phase 4 in turn. For lanes, read the handover of 4.1; for crafts and "only where", that of 4.2.
 
 **How the work is run:**
 
@@ -1014,6 +1014,37 @@ Everything that fills a town in, short of its great events. Ported from `Town` p
 > **`docs/redesign/`:** in `7-authoring-format.md` the widths moved from `Culture(streets=Streets(...))` to `WidenStreet`, for it is the project that makes streets wider; `few_free_places` takes the home and the lane, for "free places that will do" is measured against the ground behind.
 >
 > **Not caught, and odd:** in seed 1, 4 of the 20 lanes (6 of 24 pieces) have nobody living on them in 1750, cut in 1265, 1270, 1405 and 1440. I did not find out why: perhaps the ground along them suits nobody better than what is free, once the lack is met by another lane in the same turn. Nothing stops the commune and the ruler from both answering one lack in a turn. In seed 2 a small group of plots sits across the river, as before.
+
+
+> **Handover, 4.2.** Crafts, and "only where". The kernel was not opened. In `model/` two things were added: `Project.only_where`, and `Options(open_to=...)`.
+>
+> - **Who takes up a craft** (`come_to_work` in `common/households.py`, called by `InATown.came`): of those who come in a turn, as many take up each craft as the town is short of, `round(share * households) - those who have it`. It is the old `short()`, and so a port and no draw: the stand-in of 3.7 did the same. Those who have the craft and no home yet count too. A craft that lost people is short again. The shortest goes first, then by name, so the order in a pack does not count. Names stay `household tanner 1260.1`, so one more craft moves no draw of the others (tested). `Craft.share` (a share, default 0); shares above 1 in all are refused; a craft with a share of 0 is a note of `check`.
+> - **Their needs** are weighed by the craft's own `TakePlot`, in the want `home.tanner`, as before. Reasons have the key `household.home.tanner.water`. `weights_for` was not needed: all of a craft weigh alike until the lean of 4.5.
+> - **What they give off:** `Craft.emits`, a tuple of `Emission` (an `Emits` with `name`, `measures`, `low`, `high`). `emitted_fields(sorts, known)` makes one `Emitted` field for each name, from plots lived on by one of the craft (`works_at`). `put_together` adds them to the fields. The tanner gives off `nuisance`, 0.6 within 45 m, the old numbers. **Nobody weighs it yet:** the old households had `nuisance = -0.8` in their `lean`, which works by means, and that is 4.5. Since it is not weighed it is not worked out, and costs nothing. `check` refuses an emission with the name of a field there is, and two of one name in other words (`fit.check_crafts`).
+> - **Buying out** (`Buys`, on `TakePlot(buys=...)`): plots lived on by a household without a craft, in a house, are options too, open only to a buyer with more means (`Options(open_to=...)`). Each has the column `price` (weight -1, as it is in points already), which is 0 for free places, so a plot is bought if it beats the best free place by more than the price, as the old `offers`. Carrying out: the seller's house ends with `Buys.because` (key `...home.merchant.bought`), the seller moves out and wants a home again by `WithoutHome`, and the buyer builds a house that names the old one in `replaces`. No river craft buys. Tested on the crossroads (`tests/common/test_crafts.py`): bought, not bought from a richer one, the seller finds another home in the next turn.
+> - **"Only where"** (`Project.only_where={"water": 0.2}`): a least value of a field that `needs` weighs. In `Table.best` an option below it is no option, and nor does it count in the average of the reason. A `CutLane(weighs_as=...)`, `best_behind` and the comparison of `few_free_places` leave such places out too, so a craft never cuts a lane to ground it cannot use, and a free place without it never "will do". If nothing is left, nothing is done this turn, and the watcher is told: `why_nothing` says "no place would do, only where water is 0.2 or more", and `try` counts it under "Tried for a want, and came to nothing". A name that `needs` does not weigh, or a column, is refused with the nearest name.
+> - **The tanner** now has the old water weight, 2.4, and `only_where={"water": guess(0.2)}` (some 65 m from the water), in place of 5.0. `describe --guesses` lists `only_where` and, for the first time, the weights of `needs` (212 guesses, before 126: they were left out, for `weights` is no field).
+> - `try` lists households by craft ("of these of the craft 'tanner'"). `look` draws them in the colour of a craft, which was there. The hamlet's fisher has a share now (0.045, the old one), so fishers come in the tests of the commands.
+>
+> **Measured** (seeds 1 to 3, to 1750; the town rules find nothing):
+>
+> | Seed | Homes | Tanners | Metres from water | Below the heart | Lanes: commune, ruler (before) | Lanes of tanners |
+> | --- | --- | --- | --- | --- | --- | --- |
+> | 1 | 343 | 12 | 10 to 45 | 7 of 12 | 12, 8 (12, 8) | 0 |
+> | 2 | 323 | 11 | 14 to 35 | 8 of 11 | 16, 7 (17, 6) | 0 |
+> | 3 | 172 | 6 | 10 to 38 | 0 of 6 | 5, 1 (5, 1) | 0 |
+>
+> Metres are from the middle of the plot to open water; all are 0.3 to 2.9 m above the river. Those not below the heart are by the bridge, within 80 m upstream. In seed 3 the town lies on one bank, and its only street along the water is at the crossing, so all six are 20 to 60 m upstream, on the flood plain. **What "only where" did:** with 2.4 and no `only_where`, seeds 1 and 2 are the same, and in seed 3 two tanners live 65 and 78 m from the water, by the heart. With 5.0 (before) all are by the water, but fewer below the heart (5 of 12, 7 of 11, 0 of 6). **"No place would do" happened 0 times**, in these three and in `try --as tanner --seed 1 --until 1300` (175 tanners, who cut 12 lanes of their own, all along the river). So it is a floor that the town never reaches yet; the tests show that it works.
+>
+> **The lane margin (row 392):** with tanners there, the frontage lanes are as before (above), so `margin` 0.8 is not changed. The tanners' own lane is never wanted at `way_margin` 0.8: some free place by the water is always nearly as good. At 0.4 it was cut 0, 1 and 0 times, at 0 2, 1 and 0 times (and then the town took another course, with 22 and 13 frontage lanes in seed 1). With 3.5% of the households the margin hardly matters, so nothing is changed. It may matter for a craft that is many (the dyers and fishers of 4.9).
+>
+> **Speed:** seed 2 to 1750 in 16.6 s (14.5 before); `try` of three seeds in 44 s. The quick set: 1808 tests in 142 s on four cores. The towns in `tests/packs/grown/` were saved again: tanners come.
+>
+> **For 4.3 to 4.11:** 4.5 gives households the weight of `nuisance` in their lean (-0.8, old), and land value reads it (-0.5). 4.3: a church that buys out houses needs `most` (how many plots), which `Buys` has not; it is for one plot. 4.9: the Maghreb's crafts give off nuisance (0.7 within 40 m for its tanners), its dyers weigh it (-0.6), and the harbour merchants buy at 0.8 (waterside). An `Emission` of one name says the same words for all crafts. 4.10: sense can ask whether tanners stand by the water better than chance.
+>
+> **`docs/redesign/`:** in `7-authoring-format.md` `emits` is a tuple of `Emission`, and not a mapping of `Emits`, for a field needs words for its readers. The tanner there shows `only_where`.
+>
+> **Not caught, and odd:** `explain` shows the row `price` at 0 in every choice of a plot. A plot that was empty when listed and taken by somebody else in the same turn is bought for nothing by a craft that buys; one that does not buy gives up ("somebody lives there since"). The old sentence for a seller who moved (`moved`) has no place: his new home has the ordinary reason. Tanners settle in the flood (their `flood` is -0.2, the old number). `describe` is now 5,254 words; its test allows 6,000.
 
 ---
 

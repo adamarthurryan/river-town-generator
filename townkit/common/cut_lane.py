@@ -31,7 +31,7 @@ from shapely.geometry.base import BaseGeometry
 
 from townkit.ground.field import Places, Unit
 from townkit.ground.ground import Ground
-from townkit.ground.maps import Cell, Cells, Marks, Numbers, Place
+from townkit.ground.maps import Cell, Cells, Counts, Marks, Numbers, Place
 from townkit.ground.raster import Ways, ways_from
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import Transaction
@@ -84,7 +84,7 @@ class Behind:
     def __len__(self) -> int:
         return len(self.depth)
 
-    def part(self, rows: Sequence[int]) -> "Behind":
+    def part(self, rows: Sequence[int] | Counts) -> "Behind":
         chosen = np.asarray(rows, np.intp)
         places = Places(self.places.middles[chosen], self.places.fronts[chosen], self.places.facing[chosen])
         return Behind((self.cells[0][chosen], self.cells[1][chosen]), places, self.depth[chosen])
@@ -160,6 +160,9 @@ class CutLane(Project[Target]):
 
     def options(self, case: Case) -> Options[Target]:
         behind = self.behind(case.ask)
+        if self.weighs_as is not None and len(behind):
+            # What they cannot do without, a lane to ground without it would not give them.
+            behind = behind.part(np.flatnonzero(self.weighs_as.would_do(case.outlook, behind.places)))
         if not len(behind):
             return Options([])
         rough = case.outlook.score(self.field_weights(str(self)), behind.places).total
@@ -215,9 +218,11 @@ class CutLane(Project[Target]):
         return ground.cells_in(shapely.union_all(shapes)) if shapes else np.zeros(ground.water.shape, bool)
 
     def best_behind(self, eyes: Eyes, project: Project[Any]) -> float | None:
-        """How well the best place behind the streets suits those of a project, as if a lane led there. None
-        if there is none."""
+        """How well the best place behind the streets suits those of a project, as if a lane led there, of
+        those that have what it asks in `only_where`. None if there is none."""
         behind = self.behind(eyes.ask)
+        if len(behind):
+            behind = behind.part(np.flatnonzero(project.would_do(eyes.outlook, behind.places)))
         if not len(behind):
             return None
         weights = project.field_weights(f"{self}, for {project}")
@@ -400,6 +405,8 @@ def compare(eyes: Eyes, home: TakePlot, lane: CutLane) -> Compared:
     _, places, _ = home.free_places(ask)
     weights = home.field_weights(f"{home}, for free places")
     free = eyes.outlook.score(weights, places).total if len(places) else np.zeros(0)
+    # A place without what they cannot do without will not do, however good it is in all else.
+    free = free[home.would_do(eyes.outlook, places)] if len(places) else free
     found = Compared(free, lane.best_behind(eyes, home))
     _LAST["compared"] = (given, found)
     return found
