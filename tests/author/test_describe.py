@@ -75,8 +75,10 @@ def test_it_can_be_read_in_one_go() -> None:
     # made room for itself: the numbers of `CutLane` and `Yard` that no pack sets are one line each
     # (`seldom_set`). Splitting, joining and giving back to field (4.6) took some 460 words: the numbers
     # that no pack sets of `FrontHouse`, `Strips`, `BuildHouse`, `FillYard`, `WearRoad`, `FindHeart` and
-    # others went on one line too. What could go next: the same for `FoundCompound`.
-    assert len(describe().split()) < 6500
+    # others went on one line too. Shops (4.7) took some 500 words: four classes and a cause. The numbers
+    # that no pack sets of the shops and of `FoundCompound` went on one line, and the limit is 7000. What
+    # could go next: the long sentences of `Project` and `Aim`, which a pack reads once.
+    assert len(describe().split()) < 7000
 
 
 def test_the_command(capsys: pytest.CaptureFixture[str]) -> None:

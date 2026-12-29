@@ -32,6 +32,7 @@ from .found_compound import FoundCompound
 from .households import WORN_OUT
 from .materials import Material
 from .outbuildings import FillYard
+from .shops import LetShops
 
 
 class Wear(Process[Fabric]):
@@ -69,8 +70,8 @@ class Wear(Process[Fabric]):
 
     def check_materials(self, sorts: ActorSorts) -> None:
         """Refuses what is built of a material that is not known here: a house, whatever a household may
-        choose from, a building in a yard, or one of a compound. One of a known name and other numbers is
-        refused too, for wear would not read them."""
+        choose from, a building in a yard, a shop, or one of a compound. One of a known name and other
+        numbers is refused too, for wear would not read them."""
         known = {material.name: material for material in self.materials}
         for sort, aim, stage in sorts.stages():
             given: list[tuple[str, Parameters, Material | None]] = []
@@ -78,6 +79,8 @@ class Wear(Process[Fabric]):
                 given += [(one.name, one, one) for one in stage.materials]
             if isinstance(stage, FillYard):
                 given.append((stage.material.name, stage.material, stage.material))
+            if isinstance(stage, LetShops):
+                given += [(one.name, one, one) for one in stage.materials]
             if isinstance(stage, FoundCompound):
                 given += [(building.material, building, None) for building in stage.buildings]
             for name, where, material in given:

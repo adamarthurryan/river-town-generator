@@ -150,6 +150,24 @@ def culture(site: Site) -> Culture:
     return c
 ```
 
+**Small shops** (task 4.7) are let by whoever laid them out, to the trade that bids most for each, while it has fewer than its share. A row of them along the busy streets near the heart is a market; a compound may have them round its yard (`FoundCompound(shops=Booths())`). The Maghreb's suq would read:
+
+```python
+SHOP_TRADES = (
+    ShopTrade(name='bookseller', use="bookseller's shop", share=guess(0.1), needs={'near.faith': guess(4.0)},
+              because='Scholars and readers come to the great mosque'),
+    ShopTrade(name='shoemaker', use="shoemaker's shop", share=guess(0.25), needs={'traffic': guess(0.6)},
+              because='Slippers sell to everyone who passes'),
+)
+suq = ShopStreet(title='Suq', form=COURTYARDS, reach=guess(105), centre_of=(TRADE,), walking=WALKING,
+                 because='Rents from shops pay for the mosque')
+let = LetShops(trades=SHOP_TRADES, materials=MATERIALS, because='The shop goes to who bids most')
+c.add(Body(name='endowment', title='the endowment of the great mosque', aims=(
+    Aim(name='suq', project=suq, when=at_least(households, 60) & none_stands(Market), patience=guess(62)),
+    Aim(name='letting', project=let, when=empty_shops(let), patience=guess(0.5)),
+)))
+```
+
 And a scenario:
 
 ```python

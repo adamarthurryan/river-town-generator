@@ -19,6 +19,7 @@ from townkit.common.households import Craft, Emission, Households, households
 from townkit.common.land_value import LandValue
 from townkit.common.materials import Material
 from townkit.common.outbuildings import FillYard, SpanLane
+from townkit.common.shops import Booths, LetShops, ShopStreet, ShopTrade, empty_shops
 from townkit.common.split_join import JoinPlots, Split
 from townkit.common.strips import Strips
 from townkit.common.take_plot import Buys, TakePlot
@@ -57,6 +58,7 @@ __all__ = [
     "Arrivals",
     "BackToField",
     "Bluff",
+    "Booths",
     "Body",
     "BuildHouse",
     "Buys",
@@ -89,6 +91,7 @@ __all__ = [
     "Households",
     "JoinPlots",
     "LandValue",
+    "LetShops",
     "Layer",
     "MapSize",
     "Marks",
@@ -100,6 +103,8 @@ __all__ = [
     "Process",
     "Route",
     "Scenario",
+    "ShopStreet",
+    "ShopTrade",
     "Shore",
     "Sight",
     "Site",
@@ -119,6 +124,7 @@ __all__ = [
     "busy_streets",
     "cell_centres",
     "cells_at",
+    "empty_shops",
     "changed",
     "fading",
     "few_free_places",

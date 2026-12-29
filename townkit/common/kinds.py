@@ -39,6 +39,18 @@ class GradeChange(NamedTuple):
     grade: int
 
 
+class Stall(NamedTuple):
+    """A place for one small shop, on what holds it: a market or a compound. See `shops.py`."""
+
+    outline: Polygon
+    front: Place
+    """Where it opens: on the street, or on the yard."""
+    street: int
+    """The id of the street it is read from."""
+    shop: int | None = None
+    """The id of the last shop built on it. It stands empty if that has ended, or there was none."""
+
+
 class TrafficCount(NamedTuple):
     """How many used a street in a year."""
 
@@ -150,6 +162,8 @@ class Compound(Record[Polygon]):
     emits: Working[tuple[Emits, ...]] = ()
     """What it gives off, each a field for others to weigh, such as the nearness of a church. Whoever founds
     it says."""
+    stalls: Working[tuple[Stall, ...]] = ()
+    """Places for small shops in its yard, which it lets."""
 
 
 @record("", detail=OUTLINE)
@@ -162,6 +176,8 @@ class Landmark(Record[Polygon]):
     """What people come here for, such as to trade. Whoever makes it says so."""
     apart: Working[float] = 0.0
     """Metres from its middle within which nobody cuts a lane. Whoever makes it says so."""
+    stalls: Working[tuple[Stall, ...]] = ()
+    """Places for small shops, which it lets, as along a market street."""
 
 
 @record("hall", detail=OUTLINE)

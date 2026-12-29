@@ -56,8 +56,9 @@ from townkit.model.works import works_that_keep
 
 from .centres import CentreKind
 from .households import Emission, dweller_of, fall_with_their_houses, move_out
-from .kinds import Building, Compound, Plot
+from .kinds import Building, Compound, Plot, Stall
 from .plot_form import Lot, PlotForm
+from .shops import Booths
 from .take_plot import Buys, steps_out
 from .walking import ON_FOOT, Walking, standing_centres
 
@@ -167,6 +168,8 @@ class Yard(Parameters):
 class FoundCompound(Project[Site]):
     """A compound with its buildings, on ground that may have to be bought. It may be a centre of a kind."""
 
+    seldom_set: ClassVar[tuple[str, ...]] = ("apart", "takes")
+
     name: str = "found_compound"
     own: ClassVar[tuple[Column, ...]] = (
         Column(
@@ -194,6 +197,8 @@ class FoundCompound(Project[Site]):
     """What covers the yard, if not earth: `paved`."""
     buys: Buys | None = None
     """Without it, nothing is bought."""
+    shops: Booths | None = None
+    """Small shops round the inside of the yard, which the body lets (`LetShops`). Only with a yard."""
     centre_of: tuple[CentreKind, ...] = ()
     """What people come here for."""
     emits: tuple[Emission, ...] = ()
@@ -218,6 +223,8 @@ class FoundCompound(Project[Site]):
         super().__post_init__()
         if not self.buildings:
             raise ValueError(f"{self} has no buildings")
+        if self.shops is not None and self.yard is None:
+            raise ValueError(f"{self} has no yard, so there is no room for `shops`")
         for name, sentence in (("told", self.told), ("told_again", self.told_again), ("note", self.note)):
             check_facts(name, sentence, (*TOLD, *self.quotes))
 
@@ -405,6 +412,7 @@ class FoundCompound(Project[Site]):
             centre_of=self.centre_of,
             apart=self.apart,
             emits=self.emits,
+            stalls=self.booths(site, chosen.rng),
         )
         for building, outline in zip(self.buildings, site.buildings, strict=True):
             tx.add(
@@ -421,6 +429,15 @@ class FoundCompound(Project[Site]):
         title = Reason(f"{key}.told" if first else f"{key}.told_again", facts)
         short = Reason(f"{key}.short") if first and self.short else None
         tx.tell(title, Reason(f"{key}.note", facts), short=short)
+
+    def booths(self, site: Site, rng: np.random.Generator) -> tuple[Stall, ...]:
+        """The old `booths`, round the inside of the yard, clear of the way in from the street."""
+        if self.shops is None:
+            return ()
+        front = front_of(site.lot)
+        middle = site.ground.centroid
+        way_in = LineString([np.asarray(front.at) - front.into, (middle.x, middle.y)])
+        return self.shops.lay_out(site.ground, site.buildings, way_in, site.lot.street, rng)
 
     def clear(self, tx: Transaction, plot: Plot, why: Reason) -> None:
         """Those who live there sell, and want a home again. What stands on it is pulled down."""

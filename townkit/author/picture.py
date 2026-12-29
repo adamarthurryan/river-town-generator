@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw, ImageFont
 from shapely import LineString, Point, Polygon
 
 from townkit.common.comers import Comers
-from townkit.common.kinds import Building, Compound, Heart, Plot, Road, Vacancy
+from townkit.common.kinds import Building, Compound, Heart, Market, Plot, Road, Vacancy
 from townkit.common.widen_street import WIDTHS, grade_of
 from townkit.ground.features import Crossing
 from townkit.ground.field import Field
@@ -49,6 +49,9 @@ YARD_EDGE = (90, 110, 70)
 PAVED = (222, 206, 178)
 PUBLIC = (70, 70, 84)
 """A building of a compound, such as a church."""
+SHOP = (215, 120, 30)
+"""A small shop, in a market or round a yard."""
+MARKET = (236, 222, 196)
 FORD = (240, 220, 90)
 ON_FIELD = (70, 70, 70)
 """Houses, where the colours belong to a field."""
@@ -117,6 +120,7 @@ def town_scene(
     hearts = ask.stood_in(Heart, year)
     plots = ask.stood_in(Plot, year)
     compounds = ask.stood_in(Compound, year)
+    markets = ask.stood_in(Market, year)
     public = {compound.id for compound in compounds}
     buildings = ask.stood_in(Building, year)
     of = {name: BY_MATERIAL[number % len(BY_MATERIAL)] for number, name in enumerate(materials)}
@@ -124,6 +128,8 @@ def town_scene(
     def colour(house: Building) -> Colour:
         if shade:
             return ON_FIELD
+        if house.shop:
+            return SHOP
         if house.plot in public:
             return PUBLIC
         return of.get(house.material, ON_FIELD) if materials else colour_of(house, year)
@@ -137,11 +143,15 @@ def town_scene(
             for road in ask.stood_in(Road, year)
         ],
         plots=[plot.geom for plot in plots],
-        yards=[(compound.geom, PAVED if compound.ground else YARD) for compound in compounds],
+        yards=[
+            *((market.geom, MARKET) for market in markets),
+            *((compound.geom, PAVED if compound.ground else YARD) for compound in compounds),
+        ],
         houses=[(house.geom, colour(house)) for house in buildings],
         names=[
             *((comers.place, comers.begins) for comers in ask.stood_in(Comers, year)),
             *((compound.title, below(compound.geom)) for compound in compounds),
+            *((market.title, below(market.geom)) for market in markets),
         ],
         numbers=[(str(plot.id), plot.frame.at(0.5, 0.65)) for plot in plots],
         shade=shade,
@@ -360,6 +370,8 @@ def key_of(scene: Scene) -> list[tuple[str, Colour]]:
         (bool(scene.plots), "plot (outline)" if scene.shade else "plot", PLOT_EDGE if scene.shade else PLOT),
         (any(colour == YARD for _, colour in scene.yards), "yard of a compound", YARD),
         (any(colour == PAVED for _, colour in scene.yards), "paved yard", PAVED),
+        (any(colour == MARKET for _, colour in scene.yards), "market", MARKET),
+        (SHOP in colours, "small shop", SHOP),
         (PUBLIC in colours, "church, or another building of a compound", PUBLIC),
         (HOUSE in colours, "house", HOUSE),
         (CRAFT in colours, "house of a craft", CRAFT),

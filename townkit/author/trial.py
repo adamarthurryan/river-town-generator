@@ -17,8 +17,9 @@ from types import ModuleType
 
 from townkit.common.beginning import SENTENCES
 from townkit.common.households import Household, Households, WithoutHome, WithoutHouse, home_of
-from townkit.common.kinds import Building, Compound, Plot, Road
+from townkit.common.kinds import Building, Compound, Market, Plot, Road
 from townkit.common.outbuildings import NowAndThen
+from townkit.kernel.ask import Ask
 from townkit.kernel.people import Group
 from townkit.kernel.reasons import Sentences
 from townkit.kernel.records import Record
@@ -174,9 +175,26 @@ def who_and_what(towns: Sequence[Town]) -> list[Row]:
         ("of these empty", empty),
         *built_rows(towns),
         ("compounds", [len(ask.standing(Compound)) for ask in asks]),
+        *shop_rows(asks),
         ("metres of road", [round(sum(road.geom.length for road in ask.standing(Road))) for ask in asks]),
         ("seconds to grow it", [f"{town.seconds:.1f}" for town in towns]),
     ]
+
+
+def shop_rows(asks: Sequence[Ask]) -> list[Row]:
+    """Markets and small shops, by trade, if there are any."""
+    shops = [[one for one in ask.standing(Building) if one.shop] for ask in asks]
+    if not any(shops):
+        return []
+    rows: list[Row] = [
+        ("markets", [len(ask.standing(Market)) for ask in asks]),
+        ("small shops", [len(some) for some in shops]),
+    ]
+    for trade in sorted({one.shop or "" for some in shops for one in some}):
+        rows.append(
+            (f"of these of the trade '{trade}'", [sum(one.shop == trade for one in some) for some in shops])
+        )
+    return rows
 
 
 def built_rows(towns: Sequence[Town]) -> list[Row]:
