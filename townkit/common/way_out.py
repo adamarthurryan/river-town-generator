@@ -29,7 +29,7 @@ from shapely.geometry.base import BaseGeometry
 from shapely.ops import nearest_points
 
 from townkit.ground.ground import Ground
-from townkit.ground.maps import Cells, Numbers, Place
+from townkit.ground.maps import Cells, Place
 from townkit.ground.raster import ways_from
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import Transaction
@@ -39,14 +39,12 @@ from townkit.kernel.reasons import Reason
 from townkit.kernel.store import stands_in
 from townkit.kernel.views import view
 from townkit.model.causes import Cause, Eyes, Lack
-from townkit.model.projects import Case, Chosen, Options, Project
-from townkit.model.works import works_that_keep
+from townkit.model.projects import Case, Chosen, Options
 
-from .consequences import IN_A_TOWN, InATown
-from .cut_lane import cells_under
 from .households import Household, dweller_of, leave
-from .kinds import Compound, Hall, Market, Plot, Road
-from .road_net import lay, smooth_line
+from .kinds import Market, Plot, Road
+from .lay_way import GONE_ROUND, LaysWay, in_the_way, whole
+from .road_net import point_on, smooth_line
 
 TOUCH = 1.0
 """Metres. Two streets this near each other meet, as the rule `ways_out` has it."""
@@ -139,33 +137,22 @@ class NoWayOut(Cause):
 # ---- The project
 
 
-class WayOut(Project[Plot]):
+class WayOut(LaysWay[Plot]):
     """A way from a house that is cut off to the nearest street that leads out of the town.
 
     The numbers that have a default are those of the old generator, or of a lane where it had none."""
 
-    seldom_set: ClassVar[tuple[str, ...]] = (
-        *("reach", "most", "plots", "gone_round", "trim", "bend", "cut", "piece", "takes", "patience"),
-    )
+    seldom_set: ClassVar[tuple[str, ...]] = (*LaysWay.seldom_set, "reach", "patience")
     """Numbers that `describe` gives on one line, for no pack sets them."""
 
     name: str = "way_out"
     because: str = "Their street no longer led out of the town, so they laid a way to one that did"
     left: str = "No way out could be laid, and they left the town"
     """Why a household left, where no way could be laid."""
-    rule: InATown = IN_A_TOWN
 
     reach: float = param(guess(REACH), "m", "from a plot, how near a street that leads out must be", least=0)
-    most: float = param(
-        guess(300.0), "m", "a way that costs more, as level going, is not laid, and they leave", least=1
-    )
-    plots: float = param(guess(3.0), "share", "what a metre through a plot that is lived on adds", least=0)
-    gone_round: float = param(guess(300.0), "share", "what a metre costs through a yard or a hall", least=0)
     trim: float = param(guess(4.0), "m", "the end of a way nearer the street than this is left out", least=0)
     bend: float = param(guess(10.0), "m", "how far along a way its bends are spread out", least=0)
-    cut: float = param(guess(3.4), "m", "from the middle of the way, what it takes of the plots", least=0)
-    piece: float = param(guess(110.0), "m", "how long one street is. A longer way is several", least=20)
-    takes: float = param(guess(0.5), "years", "from the first spade to a way that people walk", least=0)
     patience: float = param(
         guess(1.0), "years", "how long a household goes on with no way out of its house", least=0.01
     )
@@ -179,9 +166,6 @@ class WayOut(Project[Plot]):
         members = [one for one in case.want.members if isinstance(one, Household)]
         homes = [case.ask.find(Plot, one.home) for one in members if one.home is not None]
         return Options(homes, only_for=[one for one in members if one.home is not None])
-
-    def years(self, option: Plot) -> float:
-        return self.takes
 
     def carry_out(self, tx: Transaction, chosen: Chosen[Plot]) -> None:
         plot = chosen.option
@@ -199,8 +183,7 @@ class WayOut(Project[Plot]):
             leave(tx, household, Reason(f"{key}.left"))
             return
         # It begins at the edge of their own plot, which they do not cut back.
-        self.rule.cut_through(tx, line.buffer(self.cut).difference(plot.geom))
-        laid = lay(tx, line, self.piece)
+        laid = self.put_down(tx, line, line.buffer(self.cut).difference(plot.geom))
         street = tx.ask.find(Road, plot.road) if plot.road else None
         if street is None or not stands_in(street, tx.ask.year):
             tx.change(plot).road = min(laid, key=lambda road: road.geom.distance(plot.geom)).id
@@ -216,21 +199,21 @@ class WayOut(Project[Plot]):
             return "no street leads out of the town"
         start = self.loose_from(roads, out, plot)
         starts = cells_of(ground, start)
-        ways = ways_from(self.cost(ask, ground, plot), starts, ground.cell)
+        lived = [other.geom for other in ask.standing(Plot) if other.is_lived_on and other.id != plot.id]
+        # A cell further off, or a way from one cell to the next might clip a corner.
+        cost = self.cost(ask, whole(ground), lived, in_the_way(ask, GONE_ROUND), ground.cell)
+        ways = ways_from(cost, starts, ground.cell)
         ends = cells_of(ground, [road.geom for road in leading])
-        cost = ways.distance[ends]
-        nearest = int(np.argmin(cost))
-        if not np.isfinite(cost[nearest]) or cost[nearest] > self.most:
-            return f"the nearest street that leads out is as far as {cost[nearest]:.0f} m of level going"
-        end = int(ends[0][nearest]), int(ends[1][nearest])
-        back = ways.back(end)
-        places: list[Place] = [(float(east), float(south)) for east, south in ground.places_of(back)][::-1]
+        nearest = self.nearest(ways, ends, "street that leads out")
+        if isinstance(nearest, str):
+            return nearest
+        places = self.path(ground, ways, (int(ends[0][nearest]), int(ends[1][nearest])), whole(ground))
         corners = self.joined(places, start, leading)
         if corners is None:
             return None
         # Smoothed, a way may cut the corner of a yard that it went round. Then it keeps its corners.
         line = smooth_line(corners, self.bend) if len(corners) > 2 else LineString(corners)
-        if any(ask.near(kind, line, 0) for kind in (Compound, Hall)):
+        if any(ask.near(kind, line, 0) for kind in GONE_ROUND):
             line = LineString(corners)
         if line.intersects(ground.water_outline):
             return "the way would go through water"
@@ -263,7 +246,7 @@ class WayOut(Project[Plot]):
         begin = min(start, key=lambda shape: shape.distance(Point(places[0])))
         first = nearest_points(begin, Point(places[0]))[0]
         road = min(leading, key=lambda one: one.geom.distance(Point(places[-1])))
-        joint = road.geom.interpolate(road.geom.project(Point(places[-1])))
+        joint = point_on(road.geom, places[-1])
         middle = [
             place
             for place in places[1:-1]
@@ -273,20 +256,6 @@ class WayOut(Project[Plot]):
         if Point(ends[0]).distance(Point(ends[-1])) < TOUCH:
             return None
         return ends
-
-    def cost(self, ask: Ask, ground: Ground, plot: Plot) -> Numbers:
-        """What a metre of the way costs in each cell, as level going."""
-        cost = ground.cost.copy()
-        whole = slice(0, ground.rows), slice(0, ground.columns)
-        lived = [other.geom for other in ask.standing(Plot) if other.is_lived_on and other.id != plot.id]
-        if lived:
-            cost[cells_under(ground, lived, whole)] += self.plots
-        around = [thing.geom for kind in (Compound, Hall) for thing in ask.standing(kind)]
-        around += [works.geom for works in works_that_keep(ask, ground.outline)]
-        if around:
-            # A cell further off, or a way from one cell to the next might clip a corner.
-            cost[ground.cells_in(shapely.union_all(around).buffer(ground.cell))] = self.gone_round
-        return cost
 
     def sentences(self, key: str) -> dict[str, str]:
         return super().sentences(key) | {f"{key}.left": self.left}

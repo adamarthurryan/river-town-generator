@@ -50,20 +50,17 @@ from townkit.model.outlook import Outlook
 from townkit.model.projects import Case, Chosen, Column, Options, Project
 from townkit.model.works import works_that_keep
 
-from .consequences import IN_A_TOWN, InATown
 from .frame import Frame
 from .households import Craft, Household, home_of
-from .kinds import Compound, Hall, Landmark, Plot, Road, Wall
+from .kinds import Compound, Landmark, Plot, Road, Wall
+from .lay_way import GONE_ROUND, LaysWay, Window, in_the_way
 from .plot_form import Lot, PlotForm
-from .road_net import lay, smooth_line
+from .road_net import point_on, smooth_line
 from .take_plot import MIDDLE, TakePlot
 from .walking import NEW_STREET, NO_STREET, Streets, streets
 
 KEEP_APART: tuple[type[Compound | Landmark], ...] = (Compound, Landmark)
 """The kinds of thing that may say how far lanes keep from them (`apart`). For another kind, add it here."""
-GONE_ROUND: tuple[type[Compound | Hall], ...] = (Compound, Hall)
-"""What a lane goes round, and keeps `clear` of: yards and halls. A market is open ground, and a lane may meet
-it."""
 
 
 @dataclass(frozen=True, eq=False)
@@ -95,7 +92,7 @@ class Behind:
         return Behind((self.cells[0][chosen], self.cells[1][chosen]), places, self.depth[chosen])
 
 
-class CutLane(Project[Target]):
+class CutLane(LaysWay[Target]):
     """A lane from a place behind the streets to the nearest street, and on to another if one is near.
 
     The numbers that have a default are those of the old generator."""
@@ -112,8 +109,9 @@ class CutLane(Project[Target]):
     )
 
     seldom_set: ClassVar[tuple[str, ...]] = (
-        *("gap", "deepest", "farthest", "steep", "bank", "every", "spacing", "plots", "gone_round", "wall"),
-        *("most", "through", "opposite", "trim", "bend", "shortest", "clear", "cut", "piece", "takes"),
+        *LaysWay.seldom_set,
+        *("gap", "deepest", "farthest", "steep", "bank", "every", "spacing", "wall", "through", "opposite"),
+        *("shortest", "clear"),
     )
     """Numbers that `describe` gives on one line, for no pack sets them."""
 
@@ -122,7 +120,6 @@ class CutLane(Project[Target]):
     `TakePlot`, and not by `needs`. Give one or the other."""
     cuts: str = "A lane was cut through"
     """Why a plot or a house ended, or was cut back, where the lane went through."""
-    rule: InATown = IN_A_TOWN
 
     gap: float = param(guess(44.0), "m", "ground further than this from any street is unreached", least=0)
     deepest: float = param(guess(80.0), "m", "ground further than this counts as no deeper", least=1)
@@ -133,27 +130,15 @@ class CutLane(Project[Target]):
     spacing: float = param(
         guess(28.0), "m", "of the places that could be tried in a turn, none are nearer each other", least=0
     )
-    plots: float = param(guess(3.0), "share", "what a metre through a plot that is lived on adds", least=0)
-    gone_round: float = param(
-        guess(300.0), "share", "what a metre costs through a yard, a hall, or what stands apart", least=0
-    )
     wall: float = param(guess(4000.0), "share", "what a metre through a wall costs", least=0)
-    most: float = param(
-        guess(300.0), "m", "a lane to a street that costs more to reach, as level going, is not cut", least=1
-    )
     through: float = param(
         guess(300.0), "m", "a lane goes on to a street on the other side that costs no more", least=0
     )
     opposite: float = param(
         guess(0.35), "share", "how far round the other side must lie: 0 is a right angle, 1 straight on"
     )
-    trim: float = param(guess(6.0), "m", "the end of a way nearer the street than this is left out", least=0)
-    bend: float = param(guess(20.0), "m", "how far along a lane its bends are spread out", least=0)
     shortest: float = param(guess(35.0), "m", "a shorter lane is not worth cutting", least=0)
     clear: float = param(guess(4.0), "m", "how far a lane keeps from a yard or a hall", least=0)
-    cut: float = param(guess(3.4), "m", "from the middle of the lane, what it takes of the plots", least=0)
-    piece: float = param(guess(110.0), "m", "how long one street is. A longer lane is several", least=20)
-    takes: float = param(guess(0.5), "years", "from the first spade to a lane that people walk", least=0)
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -275,9 +260,7 @@ class CutLane(Project[Target]):
         if not frames:
             return Places(np.zeros((0, 2)), np.zeros((0, 2)), [])
         area = line.buffer(form.setback + max(frame.depth for frame in frames))
-        taken = [plot.geom for plot in ask.near(Plot, area, 0)]
-        taken += [works.geom for works in works_that_keep(ask, area)]
-        taken += form.lasting(ask, area)
+        taken = in_the_way(ask, (Plot,), area) + form.lasting(ask, area)
         lots = form.table_of([Lot(NEW_STREET, frame, frame.part(), 0.0) for frame in frames])
         free = form.what_is_left(lots, taken)
         if not len(free):
@@ -305,16 +288,17 @@ class CutLane(Project[Target]):
 
     # ---- Carrying it out
 
-    def years(self, option: Target) -> float:
-        return self.takes
-
     def carry_out(self, tx: Transaction, chosen: Chosen[Target]) -> None:
         line = self.plan(tx.ask, chosen.option)
         if isinstance(line, str):
             tx.give_up(line)
         key = chosen.case.want.actor.sort.reason_key(chosen.case.want.aim)
-        self.rule.cut_through(tx, line.buffer(self.cut), Reason(f"{key}.through"))
-        lay(tx, line, self.piece)
+        self.cut_along(tx, line, Reason(f"{key}.through"))
+
+    def cut_along(self, tx: Transaction, line: LineString, why: Reason) -> None:
+        """The lane, laid along its line, and what it goes through cut back or ended for `why`. A lane of
+        another kind, such as one that is laid round the plots, says so here."""
+        self.put_down(tx, line, line.buffer(self.cut), why)
 
     def plan(self, ask: Ask, target: Target) -> LineString | str:
         """The line of a lane to a place, as it would be cut now; or why none can be."""
@@ -324,16 +308,16 @@ class CutLane(Project[Target]):
         rows, columns = window
         start = target.cell[0] - rows.start, target.cell[1] - columns.start
         starts = np.array([start[0]]), np.array([start[1]])
-        ways = ways_from(self.cost(ask, ground, window), starts, ground.cell)
+        ways = ways_from(self.lane_cost(ask, ground, window), starts, ground.cell)
         ids = found.ids[window]
         joined = [road.id for road in ask.standing(Road) if self.may_join(road)]
         on_street = np.argwhere((ids != NO_STREET) & np.isin(ids, joined))
         if not len(on_street):
             return "no street is within reach"
+        nearest = self.nearest(ways, (on_street[:, 0], on_street[:, 1]))
+        if isinstance(nearest, str):
+            return nearest
         cost = ways.distance[on_street[:, 0], on_street[:, 1]]
-        nearest = int(np.argmin(cost))
-        if cost[nearest] > self.most:
-            return f"the nearest street is as far as {cost[nearest]:.0f} m of level going"
         ends = [nearest]
         heading = (on_street - start) / np.maximum(1, np.hypot(*(on_street - start).T))[:, None]
         other_side = (heading @ heading[nearest] < -self.opposite) & (cost < self.through)
@@ -346,7 +330,7 @@ class CutLane(Project[Target]):
         line = smooth_line(places, self.bend)
         return self.fault(ask, ground, line) or line
 
-    def window(self, ground: Ground, cell: Cell) -> tuple[slice, slice]:
+    def window(self, ground: Ground, cell: Cell) -> Window:
         """The part of the maps within reach of a place: no lane goes further."""
         reach = math.ceil(self.reach / ground.cell) + 2
         row, column = cell
@@ -355,36 +339,27 @@ class CutLane(Project[Target]):
             slice(max(0, column - reach), min(ground.columns, column + reach + 1)),
         )
 
-    def cost(self, ask: Ask, ground: Ground, window: tuple[slice, slice]) -> Numbers:
-        """What a metre of lane costs in each cell of a part of the map, as level going."""
+    def lane_cost(self, ask: Ask, ground: Ground, window: Window) -> Numbers:
+        """What a metre of lane costs in each cell of a part of the map, as level going: round yards, halls,
+        works and what stands apart, and dearest through a wall."""
         rows, columns = window
         west, north = columns.start * ground.cell, rows.start * ground.cell
         area = box(west, north, columns.stop * ground.cell, rows.stop * ground.cell)
-        cost = ground.cost[window].copy()
         lived = [plot.geom for plot in ask.near(Plot, area, 0) if plot.is_lived_on]
-        if lived:
-            cost[cells_under(ground, lived, window)] += self.plots
-        around = [thing.geom for kind in GONE_ROUND for thing in ask.near(kind, area, 0)]
-        around += [works.geom for works in works_that_keep(ask, area)] + apart_from(ask)
-        if around:
-            cost[ground.cells_in(shapely.union_all(around))[window]] = self.gone_round
+        cost = self.cost(ask, window, lived, in_the_way(ask, GONE_ROUND, area) + apart_from(ask))
         for wall in ask.near(Wall, area, 0):
             marks = np.zeros(ground.water.shape, bool)
             marks[ground.cells_along(wall.geom)] = True
             cost[marks[window]] = self.wall
         return cost
 
-    def half_way(
-        self, ask: Ask, found: Streets, ways: Ways, window: tuple[slice, slice], end: Numbers
-    ) -> list[Place]:
+    def half_way(self, ask: Ask, found: Streets, ways: Ways, window: Window, end: Numbers) -> list[Place]:
         """From the place to a street, ending on its line."""
         ground = ask.ground(Ground)
-        rows, columns = window
-        back_rows, back_columns = ways.back((int(end[0]), int(end[1])))
-        cells = back_rows[::-1] + rows.start, back_columns[::-1] + columns.start
-        places = [(float(east), float(south)) for east, south in ground.places_of(cells)]
-        road = ask.find(Road, int(found.ids[cells[0][-1], cells[1][-1]]))
-        joint = road.geom.interpolate(road.geom.project(Point(places[-1])))
+        cell = int(end[0]), int(end[1])
+        places = self.path(ground, ways, cell, window)
+        road = ask.find(Road, int(found.ids[cell[0] + window[0].start, cell[1] + window[1].start]))
+        joint = point_on(road.geom, places[-1])
         kept = [place for place in places if joint.distance(Point(place)) > self.trim]
         return [*kept, (joint.x, joint.y)]
 
@@ -414,17 +389,6 @@ def over_ground_to_streets(ask: Ask) -> Numbers:
     ground = ask.ground(Ground)
     rows, columns = np.nonzero(ask.view(streets, now=True).ids != NO_STREET)
     return ways_from(ground.cost, (rows, columns), ground.cell).distance
-
-
-def cells_under(ground: Ground, shapes: Sequence[BaseGeometry], window: tuple[slice, slice]) -> Marks:
-    """The cells of a part of the map whose middle is inside one of some shapes, as a map of that part. As
-    `Ground.cells_in` of them all, without joining them first, which is slow for many."""
-    rows, columns = np.mgrid[window]
-    places = ground.places_of((rows.ravel(), columns.ravel()))
-    inside, _ = shapely.STRtree(shapes).query(shapely.points(places), predicate="within")
-    marks = np.zeros(rows.size, bool)
-    marks[inside] = True
-    return marks.reshape(rows.shape)
 
 
 def apart_from(ask: Ask) -> list[Polygon]:

@@ -41,11 +41,11 @@ from townkit.kernel.views import view
 from townkit.model.actors import Actor, Aim, Travellers, members_of
 from townkit.model.causes import Cause, Eyes, Lack, none_stands
 from townkit.model.projects import Case, Chosen, Column, Options, Project
-from townkit.model.works import works_that_keep
 
 from .comers import Comers, passing_between, travellers_on
 from .find_heart import FindHeart
 from .kinds import Building, Compound, GradeChange, Hall, Heart, Plot, Road, Wall
+from .lay_way import in_the_way
 from .road_net import RoadNet, join_at, lay, nearest_road, smooth_line
 from .walking import NO_STREET, streets
 
@@ -154,9 +154,8 @@ class WearRoad(Project[Journey]):
     def taken(self, ask: Ask, ground: Ground) -> Marks:
         """The cells that something stands on, or beside. Between cells of a barrier no way slips through."""
         margin = max(self.clear, 0.75 * ground.cell)
-        shapes = [thing.geom for kind in IN_THE_WAY for thing in ask.standing(kind)]
-        shapes += [works.geom for works in works_that_keep(ask, ground.outline)]
-        return ground.cells_in(shapely.union_all(shapely.buffer(np.array(shapes, object), margin)))
+        shapes = np.array(in_the_way(ask, IN_THE_WAY), object)
+        return ground.cells_in(shapely.union_all(shapely.buffer(shapes, margin)))
 
     def new_stretches(self, ask: Ask, cells: Cells, start: Place, end: Place) -> list[Stretch]:
         """Where the way leaves the roads."""

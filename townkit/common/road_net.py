@@ -131,6 +131,11 @@ def lay(tx: Transaction, line: LineString, piece: float) -> list[Road]:
 # ---- Lines
 
 
+def point_on(line: LineString, place: Place) -> Point:
+    """The point of a line that is nearest to a place."""
+    return line.interpolate(line.project(Point(place)))
+
+
 def first_of(line: LineString) -> Place:
     east, south = line.coords[0]
     return east, south

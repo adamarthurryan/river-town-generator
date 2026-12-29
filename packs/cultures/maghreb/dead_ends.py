@@ -33,7 +33,6 @@ from townkit.author.making import (
     ON_FOOT,
     Ask,
     Behind,
-    Chosen,
     Draws,
     Frame,
     GradeChange,
@@ -45,7 +44,6 @@ from townkit.author.making import (
     PlotForm,
     Reason,
     Road,
-    Target,
     Transaction,
     View,
     clear_of,
@@ -126,15 +124,12 @@ class DeadEnd(CutLane):
             return "the dead end would cut into a plot"
         return None
 
-    def carry_out(self, tx: Transaction, chosen: Chosen[Target]) -> None:
-        line = self.plan(tx.ask, chosen.option)
-        if isinstance(line, str):
-            tx.give_up(line)
+    def cut_along(self, tx: Transaction, line: LineString, why: Reason) -> None:
+        """It is laid as one street, owned by those who live on it, and takes only a sliver of the plots."""
         joined = nearest_of(filter(self.may_join, tx.ask.standing(Road)), line.coords[0])
         if joined is None:
             tx.give_up("no street is within reach")
-        key = chosen.case.want.actor.sort.reason_key(chosen.case.want.aim)
-        self.rule.cut_through(tx, line.buffer(self.keep), Reason(f"{key}.through"))
+        self.rule.cut_through(tx, line.buffer(self.keep), why)
         # It begins at its blind end, where a plot may close it.
         tx.add(
             Road,

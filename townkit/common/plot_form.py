@@ -43,10 +43,11 @@ from townkit.kernel.ask import Ask
 from townkit.kernel.params import Parameters, guess, param
 from townkit.kernel.records import Record
 from townkit.kernel.views import View
-from townkit.model.works import Works, works_that_keep
+from townkit.model.works import Works
 
 from .frame import Frame
 from .kinds import Compound, Landmark, Plot, Road, Wall
+from .lay_way import in_the_way
 
 IN_THE_WAY: tuple[type[Record[Any]], ...] = (Compound, Landmark, Wall)
 """What stays for long, besides streets. No plot is laid out over it. For another kind, add it here."""
@@ -213,9 +214,8 @@ class PlotForm(Parameters, ABC):
 
     def still_free(self, ask: Ask, lot: Lot) -> Lot | None:
         """One lot, asked again at this moment, with what is left of its ground."""
-        taken = [plot.geom for plot in ask.near(Plot, lot.ground, 0)]
-        kept = [works.geom for works in works_that_keep(ask, lot.ground)]
-        left = self.what_is_left(self.table_of([lot]), [*taken, *kept, *self.lasting(ask, lot.ground)])
+        taken = in_the_way(ask, (Plot,), lot.ground) + self.lasting(ask, lot.ground)
+        left = self.what_is_left(self.table_of([lot]), taken)
         return next(iter(left), None)
 
     # ---- How that is worked out
