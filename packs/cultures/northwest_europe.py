@@ -45,6 +45,7 @@ from townkit.author import (
     Material,
     OpenGate,
     OpenSquare,
+    Quay,
     Site,
     Split,
     Strips,
@@ -66,10 +67,12 @@ from townkit.author import (
     few_free_places,
     guess,
     households,
+    never_gone,
     no_quay_serves,
     nobody_uses,
     none_stands,
     stands,
+    stood_for,
     ungated_streets,
     unserved,
 )
@@ -424,10 +427,17 @@ LAND_VALUE = LandValue(
 DATES = "The old generator's date for it, the usual one for the region; phase 7 is to give it a cause"
 
 
-def hall(at_a_crossing: bool) -> Stronghold:
+def hall(site: Site) -> Stronghold:
     """The ruler's seat, on high ground near the town. The old one stood whole at once. Here each building
     takes its years. A stone keep of some 16 by 14 m took about eight: Orford's, 1165 to 1173, by the Pipe
     Rolls as they are usually cited, which were not read here. The timber hall and stables, a year or two."""
+    at_a_crossing = site.has(CROSSING)
+    if at_a_crossing:
+        note = "It stands on the high ground above the crossing."
+    elif site.has(LANDING):
+        note = "It stands on the high ground above the harbour."
+    else:
+        note = "It stands on the high ground above the town."
     return Stronghold(
         because="To hold the crossing and take tolls" if at_a_crossing else "To hold the town and take tolls",
         title="The hall",
@@ -445,9 +455,7 @@ def hall(at_a_crossing: bool) -> Stronghold:
         way="The way up to the hall",
         cleared="Cleared for the hall",
         told="The ruler builds a hall",
-        note="It stands on the high ground above the crossing."
-        if at_a_crossing
-        else "It stands on the high ground above the town.",
+        note=note,
         short="Hall",
     )
 
@@ -526,7 +534,7 @@ def ruler(site: Site) -> Body:
         Aim(name="frontage", project=LANE, when=few_free_places(HOME, LANE), patience=guess(9)),
         Aim(
             name="seat",
-            project=hall(at_a_crossing),
+            project=hall(site),
             when=at_least(households, guess(10)) & none_stands(Hall),
             given=Given(because=DATES, earliest=1060, spread=50, odds=guess(0.93)),
             patience=guess(42.0),
@@ -628,7 +636,39 @@ def merchants(site: Site) -> tuple[Body, ...]:
     # The old chance was 0.1 in a turn of 5 years, once the town had 25 houses: 5 / -ln(0.9) is 47.5 years.
     when = at_least(households, guess(25)) & no_quay_serves()
     aim = Aim(name="quay", project=quay, when=when, given=given, patience=guess(47.5))
-    return (Body(name="merchants", title="the merchants", aims=(aim,)),)
+    return (Body(name="merchants", title="the merchants", aims=(aim, reclaim())),)
+
+
+# The old event `reclaim`: once a quay has served for 60 years in a town of 100 households, the merchants
+# build a new one 32 to 46 m further out, and the ground behind it is made. The old one is buried, and its
+# street is a street inland. It came between 1190 and 1500, in seven towns in ten, with a chance of 0.06 in
+# a turn of five years: 5 / -ln(0.94) is 81 years. Its last year is not ported: a want has no last year. It
+# came once: here the old quay ends, so it is not wanted again (`never_gone`).
+NEW_FRONT = BuildQuay(
+    because="Ships need deeper water, and the ground won behind a new quay can be built on",
+    title="New quay",
+    in_front=True,
+    length=guess((140.0, 230.0)),
+    out=guess((32.0, 46.0)),
+    draws=Draws(households=guess(40.0), per_year=guess(0.5)),
+    way="The street along the new quay",
+    told_again="The waterfront moves out",
+    note_again="A new quay stands {metres} m further out. The old one is buried, and its street is now a "
+    "street inland.",
+    short_again="New front",
+    closing_again="The town grew out into the water. Which street was once the quay? "
+    "Switch on “What is gone” to check.",
+)
+
+
+def reclaim() -> Aim:
+    return Aim(
+        name="reclaim",
+        project=NEW_FRONT,
+        when=at_least(households, guess(100)) & stood_for(Quay, guess(60.0)) & never_gone(Quay),
+        given=Given(because=DATES, earliest=1190, spread=50, odds=guess(0.7)),
+        patience=guess(81.0),
+    )
 
 
 def first_words(site: Site) -> tuple[str, str, tuple[str, ...]]:

@@ -21,7 +21,7 @@ from townkit.common.find_heart import FindHeart
 from townkit.common.found_compound import CompoundBuilding, FoundCompound, Yard, unserved
 from townkit.common.harms import Earthquake, Fire
 from townkit.common.households import Craft, Emission, Households, households
-from townkit.common.kinds import Bridge, Hall, Market, Wall
+from townkit.common.kinds import Bridge, Hall, Market, Quay, Wall
 from townkit.common.land_value import LandValue
 from townkit.common.market_place import OpenSquare
 from townkit.common.materials import Material
@@ -98,6 +98,7 @@ __all__ = [
     "TakeDown",
     "TearDown",
     "Wall",
+    "Quay",
     "WALL_FIELDS",
     "ungated_streets",
     "below",

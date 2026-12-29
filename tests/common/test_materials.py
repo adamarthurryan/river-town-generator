@@ -92,3 +92,31 @@ def test_a_material_is_a_span_of_years() -> None:
     with pytest.raises(ValueError, match="is no span"):
         Material(name="mud", lasts=(60, 20))
     assert math.isclose(STONE.still_stand(230, 0), 0.5)
+
+
+def test_a_house_on_a_plot_whose_frame_crosses_itself_is_still_drawn() -> None:
+    """Harbour seed 3, 1315: a plot cut back to a spike, on a sharp bend, whose frame's sides cross."""
+    from types import SimpleNamespace
+    from typing import cast
+
+    from shapely import wkt
+
+    from townkit.common.frame import Frame
+    from townkit.common.kinds import Plot
+
+    plot = SimpleNamespace(
+        geom=wkt.loads(
+            "POLYGON ((820.16 138.88, 820.09 137.69, 819.8 133.31, 819.8 133.28, 819.53 128.68, "
+            "819.53 128.65, 819.3 123.9, 819.3 123.87, 819.28 123.41, 818.35 123.72, 809.08 141.91, "
+            "820.27 149.64, 815.7 146.38, 820.16 138.88))"
+        ),
+        frame=Frame(
+            front_start=(820.2676113419834, 149.64334230184716),
+            front_end=(815.6986135971886, 146.38405792738487),
+            back_start=(794.2907275302861, 131.68670100584805),
+            back_end=(831.8433739893778, 119.2439368687308),
+        ),
+    )
+    for seed in range(20):
+        house = FrontHouse().outline(cast(Plot, plot), walk=100.0, rng=np.random.default_rng(seed))
+        assert house is None or house.is_valid

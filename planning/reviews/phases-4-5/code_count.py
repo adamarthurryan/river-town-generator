@@ -92,3 +92,15 @@ print(
     "ratio code only %.2f, with packs %.2f"
     % (need / (ported_town + other), (need + packs_site + packs_rest) / (ported_town + other))
 )
+
+# ---- The end of phase 5 (task 5.10). Phase 5 ported the rest of what the four scenarios need: events, walls,
+# losses, nature and the shore. So what is replaced is now all of the old generator but the loader,
+# `mechanisms` and `roles` (as before), and what phase 6 is to port: the remains of an earlier people
+# (`past.py`) and the planned grid (`plan.py`). On the new side the oasis site is left out: the old generator
+# had no oasis.
+later = sum(measure(own_nodes(R / f"{f}.py").body)[1] for f in ("scenario", "mechanisms", "roles", "past", "plan"))
+replaced_5 = whole - later
+oasis = parts([P / "sites" / "oasis.py"])
+with_packs_5 = need + packs_site - oasis + packs_rest
+print("phase 5: replaced", replaced_5, "oasis", oasis)
+print("phase 5 ratio code only %.2f, with packs %.2f" % (need / replaced_5, with_packs_5 / replaced_5))

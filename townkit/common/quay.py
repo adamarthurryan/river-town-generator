@@ -53,7 +53,7 @@ from townkit.model.works import LongProject, Part, Plan, Step, Works
 
 from .arrivals import Draws
 from .consequences import chart_the_sea
-from .kinds import Compound, LostGround, Plot, Quay, Road
+from .kinds import Compound, LostGround, Plot, Quay, Road, Wall
 from .lay_way import GONE_ROUND, LaysWay, in_the_way, whole
 from .road_net import TOUCH, point_on, smooth_line
 from .way_out import cells_of
@@ -204,6 +204,8 @@ class BuildQuay(LongProject[QuaySite], LaysWay[QuaySite]):
         "front_bend",
         "clear",
         "keeps",
+        "wall_room",
+        "front_within",
     )
 
     name: str = "quay"
@@ -250,6 +252,20 @@ class BuildQuay(LongProject[QuaySite], LaysWay[QuaySite]):
     shore_bend: float = param(guess(30.0), "m", "how far along the shore its bends are spread out", least=0)
     front_bend: float = param(guess(20.0), "m", "how far along its front the bends are spread out", least=0)
     clear: float = param(guess(4.2), "m", "how far the street keeps from a yard", least=0)
+    in_front: bool = False
+    """Built in front of the quay that serves, further out, which it buries; its street is then a street
+    inland: the old `quay` with `ground`, as a waterfront that moves out. It draws as a first quay does."""
+    front_within: float = param(
+        guess(40.0), "m", "in front of a quay, a landing must be within this of the one in use", least=0
+    )
+    buried: str = "Buried behind the new waterfront"
+    """Why the quay in front of which it stands ends."""
+    plots: bool = True
+    """Whether plots may be laid out along its street. Where nobody may build along it, it is not begun
+    with a wall nearer its street than `wall_room`: the old `plots = 0`."""
+    wall_room: float = param(
+        guess(4.0), "m", "without plots, a wall as near its street as this is in the way", least=0
+    )
 
     @property
     def requires(self) -> tuple[Capability, ...]:
@@ -270,7 +286,15 @@ class BuildQuay(LongProject[QuaySite], LaysWay[QuaySite]):
             return Options([])
         quays = ask.ever(Quay)
         again = bool(quays)
-        best = landings[0].best_near(ground, in_use.place, self.again_within if again else self.within)
+        if self.in_front:
+            # The old one stood where the landing in use is, and needed a landing near it.
+            if serving(ask, ground) is None:
+                return Options([])
+            if landings[0].best_near(ground, in_use.place, self.front_within) is None:
+                return Options([])
+            best = in_use
+        else:
+            best = landings[0].best_near(ground, in_use.place, self.again_within if again else self.within)
         if best is None:
             return Options([])
         # As it is told: from the last quay, which the sea or the silt has left, as the old `new_landing`.
@@ -296,6 +320,8 @@ class BuildQuay(LongProject[QuaySite], LaysWay[QuaySite]):
             tx.give_up("the ground there was lost this year")
         if any(tx.ask.near(Compound, street, self.clear)):
             tx.give_up("a yard is in the way")
+        if not self.plots and any(tx.ask.near(Wall, street, self.wall_room)):
+            tx.give_up("the wall is in the way")
         key = chosen.case.want.actor.sort.reason_key(chosen.case.want.aim)
         count = self.stretches(site)
         parts = tuple(
@@ -327,11 +353,16 @@ class BuildQuay(LongProject[QuaySite], LaysWay[QuaySite]):
         along = self.put_down(tx, street, street.buffer(self.cut))
         for road in along:
             tx.change(road).title = self.way
+            if not self.plots:
+                tx.change(road).frontage = False
         link = self.link(tx.ask, street, along, works.geom)
         if link is not None:
             for road in self.put_down(tx, link, link.buffer(self.cut)):
                 tx.change(road).title = self.way
-        draws = self.draws.draw if self.draws and not site.again else None
+        if self.in_front:
+            for old in tx.ask.standing(Quay):
+                tx.end(old, Reason(f"{key}.buried"))
+        draws = self.draws.draw if self.draws and (self.in_front or not site.again) else None
         quay = tx.add(Quay, title=self.title, geom=edge, draws=draws)
         facts = dict(self.facts(site))
         again = "_again" if site.again else ""
@@ -410,7 +441,8 @@ class BuildQuay(LongProject[QuaySite], LaysWay[QuaySite]):
             f"{key}.short_again": self.short_again,
             f"{key}.closing_again": self.closing_again,
         }
-        return super().sentences(key) | told | {key: text for key, text in more.items() if text}
+        buried = {f"{key}.buried": self.buried} if self.in_front else {}
+        return super().sentences(key) | told | buried | {key: text for key, text in more.items() if text}
 
 
 def places_of(points: Iterable[Iterable[float]]) -> list[Place]:

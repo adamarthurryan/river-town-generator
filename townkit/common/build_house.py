@@ -29,6 +29,8 @@ from types import MappingProxyType
 from typing import Any, ClassVar
 
 import numpy as np
+import shapely
+import shapely.errors
 from shapely import Polygon
 
 from townkit.ground.ground import Ground
@@ -99,7 +101,13 @@ class FrontHouse(HouseForm):
             off = 0
             side = min(side, self.side / frame.width)
         walls = frame.part((side, 1 - side), (off, off + deep))
-        within = plot.geom.buffer(-self.inside).intersection(walls, grid_size=GRID)
+        inner = plot.geom.buffer(-self.inside)
+        try:
+            within = inner.intersection(walls, grid_size=GRID)
+        except shapely.errors.GEOSException:
+            # On a sharp bend the sides of a frame may cross, and the walls are no sound shape. Most often
+            # that does no harm, but it may fail (harbour seed 3, 1315). Then they are made sound first.
+            within = inner.intersection(shapely.make_valid(walls), grid_size=GRID)
         house = largest(within)
         return house if house.area >= self.least else None
 

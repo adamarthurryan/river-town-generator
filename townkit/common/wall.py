@@ -52,7 +52,7 @@ from townkit.ground.maps import Numbers, Place
 from townkit.ground.shapes import largest
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import Transaction
-from townkit.kernel.params import guess, param
+from townkit.kernel.params import Parameters, guess, param
 from townkit.kernel.people import Group
 from townkit.kernel.reasons import Fact, Reason, check_facts
 from townkit.kernel.records import Record
@@ -68,6 +68,7 @@ from .consequences import IN_A_TOWN
 from .households import dweller_of
 from .kinds import Compound, Gate, Hall, Heart, Market, Plot, Postern, Road, Wall
 from .lay_way import LaysWay
+from .quay import landing_in_use
 from .road_net import smooth_line
 from .walking import ON_FOOT, Walking, streets
 from .widen_street import grade_of
@@ -121,6 +122,8 @@ class RaiseStretch(Step[Stretch]):
         if part.last:
             ask = tx.ask
             line = shapely.union_all([one.geom for one in ask.standing(Wall) if one.encloses is part.area])
+            if by.sea_gate:
+                by.name_sea_gate(tx, line, part.key)
             named = [
                 gate for gate in ask.standing(Gate) if type(gate) is Gate and gate.geom.distance(line) < 1
             ]
@@ -137,6 +140,32 @@ class RaiseStretch(Step[Stretch]):
                 closing=closing,
             )
         return (wall, *gates)
+
+
+class AlongTheShore(Parameters):
+    """How a wall is drawn that runs on along the shore and closes, in place of ending short of the water: the
+    old `wall_round` with its lists to `keep`, and its numbers. All guesses, as the old."""
+
+    water: float = param(guess(16.0), "m", "from open water, the ground it goes round ends at first", least=0)
+    yards: float = param(
+        guess(30.0), "m", "a yard nearer the water than this is taken in or left out", least=0
+    )
+    outside: float = param(
+        guess(9.0), "m", "of those, one nearer the water than this is left outside the wall", least=0
+    )
+    take_in: float = param(guess(5.0), "m", "round a yard it takes in", least=0)
+    near: float = param(
+        guess(20.0), "m", "a yard it takes in is no further than this from the ground", least=0
+    )
+    leave: float = param(guess(10.0), "m", "round a yard it leaves outside", least=0)
+    smooth: float = param(guess(8.0), "m", "how far its line is drawn out and back to round it", least=0)
+    shore: float = param(guess(3.0), "m", "from open water, the wall runs no nearer", least=0)
+    thin: float = param(guess(3.0), "m", "a part of the ground narrower than twice this is left out", least=0)
+    edge: float = param(guess(5.0), "m", "from the edge of the map, as near as it comes", least=0)
+    yard: float = param(guess(4.0), "m", "it passes a yard no nearer, or it goes round it", least=0)
+    landing: float = param(
+        guess(60.0), "m", "from the water, the gate nearest the landing is no further, to be the sea gate"
+    )
 
 
 class Enclose(LongProject[Circuit]):
@@ -161,6 +190,7 @@ class Enclose(LongProject[Circuit]):
         "shared",
         "yard",
         "apart",
+        "along_shore",
     )
 
     name: str = "enclose"
@@ -208,6 +238,10 @@ class Enclose(LongProject[Circuit]):
     keep: float = param(guess(9.0), "m", "from its line, where nobody builds while it stands", least=0)
     shared: float = param(guess(6.0), "m", "a street that crosses this near a gate goes through it", least=0)
     yard: float = param(guess(9.0), "m", "it passes a yard no nearer, or it goes round it", least=0)
+    sea_gate: str = ""
+    """With a name, the wall runs on along the shore and closes, and the gate nearest the landing has this
+    name, if it is near the water (`along_shore`): the old `sea_gate`."""
+    along_shore: AlongTheShore = AlongTheShore()
     walking: Walking = ON_FOOT
     """How far each house is from the heart, on foot."""
     encloses: tuple[type[Record[Any]], ...] = (Hall, Market)
@@ -309,16 +343,31 @@ class Enclose(LongProject[Circuit]):
         ]
         ground = shapely.union_all([ground, *toward])
         yards = [compound.geom for compound in ask.standing(Compound)]
+        land = ask.ground(Ground)
+        keep = self.by_the_water(land, yards) if self.sea_gate else None
+        clear = self.along_shore.yard if self.sea_gate else self.yard
         for number in range(5):
-            area, line = self.wall_round(ask.ground(Ground), ground)
-            cut = [yard for yard in yards if yard.distance(line) < self.yard]
+            area, line = self.wall_round(land, ground, keep)
+            cut = [yard for yard in yards if yard.distance(line) < clear]
             if not cut:
                 return area, line
             ground = shapely.union_all([ground, *[yard.buffer(8 * number) for yard in cut]])
         raise NoLineError("the wall would cut through a yard")
 
-    def wall_round(self, ground: Ground, inside: BaseGeometry) -> tuple[Polygon, LineString]:
-        """The ground a wall round this would enclose, and its line, which stops short of the water."""
+    def by_the_water(self, ground: Ground, yards: list[Polygon]) -> tuple[list[Polygon], list[Polygon]]:
+        """Of the yards near the water, those a wall along the shore takes in, and those it leaves outside,
+        each with the room round it."""
+        water, along = ground.water_outline, self.along_shore
+        near = [yard for yard in yards if yard.distance(water) < along.yards]
+        taken = [yard.buffer(along.take_in) for yard in near if yard.distance(water) >= along.outside]
+        left = [yard.buffer(along.leave) for yard in near if yard.distance(water) < along.outside]
+        return taken, left
+
+    def wall_round(
+        self, ground: Ground, inside: BaseGeometry, keep: tuple[list[Polygon], list[Polygon]] | None = None
+    ) -> tuple[Polygon, LineString]:
+        """The ground a wall round this would enclose, and its line, which stops short of the water. With the
+        yards to `keep` (those taken in, those left out), it runs on along the shore, and closes."""
         water = ground.water_outline
         width, height = ground.width, ground.height
         out, back = self.rounded
@@ -327,6 +376,8 @@ class Enclose(LongProject[Circuit]):
         count = max(10, round(ring.length / self.corner))
         corners = [ring.interpolate(number / count, normalized=True) for number in range(count)]
         outline = Polygon(corners).buffer(0)
+        if keep is not None:
+            return self.along_the_shore(ground, outline, keep)
         area = Polygon(largest(outline.difference(water.buffer(self.water))).exterior)
         edge = self.edge
         on_map = Polygon(
@@ -345,6 +396,29 @@ class Enclose(LongProject[Circuit]):
         if longest.length < self.shortest:
             raise NoLineError("the wall is too short")
         return area, longest
+
+    def along_the_shore(
+        self, ground: Ground, outline: Polygon, keep: tuple[list[Polygon], list[Polygon]]
+    ) -> tuple[Polygon, LineString]:
+        """The ground and the closed line of a wall that runs along the shore: off the water, round the yards
+        near it that it takes in, and short of those it leaves outside."""
+        water, along = ground.water_outline, self.along_shore
+        taken, left = keep
+        cut = outline.difference(water.buffer(along.water))
+        if cut.is_empty:
+            raise NoLineError("the wall has no line")
+        area = Polygon(largest(cut).exterior)
+        joined = shapely.union_all([area, *[yard for yard in taken if yard.distance(area) < along.near]])
+        rounded = joined.buffer(along.smooth).buffer(-along.smooth)
+        rounded = rounded.difference(shapely.union_all([water.buffer(along.shore), *left]))
+        rounded = rounded.buffer(-along.thin).buffer(along.thin)
+        if rounded.is_empty:
+            raise NoLineError("the wall has no line")
+        area = Polygon(largest(rounded).exterior)
+        edge = along.edge
+        if not box(edge, edge, ground.width - edge, ground.height - edge).contains(area):
+            raise NoLineError("the wall would run off the map")
+        return area, LineString(area.exterior.coords)
 
     # ---- How
 
@@ -394,6 +468,22 @@ class Enclose(LongProject[Circuit]):
             else:
                 made.append(tx.add(Postern, geom=place, title=self.postern, cause=Reason(f"{key}.postern")))
         return made
+
+    def name_sea_gate(self, tx: Transaction, line: BaseGeometry, key: str) -> None:
+        """The way through this wall that is nearest the landing in use, if it is near the water, becomes a
+        gate with the name `sea_gate` (the old `name_gate`). If none is near the water, none has the name."""
+        ask = tx.ask
+        landing = ask.view(landing_in_use)
+        ways = [gate for gate in ask.standing(Gate) if gate.geom.distance(line) < 1]
+        if landing is None or not ways:
+            return
+        nearest = min(ways, key=lambda gate: (gate.geom.distance(Point(landing.place)), gate.id))
+        if nearest.geom.distance(ask.ground(Ground).water_outline) >= self.along_shore.landing:
+            return
+        if type(nearest) is Gate:
+            tx.change(nearest).title = self.sea_gate
+            return
+        tx.replace([nearest], Gate, geom=nearest.geom, title=self.sea_gate, cause=Reason(f"{key}.gate"))
 
     def place_of(self, ask: Ask, place: Point, gates: Sequence[Gate]) -> str | None:
         """The place outside that lies most nearly the way the gate faces from the heart, of those that no

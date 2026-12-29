@@ -176,7 +176,9 @@ class PlotForm(Parameters, ABC):
         return View(f"the lots of {type(self).__name__}", every_lot, depends=[Road], ground=True)
 
     def lots_of(self, road: Road, rng: np.random.Generator, on_map: Polygon) -> list[Lot]:
-        """All there are along one street, that lie wholly on the map."""
+        """All there are along one street, that lie wholly on the map. None along one without frontage."""
+        if not road.frontage:
+            return []
         frames = self.frames_along(road.geom, rng, road.setback, road.closed > 0)
         lots: list[Lot] = []
         for frame, taste in zip(frames, rng.random(len(frames)).tolist(), strict=True):

@@ -2,6 +2,7 @@
 coming down with a ring street on its line (task 5.2)."""
 
 import numpy as np
+import pytest
 import shapely
 from shapely import LineString, Point
 
@@ -14,7 +15,16 @@ from townkit.common.households import Households, households
 from townkit.common.kinds import Gate, Postern, Road, Wall
 from townkit.common.road_net import lay
 from townkit.common.walking import ON_FOOT
-from townkit.common.wall import Enclose, OpenGate, TakeDown, enclosed, ring_streets, ungated, ungated_streets
+from townkit.common.wall import (
+    Enclose,
+    NoLineError,
+    OpenGate,
+    TakeDown,
+    enclosed,
+    ring_streets,
+    ungated,
+    ungated_streets,
+)
 from townkit.ground.ground import Ground
 from townkit.kernel.reasons import Reason
 from townkit.kernel.records import Mover, Source
@@ -192,3 +202,48 @@ def test_the_wall_comes_down_and_a_ring_street_is_laid_on_its_line() -> None:
     assert any(road.draws is not None for road in ring)
     world.advance()
     assert world.ask.view(drawn) > 0
+
+
+# ---- A wall along the shore, with a sea gate (task 5.10, the old `sea_gate`)
+
+
+def test_a_wall_with_a_sea_gate_runs_along_the_shore_and_closes() -> None:
+    from shapely import Polygon
+
+    from tests.ground.hand_made_sites import SMALL, island
+
+    ground = island().make(seed=1, size=SMALL).ground
+    by_the_sea = Enclose(
+        because="A new dynasty secures its towns", title="Town wall", material="earth", sea_gate="Sea Gate"
+    )
+    houses = Point(210, 150).buffer(95)
+    # A yard by the water is left outside, with room round it; one further in is taken in.
+    yard = Polygon([(205, 240), (215, 240), (215, 247), (205, 247)])
+    keep = by_the_sea.by_the_water(ground, [yard])
+    assert not keep[0] and len(keep[1]) == 1
+    area, line = by_the_sea.wall_round(ground, houses, keep)
+    assert line.is_closed and line.is_simple
+    water = ground.water_outline
+    assert line.distance(water) >= by_the_sea.along_shore.shore - 0.5
+    assert line.distance(yard) >= by_the_sea.along_shore.leave - 0.5
+    assert area.contains(Point(210, 150))
+    # Without a sea gate it ends short of the water: here, round an island, it cannot.
+    with pytest.raises(NoLineError):
+        WALL.wall_round(ground, houses)
+
+
+def test_the_way_through_nearest_the_landing_becomes_the_sea_gate() -> None:
+    from tests.common.test_quay import HERE, on_the_coast
+    from tests.model.small_world import act
+
+    world = on_the_coast()
+    line = LineString([(150, 238), (270, 238)])
+    with act(world) as tx:
+        tx.add(Postern, geom=Point(205, 238), title="Postern")
+        tx.add(Gate, geom=Point(160, 238), title="West Gate")
+    by_the_sea = Enclose(because="Raids", title="Town wall", material="earth", sea_gate="Sea Gate")
+    with act(world) as tx:
+        by_the_sea.name_sea_gate(tx, line, "ruler.wall")
+    gates = {gate.title: type(gate) for gate in world.ask.standing(Gate)}
+    assert gates == {"Sea Gate": Gate, "West Gate": Gate}
+    assert HERE.place[1] - 238 < by_the_sea.along_shore.landing

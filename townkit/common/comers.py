@@ -78,12 +78,23 @@ def coming(ask: Ask, comers: Comers) -> float:
 
 def begins_at(ask: Ask, comers: Comers) -> Place:
     """Where their way over the land begins now: on the edge of the map, or, by water, a few steps up from the
-    landing in use."""
+    landing in use. Where a street runs nearer the landing than that, as along a quay, they step onto it, at
+    the nearer end of it, where it meets the others."""
     landing = ask.view(landing_in_use) if comers.way.by == "water" else None
     if landing is None:
         return comers.begins
     east, south = landing.place
-    return east + landing.inland[0] * comers.ashore, south + landing.inland[1] * comers.ashore
+    up = (east + landing.inland[0] * comers.ashore, south + landing.inland[1] * comers.ashore)
+    at = Point(landing.place)
+    near = [road for road in ask.near(Road, at.buffer(comers.ashore), 0)]
+    if not near:
+        return up
+    street = min(near, key=lambda road: (road.geom.distance(at), road.id)).geom
+    if street.distance(at) >= comers.ashore:
+        return up
+    ends = [street.coords[0], street.coords[-1]]
+    east, south = min(ends, key=lambda end: math.dist(end, landing.place))
+    return float(east), float(south)
 
 
 def drawn_to(ask: Ask, comers: Comers) -> Place:

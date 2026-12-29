@@ -10,6 +10,7 @@ from functools import cache
 import pytest
 from shapely import LineString, Point
 
+from tests.common.river_people import STRIPS
 from tests.ground.hand_made_sites import SMALL, island
 from tests.model.small_world import act, make_street
 from tests.model.stand_ins import eyes_of, founded, respond
@@ -33,6 +34,7 @@ from townkit.ground.site import Land, WayIn
 from townkit.kernel.clock import Clock
 from townkit.kernel.world import World
 from townkit.model.actors import ActorSorts, Aim, Body
+from townkit.model.causes import stands
 from townkit.model.pursue import go_on_with_works
 from townkit.model.times import Context
 from townkit.model.wants import gather
@@ -282,3 +284,58 @@ def test_only_the_first_quay_draws_households() -> None:
     founded(world, sort)
     respond(world, ActorSorts("a test", [sort]))
     assert all(quay.draws is None for quay in world.ask.standing(Quay))
+
+
+# ---- What 5.10 added: a quay nobody builds along, a waterfront that moves out, and stepping ashore
+
+
+def test_along_a_quay_where_nobody_may_build_there_are_no_lots() -> None:
+    world = on_the_coast()
+    make_street(world, (210, 150), (210, 215))
+    sort = merchants(replace(QUAY, plots=False))
+    founded(world, sort)
+    respond(world, ActorSorts("a test", [sort]))
+    [quay] = world.ask.standing(Quay)
+    along = [road for road in world.ask.standing(Road) if road.title == QUAY.way]
+    street = min(along, key=lambda road: road.geom.distance(quay.geom))
+    assert not street.frontage
+    # Its link to the town is a street like any other.
+    assert all(road.frontage for road in along if road is not street)
+    lots = world.ask.view(STRIPS.every_lot)
+    on_quay = {road.id for road in along if not road.frontage}
+    assert on_quay and not any(lot.street in on_quay for lot in lots)
+
+
+def test_a_waterfront_that_moves_out_buries_the_quay_and_draws() -> None:
+    world = on_the_coast()
+    make_street(world, (210, 150), (210, 215))
+    sort = merchants()
+    founded(world, sort)
+    respond(world, ActorSorts("a test", [sort]))
+    [first] = world.ask.standing(Quay)
+    front = replace(
+        QUAY, in_front=True, out=(30.0, 30.0), draws=Draws(households=30.0, per_year=1.0), title="New quay"
+    )
+    later = Body(
+        name="later", title="the merchants", aims=(Aim(name="reclaim", project=front, when=stands(Quay)),)
+    )
+    world.advance()
+    founded(world, later)
+    [chosen] = respond(world, ActorSorts("a test", [later]))
+    [quay] = world.ask.standing(Quay)
+    assert quay.title == "New quay" and quay.draws is not None
+    assert first.id not in {one.id for one in world.ask.standing(Quay)}
+    assert quay.geom.distance(first.geom) > 15  # further out
+    assert chosen.option.again
+
+
+def test_where_a_street_runs_by_the_landing_those_who_come_by_water_step_onto_it() -> None:
+    world = on_the_coast()
+    sailors = comers(world, BY_SEA)
+    a_quay(world, LineString([(170, 246), (190, 246)]))
+    landing = world.ask.view(landing_in_use)
+    assert landing is not None
+    east, south = landing.place
+    make_street(world, (east - 20, south - 4), (east + 10, south - 4))
+    # At the nearer end, where a road can be found to start from.
+    assert begins_at(world.ask, sailors) == pytest.approx((east + 10, south - 4), abs=0.5)

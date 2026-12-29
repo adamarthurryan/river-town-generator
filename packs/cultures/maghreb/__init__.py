@@ -11,10 +11,11 @@ to set one, so all are guesses. The suq, the kasbah, the walls and the bridge we
 Research: ideas/research/medina-research.md.
 """
 
-from packs.traditions import islamic_town
+from packs.traditions import islamic_town, waterside
 from townkit.author import (
     CROSSING,
     FLOW,
+    LANDING,
     POWER,
     TRADE,
     WALL_FIELDS,
@@ -24,6 +25,9 @@ from townkit.author import (
     Bridge,
     BuildBridge,
     BuildHouse,
+    BuildQuay,
+    Buys,
+    CentreKind,
     CompoundBuilding,
     CourtyardHouse,
     Courtyards,
@@ -35,6 +39,7 @@ from townkit.author import (
     Enclose,
     Farmland,
     FindHeart,
+    FoundCompound,
     Given,
     Hall,
     Households,
@@ -60,16 +65,19 @@ from townkit.author import (
     above,
     at_least,
     busy_streets,
+    changed,
     empty_shops,
     few_free_places,
     gone_for,
     guess,
     households,
     never_gone,
+    no_quay_serves,
     nobody_uses,
     none_stands,
     stood_for,
     ungated_streets,
+    unserved,
 )
 
 from .dead_ends import DeadEnd, Privacy
@@ -237,6 +245,9 @@ def tanner(site: Site) -> Craft:
     }
     if site.has(FLOW):
         needs["flow.below"] = guess(0.7)
+    elif site.has(LANDING):
+        # There is no downstream on a coast: people keep the smell from the landing.
+        needs["landing"] = guess(-1.0)
     home = TakePlot(
         form=COURTYARDS,
         house=craft_house("tannery", "Tanner"),
@@ -345,6 +356,7 @@ PLACES = (
     "Tamda",
     "Azaghar",
 )
+OVERSEAS = ("al-Jazira al-Baydha", "Ras al-Milh", "Marsa az-Zaytun", "Burj ar-Rih")
 NAMES_AFTER = ("ar-Rumman", "al-Luz", "al-Qasab", "ad-Difla", "al-Laqlaq", "as-Sarw", "al-Kharrub")
 
 
@@ -538,6 +550,223 @@ def conqueror() -> Body:
     )
 
 
+# ---- The coast: the old `[on.sea]`. The waterside is modelled on Bejaia, Honaine, Mahdia and Sale, because
+# Tunis had its port at a distance (ideas/research/harbour-research.md). The numbers are the old ones, all
+# guesses.
+
+
+def by_the_sea(site: Site) -> tuple[Craft, ...]:
+    """Merchants, fishers and shipwrights, of `packs/traditions/waterside.py`. A courtyard house has no yard
+    for a store or a shed: goods and nets are kept in the court."""
+    if not site.has(LANDING):
+        return ()
+    return waterside.crafts(
+        form=COURTYARDS,
+        way_margin=OWN_LANE_MARGIN,
+        merchant=waterside.Named(
+            title="Sea merchant",
+            house=craft_house("merchant's house", "Sea merchant"),
+            because="Close to the landing and the customs house, with a store on the court",
+            share=guess(0.035),
+        ),
+        fisher=waterside.Named(
+            title="Fisher",
+            house=craft_house("fisher's house", "Fisher"),
+            because="Boats are pulled up on the beach outside, away from the ships",
+            share=guess(0.045),
+        ),
+        shipwright=waterside.Named(
+            title="Shipwright",
+            house=craft_house("shipwright's house", "Shipwright"),
+            because="Close to the beach where hulls are built",
+            share=guess(0.012),
+        ),
+    )
+
+
+CUSTOMS = CentreKind("centre.customs", "a customs house, where goods from the sea are weighed and taxed")
+ARSENAL = CentreKind("centre.arsenal", "an arsenal, where the ruler's galleys are built and kept")
+FOREIGNERS = CentreKind("centre.foreigners", "a funduq where merchants from across the sea lodge")
+
+# One for the whole town, as the congregational mosque of the tradition: so many that it serves, and a walk
+# beyond the map. The old chance in a turn of five years, for each household unserved, is a patience of
+# 5 / (chance x serves) years.
+ONE_FOR_THE_TOWN = guess(100000.0)
+BEYOND_THE_MAP = guess(5000.0)
+
+CUSTOMS_HOUSE = FoundCompound(
+    name="customs_house",
+    because="Goods from the sea are weighed and taxed before they go into the town",
+    title="Customs House",
+    names=("Customs House",),
+    form=COURTYARDS,
+    ground="paved",
+    buildings=(
+        CompoundBuilding(
+            use="customs house", material="stone", parts=((-6, 0, 5, 20), (2, 7.5, 12, 5), (2, -7.5, 12, 5))
+        ),
+    ),
+    buys=Buys(because="Bought and cleared for the customs house", most=guess(6), price=guess(0.1)),
+    centre_of=(CUSTOMS,),
+    scale=guess((0.9, 1.1)),
+    needs={
+        "landing": guess(6.0),
+        "traffic": guess(0.3),
+        "privacy": guess(-1.5),
+        "steepness": guess(-8.0),
+        "flood": guess(-0.3),
+        "taste": guess(0.2),
+    },
+    told="A customs house opens",
+    short="Customs",
+)
+
+# Two vaulted halls side by side, as al-Bakri describes at Mahdia.
+ARSENAL_HALLS = FoundCompound(
+    name="arsenal",
+    because="The ruler wants galleys, and roofed halls by the water to build and keep them in",
+    title="Arsenal",
+    names=("Arsenal",),
+    form=COURTYARDS,
+    ground="paved",
+    buildings=(
+        CompoundBuilding(use="ship hall", material="stone", parts=((0, 5.5, 30, 9),)),
+        CompoundBuilding(use="ship hall", material="stone", parts=((0, -5.5, 30, 9),)),
+    ),
+    buys=Buys(because="Bought and cleared for the arsenal", most=guess(6), price=guess(0.2)),
+    centre_of=(ARSENAL,),
+    scale=guess((0.9, 1.15)),
+    needs={
+        "water": guess(5.0),
+        "landing": guess(1.0),
+        "density": guess(-0.8),
+        "walk.heart": guess(-4.0),
+        "steepness": guess(-9.0),
+        "flood": guess(0.0),
+        "taste": guess(0.2),
+    },
+    told="An arsenal is built",
+    short="Arsenal",
+)
+
+FOREIGN_FUNDUQ = FoundCompound(
+    name="foreign_funduq",
+    because="Merchants from across the sea may trade here, but lodge together where the customs can watch "
+    "their goods",
+    title="Funduq",
+    names=(
+        "Funduq of the Foreigners",
+        "Funduq of the Wine and Wool Merchants",
+        "Funduq of the Ship Captains",
+    ),
+    form=COURTYARDS,
+    ground="paved",
+    buildings=(
+        CompoundBuilding(
+            use="funduq",
+            material="brick",
+            floors=2,
+            parts=((0, 7.5, 20, 5), (0, -7.5, 20, 5), (7.5, 0, 5, 20), (-7.5, 0, 5, 20)),
+        ),
+    ),
+    buys=Buys(because="Bought and cleared for a funduq", most=guess(6), price=guess(0.2)),
+    centre_of=(FOREIGNERS,),
+    emits=(islamic_town.LODGING,),
+    scale=guess((0.85, 1.1)),
+    needs={
+        "landing": guess(4.0),
+        "traffic": guess(0.4),
+        "privacy": guess(-1.5),
+        "lodging": guess(-1.5),
+        "walk.heart": guess(-20.0),
+        "steepness": guess(-9.0),
+        "flood": guess(-0.5),
+        "taste": guess(0.3),
+    },
+    told="A funduq for foreign merchants opens",
+    told_again="Another nation gets a funduq",
+    short="Foreigners",
+)
+
+# The old `quay` of the ruler, with its `attract`; the old `new_landing` and `rebuilt_quay` of the governor
+# are wanted by the same aim, whenever no quay serves, as in north-west Europe. Nobody may build along it.
+QUAY = BuildQuay(
+    because="Ships can lie alongside, and the customs can see all that is landed",
+    length=guess((80.0, 130.0)),
+    out=guess((7.0, 10.0)),
+    plots=False,
+    # The old 220 where silt left the last quay dry, and 160 where the sea took it.
+    again_within=guess(220.0),
+    draws=Draws(households=guess(60.0), per_year=guess(0.5)),
+    way="The way along the quay",
+    told="A quay is built",
+    note="More goods come by sea. Nobody may build along it.",
+    short="Quay",
+    told_again="A new quay on the new shore",
+    note_again="It stands {moved} m from the old quay, on the shore as it is now.",
+    short_again="New quay",
+    closing_again="The sea once came up to the old quay. Can you find where? "
+    "Switch on “What is gone” to check.",
+)
+
+# On a coast the wall runs on along the shore, with a gate to the landing (the old `[on.sea]` `wall` and
+# `rewall`). Where no line will do it takes in fewer houses, down to 0.6 of them.
+SEA_GATE = "Bab al-Bahr"
+AT_LEAST = guess(0.6)
+WALL_ON_A_COAST = changed(
+    WALL,
+    WALL,
+    at_least=AT_LEAST,
+    sea_gate=SEA_GATE,
+    closed_note="It has {gates} gates, and one opens on the sea. {inside}% of the houses are inside.",
+    closing="Start at the sea gate and find your way to the congregational mosque. "
+    "Which turnings end in a dead end, and why did people want them to?",
+)
+REWALL_ON_A_COAST = changed(REWALL, REWALL, at_least=AT_LEAST, sea_gate=SEA_GATE)
+
+
+def on_the_coast(site: Site) -> tuple[tuple[Aim, ...], tuple[Aim, ...], tuple[Body, ...]]:
+    """What the ruler and the governor want on a coast, besides what they want anywhere, and the customs, who
+    let foreign merchants lodge: a quay, a customs house, an arsenal and a funduq for foreigners."""
+    if not site.has(LANDING):
+        return (), (), ()
+    # The old chance was 0.08 in a turn of 5 years, once the town had 40 houses: 5 / -ln(0.92) is 60 years.
+    quay = Aim(
+        name="quay",
+        project=QUAY,
+        when=at_least(households, guess(40)) & no_quay_serves(),
+        given=Given(because=DATES, earliest=930, spread=70, odds=guess(0.9)),
+        patience=guess(60.0),
+    )
+    governor = (
+        Aim(
+            name="customs",
+            project=CUSTOMS_HOUSE,
+            when=unserved(CUSTOMS_HOUSE, serves=ONE_FOR_THE_TOWN, reach=BEYOND_THE_MAP),
+            patience=guess(0.0417),  # 5 / (0.0012 x 100000)
+        ),
+        Aim(
+            name="arsenal",
+            project=ARSENAL_HALLS,
+            when=unserved(ARSENAL_HALLS, serves=ONE_FOR_THE_TOWN, reach=BEYOND_THE_MAP),
+            patience=guess(0.125),  # 5 / (0.0004 x 100000)
+        ),
+    )
+    customs = Body(
+        name="customs",
+        title="the customs",
+        aims=(
+            Aim(
+                name="foreigners",
+                project=FOREIGN_FUNDUQ,
+                when=unserved(FOREIGN_FUNDUQ, serves=guess(260.0)),
+                patience=guess(32.0),  # 5 / (0.0006 x 260)
+            ),
+        ),
+    )
+    return (quay,), governor, (customs,)
+
+
 def great_works(site: Site) -> tuple[Body, ...]:
     """The endowment of the great mosque lays out the suq and lets its shops, the governor builds a kasbah,
     the ruler walls the town, builds the walls again if they are lost, and builds a bridge where the river is
@@ -556,10 +785,13 @@ def great_works(site: Site) -> tuple[Body, ...]:
             Aim(name="letting", project=LET, when=empty_shops(LET), patience=guess(0.5)),
         ),
     )
+    by_the_ruler, by_the_governor, others = on_the_coast(site)
+    coast = site.has(LANDING)
     governor = Body(
         name="governor",
         title="the governor",
         aims=(
+            *by_the_governor,
             Aim(
                 name="seat",
                 project=KASBAH,
@@ -575,7 +807,7 @@ def great_works(site: Site) -> tuple[Body, ...]:
     walls = (
         Aim(
             name="wall",
-            project=WALL,
+            project=WALL_ON_A_COAST if coast else WALL,
             when=at_least(households, guess(80)) & none_stands(Wall) & never_gone(Wall),
             given=Given(because=DATES, earliest=1070, spread=60, odds=guess(0.85)),
             patience=guess(42.0),
@@ -585,7 +817,7 @@ def great_works(site: Site) -> tuple[Body, ...]:
         # towns in ten, with a chance of 0.08 in a turn: a patience of 62.5.
         Aim(
             name="rewall",
-            project=REWALL,
+            project=REWALL_ON_A_COAST if coast else REWALL,
             when=gone_for(Wall, guess(40.0)),
             given=Given(because="The old generator's odds; phase 7 is to give it a cause", odds=guess(0.9)),
             patience=guess(62.5),
@@ -599,12 +831,24 @@ def great_works(site: Site) -> tuple[Body, ...]:
         patience=guess(50.0),
     )
     crossed = site.has(CROSSING) and site.has(FLOW)
-    ruler = Body(name="ruler", title="the ruler", aims=(bridge, *walls) if crossed else walls)
-    return endowment, governor, ruler, conqueror()
+    aims = (bridge, *walls) if crossed else walls
+    ruler = Body(name="ruler", title="the ruler", aims=(*by_the_ruler, *aims))
+    return endowment, governor, ruler, conqueror(), *others
+
+
+def first_words(site: Site) -> tuple[str, str, tuple[str, ...]]:
+    """How the founding is told, and the first parts of the name of a town: by a ford, a beach, or neither."""
+    if site.has(CROSSING):
+        return "A few houses at the ford", "Caravans already cross here.", ("Mashra ", "Wadi ", "Ayn ")
+    if site.has(LANDING):
+        return "A few houses above the beach", "Boats already come ashore here.", ("Marsa ", "Burj ", "Ras ")
+    first = ("Mashra ", "Wadi ", "Ayn ") if site.has(FLOW) else ("Ayn ",)
+    return "A few houses where tracks meet", "Caravans already rest here.", first
 
 
 def culture(site: Site) -> Culture:
     at_a_crossing = site.has(CROSSING)
+    title, note, first_parts = first_words(site)
     c = Culture(
         name="maghreb",
         materials=MATERIALS,
@@ -612,13 +856,8 @@ def culture(site: Site) -> Culture:
         land_value=LAND_VALUE,
         fields=(Privacy(), *WALL_FIELDS[:2]),
         maps={"privacy": "Quiet", "land_value": "Land value", "nuisance": "Nuisance"},
-        words={
-            "begin.title": "A few houses at the ford" if at_a_crossing else "A few houses where tracks meet",
-            "begin.note": "Caravans already cross here." if at_a_crossing else "Caravans already rest here.",
-        },
-        town_name=TownName(
-            parts=(("Mashra ", "Wadi ", "Ayn ") if site.has(FLOW) else ("Ayn ",), NAMES_AFTER)
-        ),
+        words={"begin.title": title, "begin.note": note},
+        town_name=TownName(parts=(first_parts, NAMES_AFTER)),
         farmland=Farmland(planted="trees", dry="Olive grove", wet="Irrigated garden"),
         closing="Follow a lane until it ends. Whose doors open on it? "
         "Click the lane, then a house, for their history.",
@@ -628,6 +867,8 @@ def culture(site: Site) -> Culture:
             name="travellers",
             title="travellers",
             nearby=PLACES,
+            # The old `[on.sea.names] sea`. They are named only where there is a landing.
+            overseas=OVERSEAS if site.has(LANDING) else (),
             way=WearRoad(because="The easiest way between places further off"),
             halt=FindHeart(
                 because="Caravans already cross here" if at_a_crossing else "Caravans already rest here",
@@ -638,7 +879,7 @@ def culture(site: Site) -> Culture:
             name="household",
             title="household",
             home=HOME,
-            crafts=(tanner(site), dyer(), smith()),
+            crafts=(tanner(site), dyer(), smith(), *by_the_sea(site)),
             few_rich=guess(2.2),
             bidders=guess(3),
             # The old owners rebuilt after an earthquake by a chance of 0.3 in a turn of 5 years: 5 / -ln 0.7.

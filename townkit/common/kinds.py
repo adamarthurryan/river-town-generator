@@ -98,6 +98,8 @@ class Road(Record[LineString]):
     """Metres from its middle that no plot may reach, if not as far as the plot form says."""
     draws: Working[Draw | None] = None
     """How many more households come to live in the town because it was laid, as a ring street."""
+    frontage: Working[bool] = True
+    """Whether plots may be laid out along it. Not along a quay where nobody may build."""
 
 
 @record("plot", detail=OUTLINE)

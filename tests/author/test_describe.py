@@ -106,10 +106,13 @@ def test_it_can_be_read_in_one_go() -> None:
     # 120 words: the words told when a market place is opened again and when the heart moves, which are
     # texts, and the share of households who leave for good, which a culture may set. The limit was 10800.
     # The conqueror (5.9b) took some 180 words: `TearDown`, whose texts are the old words of a conquest, and
-    # three causes (`stood_for`, `gone_for`, `never_gone`), each a line. The limit is 11000.
+    # three causes (`stood_for`, `gone_for`, `never_gone`), each a line. The limit was 11000. The packs
+    # whole (5.10) took some 140 words: a wall along the shore with a sea gate (`sea_gate`), a quay nobody
+    # builds along (`plots`), and a waterfront that moves out (`in_front`, and why the old quay ends), each
+    # a value a pack sets. The limit is 11200.
     vocabulary, packs, _ = describe().partition(PACKS)
     assert packs
-    assert len(vocabulary.split()) < 11000
+    assert len(vocabulary.split()) < 11200
 
 
 def test_the_command(capsys: pytest.CaptureFixture[str]) -> None:

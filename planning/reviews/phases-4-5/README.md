@@ -418,3 +418,40 @@ Tasks 5b.1 to 5b.4, on the branch `claude/oasis-5b`, one commit each. 5b.5 (a to
 ### Faster after 5.9b
 
 - **For you:** a speed pass changed no town (nine towns the same, byte for byte) and gained only 0 to 4 s. Medina seed 2 still takes 66 to 69 s, seed 1 58 to 67 s, and the oasis medina 70 and 80 s in seeds 1 and 2: over the 60 s limit. No one place is large; what would help is in the plan, "Faster after 5.9b". Raise the limit, or let a larger change to lanes be done?
+
+### 5.10 The packs whole
+
+- Pictures in this folder, one for each scenario, the best town, made by `python -m townkit look <scenario> --seed N --out ...`:
+  - `medina-harbour-5.10-seed4.png` (best of all), and `medina-harbour-5.10-seed4-close.png` round the heart. The harbour medina of seed 4 in 1900, 429 households: the walled town on the slope above the bay, the quay along the water with nobody's plots on it, the suq's market and shops running up from it, the customs house, the arsenal and the funduq of foreigners by the harbour, and the sea gate in the wall by the landing. Fishers and shipwrights live along the shore roads to east and west.
+  - `harbour-5.10-seed8.png`. The harbour town of seed 8 in 1750, 361 households: the first quay of 1105 was buried by a new waterfront in 1210, and a second quay came in 1400; the market place and St Michael's just above it, the wall of 1555 round the town on the slope.
+  - `medina-5.10-seed1.png` and `rivertown-5.10-seed1.png`: the same towns as before 5.10.
+- Ported: the two missing scenarios, `harbour` and `medina_harbour`, from the old files; the Maghreb's forms on a coast (crafts, centre kinds, the customs house, the arsenal, the funduq of foreigners, the quay, the wall and rewall with a sea gate, the founding words, names overseas); the waterfront that moves out, north-west Europe's `reclaim`. How, in "Handover, 5.10" of the plan.
+- **Seeds 1 to 8 of each: the town rules find nothing in any of the 32.** Rivertown and the medina are the same files, byte for byte, as before 5.10. `compare.py --new`: the kept towns are the same.
+- New (8 towns) against the old with events (8 towns), medians, from the saved files. Road metres are the length of all streets and roads.
+
+  | | rivertown new | old | medina new | old | harbour new | old | harbour medina new | old |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | households | 352 (219–527) | 428 (248–580) | 406 (308–565) | 471 (332–525) | 353 (184–500) | 392 (284–551) | 419 (326–565) | 434 (330–493) |
+  | sea merchants | – | – | – | – | 18 | 18 | 14 | 10 |
+  | fishers | – | – | – | – | 16 | 16 | 18 | 18 |
+  | shipwrights | – | – | – | – | 4 | 4 | 5 | 4 |
+  | tanners | 12 | 15 | 12 | 14 | 12 | 14 | 12 | 13 |
+  | compounds | 3 | 3 | 9 | 10 | 3 | 3 | 13 | 14 |
+  | quays (all that stood) | – | – | – | – | 2 | 2 | 2 | 1 |
+  | road, m | 5100 | 8670 | 5300 | 6950 | 5100 | 7460 | 5280 | 6490 |
+  | seconds | 20–30 | 16–40 | 41–75 | 50–67 | 24–46 | 23–33 | 54–107 | 58–74 |
+
+  Events in how many towns of 8, new / old. Rivertown: hall 8/8, bridge 8/8, church 8/8, market 6/7, wall 5/4, fire 5/4, plague 4/4. Medina: mosque, funduq and baths 8/8, wall 8/4, bridge 7/8, plague 7/5, suq 6/8, kasbah 6/6, walls down 4/2, earthquake 3/5, new walls 2/1. Harbour: hall, quay and church 8/8, market 6/7, silting 6/4, new front 5/4, fire 5/4, wall 4/3, storm 4/5, plague 4/4, new quay 4/1, land lost 1/1, decline 0/3. Harbour medina: mosque, baths, quay, customs, funduq, arsenal and foreigners 8/8, wall 7/4, plague 7/5, suq 6/8, kasbah 6/6, earthquake 5/5, storm 5/6, walls down 4/2, new walls 3/0, silting 3/4, new quay 3/2, land lost 2/1, decline 0/4. The sea wall has its Bab al-Bahr in all 7 walled harbour medinas.
+- Batch pages: `planning/reports/now/<scenario>-new.html` beside `<scenario>.html`, the old with events. `--quiet` is not made again: the new towns now have their events.
+- **A market lost to the sea:** never by chance in the 32 (the sea takes ground in 3 towns, before any market stood there). In the forced town of 5.8, seeds 1 to 3, the heart moves 36, 100 and 98 m and a market place is found again; the rules find nothing.
+- The count of the code: 1.67 times what it replaced, code only, and 2.06 with the packs, against the whole old generator less what has no counterpart yet, and without the oasis (`code_count.py`, its phase-5 section). By the phase-4 formula, whose list of what was ported is stale, 2.67 and 3.48.
+- **Taken, to confirm:** the Maghreb's quay is one aim of the ruler, given about 930 when 40 households live there and no quay serves, and again when the one that served is lost or the landing moves more than 220 m. The old file had a first quay, a `new_landing` and a `rebuilt_quay` of the governor.
+- **Taken, to confirm:** north-west Europe's waterfront moves out once (`never_gone(Quay)`: a town whose quay was ever lost or buried does not); the old event's latest year is not ported. It came in 5 of 8 harbour towns, from 1210 to 1635.
+- **Taken, to confirm:** those who come by water step onto a street that runs within a few metres of the landing, at its nearer end, so their road joins the others. Before, they began a few metres inland, which behind a quay fell inside a plot.
+- **Taken, to confirm:** the way through the sea wall nearest the landing in use is the sea gate if it lies within 60 m of the water (`AlongTheShore.landing`, a guess); a postern there becomes a gate. The old second rule, the next gate within 120 m of the landing, is not ported.
+- **Taken, to confirm:** the sea wall keeps the yards within 9 m of the water out, and takes in those beyond; the shape of the line has eleven numbers of `AlongTheShore`, each a guess, after the old shut wall.
+- **Proposal:** the old harbour's `decline` (trade falls away when the landing silts or the sea takes the quay; in 3 of 8 old harbours and 4 of 8 old harbour medinas). It needs the times to see access by water, which row 385 keeps from them. It could be a want of the sea merchants to leave, of the culture, when no quay serves. Not ported.
+- **Proposal:** a speed pass for the harbour medina before phase 6: 54 to 107 s, two at once, over the limit in seven of eight. In `try`, the shops the waqf would let fail some 1000 times, rooms over streets some 750, dead ends that would cut a plot 37, each a try in vain.
+- **Odd:** households are fewer than in the old towns with events by 4 to 18 % (medians), the most in rivertown. Roads are 25 to 40 % shorter, as at the end of phase 4 (fewer lanes).
+- **Odd:** in harbour seed 3 the hall comes only in 1395, and in seed 7 there is no market at all. In harbour medina seed 3 there is no suq and no wall is ever raised.
+- **Odd:** in the harbour medina of seed 4 the funduq of foreigners and the customs house stand round the market by the quay, so close that their names overlap in the picture.
