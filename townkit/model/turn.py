@@ -253,6 +253,7 @@ class Run:
         by = Source(Mover.PROCESS, process.title)
         with self.world.act(by=by, why=Reason(process.name)) as tx:
             before = {piece.id for piece in tx.ask.view(self.consequences.built)}
+            lived = tx.ask.view(self.consequences.measures).households if process.told else 0
             if isinstance(effect, GroundChange):
                 self.consequences.ground_moved(self.world, tx, effect, process)
             else:
@@ -260,8 +261,9 @@ class Run:
             told = process.told
             if told and (told.every_time or not self.was_told(process.name)):
                 lost = len(before - {piece.id for piece in tx.ask.view(self.consequences.built)})
-                facts = {"lost": lost, "metres": shore_moved_in(effect)}
-                told.tell(tx, process.name, facts, hit=lost > 0)
+                gone = max(0, lived - tx.ask.view(self.consequences.measures).households)
+                facts = {"lost": lost, "metres": shore_moved_in(effect), "gone": gone}
+                told.tell(tx, process.name, facts, hit=lost > 0 or gone > 0)
 
     def was_told(self, key: str) -> bool:
         """Whether an act of this reason is in the log already."""

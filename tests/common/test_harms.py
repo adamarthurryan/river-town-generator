@@ -185,6 +185,12 @@ def test_a_storm_reaches_the_low_shore_and_not_the_high_ground() -> None:
     assert reached.any()
     assert (exposure[reached] >= 0.6 - storm.chance).all()
     assert harm.struck == Struck("", 0.75, 20.0)
+    assert harm.takes is not None
+    taken = harm.takes > 0
+    assert taken.any() and not taken[ground.water].any()
+    assert (exposure[taken] >= storm.takes_above - storm.takes_chance).all()
+    assert set(np.unique(harm.takes[taken]).tolist()) <= {float(harm.takes.max())}
+    assert storm.takes[0] <= harm.takes.max() <= storm.takes[1]
     field = Exposed()
     middle_of_the_island = Places([(210.0, 150.0)])
     assert field.at(Sight(field, ground, Held({})), middle_of_the_island)[0] == pytest.approx(0)
@@ -225,6 +231,30 @@ def test_a_household_whose_house_burnt_builds_again_by_a_want_of_its_own_and_not
     assert {house.cause.key for house in again} == {"household.rebuild"}
     for one in world.ask.standing(Household):
         assert home_of(world.ask, one)
+
+
+def test_a_blow_that_takes_people_empties_the_homes_where_it_reaches_and_tells_how_many() -> None:
+    world = crossroads()
+    sorts = ActorSorts("a test", [FIRE_PEOPLE])
+    cohort = founded(world, FIRE_PEOPLE)
+    arrive(world, cohort, 6)
+    respond(world, sorts)
+    world.advance()
+    ground = land().ground
+    homes = {one.id: home_of(world.ask, one) for one in world.ask.standing(Household)}
+    first = next(iter(homes.values()))
+    assert first
+    takes = np.zeros(ground.elevation.shape)
+    middle = first.geom.centroid
+    takes[ground.cell_at((middle.x, middle.y))] = 1.0
+    nothing = np.zeros(ground.elevation.shape)
+    strike(world, Harm(nothing, Struck(others=0.0), takes))
+    left = {one.id for one in world.ask.standing(Household)}
+    assert 1 <= len(homes) - len(left) < 6
+    assert first.id not in {home.id for one, home in homes.items() if one in left and home}
+    assert len(world.ask.standing(Building)) == 6
+    with pytest.raises(ValueError, match="takes"):
+        Harm(nothing, takes=takes * 2)
 
 
 def test_after_a_blow_what_gave_way_is_shunned_and_ruins_are_quarried() -> None:

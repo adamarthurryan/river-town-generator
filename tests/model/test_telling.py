@@ -54,6 +54,19 @@ def test_the_houses_it_tells_of_are_those_it_brought_down() -> None:
         assert act.told.title.facts["lost"] == len(houses.intersection(act.ended))
 
 
+def test_a_process_that_takes_people_tells_how_many_and_has_hit_even_if_no_house_fell() -> None:
+    quake = Earthquake(each_year=1000, strength=0, takes=0.5, told=replace(QUAKE, note="Gone: {gone}."))
+    run = by_the_stream(nature=(quake,), last=1060)
+    run.to_the_end()
+    gone = [act.told.title.facts["gone"] for act in told(run, "earthquake") if act.told]
+    assert any(isinstance(count, int) and count > 0 for count in gone)
+    for act in told(run, "earthquake"):
+        assert act.told
+        took = act.told.title.facts["gone"]
+        assert act.told.title.facts["lost"] == 0
+        assert act.told.title.key == ("earthquake.told" if took else "earthquake.told_none")
+
+
 def test_a_process_told_once_is_told_the_first_time_only() -> None:
     quake = Earthquake(each_year=1000, strength=1, told=replace(QUAKE, every_time=False))
     run = by_the_stream(nature=(quake,), last=1060)

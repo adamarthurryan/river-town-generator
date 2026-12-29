@@ -72,12 +72,19 @@ class Harm:
     force: Numbers
     """A map of the ground: the chance that the blow reaches what stands in a cell, from 0 to 1."""
     struck: Struck = Struck()
+    takes: Numbers | None = None
+    """A map of the ground: the chance that whoever has a home in a cell is lost to the blow, from 0 to 1,
+    as the sea drowns some and others never come back. None: nobody is."""
 
     def __post_init__(self) -> None:
-        force = np.array(self.force, float)
-        if not ((force >= 0) & (force <= 1)).all():
-            raise ValueError("the force of a harm is a chance, from 0 to 1")
-        object.__setattr__(self, "force", locked(force))
+        for name in ("force", "takes"):
+            given = getattr(self, name)
+            if given is None:
+                continue
+            chances = np.array(given, float)
+            if not ((chances >= 0) & (chances <= 1)).all():
+                raise ValueError(f"the `{name}` of a harm is a chance, from 0 to 1")
+            object.__setattr__(self, name, locked(chances))
 
 
 @dataclass(frozen=True, eq=False)
@@ -178,9 +185,9 @@ class Process[Sees](Parameters, ABC):
     """The same where there is ground that was not there before."""
     told: Telling | None = None
     """How the log tells of it. Without it, it is not told. Its sentences may quote `lost`, the number of
-    houses and shops it took or brought down, and `metres`, how far the shore moved in where it took
-    ground."""
-    facts: ClassVar[tuple[str, ...]] = ("lost", "metres")
+    houses and shops it took or brought down, `metres`, how far the shore moved in where it took ground,
+    and `gone`, how many who lived there it took (`Harm.takes`)."""
+    facts: ClassVar[tuple[str, ...]] = ("lost", "metres", "gone")
 
     def __post_init__(self) -> None:
         super().__post_init__()

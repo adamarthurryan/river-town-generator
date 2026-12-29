@@ -13,6 +13,8 @@ toll. Here it is carried out, by rules that hold for every kind of thing and ask
 - **A blow** (`Struck`), such as a fire, reaches what stands by its own chance. What is built of a material
   with the weakness it names falls; the rest by the chance it gives. The ground where things fell is marked
   for as long as the blow says (`Damage`). A compound goes on: its stone walls and open yard stop a fire.
+  A blow may take people too (`Harm.takes`), as a storm surge does: who lived there leaves, and the house
+  stands empty.
 
 **Nothing is mended here.** Streets that are cut in two stay so, and nobody is given a home. People want that,
 and see to it: see `docs/redesign/3-direction-b-actors.md`, "Wants that are always there".
@@ -236,6 +238,8 @@ class InATown(Parameters):
     # ---- What is built
 
     def harmed(self, world: World, tx: Transaction, harm: Harm | Falls, process: Process[Any]) -> None:
+        if isinstance(harm, Harm) and harm.takes is not None:
+            self.taken(world, tx, harm.takes, process)
         standing = tx.ask.standing(Building)
         if isinstance(harm, Harm):
             cells = tx.ask.ground(Ground).cells_at([house.geom.centroid.coords[0] for house in standing])
@@ -276,6 +280,17 @@ class InATown(Parameters):
                 tx.add(Damage, title=process.because, geom=outline, end=until, why=Reason("scar.healed"))
 
     # ---- Who lives there
+
+    def taken(self, world: World, tx: Transaction, takes: np.ndarray, process: Process[Any]) -> None:
+        """Whoever has a home where a blow takes people is lost by its chance there: drowned, or gone and
+        never back. The house stands empty, as after the plague (the old `depopulate` of a storm)."""
+        there = [(one, plot) for one in tx.ask.standing(Household) if (plot := home_of(tx.ask, one))]
+        if not there:
+            return
+        cells = tx.ask.ground(Ground).cells_at([plot.geom.centroid.coords[0] for _, plot in there])
+        for (one, _), chance in zip(there, takes[cells].tolist(), strict=True):
+            if chance > 0 and world.rng(one, f"{process}: taken").random() < chance:
+                leave(tx, one)
 
     def struck(self, world: World, tx: Transaction, toll: Toll, shock: Shock, outlook: Outlook) -> None:
         """Whoever has no home is hit as often as the average."""

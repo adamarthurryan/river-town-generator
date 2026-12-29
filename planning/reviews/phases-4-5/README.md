@@ -363,3 +363,11 @@ Tasks 5b.1 to 5b.4, on the branch `claude/oasis-5b`, one commit each. 5b.5 (a to
 - **Odd:** half the emptied plots stand empty for 60 years, and by 1750 the town has 348 households, against 508 without the plague, for `lasting` may keep up to 0.9 of the loss for ever. That is the old number.
 - Mended: a courtyard plot that failed in the medina after the plague (a speck in a buffer).
 
+
+### 5.4 merged
+
+- 5.4 came from a branch made before 5.3 and 5.5, and is merged in. Both sides are kept where they met.
+- The fire, the storm and the earthquake now have their old words in the log ("The great fire", "A storm surge", "An earthquake"), with the words for when nothing was hit. The old data gave none of them a closing question.
+- The storm takes people too, as the old one did after it: those whose home is lowest by the shore are drowned, or go and never come back, and their houses stand empty. In the harbour town of seed 2 it wrecks 35 buildings and takes 19 households.
+- **Taken, to confirm:** the storm's chance to take a household where it reaches is derived (0.15 to 0.7), so that it takes 1 to 5% of the town on average, as the old one did. A storm does not see the households, so it cannot take a share of them.
+- **Left undone:** fewer come to the town for decades after a storm (the old `recover`): a process may not shift the times.

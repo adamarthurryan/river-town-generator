@@ -51,6 +51,7 @@ from townkit.author import (
     Stronghold,
     TakeDown,
     TakePlot,
+    Telling,
     TownName,
     Wall,
     Wayfarers,
@@ -200,6 +201,12 @@ FIRE = Fire(
     latest=1720,
     houses=guess(100),
     weighs={"density": guess(1.0), "fire_risk": guess(0.3)},
+    told=Telling(
+        title="The great fire",
+        note="Houses it takes: {lost}. Owners rebuild on their old plots, more often in stone or brick.",
+        note_none="It is put out before it spreads.",
+        short="Fire",
+    ),
 )
 
 

@@ -37,6 +37,7 @@ from townkit.author import (
     Parameters,
     Place,
     Site,
+    Telling,
     WaysByLand,
     cell_centres,
     cells_at,
@@ -490,7 +491,14 @@ def green_valley(*, river_shift: float = 0, rock_rises_towards: float | None = N
 
 # The old dry valley's earthquake (`scenarios/sites/dry-valley.toml`), with its numbers. Its years are the
 # scenario's: `changed(river.dry_valley(), river.EARTHQUAKE, earliest=1522, latest=1760)`.
-EARTHQUAKE = Earthquake()
+EARTHQUAKE = Earthquake(
+    told=Telling(
+        title="An earthquake",
+        note="Houses it brings down, the weakest walls first: {lost}.",
+        note_none="The ground shakes, but no house comes down.",
+        short="Earthquake",
+    )
+)
 
 
 def dry_valley(*, river_shift: float = 0, rock_rises_towards: float | None = None) -> RiverValley:

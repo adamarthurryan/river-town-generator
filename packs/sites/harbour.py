@@ -734,11 +734,26 @@ class Storm(Process[Ground]):
     in 1235, a level of 0.3 reaches 11% of the houses and one of 0.45 some 4%. So the level is drawn between
     the two, and the old floor of 0.3 is its least (task 5.4). It wrecks what it reaches by `others`, whatever
     it is made of.
+
+    It takes people too, as the old `depopulate` after it did: those whose home is on the lowest ground by the
+    shore are drowned, or go and never come back, and their houses stand empty. The old one took 1 to 5% of
+    the households, the highest on `exposed` and a draw of their own (0.3), and none below 0.45 of that sum.
+    In the small harbour town of seeds 1 and 2 in 1380, 25 and 31 of some 420 homes are above that floor. So
+    each is taken with a chance drawn from 0.15 to 0.7, which takes 1 to 5% of the town on average (task
+    5.4, merged after 5.5). The slump in arrivals after it is not ported: a process may not change the
+    times. What becomes of the empty plots is the culture's, as after the plague.
     """
 
     name: str = "storm"
     title: str = "the storm"
     because: str = "Wrecked by the storm"
+    told: Telling | None = Telling(
+        title="A storm surge",
+        note="Houses it wrecks on the low ground by the shore: {lost}. Households it takes, drowned or never "
+        "back: {gone}.",
+        note_none="The sea runs over the low ground by the shore, but wrecks no house.",
+        short="Storm",
+    )
 
     odds: float = param(guess(0.75), "share", "of the coasts where it comes at all", least=0, most=1)
     each_year: float = param(
@@ -763,6 +778,22 @@ class Storm(Process[Ground]):
     least: float = param(guess(0.3), "share", "below this, nothing is reached, whatever the level", least=0)
     others: float = param(guess(0.75), "share", "of what it reaches, how much is wrecked", least=0, most=1)
     scar: float = param(guess(20.0), "years", "how long the ground shows it", least=0)
+    takes_chance: float = param(
+        guess(0.3),
+        "share",
+        "added to the exposure of each spot for who is taken, by a draw of its own",
+        least=0,
+    )
+    takes_above: float = param(
+        guess(0.45), "share", "the exposure, with that draw, from which it takes people", least=0
+    )
+    takes: tuple[float, float] = param(
+        guess((0.15, 0.7)),
+        "share",
+        "of those whose home is there, how many it takes: least and most",
+        least=0,
+        most=1,
+    )
 
     def begin(self, sees: Ground, rng: np.random.Generator) -> list[int]:
         """Whether it comes to this coast at all, and how often it has come."""
@@ -778,7 +809,9 @@ class Storm(Process[Ground]):
         score = self.exposure.of(sees) + self.chance * rng.random(sees.elevation.shape)
         level = max(rng.uniform(*self.level), self.least)
         reached = (score >= level) & ~sees.water
-        return [Harm(reached.astype(float), Struck(others=self.others, scar=self.scar))]
+        exposure = self.exposure.of(sees) + self.takes_chance * rng.random(sees.elevation.shape)
+        takes = np.where((exposure >= self.takes_above) & ~sees.water, rng.uniform(*self.takes), 0.0)
+        return [Harm(reached.astype(float), Struck(others=self.others, scar=self.scar), takes)]
 
 
 # ---- The site
