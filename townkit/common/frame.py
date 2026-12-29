@@ -47,3 +47,8 @@ class Frame:
         """
         (left, right), (near, far) = along, back
         return Polygon([self.at(left, near), self.at(right, near), self.at(right, far), self.at(left, far)])
+
+    def piece(self, along: tuple[float, float]) -> "Frame":
+        """The frame of a piece of it, from one share of its width to another, as deep as it is."""
+        left, right = along
+        return Frame(self.at(left, 0), self.at(right, 0), self.at(left, 1), self.at(right, 1))

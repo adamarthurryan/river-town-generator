@@ -71,6 +71,8 @@ class TakePlot(FindHome[Lot | Plot]):
     """A household takes a plot along a street, and builds on it. The richest choose first, for they can pay
     for the best place."""
 
+    seldom_set: ClassVar[tuple[str, ...]] = ("takes",)
+
     name: str = "take_plot"
     own: ClassVar[tuple[Column, ...]] = (
         Column(

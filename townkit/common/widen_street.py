@@ -48,6 +48,8 @@ def grade_of(road: Road, year: int | None = None) -> int:
 class WidenStreet(Project[Widening]):
     """A street is widened and paved, by as many grades as its traffic has passed thresholds."""
 
+    seldom_set: ClassVar[tuple[str, ...]] = ("busy", "widths", "takes")
+
     name: str = "widen_street"
     own: ClassVar[tuple[Column, ...]] = (
         Column("passers", 1.0, "how many pass on the street, as `Walking.traffic` counts them", "Passers-by"),

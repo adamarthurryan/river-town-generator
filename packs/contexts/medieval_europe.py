@@ -45,6 +45,14 @@ FLOORS = Dated(
     eras=(Era(title="Carpenters learn to build higher", start=1255, spread=40, to=guess(3.0)),),
 )
 
+# A layer of the old context. Heirs whose house is worn out buy the plot next door by this share.
+MERGING = Dated(
+    name="plot.merge_rate",
+    meaning="the share of heirs who buy the plot next door when their house is worn out",
+    before=0.0,
+    eras=(Era(title="Plots begin to be bought and joined", start=1335, spread=40, to=guess(0.22)),),
+)
+
 context = Context(
     name="medieval_europe",
     conditions=(
@@ -53,6 +61,7 @@ context = Context(
         STONE,
         BRICK,
         FLOORS,
+        MERGING,
         Growth(most=guess((80, 340)), middle=guess(1300), width=guess(78)),
     ),
     shocks=(Arrivals(title="people looking for a living", because="They came to find a living"),),

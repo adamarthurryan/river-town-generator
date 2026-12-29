@@ -4,6 +4,7 @@ The house stands on the front, and the yard behind it has room for work, beasts 
 """
 
 from collections.abc import Iterable
+from typing import ClassVar
 
 import numpy as np
 import shapely
@@ -20,6 +21,8 @@ class Strips(PlotForm):
     """Long plots side by side, with the short side on the street.
 
     The shape is that of the old generator, and so are the numbers that have a default here."""
+
+    seldom_set: ClassVar[tuple[str, ...]] = ("bank", "apart", "least", "uneven", "breaks", "gap", "turn")
 
     width: tuple[float, float] = param((7.0, 12.5), "m", "along the street: the least and the most", least=1)
     depth: tuple[float, float] = param((28.0, 44.0), "m", "back from the street: the same", least=1)

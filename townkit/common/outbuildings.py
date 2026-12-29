@@ -15,7 +15,7 @@ for this year came up, from a stream of the house, and the want is met in the tu
 
 import math
 from abc import ABC, abstractmethod
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 import shapely
@@ -147,6 +147,8 @@ class Shed(Parameters):
 
 class FillYard(Outbuilding):
     """A workshop or store in the back yard of an old plot; sooner near the heart."""
+
+    seldom_set: ClassVar[tuple[str, ...]] = ("often", "after", "near", "sooner")
 
     name: str = "fill_yard"
     use: str = "workshop or store"

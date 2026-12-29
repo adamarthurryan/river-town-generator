@@ -11,6 +11,7 @@ from townkit.author import (
     FAITH,
     FLOW,
     Aim,
+    BackToField,
     Body,
     BuildHouse,
     Buys,
@@ -24,9 +25,11 @@ from townkit.author import (
     FoundCompound,
     FrontHouse,
     Households,
+    JoinPlots,
     LandValue,
     Material,
     Site,
+    Split,
     Strips,
     TakePlot,
     Wayfarers,
@@ -36,6 +39,7 @@ from townkit.author import (
     busy_streets,
     few_free_places,
     guess,
+    nobody_uses,
     unserved,
 )
 
@@ -75,6 +79,20 @@ HOME = TakePlot(
         max_floors=FLOORS,
         # The old plots of strips had their yards built over, in timber whatever the house.
         fill_yard=FillYard(material=TIMBER, because="The yard is built over as the town fills"),
+        # The old `split_over` and `join_up_to` of `[plots]`. Half burgages are known from Thame within a
+        # generation of its founding, and at Coventry some 80 of 260 burgages were divided by 1280
+        # (ideas/research/medieval-town-morphology-research.md, "Growth"). Plots of 5 to 15 m are known, so
+        # halves of 5.2 m and more are within reason. Nothing there sets these numbers.
+        split=Split(wider_than=guess(10.4), because="Split in two as rents rose"),
+        join=JoinPlots(
+            up_to=guess(24.0),
+            rate="plot.merge_rate",
+            # The old chance was 0.06 in a turn of five years, given with the plague, the one event that
+            # emptied plots. Here it is the neighbours' own, whatever emptied the plot.
+            empty=guess(0.012),
+            because="A neighbour bought the plot left empty next door",
+            joined="Two plots bought up and joined",
+        ),
         because="Built again on the same plot",
     ),
     needs={
@@ -98,6 +116,15 @@ HOME = TakePlot(
 LANE = CutLane(needs={"near.heart": guess(3.0)}, because="A way in to unbuilt land behind the streets")
 
 WIDEN = WidenStreet(because="So many passed that the street was widened and paved")
+
+# The old generator looked every 15 years for lanes nobody had built on for 55. A plot that the plague left
+# empty went back to open ground after 90 (`lapse` of the plague, in the old context).
+BACK = BackToField(
+    because="Nobody built here, and it went back to field",
+    left="Left empty, and went back to open ground",
+    streets=guess(55.0),
+    plots=guess(90.0),
+)
 
 
 NUISANCE_OF_TANNERS = Emission(
@@ -279,6 +306,8 @@ def culture(site: Site) -> Culture:
             aims=(
                 Aim(name="frontage", project=LANE, when=few_free_places(HOME, LANE), patience=guess(3)),
                 Aim(name="paving", project=WIDEN, when=busy_streets(WIDEN), patience=guess(2)),
+                # Half the 15 years between two looks of the old generator.
+                Aim(name="fields", project=BACK, when=nobody_uses(BACK), patience=guess(8)),
             ),
         ),
         Body(

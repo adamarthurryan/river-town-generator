@@ -22,6 +22,7 @@ import itertools
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import ClassVar
 
 import numpy as np
 import shapely
@@ -77,6 +78,17 @@ class Stretch:
 
 class WearRoad(Project[Journey]):
     """The way that is easiest over the ground and the roads there are. What of it is new becomes a road."""
+
+    seldom_set: ClassVar[tuple[str, ...]] = (
+        "worn",
+        "wood",
+        "deep",
+        "bend",
+        "piece",
+        "joint",
+        "short_cut",
+        "clear",
+    )
 
     name: str = "wear_road"
     own = (

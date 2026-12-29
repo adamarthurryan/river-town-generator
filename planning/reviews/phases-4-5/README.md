@@ -20,3 +20,15 @@ Decisions taken on the way are marked **taken, to confirm**. Each says what was 
 - **Proposed, not done:** value falling as a power of distance, measured from a busy point (the market and the crossroads, 5.1), not by nearness on foot to the heart. Plots near the market split along the street (4.6).
 - **Odd, not looked into:** lanes cut for homes fell in seed 1 from 11 to 4 with this task (seed 2: 8 to 7, seed 3: 2 to 3).
 - Some 625, 623 and 293 plots changed hands over 750 years in seeds 1 to 3. Only a worn house is bid for. Heirs who are outbid leave the town, as in the old code.
+
+### 4.6 Plots split and joined, empty plots, streets and plots that go back to field
+
+- Picture: `looks/split-join-1-1750.png` (in the chat), made by `split_join.py --picture 1 1750` in this folder. Halves of split plots are gold, joined plots blue. Halves lie near the heart, east of the river, and along the long east street. Joined plots are all over, more on the west bank and the arms.
+- Ported from the old generator, with its numbers. Over seeds 1 to 8: 25 to 55 plots split, 51 to 102 joined when a house was worn out (old towns: 30 to 56, and 95 to 145). One lane went back to field (seed 6, cut 1175, nobody built on it, gone 1240). Nobody lives on 0 of 41 pieces of lane at the end. The town rules found nothing.
+- **Taken, to confirm:** splitting and joining are the heirs' choice in the act in which they build again, not projects of their own. Split comes first, then joining, then the bids of 4.5, as in the old order.
+- **Taken, to confirm:** on a split the heirs keep one half and a newcomer takes the other. The old code made two new households. Both halves must be 60 m2 or more, or the plot is not split.
+- **Taken, to confirm:** who lived next door sells and leaves the town, as in the old code. Heirs of any means buy, and pay nothing.
+- **Taken, to confirm:** a road that travellers wore is given up too, once nobody takes it, nobody walks it and nobody lives on it. The old code kept every such road. None went in seeds 1 to 8.
+- **Taken, to confirm:** the chance that a neighbour buys an empty plot (0.012 a year), and the 90 years after which an empty plot goes back to open ground, were the plague's. They are now the culture's and the commune's, whatever emptied the plot. The commune gives ground back to field.
+- **Proposed, not done:** split plots near the market as their value rises (5.1), within a generation, not only when the house is worn out. In 1300 only 2 and 8 of some 100 plots near the heart are halves (seeds 1 and 2); at Coventry some 80 of 260 burgages were divided by 1280. Also: only a richer household buys the plot next door, and perhaps not far out.
+- **Odd:** no plot stands empty in these towns, so empty plots are never bought or given up. They wait for the plague (phase 5). Wide joined plots far out on the arms.

@@ -25,7 +25,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from functools import cached_property
 from types import MappingProxyType
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 from shapely import Polygon
@@ -44,6 +44,7 @@ from .households import Household, home_of, house_on, last_houses
 from .kinds import Building, Plot
 from .materials import Material, chances, choose
 from .outbuildings import FillYard, SpanLane
+from .split_join import JoinPlots, Split
 from .walking import ON_FOOT, Walking
 
 
@@ -58,6 +59,16 @@ class HouseForm(Parameters, ABC):
 class FrontHouse(HouseForm):
     """On the street, across most of the plot. Further out it may stand back a little, and leaves more room at
     the sides. The numbers are those of the old generator."""
+
+    seldom_set: ClassVar[tuple[str, ...]] = (
+        "most",
+        "middle",
+        "side",
+        "side_further_out",
+        "back",
+        "inside",
+        "least",
+    )
 
     depth: tuple[float, float] = param(guess((8.0, 13.5)), "m", "from its front to its back", least=1)
     most: float = param(guess(0.5), "share", "of the depth of the plot, that it takes", least=0, most=1)
@@ -91,6 +102,8 @@ class BuildHouse(Project[Plot]):
 
     The options are plots without one, each for its household."""
 
+    seldom_set: ClassVar[tuple[str, ...]] = ("second", "third", "takes")
+
     name: str = "build_house"
     form: HouseForm
     materials: tuple[Material, ...]
@@ -104,6 +117,11 @@ class BuildHouse(Project[Plot]):
     third: float = param(guess(0.7), "share", "times the means, the chance of a third floor", least=0)
     fill_yard: FillYard | None = None
     span_lane: SpanLane | None = None
+    split: Split | None = None
+    """Whether the heirs split a wide plot near the heart in two when the house is worn out."""
+    join: JoinPlots | None = None
+    """Whether the heirs buy the plot next door when the house is worn out, and a neighbour buys an empty
+    plot. Without it, plots are never joined."""
 
     walking: Walking = ON_FOOT
     takes: float = param(guess(0.5), "years", "from the first beam to living there", least=0)
@@ -147,9 +165,8 @@ class BuildHouse(Project[Plot]):
         # Here and not at the top, for who bids weighs places as a home does, and a home builds a house.
         from .change_hands import hand_over
 
-        builder, why = hand_over(tx, chosen, tx.ask.find(Household, chosen.who.id))
-        if builder is not None:
-            self.build_on(tx, chosen.option, builder, chosen, why)
+        for plot, builder, why in hand_over(tx, chosen, tx.ask.find(Household, chosen.who.id), self):
+            self.build_on(tx, plot, builder, chosen, why)
 
     def build_on(
         self, tx: Transaction, plot: Plot, household: Household, chosen: Chosen[Any], why: Reason
@@ -211,6 +228,11 @@ class BuildHouse(Project[Plot]):
             door=house.door,
             walls_since=house.built_in,
         )
+
+    def sentences(self, key: str) -> dict[str, str]:
+        split = {f"{key}.split": self.split.because} if self.split else {}
+        join = {f"{key}.joined": self.join.joined} if self.join else {}
+        return super().sentences(key) | split | join
 
     def words(self, key: str) -> Mapping[str, str]:
         """The sentences for a house that goes up, or changes hands, with a plot."""

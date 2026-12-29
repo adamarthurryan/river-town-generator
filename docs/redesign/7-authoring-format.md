@@ -67,9 +67,9 @@ A sketch. The names will move; the shape is the point. Actors, aims, crafts, cau
 ```python
 """North-west Europe: timber towns on long plots along the street.
 Research: ideas/settlement-generator.md."""
-from townkit.author import (FLOW, SHORE, Aim, Body, BuildHouse, Craft, Culture, CutLane, Emission, Enclose, FrontHouse, Given, Hall,
-                            FillYard, Households, LandValue, Material, Strips, TakePlot, Told, Wall, WidenStreet, above, at_least, busy_streets,
-                            few_free_places, guess, households, none_stands)
+from townkit.author import (FLOW, SHORE, Aim, BackToField, Body, BuildHouse, Craft, Culture, CutLane, Emission, Enclose, FrontHouse,
+                            Given, Hall, FillYard, Households, JoinPlots, LandValue, Material, Split, Strips, TakePlot, Told, Wall,
+                            WidenStreet, above, at_least, busy_streets, few_free_places, guess, households, nobody_uses, none_stands)
 from packs.traditions import waterside
 from . import projects                                   # what only this culture does
 
@@ -83,7 +83,10 @@ STONE = Material(name='stone', pull='material.stone.pull', rich=4, rock='stone',
                  lasts=(140, 320))                          # the context's eras give its pull
 MATERIALS = (TIMBER, STONE)                                 # each made once: the culture and each house share it
 HOUSE = BuildHouse(form=FrontHouse(), materials=MATERIALS, max_floors='building.max_floors', walking=WALKING,
-                   fill_yard=FillYard(material=TIMBER, because='The yard is built over'), because='Built again')
+                   fill_yard=FillYard(material=TIMBER, because='The yard is built over'), because='Built again',
+                   split=Split(wider_than=guess(10.4), because='Split in two as rents rose'),   # heirs near the heart
+                   join=JoinPlots(up_to=guess(24), rate='plot.merge_rate', empty=guess(0.012),  # heirs, by the times;
+                                  because='A neighbour bought the empty plot', joined='Two plots joined'))  # neighbours
 TANNERY = BuildHouse(form=FrontHouse(), materials=MATERIALS, use='tannery', walking=WALKING,
                      because='The tannery is built again')
 
@@ -124,9 +127,11 @@ def culture(site: Site) -> Culture:
     lane = CutLane(needs={'near.heart': guess(3.0)}, because='A lane into the backland')
     widen = WidenStreet(widths=(2.6, 4.4, 6.2, 8), walking=WALKING,
                         because='So many passed that the street was widened')
+    back = BackToField(because='Nobody built here', left='Left empty', streets=guess(55), plots=guess(90))
     c.add(Body(name='commune', title='households together', aims=(
         Aim(name='frontage', project=lane, when=few_free_places(home, lane), patience=guess(3)),
         Aim(name='paving', project=widen, when=busy_streets(widen), patience=guess(2)),
+        Aim(name='fields', project=back, when=nobody_uses(back), patience=guess(8)),   # streets nobody uses
     )))
 
     c.add(Body(name='ruler', title='ruler', aims=(

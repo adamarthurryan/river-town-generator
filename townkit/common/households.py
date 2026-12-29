@@ -150,7 +150,8 @@ def homes_and_houses(
     home: Project[Any], craft: Craft | None, patience: float, way: Project[Any] | None, margin: float
 ) -> list[Aim]:
     """What those of one craft want for themselves, or those without any: `home.tanner`, `house.tanner`,
-    `yard.tanner` and `span.tanner` if their house says so, and `way.tanner` for a lane of their own."""
+    `yard.tanner`, `span.tanner` and `next_door.tanner` if their house says so, and `way.tanner` for a lane of
+    their own."""
     whose = f".{craft.name}" if craft else ""
     aims = [Aim(name=f"home{whose}", project=home, when=WithoutHome(craft=craft), patience=patience)]
     if isinstance(home, FindHome):
@@ -167,6 +168,11 @@ def homes_and_houses(
             if project is not None:
                 when = NowAndThen(project=project, craft=craft)
                 aims.append(Aim(name=f"{name}{whose}", project=project, when=when, patience=patience))
+        if isinstance(house, BuildHouse) and house.join is not None and house.join.empty > 0:
+            from .split_join import EmptyNextDoor
+
+            when = EmptyNextDoor(join=house.join, craft=craft)
+            aims.append(Aim(name=f"next_door{whose}", project=house.join, when=when, patience=patience))
     if way is not None:
         # Here and not at the top, for a lane knows households: who seeks a home, and where they live.
         from .cut_lane import CutLane, better_behind

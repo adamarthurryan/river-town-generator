@@ -14,8 +14,9 @@ A culture picks a form and sets its numbers. `take_plot` knows none of them by n
 | Which ground does a plot take in the end? | `outline`. If it does not say, all that is left of its lot |
 | What house stands on it? | A form of its own, `HouseForm` in `build_house.py`, which is handed the plot |
 
-Task 4.6 adds how two plots are joined and one is split, and 4.4 how a yard is filled. Both need only the
-outline and the frame of a plot, so a people can do it to plots that others have laid out.
+How a plot is split in two, and how two are joined, is here too (`halves`, `joined`). Both need only the
+outline and the frame of a plot, so a people can do it to plots that others have laid out. Who does it, and
+when, is in `split_join.py`.
 
 **A lot is no thing in the town.** It is an offer, worked out from the streets, and drawn once for each. So it
 is the same in every turn, and one more lane changes no lot on another. **Which are free is asked anew**
@@ -105,6 +106,36 @@ class PlotForm(Parameters, ABC):
     def outline(self, ask: Ask, lot: Lot) -> Polygon:
         """What a plot takes. A form whose plots take in scraps of ground beside them has its own."""
         return lot.ground
+
+    def halves(self, plot: Plot) -> list[tuple[Frame, Polygon]]:
+        """The two plots that one is split into, each with its frame: cut across the front, from the street
+        to the back, as the old generator cut strips. A form whose houses stand otherwise has its own."""
+        frame = plot.frame
+        found: list[tuple[Frame, Polygon]] = []
+        # A little beyond the outer sides and the back, so that no sliver of the plot is left over.
+        for along, wider in (((0.0, 0.5), (-0.02, 0.5)), ((0.5, 1.0), (0.5, 1.02))):
+            cut = plot.geom.intersection(frame.part(wider, (-0.05, 1.1)), grid_size=GRID)
+            half = max(polygons_of(cut).geoms, key=lambda piece: piece.area, default=Polygon())
+            found.append((frame.piece(along), half))
+        return found
+
+    def joined(
+        self, first: Plot, second: Plot, others: Sequence[BaseGeometry]
+    ) -> tuple[Frame, Polygon] | None:
+        """One plot of two that lie side by side, `first` on the left as one faces the street, with its frame.
+        None if the two do not make one sound plot without `others` in it, or would lose ground by it."""
+        together = shapely.union_all([first.geom.buffer(0.15), second.geom.buffer(0.15)], grid_size=GRID)
+        shrunk = polygons_of(together.buffer(-0.15))
+        if len(shrunk.geoms) != 1:
+            return None
+        # No slits are left between the two.
+        whole = Polygon(shrunk.geoms[0].exterior)
+        if any(whole.intersection(other).area > 0.5 for other in others):
+            return None  # it would reach round somebody else's plot
+        if whole.area < 0.93 * (first.geom.area + second.geom.area) or not whole.is_valid:
+            return None
+        one, two = first.frame, second.frame
+        return Frame(one.front_start, two.front_end, one.back_start, two.back_end), whole
 
     # ---- Which are free
 

@@ -73,7 +73,9 @@ def test_the_packs_are_named() -> None:
 def test_it_can_be_read_in_one_go() -> None:
     # 5000 until crafts came (4.2), 6100 with compounds (4.3b), 6500 with materials (4.4). Land value (4.5)
     # made room for itself: the numbers of `CutLane` and `Yard` that no pack sets are one line each
-    # (`seldom_set`). What could go next: the same for `FoundCompound` and `FrontHouse`.
+    # (`seldom_set`). Splitting, joining and giving back to field (4.6) took some 460 words: the numbers
+    # that no pack sets of `FrontHouse`, `Strips`, `BuildHouse`, `FillYard`, `WearRoad`, `FindHeart` and
+    # others went on one line too. What could go next: the same for `FoundCompound`.
     assert len(describe().split()) < 6500
 
 

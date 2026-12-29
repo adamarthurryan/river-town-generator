@@ -9,6 +9,7 @@ write fields and processes. What a culture needs to write a project of its own c
 """
 
 from townkit.common.arrivals import Arrivals, Growth
+from townkit.common.back_to_field import BackToField, nobody_uses
 from townkit.common.build_house import BuildHouse, FrontHouse
 from townkit.common.centres import FAITH, HEART, POWER, TRADE, WATER, CentreKind
 from townkit.common.cut_lane import CutLane, few_free_places
@@ -18,6 +19,7 @@ from townkit.common.households import Craft, Emission, Households, households
 from townkit.common.land_value import LandValue
 from townkit.common.materials import Material
 from townkit.common.outbuildings import FillYard, SpanLane
+from townkit.common.split_join import JoinPlots, Split
 from townkit.common.strips import Strips
 from townkit.common.take_plot import Buys, TakePlot
 from townkit.common.walking import Errand, Walking
@@ -53,6 +55,7 @@ __all__ = [
     "WATERWAY",
     "Aim",
     "Arrivals",
+    "BackToField",
     "Bluff",
     "Body",
     "BuildHouse",
@@ -84,6 +87,7 @@ __all__ = [
     "Growth",
     "Harm",
     "Households",
+    "JoinPlots",
     "LandValue",
     "Layer",
     "MapSize",
@@ -100,6 +104,7 @@ __all__ = [
     "Sight",
     "Site",
     "SpanLane",
+    "Split",
     "Strips",
     "TakePlot",
     "Unit",
@@ -120,6 +125,7 @@ __all__ = [
     "guess",
     "happens",
     "households",
+    "nobody_uses",
     "noise",
     "param",
     "polygons_of",

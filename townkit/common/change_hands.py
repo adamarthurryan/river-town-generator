@@ -13,7 +13,11 @@ A household that has a craft first asks whether a free place would now suit its 
 so it moves, and wants a home again by the usual cause, and the plot goes to the newcomers alone.
 
 A house that ended in any other way, as when a lane went through it, is built again by those who lived there.
+
+Before any bids, the heirs may split the plot, or buy the plot next door: see `split_join.py`.
 """
+
+from typing import TYPE_CHECKING
 
 import numpy as np
 
@@ -25,7 +29,11 @@ from townkit.model.pursue import Table
 
 from .households import WORN_OUT, Household, Households, last_houses, leave, move_in, move_out
 from .kinds import Building, Plot
+from .split_join import Built, join_up, split_up
 from .take_plot import TakePlot
+
+if TYPE_CHECKING:
+    from .build_house import BuildHouse
 
 SOLD = "plot.sold"
 """Why the heirs left: they were outbid."""
@@ -33,14 +41,33 @@ BOUGHT = "plot.bought"
 """Why a newcomer built the house."""
 
 
-def hand_over(tx: Transaction, chosen: Chosen[Plot], household: Household) -> tuple[Household | None, Reason]:
-    """Who builds the new house on the plot, and why: those who live there, a newcomer who outbid them, or
-    nobody, if a craft moved away and nobody bids."""
+def hand_over(
+    tx: Transaction, chosen: Chosen[Plot], household: Household, house: "BuildHouse"
+) -> list[Built]:
+    """Who builds a new house, on which plot, and why. Those who live there, on their plot, or the heirs and a
+    newcomer on its halves, or the heirs on it and the plot next door (`split_join.py`), or a newcomer who
+    outbid them. Nobody, if a craft moved away and nobody bids."""
     plot = chosen.option
     want = chosen.case.want
     sort = want.actor.sort
     if not isinstance(sort, Households) or not worn_out(tx.ask, plot):
-        return household, chosen.reason
+        return [(plot, household, chosen.reason)]
+    key = sort.reason_key(want.aim)
+    if household.craft is None:
+        if house.split and (halves := split_up(tx, chosen, household, house.split, key)):
+            return halves
+        if house.join and (joined := join_up(tx, chosen, household, house.join, key)):
+            return joined
+    builder, why = outbid(tx, chosen, household)
+    return [] if builder is None else [(plot, builder, why)]
+
+
+def outbid(tx: Transaction, chosen: Chosen[Plot], household: Household) -> tuple[Household | None, Reason]:
+    """Who builds on a plot whose house is worn out: the heirs, or a newcomer who outbid them."""
+    plot = chosen.option
+    want = chosen.case.want
+    sort = want.actor.sort
+    assert isinstance(sort, Households)
     heirs: Household | None = household
     if household.craft is not None:
         if stays(chosen, household):

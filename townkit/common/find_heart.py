@@ -32,6 +32,8 @@ class FindHeart(Project[Place]):
 
     The numbers are those of the old generator. It has no source for them."""
 
+    seldom_set: ClassVar[tuple[str, ...]] = ("within", "dry", "in_sight", "step")
+
     name: str = "find_heart"
     own = (
         Column("passing", guess(0.35), "travellers who come by", "Travellers who come by"),
