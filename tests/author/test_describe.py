@@ -62,7 +62,7 @@ def test_what_a_field_needs_and_what_a_sentence_may_name() -> None:
 def test_how_far_a_field_reaches() -> None:
     lines = describe().splitlines()
     [water] = [number for number, line in enumerate(lines) if line.startswith("- water: ")]
-    assert lines[water + 1] == '  - a reader sees "Nearness to open water: 100 of 100"'
+    assert lines[water + 1] == '  - a reader sees "Nearness to water: 100 of 100"'
     assert lines[water + 2] == "  - reach: 40 m, how far from the water about a third is left"
 
 

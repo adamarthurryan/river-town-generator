@@ -156,7 +156,7 @@ The code is `townkit/kernel/capabilities.py`. The capabilities of a town are dec
 | `feature.crossing` | A river site (its ford); any site with a stream | The project `bridge` |
 | `feature.flow` (water that runs one way) | A river, a channel | The field `flow.below` |
 | `feature.shore`, `way.water` (one can come by boat) | A coast | Quays, the field `landing`, sea trade |
-| `feature.channel` | An oasis | Gardens, pools, the field `drawn_water` |
+| `feature.channel` (in `packs/lands.py`) | An oasis | The fields `upstream` and `garden` |
 | `centre.trade` and the like, one for each kind of centre | Whatever can make one, such as a market | Shops, the field `near.trade` |
 | `condition.trade.volume` | A context | Traffic |
 
@@ -165,7 +165,7 @@ The code is `townkit/kernel/capabilities.py`. The capabilities of a town are dec
 - **A capability is a constant, not a text.** A misspelt one is found by the type checker, and refused at the import with the nearest match. A name in quotes is refused too, so `has` never says a silent no. One that is declared, but that no part here provides, is refused with other words.
 - **Several parts may provide the same**, and a site may have two rivers. A capability says that there is one, not which or how many.
 
-**Features** are the important new part. Today the bridge reads `L.ford`, `L.ford_n` and `L.ford_w`, so it works on a river and nowhere else. If the ground instead holds a list of crossings, each with a place, a width and a wait, then a bridge can be built at any of them, on any site that has one, and a second bridge is no special case. The oasis brings channels and outlets in the same way, and tanners ask for "the tail of running water", which a river and a channel both have.
+**Features** are the important new part. Today the bridge reads `L.ford`, `L.ford_n` and `L.ford_w`, so it works on a river and nowhere else. If the ground instead holds a list of crossings, each with a place, a width and a wait, then a bridge can be built at any of them, on any site that has one, and a second bridge is no special case. The oasis brings channels and outlets in the same way, and tanners ask for "the tail of running water", which a river and a channel both have. (They do so by two fields of every town: `water`, which reads open water and every flow, and `flow.below`. See 1.9.)
 
 ```python
 for crossing in ground.features_of(Crossing): ...                  # none, one or several
@@ -228,3 +228,24 @@ Against the flaws in the review:
 | 19. Tests are whole towns | Views, projects and loaders can each be tested alone |
 
 Left over are the flaws of the **model**: steered growth, one heart, one people, and one slot for events in a turn. Those are what the three directions differ on.
+
+## 1.9 What the oasis taught the site contract
+
+Phase 5b put a site that nobody had foreseen under a culture written for a river: the oasis (`packs/sites/oasis.py`), and the Maghreb pack on it (`tests/packs/oasis_town.py`). Nothing in `townkit/kernel`, `townkit/ground` or `townkit/model` had to change. What the contract lacked was smaller, and lay round the edges: in what a pack may import, in what the common code took a word to mean, and in what nobody sees.
+
+**Mended:**
+
+- **A field of every town took "water" to mean the open water of the map** (4). The ground has one map of water, and a channel 1 m wide is not on it: a `Flow` "may be too narrow for the map of water". So the tanners and dyers of the Maghreb, who want `water`, found no home on the oasis, and a site could not give its own `water`, for two fields of one name are refused. Now the field `water` (`townkit/common/fields.py`) reads open water and the line of every flow on the map, whichever is nearer. On a river the line lies in the open water, so river towns are the same; on the oasis a channel is water. With `flow.below`, which measures along the nearest flow, tanners go down the channels from the heart as they go down a river. The ground still means open water by `distance_to_water`: a bank, a flood, where a stronghold or a lane may go. The lesson: a word that the common code reads must mean what a culture means by it, not what one map holds. The oasis's own `water.drawn` was taken out.
+- **A site's feature needed `dataclasses`** (1), which a pack could not import. Now a site may.
+- **A capability that one site owns had no home a culture could import** (3), for a culture may not import a site. Such capabilities stand in `packs/lands.py` (`CHANNEL`).
+- **`GroundChange` was not in `townkit.author`** (10), and a process that changes a feature builds one. It is exported.
+- **Nothing brought travellers to the start on a plain** (2). On a river the ford does. `WearRoad.by_the_draw` lets a culture say that every way goes by what draws people, as caravans go by water. It is the culture's word, not the site's, so the site does not steer the travellers.
+
+**Still lacking** (each is in the handovers of 5b.1 to 5b.5, numbered as there):
+
+- `describe` lists only the fields of every town, not a site's own (5). A pack may not import `collections.abc` (6).
+- What a site keeps watered is not land that people own or use (7). The saved file and the viewer show no channel or garden (8). Dead gardens leave no record (9).
+- The ground rises by one level over an area, not by a map of heights (11), and every move works out the costs of going anew, so a process may not move the ground often (12). Nothing chokes or digs a channel (13).
+- **The common code also takes a flow to be a barrier** (14). The stronghold keeps to the heart's side of every flow, "also where it runs dry", so on the oasis a kasbah may only stand between two channels, and it keeps its distance from open water only, not from a channel. A river is both water and a barrier; a channel is water and not a barrier. A capability or a property of the feature should say which. Not mended: no rule broke, and a kasbah was built in six towns of eight.
+- **Nobody weighs what only the oasis has** (15). The Maghreb pack knows no `upstream` and no `garden`. Its households build over the gardens at the outlet, and do not notice when the water weakens. A culture that lives by an oasis is phase 8's.
+

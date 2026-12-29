@@ -4,7 +4,8 @@
 
 There is no river and no open water. Water is drawn from under the higher ground by a qanat (a foggara, a
 khettara): a tunnel that comes out on the plain at an outlet, from which it runs on by gravity. The town
-begins there. A dry wadi may cross the map; its bed floods now and then.
+begins there. A dry wadi may cross the map; its bed floods now and then. Each channel is a flow, so the field
+`water` of every town finds it, as it finds a river, and `flow.below` runs down it.
 
 The parts of the land come first, each with its numbers and the one thing it makes: the plain and the higher
 ground, the wadi, the rock, what covers the ground, and the outlets. The site at the end puts them together.
@@ -651,31 +652,6 @@ class Upstream(Field):
         return fading(along[nearest, each] + distances[nearest, each], self.reach)
 
 
-class DrawnWater(Field):
-    """The field `water` is open water, for banks and floods. This is water that one can draw."""
-
-    name: str = "water.drawn"
-    meaning: str = "how near water that can be drawn is: 1 at a channel, 0 far from one"
-    low: str = "Far from drawn water"
-    high: str = "At a channel"
-    measures: str = "Nearness to water that can be drawn"
-    unit: ClassVar[Unit] = PER_HUNDRED
-
-    reach: float = param(guess(30.0), "m", "how far from a channel about a third is left", least=1)
-
-    @property
-    def requires(self) -> tuple[Capability, ...]:
-        return (CHANNEL,)
-
-    def at(self, sight: Sight, places: Places) -> Numbers:
-        channels = sight.ground.features_of(Channel)
-        if not channels:
-            return np.zeros(len(places))
-        points = shapely.points(places.middles)
-        metres = np.min([shapely.distance(points, channel.line) for channel in channels], axis=0)
-        return fading(metres, self.reach)
-
-
 class Garden(Field):
     """Gardens are worth more than the ground a house stands on. That people kept off them is a guess: every
     source seen gives defence or the slope of the water as the reason a town stood where it did."""
@@ -929,7 +905,7 @@ class Oasis(Site):
         return ground_with((*outlets, *channels))
 
     def own_fields(self) -> tuple[Field, ...]:
-        return (Upstream(), DrawnWater(), Garden())
+        return (Upstream(), Garden())
 
     def start(self, ground: Ground) -> Place | None:
         """At the outlet that gives the most: all who come want water. None if no place would do for one."""
