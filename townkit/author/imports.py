@@ -14,8 +14,9 @@ from typing import NamedTuple
 PACK_IMPORTS = ("townkit.author", "packs", "__future__", "typing")
 
 # A site is not a description but the making of a land: maps of numbers, and shapes. A `Ground` is given in
-# these two libraries. The heavier work over maps comes from the vocabulary, for sites too.
-SITE_IMPORTS = ("numpy", "shapely")
+# these two libraries. The heavier work over maps comes from the vocabulary, for sites too. A feature of its
+# own, such as a channel, is a frozen dataclass, as all features are (5b.2), so a site has `dataclasses` too.
+SITE_IMPORTS = ("numpy", "shapely", "dataclasses")
 
 # These ask `site.has(...)` and never name a site. It also keeps the two libraries out of their reach.
 NOT_ABOUT_SITES = ("packs/cultures/", "packs/traditions/", "packs/contexts/")

@@ -35,7 +35,7 @@ from townkit.common.kinds import (
     Wall,
 )
 from townkit.common.widen_street import WIDTHS, grade_of
-from townkit.ground.features import Crossing
+from townkit.ground.features import Crossing, Flow
 from townkit.ground.field import Field
 from townkit.ground.ground import Ground
 from townkit.ground.maps import Numbers, Place
@@ -81,6 +81,8 @@ FIELD = ((250, 247, 235), (215, 200, 225), (165, 135, 195), (110, 70, 150), (55,
 LANE = 5.0
 """How wide a road is drawn at the least, in metres, so that a lane is seen on a whole map. A wider street is
 drawn as wide as it is."""
+CHANNEL = 1.5
+"""How wide a flow that is too narrow for the map of water is drawn, in metres, such as a channel."""
 BRIDGE_WIDTH = 7.0
 """How wide a bridge is drawn, in metres."""
 WALL_WIDTH = 4.0
@@ -302,6 +304,8 @@ def draw_map(scene: Scene, window: Window) -> Image.Image:
     )
     pen = ImageDraw.Draw(picture)
     scale = window.pixels * FINE
+    for line in channels_of(ground):
+        pen.line(window.on_paper(line.coords, FINE), fill=WATER, width=max(2, round(CHANNEL * scale)))
     for roads, colour in ((scene.roads, ROAD), (scene.blind, BLIND)):
         for road, wide in roads:
             line = window.on_paper(road.coords, FINE)
@@ -334,6 +338,11 @@ def draw_map(scene: Scene, window: Window) -> Image.Image:
         [(east, south)] = window.on_paper(scene.heart.coords, FINE)
         pen.ellipse((east - 10, south - 10, east + 10, south + 10), fill=HEART, outline="white", width=3)
     return picture.resize(size, Image.Resampling.LANCZOS)
+
+
+def channels_of(ground: Ground) -> list[LineString]:
+    """The flows that are no river: those that are too narrow for the map of water, such as channels."""
+    return [flow.line for flow in ground.features_of(Flow) if not ground.meets_water(flow.line)]
 
 
 def colours_of_land(ground: Ground) -> Numbers:
@@ -424,6 +433,7 @@ def key_of(scene: Scene) -> list[tuple[str, Colour]]:
         (bool(ground.water.any()), "water", WATER),
         (scene.shade is None and bool(ground.wet.any()), "floods now and then", mixed(FLOODS, HEIGHTS[0])),
         (bool(ground.features_of(Crossing)), "crossing (outline)", FORD),
+        (bool(channels_of(ground)), "channel", WATER),
         (bool(scene.roads), "road", ROAD),
         (bool(scene.quays), "quay", QUAY),
         (bool(scene.blind), "dead end", BLIND),

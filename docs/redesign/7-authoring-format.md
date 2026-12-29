@@ -24,7 +24,7 @@ A model does not tire of syntax and does not need a format that is kind to the e
 
 | Fear | Answer |
 | --- | --- |
-| A program can do anything | A pack may import `townkit.author` and other packs, and nothing else. Only a site, which makes a land out of maps and shapes, may import numpy and shapely as well. A test reads the syntax tree and holds it, as `test_structure.py` does today |
+| A program can do anything | A pack may import `townkit.author` and other packs, and nothing else. Only a site, which makes a land out of maps and shapes, may import numpy and shapely as well, and dataclasses for a feature of its own (a `Channel` that builds on `Flow`, 5b.2). A capability that more than one pack reads and none owns, such as `CHANNEL`, is in `packs/lands.py`. A test reads the syntax tree and holds it, as `test_structure.py` does today |
 | The second line silently wins | `Culture.add()` refuses a name that is there. To change something, say so: see "Changes on top" |
 | A function cannot be shown in a report | Conditions are small objects that print: `above('threat', 0.5) & at_least(households, 90)`. A plain function is allowed, with a line of text that says what it asks |
 | Weaker checks than the loader's | The checks are the same ones, moved into the constructors, and they name the line in the pack |

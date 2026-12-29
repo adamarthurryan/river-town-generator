@@ -111,6 +111,9 @@ class WearRoad(Project[Journey]):
         guess(30.0), "m", "one that leaves the roads for less than this is no road of its own", least=0
     )
     clear: float = param(guess(4.0), "m", "how far a track keeps from what stands", least=0)
+    by_the_draw: bool = False
+    """Whether every way goes by what draws people here, as caravans go by the water of an oasis. Else a way
+    goes by it only where that is easiest, as at a ford. Found in 5b: on a plain nothing else brings them."""
 
     def options(self, case: Case) -> Options[Journey]:
         lacking = without_way(case.ask, case.want.actor)
@@ -127,13 +130,14 @@ class WearRoad(Project[Journey]):
         start, end = begins_at(tx.ask, journey.one), begins_at(tx.ask, journey.other)
         ground = tx.ask.ground(Ground)
         cost = self.going(tx.ask)
-        ends = ground.cell_at(start), ground.cell_at(end)
-        for cell in ends:
+        stops = [start, journey.one.draw, end] if self.by_the_draw else [start, end]
+        cells_of = [ground.cell_at(place) for place in stops]
+        for cell in (cells_of[0], cells_of[-1]):
             # Where they come in nothing stops them, as on a new quay, where its street keeps plots back.
             if np.isinf(cost[cell]) and not ground.water[cell]:
                 cost[cell] = ground.cost[cell]
         try:
-            cells = route(cost, *ends)
+            cells = joined_routes(cost, cells_of)
         except NoWayError:
             tx.give_up(f"there is no way over land from {journey.one.place} to {journey.other.place}")
         for stretch in self.new_stretches(tx.ask, cells, start, end):
@@ -207,6 +211,14 @@ class WearRoad(Project[Journey]):
         # On the maps the edge of the water may be half a cell from that of its outline.
         deep = shapely.difference(ground.water_outline.buffer(-ground.cell / 2), shapely.union_all(ways_over))
         return not line.intersects(deep) and not any(ask.near(kind, line, 0) for kind in IN_THE_WAY)
+
+
+def joined_routes(going: Numbers, stops: Sequence[tuple[int, int]]) -> Cells:
+    """The cells of the easiest way from the first to the last, by way of those between."""
+    legs = [route(going, one, other) for one, other in itertools.pairwise(stops)]
+    rows = np.concatenate([legs[0][0], *(leg[0][1:] for leg in legs[1:])])
+    columns = np.concatenate([legs[0][1], *(leg[1][1:] for leg in legs[1:])])
+    return rows, columns
 
 
 def at_crossings(ground: Ground) -> Marks:
