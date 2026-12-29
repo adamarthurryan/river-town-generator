@@ -16,6 +16,7 @@ from townkit.author import (
     BackToField,
     Body,
     BuildHouse,
+    BuildQuay,
     Buys,
     CompoundBuilding,
     Craft,
@@ -27,6 +28,7 @@ from townkit.author import (
     FindHeart,
     FoundCompound,
     FrontHouse,
+    Given,
     Households,
     JoinPlots,
     LandValue,
@@ -41,9 +43,12 @@ from townkit.author import (
     WidenStreet,
     WorkYard,
     Yard,
+    at_least,
     busy_streets,
     few_free_places,
     guess,
+    households,
+    no_quay_serves,
     nobody_uses,
     unserved,
 )
@@ -393,6 +398,24 @@ def by_the_sea(site: Site) -> tuple[Craft, ...]:
     )
 
 
+def merchants(site: Site) -> tuple[Body, ...]:
+    """The old event `quay` of `[on.sea]`, as a want of the merchants with its date given (task 5.9). They
+    want a quay again where the sea took theirs or silt left it dry: the old `new_landing` and
+    `rebuilt_quay`, with one patience. The old `reclaim`, a second quay further out, is not ported yet."""
+    if not site.has(LANDING):
+        return ()
+    quay = BuildQuay(because="Ships can lie alongside, where goods had to be carried through the surf")
+    given = Given(
+        because="The old event's years: no cause in the town is known for when the first quay came",
+        earliest=1090,
+        spread=70,
+    )
+    # The old chance was 0.1 in a turn of 5 years, once the town had 25 houses: 5 / -ln(0.9) is 47.5 years.
+    when = at_least(households, guess(25)) & no_quay_serves()
+    aim = Aim(name="quay", project=quay, when=when, given=given, patience=guess(47.5))
+    return (Body(name="merchants", title="the merchants", aims=(aim,)),)
+
+
 def first_words(site: Site) -> tuple[str, str, tuple[str, ...]]:
     """How the founding is told, and the last parts of the name of a town: by a ford, a beach, or neither."""
     if site.has(CROSSING):
@@ -463,6 +486,8 @@ def culture(site: Site) -> Culture:
                 "Skarn",
                 "Netherby",
             ),
+            # The old `[on.sea.names] sea`. They are named only where there is a landing.
+            overseas=("Varrenholm", "Lisk", "Osmark", "Tarrow", "Brennet") if site.has(LANDING) else (),
             way=WearRoad(because="The easiest way from {one} to {other}"),
             # The usual -1.1 left some hearts in a wet meadow, with the houses on dry land beyond. It was -2.2
             # for wet ground, which is 1 where a point floods, and `flood` is 2 there.
@@ -505,5 +530,6 @@ def culture(site: Site) -> Culture:
             title="ruler",
             aims=(Aim(name="frontage", project=LANE, when=few_free_places(HOME, LANE), patience=guess(9)),),
         ),
+        *merchants(site),
     )
     return c

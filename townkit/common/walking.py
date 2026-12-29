@@ -42,6 +42,7 @@ from townkit.kernel.world import World
 from .centres import HEART, CentreKind
 from .comers import Comers, swollen_by_trade, travellers_on
 from .kinds import Compound, Heart, Landmark, Plot, Road, TrafficCount
+from .quay import access_by_water
 
 # ---- Streets
 
@@ -247,7 +248,7 @@ class Walking(Parameters):
             return Traffic(of_town.walkers, MappingProxyType(flow))
 
         # Each place outside has a condition of its own, whose name the context gave.
-        depends = [self.walkers, Road, Comers]
+        depends = [self.walkers, Road, Comers, access_by_water]
         return View("the traffic", traffic, depends, overlay=True, conditions=[EVERY_CONDITION])
 
 

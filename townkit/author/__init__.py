@@ -21,6 +21,7 @@ from townkit.common.households import Craft, Emission, Households, households
 from townkit.common.land_value import LandValue
 from townkit.common.materials import Material
 from townkit.common.outbuildings import FillYard, SpanLane, WorkYard
+from townkit.common.quay import BuildQuay, no_quay_serves
 from townkit.common.shops import Booths, LetShops, ShopStreet, ShopTrade, empty_shops
 from townkit.common.split_join import JoinPlots, Split
 from townkit.common.strips import Strips
@@ -39,6 +40,7 @@ from townkit.ground.features import (
     Flow,
     Landing,
     Shore,
+    WeighsLandings,
 )
 from townkit.ground.field import Field, Places, Sight, Unit, fading
 from townkit.ground.ground import Going, Ground, GroundChange, Layer, slope_of
@@ -75,6 +77,7 @@ __all__ = [
     "Booths",
     "Body",
     "BuildHouse",
+    "BuildQuay",
     "Buys",
     "Capability",
     "CentreKind",
@@ -137,6 +140,7 @@ __all__ = [
     "Wayfarers",
     "WayIn",
     "WaysByLand",
+    "WeighsLandings",
     "WearRoad",
     "WidenStreet",
     "WorkYard",
@@ -152,6 +156,7 @@ __all__ = [
     "guess",
     "happens",
     "households",
+    "no_quay_serves",
     "nobody_uses",
     "noise",
     "pieces_of",

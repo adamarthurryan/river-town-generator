@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw, ImageFont
 from shapely import LineString, Point, Polygon
 
 from townkit.common.comers import Comers
-from townkit.common.kinds import Building, Compound, Heart, Market, Plot, Road, Vacancy
+from townkit.common.kinds import Building, Compound, Heart, Market, Plot, Quay, Road, Vacancy
 from townkit.common.widen_street import WIDTHS, grade_of
 from townkit.ground.features import Crossing
 from townkit.ground.field import Field
@@ -54,6 +54,9 @@ SHOP = (215, 120, 30)
 """A small shop, in a market or round a yard."""
 MARKET = (236, 222, 196)
 FORD = (240, 220, 90)
+QUAY = (30, 30, 30)
+QUAY_WIDTH = 2.5
+"""Metres, as a quay is drawn."""
 ON_FIELD = (70, 70, 70)
 """Houses, where the colours belong to a field."""
 HEIGHTS = ((178, 200, 160), (222, 222, 184), (236, 220, 188), (208, 184, 160), (244, 240, 236))
@@ -95,6 +98,7 @@ class Scene:
     blind: Sequence[tuple[LineString, float]] = ()
     """Lanes that end blind, drawn as the roads, darker, and as narrow as they are."""
     plots: Sequence[Polygon] = ()
+    quays: Sequence[LineString] = ()
     yards: Sequence[tuple[Polygon, Colour]] = ()
     """The ground of compounds, of earth or paved."""
     houses: Sequence[tuple[Polygon, Colour]] = ()
@@ -154,6 +158,7 @@ def town_scene(
             if road.closed
         ],
         plots=[plot.geom for plot in plots],
+        quays=[quay.geom for quay in ask.stood_in(Quay, year)],
         yards=[
             *((market.geom, MARKET) for market in markets),
             *((compound.geom, PAVED if compound.ground else YARD) for compound in compounds),
@@ -273,6 +278,8 @@ def draw_map(scene: Scene, window: Window) -> Image.Image:
             pen.line(line, fill=colour, width=max(2, round(wide * scale)), joint="curve")
     for crossing in ground.features_of(Crossing):
         pen.line(window.on_paper(crossing.area.exterior.coords, FINE), fill=FORD, width=3)
+    for quay in scene.quays:
+        pen.line(window.on_paper(quay.coords, FINE), fill=QUAY, width=max(2, round(QUAY_WIDTH * scale)))
     for plot in scene.plots:
         fill = None if scene.shade else PLOT
         line = window.on_paper(plot.exterior.coords, FINE)
@@ -381,6 +388,7 @@ def key_of(scene: Scene) -> list[tuple[str, Colour]]:
         (scene.shade is None and bool(ground.wet.any()), "floods now and then", mixed(FLOODS, HEIGHTS[0])),
         (bool(ground.features_of(Crossing)), "crossing (outline)", FORD),
         (bool(scene.roads), "road", ROAD),
+        (bool(scene.quays), "quay", QUAY),
         (bool(scene.blind), "dead end", BLIND),
         (bool(scene.plots), "plot (outline)" if scene.shade else "plot", PLOT_EDGE if scene.shade else PLOT),
         (any(colour == YARD for _, colour in scene.yards), "yard of a compound", YARD),

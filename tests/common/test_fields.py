@@ -17,6 +17,7 @@ from townkit.ground.features import Landing
 from townkit.ground.field import Places, Sight
 from townkit.ground.ground import Ground
 from townkit.kernel.capabilities import Contract, check_contracts
+from townkit.kernel.clock import Clock
 from townkit.kernel.world import World
 from townkit.model.fields import Fields, Weights
 from townkit.model.outlook import Outlook
@@ -210,9 +211,10 @@ def test_the_landing_is_near_in_a_straight_line_and_fades() -> None:
     landing = Landing(place=(float(edge[0]), float(edge[1])), inland=(0.0, 1.0))
     with_landing = replace(ground, features=(*ground.features, landing))
     field = NearLanding()
-    sight = Sight(field, with_landing, Outlook(new_world(), FIELDS))
+    # It reads the landing in use, which is that of the world's ground while no quay is built.
+    world = World(with_landing, Clock(first=1000, last=1100, step=10), seed=1)
+    sight = Sight(field, with_landing, Outlook(world, FIELDS, also=field.reads))
     near = field.at(sight, Places([landing.place, (landing.place[0] + 90, landing.place[1])]))
     assert near.tolist() == pytest.approx([1, math.exp(-1)])
-    assert field.at(Sight(field, ground, Outlook(new_world(), FIELDS)), Places([landing.place])).tolist() == [
-        0
-    ]
+    without = Sight(field, ground, Outlook(new_world(), FIELDS, also=field.reads))
+    assert field.at(without, Places([landing.place])).tolist() == [0]

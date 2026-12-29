@@ -194,3 +194,16 @@ Decisions taken on the way are marked **taken, to confirm**. Each says what was 
 - **Odd:** the ways in by sea come ashore at the site's first start. When the sea takes that, travellers try and give up every turn, and seed 1 took 54 s of its 60. For 5.8 or 5.9: they should come in at the landing, which moves with the shore.
 - **Odd:** the sea shifts every id by one, and the small harbour town grows a little otherwise (334 households in seed 1, from 338). Something orders or names by id.
 - **Not done:** I have not opened the viewer in a browser; the rows are those the old harbour files had.
+
+### 5.9 The quay, and trade by sea
+
+- Picture: `quay-1-1600-close.png` in this folder (best), made by `python -m townkit look tests/packs/harbour_town.py --seed 1 --close`. Quays are the black lines. The merchants built the first in 1155; silt left it dry inland (the line at x 920), and they built a second on the new shore in 1355 (x 945). The street of the first is now a street inland. Merchants (blue) line both.
+- Ported: the old quay, as a want of the merchants with its date given (1090 give or take 70, once there are 25 households); the landing in use, which is the quay that ships reach, or else where boats land; access by each way in (old `shore.access`); places overseas with their names and weights. Those who come by sea come ashore at the landing in use, and wear a way from there when it moves.
+- The small harbour town, seeds 1 to 3: 2, 2 and 1 quays. Access by water 0.41 to 0.44 before a quay, 0.71 to 0.89 after. The rules find nothing. 28.4, 28.3 and 13.1 s. Numbers: `quays.py` in this folder. The river towns are the same.
+- With the sea forced to take the landing (`sea_took_the_landing.py`): seeds 2 and 3 no longer give up each turn. Seed 1 still does, for land pairs: the sea cut the road to Corran, and plots and water close every way round. That is for 5.8. 44 s against 54.
+- **Taken, to confirm:** a quay that silt left dry stays standing as a record, and serves no ships. The old generator ended it ("The quay is left dry").
+- **Taken, to confirm:** one want gives the first quay, and a new one whenever none serves, with one patience (47.5 years). The old had three events: `quay`, `new_landing` and `rebuilt_quay`.
+- **Taken, to confirm:** access counts in how many come from a place, so a silted harbour has fewer travellers on its roads, and less traffic in its streets. The old counted it in the traffic only.
+- **Taken, to confirm:** the weight of a place overseas is the context's (`overseas`), not the site's: it is the world outside.
+- **Left undone:** the old `reclaim` (a second quay further out, with made ground); the `decline` event that reads access; the quay as a works in steps (5.1).
+- **Odd:** `look` writes the name of a place overseas where its people first came ashore ("Tarrow" in the picture), not at the landing in use.

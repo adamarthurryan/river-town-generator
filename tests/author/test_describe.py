@@ -21,7 +21,7 @@ FOR_SITES = """
     Bluff Capability Climate Clock Counts Crossing Effect Feature Field Flow Going Ground Harm Layer Marks
     Numbers Parameters Place Places Process Shore Sight Site Unit WayIn WaysByLand cell_centres cells_at
     fading happens noise param polygons_of slope_of smoothed GroundChange Landing distance_to lines_at
-    pieces_of read_between ways_from
+    pieces_of read_between ways_from WeighsLandings
 """.split()
 
 
@@ -88,10 +88,11 @@ def test_it_can_be_read_in_one_go() -> None:
     # pack and its tradition (4.9b) are listed among the packs, and each pack adds its lines: the limit was
     # 8000. After 4.9b the packs are not counted, for they grow with every pack and are read only for their
     # names (some 270 words now). What a marked number can do, and `unserved` and kinds of centre, took some
-    # 150 words. The limit is 7600, without the packs.
+    # 150 words. The limit is 7600, without the packs. The quay and places overseas (5.9) took some 250 words,
+    # with the seldom set numbers of the quay on one line: the limit is 7900.
     vocabulary, packs, _ = describe().partition(PACKS)
     assert packs
-    assert len(vocabulary.split()) < 7600
+    assert len(vocabulary.split()) < 7900
 
 
 def test_the_command(capsys: pytest.CaptureFixture[str]) -> None:

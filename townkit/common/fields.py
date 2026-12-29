@@ -10,7 +10,7 @@ from typing import Any, ClassVar
 import numpy as np
 import shapely
 
-from townkit.ground.features import FLOW, LANDING, Landing
+from townkit.ground.features import FLOW, LANDING
 from townkit.ground.field import NOT_SAID, PER_HUNDRED, PERCENT, Field, Places, Sight, Unit, fading
 from townkit.ground.maps import Numbers
 from townkit.kernel.ask import Ask
@@ -20,6 +20,7 @@ from townkit.kernel.views import View, view
 
 from .centres import COMMON_CENTRES, HEART, CentreKind
 from .kinds import Plot
+from .quay import landing_in_use
 from .walking import NEW_STREET, NO_STREET, ON_FOOT, Walking, centres_of, streets, walk_from
 
 # ---- Of the ground
@@ -130,11 +131,16 @@ class NearLanding(Field):
     def requires(self) -> tuple[Capability, ...]:
         return (LANDING,)
 
+    @property
+    def reads(self) -> tuple[View[Any], ...]:
+        return (landing_in_use,)
+
     def at(self, sight: Sight, places: Places) -> Numbers:
-        landings = sight.ground.features_of(Landing)
-        if not landings:
+        """From the landing in use: the quay that serves, or where boats come ashore."""
+        landing = sight.view(landing_in_use)
+        if landing is None:
             return np.zeros(len(places))
-        metres = np.min([np.hypot(*(places.middles - landing.place).T) for landing in landings], axis=0)
+        metres = np.hypot(*(places.middles - landing.place).T)
         return fading(np.asarray(metres, float), self.reach)
 
 

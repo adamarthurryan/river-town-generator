@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Phase 4 is done: tasks 4.0 to 4.11, R4.a (rows 392, 393), the mends after 4.9b, and its end, held against batches of eight towns. The count of the code said stop and simplify (2.2 times what it replaced, with the packs); the lead held that stop: the three ways to lay a road are one ("Simplified before phase 5"), and the count is 2.21. 5.6, the harbour site, and 5.7, ground gained and lost, are done. Next is 5.1.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Phase 4 is done: tasks 4.0 to 4.11, R4.a (rows 392, 393), the mends after 4.9b, and its end, held against batches of eight towns. The count of the code said stop and simplify (2.2 times what it replaced, with the packs); the lead held that stop: the three ways to lay a road are one ("Simplified before phase 5"), and the count is 2.21. 5.6, the harbour site, 5.7, ground gained and lost, and 5.9, the quay and trade by sea, are done. Next is 5.1.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -1407,6 +1407,25 @@ Everything that fills a town in, short of its great events. Ported from `Town` p
 > - **5.8 or 5.9: the ways in by water end at `land.start`.** When the start is under water, the travellers try every turn and give up ("no way over land from Tolland to Fenmarch"), 36 to 39 times a seed. That costs 13 to 27 s: seed 1 took 54 s against 26. They should come in at the landing, which moves.
 > - **The ids of a harbour town are one higher** after the sea, and the small harbour town grows a little otherwise (334, 316, 170 households, from 338, 316, 169). Something orders or names by id. The river towns are the same.
 > - The heart that the sea took ends; nothing moves it. `find_heart` found another in the same turn.
+
+> **Handover, 5.9.** Made: `townkit/common/quay.py` (the landing in use, access by each way in, the cause `no_quay_serves` and the project `BuildQuay`); `WeighsLandings` and `Landing.best_near` in `townkit/ground/features.py`, and `QuayPlaces` with `near` and `within` on `Landings.best` in `packs/sites/harbour.py`; `overseas` on `Wayfarers` and on `Context`; `begins_at`, `drawn_to` and `ashore` in `townkit/common/comers.py`; the merchants and their quay in `packs/cultures/northwest_europe.py`; quays in `look`. Tests are in `tests/common/test_quay.py`, on the hand-made island with a landing. `townkit/model` changed by one param, `Context.overseas`; the kernel was not opened.
+>
+> - **The landing in use** is a view (`landing_in_use`): the middle of the last quay that ships still reach (within 12 m of the water, old `strand`), else the landing of the ground, which follows the shore. The field `landing` reads it, so merchants seek the quay.
+> - **Those who come by water come ashore there** (`begins_at`): as many metres up from it as the site's start was from its landing. All comers are drawn to it too (`drawn_to`, for `find_heart`). When it moves, their pairs have no way, and they wear one from there: that is the old `reroute` of trade by sea, and the old new street after `landfall`. Where they come in, a cell that something stands beside is not closed to them (a quay's street keeps plots 2 to 3 m off).
+> - **Access by each way in** is the old `shore.access`: by land 1; by water `(1 with a quay that serves, else 0.6) x exp(-max(0, metres to water 2.5 m deep - 25) / 100)`. It multiplies how many come from each place (`coming`), so it counts in the traffic, in what finds the heart, and in whether a track is worn at all. The river towns have no landing, so all is 1 there.
+> - **Places overseas** take their names from `Wayfarers.overseas` (the old `[on.sea.names] sea`: Varrenholm, Lisk, Osmark, Tarrow, Brennet) and weigh `Context.overseas`, 1.2 to 2.4 (the old site's `weight`). Their chances go by the way in, as before. Without names they are as the places nearby.
+> - **The quay** is the old verb: at the best landing within 60 m of the one in use (280 m for a later one), by the site's own measure of the shore less 0.01 points a metre; 110 to 170 m long, 7 to 11 m out, the water behind it filled to 3.1 m, a street 6.2 m behind its front, and one way from that street to the nearest other. The merchants want it from 1090 give or take 70 (the old event's years, `Given`), once there are 25 households, with a patience of 47.5 years (the old 0.1 in a turn of 5). One aim also gives the old `new_landing` and `rebuilt_quay`: they want a quay again whenever none serves.
+> - **Kept small for 5.1:** the quay is done in one act, with `LaysWay.takes` of half a year, and is not a `Works`. A stranded quay is not ended: it stays, as a quay on dry ground, and serves no ships. The given date has no `odds` (the old 0.95).
+>
+> **What the next tasks should know:**
+>
+> - **5.1:** bring `BuildQuay` into line with how works are written: its steps, its duration, and what ends a stranded quay, if anything should.
+> - **5.8:** forced by `sea_took_the_landing.py`, seeds 2 and 3 no longer give up (36 to 39 times before). Seed 1 still does, 36 times for each of five pairs: the sea cut the road to Corran, and plots and water close every way round. That is "a way round", and it costs 14 s of 44.
+> - **5.5 or 5.10:** the old `decline` event waits on `access_below = { sea = 0.6 }`. `access_by_water` is the number to read.
+> - **5.10:** the old `reclaim`, a second quay 32 to 46 m out with made ground behind it, is not ported. Its want would be the merchants' too; `BuildQuay` needs a `ground` title and to start from the quay there is.
+> - `docs/redesign/7-authoring-format.md` should say how a pack names places overseas and gives the merchants a quay (kept out of this task's edits; the culture is the pattern).
+>
+> **Measured:** `try tests/packs/harbour_town.py --seeds 1-3`: the rules find nothing; 337, 315 and 168 households (338, 316, 169 before); 2, 2 and 1 quays, in 1155 and 1355, 1230 and 1370, and 1165; access by water 0.41 to 0.44 before a quay and 0.71 to 0.89 after; 28.4, 28.3 and 13.1 s (26, 28 and 11 before). `quays.py` in `planning/reviews/phases-4-5/` gives these. Forced by the sea: 44.3, 31.8 and 15.6 s (54 s for seed 1 before). `rivertown` seed 1 to 1750 is the same as before but for the seconds; `compare.py --new` finds all three the same. `describe` grew by some 250 words; its limit is 7900.
 
 ---
 

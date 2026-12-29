@@ -43,6 +43,7 @@ from townkit.author import (
     Shore,
     Site,
     WayIn,
+    WeighsLandings,
     cell_centres,
     distance_to,
     guess,
@@ -352,12 +353,31 @@ class Landings(Parameters):
     off_middle: float = param(
         guess(0.002), "points", "off, for each metre from the middle of the map", least=0
     )
+    moved: float = param(
+        guess(0.01),
+        "points",
+        "off, for each metre from the landing in use, when a quay is put near it",
+        least=0,
+    )
+    near_edge: float = param(
+        guess(25.0), "m", "of the shore within this of the edge of the map is left out, when a quay is put"
+    )
 
     def best(
-        self, ground: Ground, shore: Shore, inland: Numbers, shelter: Numbers, bed: Numbers
+        self,
+        ground: Ground,
+        shore: Shore,
+        inland: Numbers,
+        shelter: Numbers,
+        bed: Numbers,
+        near: Place | None = None,
+        within: float = np.inf,
     ) -> Landing | None:
-        """`inland` is how far each cell is from the coast in metres, and `bed` is how far below the sea."""
-        line = ground.shoreline(shore, margin=self.from_edge)
+        """`inland` is how far each cell is from the coast in metres, and `bed` is how far below the sea. With
+        `near`, only the shore within so many metres of there, and less the further off (the old
+        `landings(near, within)`)."""
+        margin = self.from_edge if near is None else self.near_edge
+        line = ground.shoreline(shore, margin=margin)
         if line.is_empty:
             return None
         deep = ground.water & (bed > self.deep)
@@ -375,6 +395,8 @@ class Landings(Parameters):
         for metres in np.arange(5, line.length, self.every):
             point = line.interpolate(metres)
             place = np.array([point.x, point.y])
+            if near is not None and np.hypot(*(place - near)) > within:
+                continue
             step = np.array(ground.inland((point.x, point.y)))
             behind = [place + step * metres for metres in self.behind]
             cell = ground.cell_at
@@ -390,11 +412,30 @@ class Landings(Parameters):
                 0, way_inland[at] / max(self.least_way, self.far_inland - inland[at]) - 1
             )
             score -= self.off_middle * np.hypot(*(place - middle))
+            if near is not None:
+                score -= self.moved * np.hypot(*(place - near))
             found.append((float(score), (point.x, point.y), (float(step[0]), float(step[1]))))
         if not found:
             return None
         _, place, step = max(found, key=lambda one: one[0])
         return Landing(place=place, inland=step)
+
+
+class QuayPlaces(WeighsLandings):
+    """How the coast weighs its shore when a quay is to go near the landing in use, as the old `quay` did:
+    by `Landings`, on the ground as it is then, less for each metre away."""
+
+    landings: Landings = Landings()
+    shelter: Shelter = Shelter()
+
+    def best_near(self, ground: Ground, place: Place, within: float) -> Landing | None:
+        [shore] = ground.features_of(Shore)
+        shelter = self.shelter.of(ground.water, ground.cell)
+        bed = np.where(ground.water, ground.water_level - ground.elevation, 0.0)
+        # From the water as it is now. The first landing had it from the coast as it was drawn.
+        inland = np.where(ground.water, 0.0, ground.distance_to_water)
+        found = self.landings.best(ground, shore, inland, shelter, bed, near=place, within=within)
+        return None if found is None else Landing(place=found.place, inland=found.inland, weighs=self)
 
 
 # ---- What the sea does
@@ -686,6 +727,8 @@ class Coast(Site):
         landing = self.landings.best(ground, shore, inland, shelter, np.where(sea.water, -level, 0.0))
         if landing is None:
             return ground
+        weighs = QuayPlaces(landings=self.landings, shelter=self.shelter)
+        landing = Landing(place=landing.place, inland=landing.inland, weighs=weighs)
         return Ground(
             cell=size.cell,
             elevation=elevation,

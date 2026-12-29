@@ -60,7 +60,7 @@ def begin(run: Run, land: Land) -> None:
     for process in run.on_fabric:
         if isinstance(process, Wear):
             process.check_materials(run.sorts)
-    arrivals = who_comes(world, land, run.context, sort.nearby)
+    arrivals = who_comes(world, land, run.context, sort.nearby, sort.overseas)
     the_sea_as_found(world, land)
     with world.act(by=Source(Mover.TIMES, run.context.name), why=Reason("comers.came")) as tx:
         bring_comers(tx, bring_in(world, tx, sort), land, arrivals)
