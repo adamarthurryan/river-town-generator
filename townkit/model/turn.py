@@ -260,7 +260,12 @@ class Run:
             told = shock.told
             if told and (told.every_time or not self.was_told(shock.name)):
                 households = abs(tx.ask.view(self.consequences.measures).households - before)
-                told.tell(tx, shock.name, {"households": households}, hit=households > 0)
+                facts = {
+                    "households": households,
+                    "before": before,
+                    "percent": round(100 * households / max(1, before)),
+                }
+                told.tell(tx, shock.name, facts, hit=households > 0)
 
 
 # ---- What is told

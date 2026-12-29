@@ -201,7 +201,17 @@ told=Telling(title='The sea takes part of the town', note='Houses it takes, grou
              closing='Part of this town lies under the sea. Can you tell where the shore was cut?')
 ```
 
-A process may quote `lost` (houses and shops it took) and `metres` (how far the shore moved in); a shock `households`. `every_time=False` tells only the first, as silt that begins to settle. The **closing question** is that of the last act told that has one (`closing` of a `Telling`, of `Enclose` and `TakeDown`, `closing_again` of `BuildQuay`), or else the scenario's `closing`, or the culture's. One that hit nothing asks nothing. A compound's mark is minor, and gives way to the others on the time line. Which part an act is from (culture, site or context) is known by who did it, and the viewer says so.
+A process may quote `lost` (houses and shops it took) and `metres` (how far the shore moved in); a shock `households` (how many went or came), `before` (how many there were) and `percent`. `every_time=False` tells only the first, as silt that begins to settle. The **closing question** is that of the last act told that has one (`closing` of a `Telling`, of `Enclose` and `TakeDown`, `closing_again` of `BuildQuay`), or else the scenario's `closing`, or the culture's. One that hit nothing asks nothing. A compound's mark is minor, and gives way to the others on the time line. Which part an act is from (culture, site or context) is known by who did it, and the viewer says so.
+
+**Households lost at one blow** (5.5). A context's shock, as the old `depopulate`: it comes once at most, in its years, to a town of `least` households, in a share `odds` of towns, so often a year. Who is hit goes by `exposure`, fields of a home with weights, and `evenly`, what every home counts besides; the context names what makes a home exposed, and common code looks up who that is. Their houses stand empty; what becomes of them is the culture's (wear, `JoinPlots.empty`, `BackToField.plots`). Fewer come after: the curve of arrivals is lower by those lost and those still to come, made up over `recover` years but for the share `lasting`:
+
+```python
+PLAGUE = Depopulation(name='plague', title='the plague', because='Sickness came up the road with the traders',
+    earliest=1340, latest=1600, least=80, odds=guess(0.58), each_year=guess(0.0082), share=guess((0.25, 0.5)),
+    exposure={'density': guess(0.6), 'flood': guess(0.4)}, evenly=guess(0.75),
+    recover=guess((80.0, 160.0)), lasting=guess((0.0, 0.9)), told=Telling(title='Plague', note='...'))
+context = Context(..., shocks=(PLAGUE, Arrivals(...)))
+```
 
 **Compounds and kinds of centre** (4.3b, and after 4.9b). A body founds a compound when households are unserved by its kind of centre: `unserved(mosque, serves=source(115, ...), reach=guess(400))`, the first of `centre_of`. A pack may make kinds of its own, `CentreKind("centre.baths", "a bathhouse")`: people walk to them and are unserved by them, but they have no field. One for the whole town is `unserved(great_mosque, most=1)`: wanted as the town grows, by `serves` households, until one stands.
 

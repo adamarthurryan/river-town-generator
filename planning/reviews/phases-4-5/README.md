@@ -308,3 +308,17 @@ Tasks 5b.1 to 5b.4, on the branch `claude/oasis-5b`, one commit each. 5b.5 (a to
 - Mended: a new quay said "It stands 0 m from the old landing". It now says how far it is from the old quay.
 - **Left undone:** the culture's layers (stone, brick, upper floors) are not in the file, and the eras have no note; the oasis processes are not told (the old had none); the first question of one people after another (phase 6).
 - **Odd:** in the forced harbour town, "A market is chartered" is told twice (1190 and 1405): the sea took the first market place, and the ruler laid out another. It reads as if the charter came twice. 5.8 may want other words for a market place built again.
+
+### 5.5 Plague, and households that leave
+
+- Picture: `plague-rivertown-2.png` in this folder (best; also in `looks/`), made by `plague.py --picture rivertown 2` in this folder. Three panels: 1380, before; 1385, the plague, with the 164 plots it emptied in magenta (their houses grey: they stand empty); 1445, those still empty in magenta, and plots bought by a neighbour since in blue. It hits the crowded streets near St Peter's and the low arm along the west bank hardest. Sixty years on, half are still empty; along the river many have been joined to the plot next door.
+- Ported: the old plague of both contexts, as a shock of the times (`Depopulation`), with the old numbers. Households are lost, their houses stand empty, and fewer come for decades. What becomes of the empty plots is the culture's (4.6): neighbours buy them, the commune gives them back to field after 90 years, newcomers take the rest. Now these have work: in rivertown seed 2, 53 plots bought empty and 45 given back to field.
+- One plague in three towns of each scenario, as in the old (rivertown 2, medina 2 and 3, harbour town 2; old: seed 3 of each). It took 20 to 41 % of households (old 33 to 40 %). The town rules find nothing.
+- **Taken, to confirm:** who is hit goes by crowding and by ground that floods, as the old data said (crowding only, in the Maghreb). Not by traffic or nearness to the landing: nothing in the old data or the research says so. The crowded third is hit some 1.3 to 1.5 times as often as the least crowded; homes on flood land in the river town about twice as often.
+- **Taken, to confirm:** the old random `taste` is its mean, a part of the chance that every home has (`evenly`), so that no home is safe.
+- **Taken, to confirm:** the curve of arrivals is lowered by the loss on average, not by the count that fell, for a shock decides before it is carried out.
+- **Left undone:** the harbour's decline when ships can no longer reach it needs the access by water, which the times may not see (row 385). Proposed: a condition of the context, or merchants who leave (5.10, phase 7). The storm's emptied homes belong to 5.4.
+- **For you:** row 385 says the times see only how many households there are. The plague is lowered by `drawn` too (as 5.1 added), to count those still to come.
+- **Odd:** half the emptied plots stand empty for 60 years, and by 1750 the town has 348 households, against 508 without the plague, for `lasting` may keep up to 0.9 of the loss for ever. That is the old number.
+- Mended: a courtyard plot that failed in the medina after the plague (a speck in a buffer).
+

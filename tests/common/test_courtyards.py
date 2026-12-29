@@ -3,10 +3,11 @@ they are split, and the house round a court with its door."""
 
 import numpy as np
 import pytest
-from shapely import LineString, Polygon, box
+import shapely
+from shapely import GeometryCollection, LineString, MultiPolygon, Polygon, box
 
 from tests.model.small_world import act, make_street, new_world
-from townkit.common.courtyards import CourtyardHouse, Courtyards
+from townkit.common.courtyards import CourtyardHouse, Courtyards, mended, on_grid
 from townkit.common.frame import Frame
 from townkit.common.kinds import Building, Plot, Road
 from townkit.common.plot_form import Lot
@@ -153,3 +154,18 @@ def test_its_door_is_on_the_street_and_faces_no_door_across_the_way() -> None:
     assert door is not None
     assert door[1] == pytest.approx(152)
     assert abs(door[0] - 106) >= HOUSE.doors - 1e-6
+
+
+def test_a_speck_that_mending_left_inside_another_piece_is_taken_into_it() -> None:
+    """Medina seed 2, 1550: the ground round a plot had a speck of 0.02 m2 inside it, and the next overlay
+    failed with "side location conflict". An outline that is invalid so is mended."""
+    # Mending keeps the pieces of a collection apart, and they may overlap.
+    nested = GeometryCollection([box(0, 0, 40, 40), box(20, 20, 20.2, 20.2), LineString([(0, 0), (50, 50)])])
+    taken = on_grid(nested)
+    assert taken.is_valid
+    assert len(shapely.get_parts(taken)) == 1
+    assert taken.area == pytest.approx(1600)
+    speck = MultiPolygon([box(0, 0, 40, 40), box(20, 20, 20.2, 20.2)])
+    assert not speck.is_valid
+    assert mended(speck).is_valid
+    assert mended(box(0, 0, 1, 1)) == box(0, 0, 1, 1)

@@ -127,7 +127,15 @@ PARTS: dict[str, tuple[object, ...]] = {
         author.ungated_streets,
         author.no_quay_serves,
     ),
-    "The times": (author.Context, author.Dated, author.Era, author.Growth, author.Route, author.Arrivals),
+    "The times": (
+        author.Context,
+        author.Dated,
+        author.Era,
+        author.Growth,
+        author.Route,
+        author.Arrivals,
+        author.Depopulation,
+    ),
 }
 """What is described, and in which order. Of a base, what is said there is not said again below it."""
 

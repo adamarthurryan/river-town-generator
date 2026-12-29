@@ -99,7 +99,7 @@ class Courtyards(Strips):
         others = [plot.geom for plot in ask.near(Plot, ground, 2 * reach)]
         others += [works.geom for works in works_that_keep(ask, around)]
         fixed = union([*self.lasting(ask, around), *others])
-        near = polygons_of(shapely.intersection(fixed, ground.buffer(4 * reach), grid_size=GRID))
+        near = polygons_of(shapely.intersection(fixed, mended(ground.buffer(4 * reach)), grid_size=GRID))
         built = union([near, ground])
         shut = on_grid(built.buffer(reach, join_style="mitre").buffer(-reach, join_style="mitre"))
         scraps = polygons_of(shapely.difference(shut, built, grid_size=GRID))
@@ -210,8 +210,17 @@ class CourtyardHouse(HouseForm):
 
 def on_grid(shape: BaseGeometry) -> BaseGeometry:
     """Its polygons, mended and with their corners on the grid. A buffer may leave a shape that the next
-    overlay cannot read."""
-    return polygons_of(shapely.set_precision(shapely.make_valid(shape), GRID))
+    overlay cannot read. A speck that mending left inside another piece is taken into it."""
+    found = polygons_of(shapely.set_precision(shapely.make_valid(shape), GRID))
+    if found.is_valid:
+        return found
+    return polygons_of(shapely.union_all(list(found.geoms), grid_size=GRID))
+
+
+def mended(shape: BaseGeometry) -> BaseGeometry:
+    """As it is, if the next overlay can read it, or else on the grid. A buffer of a plot with a thin spike
+    once gave a speck inside its outline (medina seed 2, after the plague of 1400)."""
+    return shape if shape.is_valid else on_grid(shape)
 
 
 def largest(shape: BaseGeometry | None) -> Polygon | None:

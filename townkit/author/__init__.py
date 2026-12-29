@@ -16,6 +16,7 @@ from townkit.common.centres import FAITH, HEART, POWER, TRADE, WATER, CentreKind
 from townkit.common.countryside import Farmland
 from townkit.common.courtyards import CourtyardHouse, Courtyards
 from townkit.common.cut_lane import CutLane, few_free_places
+from townkit.common.depopulation import Depopulation
 from townkit.common.find_heart import FindHeart
 from townkit.common.found_compound import CompoundBuilding, FoundCompound, Yard, unserved
 from townkit.common.households import Craft, Emission, Households, households
@@ -112,6 +113,7 @@ __all__ = [
     "Culture",
     "CutLane",
     "Dated",
+    "Depopulation",
     "Effect",
     "Emission",
     "Errand",

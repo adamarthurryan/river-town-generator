@@ -97,10 +97,13 @@ def test_it_can_be_read_in_one_go() -> None:
     # each is there. The limit was 9100. The quay and places overseas (5.9) took some 250 words, and the quay
     # as a works in stretches (`stretch`, `each`, `draws`, its step) some 160 more. The limit was 9600. The
     # oasis (5b) and what is told (5.3: `Telling`, and the closing question of a culture, a scenario, a wall
-    # and a quay) took some 200 words, which are texts and cannot be put on one line. The limit is 9900.
+    # and a quay) took some 200 words, which are texts and cannot be put on one line. The limit was 9900.
+    # Households lost at one blow (5.5: `Depopulation`, `evenly` on a shock, and the facts a shock may
+    # quote) took some 290 words: the years, the odds and the share are what a context sets. The limit is
+    # 10200.
     vocabulary, packs, _ = describe().partition(PACKS)
     assert packs
-    assert len(vocabulary.split()) < 9900
+    assert len(vocabulary.split()) < 10200
 
 
 def test_the_command(capsys: pytest.CaptureFixture[str]) -> None:

@@ -264,14 +264,14 @@ def test_the_fabric_says_since_when_nobody_keeps_a_house_up() -> None:
 # ---- Who is struck, and who comes
 
 
-def struck(world: World, share: float, exposure: dict[str, float]) -> list[float]:
+def struck(world: World, share: float, exposure: dict[str, float], evenly: float = 0.0) -> list[float]:
     """How far west each of those lived who are gone."""
     where = {
         one.id: plot.geom.centroid.x
         for one in world.ask.standing(Household)
         if (plot := home_of(world.ask, one))
     }
-    shock = replace(PLAGUE, exposure=exposure)
+    shock = replace(PLAGUE, exposure=exposure, evenly=evenly)
     outlook = Outlook(world, Fields(fields_of_every_town()).used_by(shock.weights))
     with world.act(by=Source(Mover.TIMES, shock.title), why=Reason(shock.name)) as tx:
         RULES.struck(world, tx, Toll(share), shock, outlook)
@@ -298,6 +298,13 @@ def test_a_toll_hits_the_exposed_the_most_and_in_all_as_many_as_it_says() -> Non
     assert sum(west > 150 for west in crowded) < sum(west > 150 for west in even) / 2
     assert world.ask.view(measures) == Measures(there - len(crowded))
     assert sum(not plot.is_lived_on for plot in world.ask.standing(Plot)) == len(crowded)
+
+
+def test_what_every_home_counts_besides_its_fields_spreads_the_toll() -> None:
+    crowded = struck(crowded_in_the_west(), 0.4, {"density": 1.0})
+    spread = struck(crowded_in_the_west(), 0.4, {"density": 1.0}, evenly=2.0)
+    assert sum(west > 150 for west in crowded) < sum(west > 150 for west in spread)
+    assert sum(west < 150 for west in spread) > sum(west > 150 for west in spread)
 
 
 def test_who_has_no_home_can_be_struck_too() -> None:

@@ -6,10 +6,10 @@ The numbers come from the old generator: `scenarios/contexts/medieval-maghreb.to
 settings, layers and `[growth]` of `scenarios/cultures/maghreb.toml` for what builders learn and how many
 people come. The research is `ideas/research/medina-research.md`. It found no population figures that
 would set growth, and no dates for brick or for upper floors, so all these numbers are guesses. The
-conquest and the plague of the old context are shocks, for phase 5.
+conquest of the old context is for 5.9b.
 """
 
-from townkit.author import Arrivals, Context, Dated, Era, Growth, guess
+from townkit.author import Arrivals, Context, Dated, Depopulation, Era, Growth, Telling, guess
 
 # The old `trade.volume`. It swells the traffic on the roads (`Context.trade`).
 TRADE = Dated(
@@ -78,6 +78,32 @@ MERGING = Dated(
     before=guess(0.03),
 )
 
+# The old event `plague`, with the old numbers. The plague reached Tunis in 1348, then Fez (the research,
+# "Dates"); that "up to half" of Morocco died is weak. The old chance was 0.25 in a turn of five years, which
+# is 0.0575 a year. The old `where` was density 0.3 and `taste` 1.5: every home counts the mean of the
+# draw, 0.75, besides its crowding. The old `decay`, `joined` and `lapse` are the culture's (task 4.6).
+PLAGUE = Depopulation(
+    name="plague",
+    title="the plague",
+    because="The sickness that crossed the Mediterranean reached the town",
+    earliest=1348,
+    latest=1450,
+    least=80,
+    odds=guess(0.75),
+    each_year=guess(0.0575),
+    share=guess((0.2, 0.45)),
+    exposure={"density": guess(0.3)},
+    evenly=guess(0.75),
+    recover=guess((100.0, 220.0)),
+    lasting=guess((0.0, 0.7)),
+    told=Telling(
+        title="Plague",
+        note="Households lost: {households} of {before}, and their houses stand empty. Growth takes "
+        "generations to recover.",
+        short="Plague",
+    ),
+)
+
 context = Context(
     name="medieval_maghreb",
     trade="trade",
@@ -91,5 +117,5 @@ context = Context(
         MERGING,
         Growth(most=guess((170, 390)), middle=guess(1090), width=guess(85)),
     ),
-    shocks=(Arrivals(title="people looking for a living", because="They came to find a living"),),
+    shocks=(PLAGUE, Arrivals(title="people looking for a living", because="They came to find a living")),
 )

@@ -5,7 +5,7 @@ come and what builders learn, `scenarios/cultures/northwest-europe.toml`. The fi
 the usual ones for the region and its numbers guesses. The second names no source.
 """
 
-from townkit.author import Arrivals, Context, Dated, Era, Growth, guess
+from townkit.author import Arrivals, Context, Dated, Depopulation, Era, Growth, Telling, guess
 
 # It swells the traffic on the roads (`Context.trade`), as the old `trade.volume` did.
 TRADE = Dated(
@@ -54,6 +54,36 @@ MERGING = Dated(
     eras=(Era(title="Plots begin to be bought and joined", start=1335, spread=40, to=guess(0.22)),),
 )
 
+# The old event `plague` and its verb `depopulate`, with the old numbers. The old chance was 0.04 in a turn
+# of five years, which is 0.0082 a year. The old `where` was density 0.6, flood 0.4 and `taste` 1.5, a draw
+# from 0 to 1 for each home: here every home counts its mean, 0.75, besides its fields. The old `decay` (10 to
+# 60 years until an empty house is pulled down) is the `left` of the culture's materials, and `joined` and
+# `lapse` are the culture's and the commune's (task 4.6). The dates are the usual ones for the Black Death and
+# the plagues after it; who was hit is a guess: crowded homes, and low ground that floods.
+PLAGUE = Depopulation(
+    name="plague",
+    title="the plague",
+    because="Sickness came up the road with the traders",
+    earliest=1340,
+    latest=1600,
+    least=80,
+    odds=guess(0.58),
+    each_year=guess(0.0082),
+    share=guess((0.25, 0.5)),
+    exposure={"density": guess(0.6), "flood": guess(0.4)},
+    evenly=guess(0.75),
+    recover=guess((80.0, 160.0)),
+    lasting=guess((0.0, 0.9)),
+    told=Telling(
+        title="Plague",
+        note="Households lost: {households} of {before}, and their houses stand empty. Growth takes decades "
+        "to recover, and may never make up the whole loss.",
+        short="Plague",
+        closing="Plague once emptied part of this town. Can you tell where? Wide plots may be two that were "
+        "joined. Switch on “What is gone” to check.",
+    ),
+)
+
 context = Context(
     name="medieval_europe",
     trade="trade",
@@ -66,5 +96,5 @@ context = Context(
         MERGING,
         Growth(most=guess((80, 340)), middle=guess(1300), width=guess(78)),
     ),
-    shocks=(Arrivals(title="people looking for a living", because="They came to find a living"),),
+    shocks=(PLAGUE, Arrivals(title="people looking for a living", because="They came to find a living")),
 )

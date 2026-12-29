@@ -241,7 +241,7 @@ class InATown(Parameters):
             [plot.frame.at(0.5, 0) for plot in housed],
             [plot.road for plot in housed],
         )
-        scores = np.maximum(outlook.score(shock.weights, places).total, 0)
+        scores = np.maximum(outlook.score(shock.weights, places).total + shock.evenly, 0)
         even = not len(scores) or scores.mean() == 0
         exposed = iter((np.ones(len(scores)) if even else scores / scores.mean()).tolist())
         for one, plot in zip(there, homes, strict=True):

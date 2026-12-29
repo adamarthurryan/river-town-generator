@@ -173,6 +173,23 @@ class Shift:
     """What is added to it. Below 0 it is taken away."""
     years: float | None = None
     """It gets less evenly, and is over after so many. None if it stays."""
+    lasting: float = 0.0
+    """The share of it that is never made up: what is left after `years`."""
+    smooth: bool = False
+    """It gets less slowly at first, then faster, and slowly again at the end (the old slump). Else evenly."""
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.lasting <= 1:
+            raise ValueError(f"what lasts of a shift is a share, from 0 to 1, and not {self.lasting}")
+
+    def left(self, years_since: float) -> float:
+        """How much of it is there so many years after it began: 1 at first."""
+        if self.years is None:
+            return 1.0
+        done = min(1.0, max(0.0, years_since / self.years))
+        if self.smooth:
+            done = done * done * (3 - 2 * done)
+        return 1 - (1 - self.lasting) * done
 
 
 type Blow = Toll | Newcomers | Shift
@@ -190,10 +207,16 @@ class Shock(Parameters, ABC):
     exposure: Mapping[str, float] = field(default_factory=dict[str, float])
     """For a toll: which fields of a home make it likelier that it is hit, each with its weight. A home with
     twice the score has twice the chance. Without any, all are alike."""
+    evenly: float = param(
+        0.0,
+        "as the exposure",
+        "what every home counts besides its fields, so that the least exposed are hit too (the old `taste`)",
+        least=0,
+    )
     told: Telling | None = None
     """How the log tells of it. Without it, it is not told. Its sentences may quote `households`: how many
-    went, or came."""
-    facts: ClassVar[tuple[str, ...]] = ("households",)
+    went, or came; `before`: how many lived there before; and `percent`: the first of the second."""
+    facts: ClassVar[tuple[str, ...]] = ("households", "before", "percent")
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -317,8 +340,7 @@ class Times:
         }
         for since, shift in self._shifts:
             if year >= since:
-                left = 1.0 if shift.years is None else max(0.0, 1 - (year - since) / shift.years)
-                found[shift.condition] += shift.by * left
+                found[shift.condition] += shift.by * shift.left(year - since)
         return found
 
     def told(self) -> list[tuple[int, str]]:
