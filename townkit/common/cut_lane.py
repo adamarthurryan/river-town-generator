@@ -483,9 +483,14 @@ class Compared:
     of no use to them."""
 
 
-_LAST: dict[str, tuple[tuple[object, ...], Compared]] = {}
-"""What was compared last, and what it was compared from. It is asked for by several in a turn, and the same
-is the same again as long as nobody has built anything, nor cut a lane: so it is not worked out again."""
+_LAST: dict[tuple[int, int], tuple[tuple[object, ...], Compared]] = {}
+"""What was compared last for each home and lane, and what it was compared from. It is asked for by several in
+a turn, and the same is the same again as long as nobody has built anything, nor cut a lane: so it is not
+worked out again. A people with several lanes, such as dead ends beside lanes cut through, keeps one for
+each."""
+
+KEPT = 8
+"""At most so many are kept, so that towns grown one after another in a process do not keep each other's."""
 
 
 def compare(eyes: Eyes, home: TakePlot, lane: CutLane, seeking: int) -> Compared:
@@ -493,7 +498,8 @@ def compare(eyes: Eyes, home: TakePlot, lane: CutLane, seeking: int) -> Compared
     ask = eyes.ask
     # Whatever changes the one or the other changes one of these answers. Each is a new object then.
     given = (eyes.outlook, home, lane, ask.view(home.form.free_lots), ask.view(streets, now=True), ask.year)
-    last = _LAST.get("compared")
+    key = (id(home), id(lane))
+    last = _LAST.get(key)
     if (
         last
         and len(last[0]) == len(given) + 1
@@ -507,7 +513,9 @@ def compare(eyes: Eyes, home: TakePlot, lane: CutLane, seeking: int) -> Compared
     # A place without what they cannot do without will not do, however good it is in all else.
     free = free[home.would_do(eyes.outlook, places)] if len(places) else free
     found = Compared(free, lane.offers(eyes, home, seeking))
-    _LAST["compared"] = ((*given, seeking), found)
+    if len(_LAST) >= KEPT and key not in _LAST:
+        _LAST.clear()
+    _LAST[key] = ((*given, seeking), found)
     return found
 
 

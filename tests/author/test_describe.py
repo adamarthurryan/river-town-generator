@@ -80,8 +80,9 @@ def test_it_can_be_read_in_one_go() -> None:
     # second plot form and its house (4.8) took some 330 words, with their seldom set numbers on one line,
     # and the limit is 7500. What could go next: the long sentences of `Project` and `Aim`, which a pack
     # reads once. What a pack writes logic with, `townkit.author.making`, is not described here. A town's
-    # name, its farmland, a craft's work yard and trade on the roads (4.9a) took some 270 words.
-    assert len(describe().split()) < 7500
+    # name, its farmland, a craft's work yard and trade on the roads (4.9a) took some 270 words. The Maghreb
+    # pack and its tradition (4.9b) are listed among the packs, and each pack adds its lines: the limit is 8000.
+    assert len(describe().split()) < 8000
 
 
 def test_the_command(capsys: pytest.CaptureFixture[str]) -> None:

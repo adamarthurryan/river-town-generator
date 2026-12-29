@@ -79,3 +79,19 @@ Decisions taken on the way are marked **taken, to confirm**. Each says what was 
 - **Taken, to confirm:** the commune does not give a street back to field if it is somebody's only way out. Otherwise the house would wait a turn for its way, and the rule counts that. It is also the old fault `abandoned`.
 - **Found, not mended:** a flood whose piece meets the water along a line stops the town, in `townkit/ground/ground.py` (`GroundChange._from`). Seeds 2 and 8 with floods did. The script leaves such floods out. It is a one-line mend outside this task.
 - Left for 5.8: churches and halls cut off from the streets. Nobody lays a way to them yet, though the rule asks it.
+
+### 4.9b The Maghreb pack, by two authors
+
+- Pictures: `planning/reviews/phases-4-5/maghreb-second-1-1900-close.png` (kept) and `maghreb-first-2-1900-close.png`. Both show courtyard houses on dead ends, the great mosque, quarter mosques, hammams and funduqs near the heart, and crafts by the ford and on the bridge road.
+- **Taken, to confirm: the second author's pack is kept.** The two are alike in towns (homes 395/381/248 and 397/380/252; on a dead end 36 to 46% and 38 to 45%; the rules find nothing in either). The first had to leave out the ruler's lanes and the rooms over lanes to stay under 60 s. The second kept them, and made `cut_lane.compare` keep one answer for each home and lane (at most 8), not only the last: the same towns, byte for byte, and faster.
+- **Where both stumbled, so the format is at fault:**
+  - A number marked `guess()` cannot be used in a sum (`TypeError: ... 'float' and 'Marked'`). Neither could work out a patience from a sourced "how many each serves". `describe` does not mention `Marked`.
+  - `unserved` and kinds of centre: `describe` gives no unit or meaning for `serves` and `reach`, and does not say a pack may make a kind of centre of its own. Both made kinds for the great mosque and the baths, by trial. "One for the whole town" needs odd numbers (serves 100000).
+  - Time: nothing tells an author what a project costs. Towns of 400 homes take 52 to 59 s, at the edge of the 60 s limit.
+- **Where only the first stumbled** (so `describe` or a message is at fault): what a want costs, and the error "a centre of no kind", which does not say what to do.
+- **Only the second:** a culture in a package's `__init__.py` is not listed by `describe`, and the packs' own lines count against the word limit of `describe` (it stands at 7498 of 7500).
+- **Odd, for both:** fewer homes on dead ends than in the old medinas without events (36 to 46%, against 67 to 72%). The old newcomers tried up to three dead ends a turn; here a want acts once a turn, and 90 to 210 tries a town give up because the lane would cut into a plot.
+- The logs: `maghreb-log-first.md`, `maghreb-log-second.md`.
+- The first author's pack is kept for comparison in `planning/reviews/phases-4-5/maghreb-first-pack/` (not imported).
+- **Over the time limit:** after merging with 4.11, medina seed 1 takes 62 s, against the limit of 60. A pass on speed is due before phase 5 (the lead).
+- **A fault found by 4.11, not mended yet:** `GroundChange._from` (`townkit/ground/ground.py`) fails with "Overlay input is mixed-dimension" when sunk ground meets the water along a line. Due with 5.7, which changes ground.

@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Tasks 4.0 to 4.8, 4.9a and 4.11 are done, and R4.a is held (row 392); lanes were mended after it (row 393). Next is 4.9b, the Maghreb by two authors, then 4.10.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Tasks 4.0 to 4.9 and 4.11 are done, and R4.a is held (row 392); lanes were mended after it (row 393). Next is 4.10, then a pass on speed and the end of phase 4.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -1271,6 +1271,8 @@ Everything that fills a town in, short of its great events. Ported from `Town` p
 > **For 4.9b:** the Maghreb gives `TownName(parts=(("Ayn ",), ("ar-Rumman", ...)))`, `Farmland(planted="trees", dry="Olive grove", wet="Irrigated garden")`, and its context `trade`, for `medieval-maghreb.toml` has `trade.volume` (to 2.4). Its crafts with a `yard` take `WorkYard`; courtyard houses have no yard, and the old refused a `yard` there (`plots.py`), so it should be left out.
 >
 > **Not caught, and odd:** three of eight towns are called Aldhythe (twelve first pieces, four last): the old lists. The report's time line shows the key `parish.worship.told again` for a second church, not its words. A craft that moves into a house that stood empty builds no work yard, as in the old.
+
+> **Handover, 4.9b.** The Maghreb pack, written twice from one brief (`planning/reviews/phases-4-5/maghreb-brief.md`): by a first author who saw only the commands, the examples and the sources, and by a second who knew the code. Each wrote a log (`maghreb-log-first.md`, `maghreb-log-second.md`). The second's pack is kept: the culture in `packs/cultures/maghreb/__init__.py`, the tradition `packs/traditions/islamic_town.py`, the context `packs/contexts/medieval_maghreb.py` and the scenario `packs/scenarios/medina.py`. The first's is kept for comparison, not imported, in `planning/reviews/phases-4-5/maghreb-first-pack/`. The towns of both are alike (homes 395/381/248 and 397/380/252, 36 to 46% on a dead end, the rules find nothing). The first had to leave out the ruler's lanes and rooms over lanes for time. One change to `common/`: `cut_lane.compare` keeps an answer for each home and lane, up to 8. Where both stumbled (a marked number in a sum; `unserved`, `serves`, `reach` and kinds of centre a pack makes; what a project costs in time), the format or `describe` is at fault: listed in the review page, for the lead to mend. The suq and shops, the wall and the events are phase 5. Medina seed 1 takes 62 s after 4.11, over the limit.
 
 > **Handover, 4.11.** The first want that is always there: a house with no street in reach that leads out of the town wants a way out. Ported from `rivertown/losses.py` (`join`, `lay`, `give_up`, `REACH`) and `town.py` (`link`). The kernel and `model/` were not opened.
 >
