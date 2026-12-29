@@ -22,9 +22,14 @@ def town(name, seed, options=None, change=None):
     except Reject as why: return None, str(why)
 
 
-def grow(name, seed, options=None, note=''):
-    """The text of the file `generate.py` would write, and no reason; or no text, and why the generator failed."""
-    options = {k: float(v) for k, v in (options or {}).items()}; T, why = town(name, seed, options)
+def quiet(sc):
+    """Changes a loaded scenario: no events, of any people, as the new generator has none yet (the end of phase 4 lays such towns beside the new ones)."""
+    for p in (sc, *sc.get('then', [])): p['events'] = []
+
+
+def grow(name, seed, options=None, note='', change=None):
+    """The text of the file `generate.py` would write, and no reason; or no text, and why the generator failed. `change` may alter the loaded scenario first."""
+    options = {k: float(v) for k, v in (options or {}).items()}; T, why = town(name, seed, options, change)
     if T is None: return None, why
     with tempfile.TemporaryDirectory() as d:
         out = os.path.join(d, 'town.json'); export(T, out, note, dict(scenario=name, options=options)); return read(out), None

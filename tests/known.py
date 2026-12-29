@@ -38,12 +38,9 @@ SENSELESS = {
 }
 
 # The same for the new generator, by its scenarios in packs/scenarios/ (`sense.py --new`). Its fields are read when a place is chosen, and chance is what was left that day.
-SENSELESS_NEW = {
-    'medina': {'funduq': 'a compound chooses among 1 to 37 sites, and the price of the houses it must buy decides most choices, not its fields. The old chose among all free places',
-               'mosque': 'as the funduq. Density and sanctity pull against each other too, as in the old towns',
-               'hammam': 'as the funduq. The old one did no better either',
-               'great_mosque': 'one in a town, chosen among 1 to 3 sites, by price. The old one did no better either'},
-}
+SENSELESS_NEW = {}
+# Empty since the end of phase 4. The mosque and the funduq of the medina seemed no better than chance in 4.10, for a compound was set beside the few sites it had
+# laid out, which were the best by its fields already. It is now set beside every lot along the streets, as the old tool did (`sense.py`, "towns of the new generator").
 
 
 def senseless(scenario, rows, new=False):

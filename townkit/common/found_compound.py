@@ -41,7 +41,7 @@ from shapely.geometry.base import BaseGeometry
 from townkit.ground.field import PER_HUNDRED, Places
 from townkit.ground.ground import Ground
 from townkit.ground.maps import Numbers, Place
-from townkit.ground.shapes import polygons_of
+from townkit.ground.shapes import largest
 from townkit.kernel.ask import Ask
 from townkit.kernel.capabilities import Capability
 from townkit.kernel.change import Transaction
@@ -123,11 +123,6 @@ def front_of(lot: Lot) -> Front:
     return Front(
         (float(at[0]), float(at[1])), along / max(np.hypot(*along), 1e-9), into / max(np.hypot(*into), 1e-9)
     )
-
-
-def largest(shape: BaseGeometry) -> Polygon:
-    """The largest outline in it. It may be empty."""
-    return max(polygons_of(shape).geoms, key=lambda piece: piece.area, default=Polygon())
 
 
 def bought(ask: Ask, plots: Sequence[Plot]) -> tuple[tuple[int, ...], int]:
@@ -251,10 +246,8 @@ class FoundCompound(Project[Site]):
         lots: list[Lot] = list(case.ask.view(self.form.every_lot))
         if not lots:
             return Options([], Places(np.zeros((0, 2))), {"taste": [], "price": []})
-        fronts = [front_of(lot) for lot in lots]
-        middles = [front.middle(drawn.depth / 2) for front in fronts]
+        places = self.places_of(case.ask, lots, drawn)
         streets = [lot.street for lot in lots]
-        places = Places(middles, steps_out(case.ask, [front.at for front in fronts], streets), streets)
         tastes = np.array([lot.taste for lot in lots])
         rough = case.outlook.score(self.field_weights(str(self)), places).total
         rough += self.weights.numbers["taste"] * tastes
@@ -272,12 +265,20 @@ class FoundCompound(Project[Site]):
         return Options(
             [site for _, site in found],
             Places(
-                [middles[row] for row in rows],
+                places.middles[rows].reshape(-1, 2),
                 places.fronts[rows].reshape(-1, 2),
                 [streets[row] for row in rows],
             ),
             {"taste": tastes[rows], "price": [self.price_of(site) for _, site in found]},
         )
+
+    def places_of(self, ask: Ask, lots: Sequence[Lot], drawn: Drawn) -> Places:
+        """Every lot as a place: the middle of the yard behind its front, as drawn. `tests/sense.py` takes
+        these as what chance may choose from, as the old tool took every lot along the streets."""
+        fronts = [front_of(lot) for lot in lots]
+        middles = [front.middle(drawn.depth / 2) for front in fronts]
+        streets = [lot.street for lot in lots]
+        return Places(middles, steps_out(ask, [front.at for front in fronts], streets), streets)
 
     def draw(self, rng: np.random.Generator) -> Drawn:
         """The size of the yard and of the buildings, and how far they turn from the bearing: once a turn."""

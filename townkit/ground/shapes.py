@@ -17,6 +17,11 @@ def polygons_of(shape: BaseGeometry) -> MultiPolygon:
     return MultiPolygon([one for one in outlines if not one.buffer(-GRID).is_empty])
 
 
+def largest(shape: BaseGeometry) -> Polygon:
+    """The largest outline in what cutting or joining gave. It may be empty."""
+    return max(polygons_of(shape).geoms, key=lambda piece: piece.area, default=Polygon())
+
+
 def checked_area(shape: BaseGeometry, what: str) -> MultiPolygon:
     """The same area, always as a MultiPolygon. Refuses what is no area. It may be empty."""
     if not isinstance(shape, Polygon | MultiPolygon):

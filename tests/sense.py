@@ -215,6 +215,8 @@ def table(rows):
 # fields are read when the place is chosen, not at the end. What an agent gives off, and its people, are not in them yet, so nothing has to be taken out, and kin are
 # what was there before. And what the town did round a place later is not seen. Households are judged too: each chose from the places left that day, as a trade did.
 # Where households weigh a field by their means, rich for and poor against, each choice is read in the direction of its own weight, and the weight is the mean of its size.
+# A compound is set beside every lot along the streets, built on or not, as the old tool did. Its options are only the sites it laid out, the best by the fields first,
+# until none could beat what was found less its price (1 to 37 in a medina); chance among those is chance among the best, and tells nothing (end of phase 4).
 def new_agent(attempt):
     """The agent that a choice gave a place of its own, or None: a household or a craft that took a home, or a body that founded a compound of a kind."""
     from townkit.common.found_compound import FoundCompound
@@ -230,15 +232,29 @@ def new_views(name, seed):
     from townkit.author.growing import NotGrownError, grow, sound_scenario
     from townkit.ground.field import Field
     from townkit.model.pursue import Watcher
+    from townkit.common.found_compound import FoundCompound
     made = defaultdict(list)                                                     # agent: [(fields, weights, values of what was left, the one chosen)]
+    every = {}                                                                   # id of a compound's options: (the lots, the fields at each, before it was founded)
+    options = FoundCompound.options
+
+    def offered(self, case):
+        out = options(self, case)
+        if out.what:
+            lots = list(case.ask.view(self.form.every_lot)); every[id(out)] = out, lots, case.outlook.score(self.field_weights(str(self)), self.places_of(case.ask, lots, out.what[0].drawn))
+        return out
 
     class Choices(Watcher):
         def tried(self, attempt):
             if attempt.best is None or attempt.given_up is not None or (agent := new_agent(attempt)) is None: return
+            if (got := every.get(id(attempt.table.options))) and got[0] is attempt.table.options:
+                _, lots, s = got; mine = attempt.table.options.what[attempt.best.row].lot; at = lambda lot: (lot.street, lot.frame.at(.5, 0))
+                made[agent].append((s.names, abs(s.weights), (s.values * np.sign(s.weights)).T.astype('f4'), next(i for i, lot in enumerate(lots) if at(lot) == at(mine)))); return
             s = attempt.best.scores; on = [i for i, m in enumerate(attempt.table.measures) if isinstance(m, Field) and s.names[i] != 'taste']
             w = s.weights[on]; made[agent].append((tuple(s.names[i] for i in on), abs(w), (s.values[:, on] * np.sign(w)).T.astype('f4'), attempt.best.place))
+    FoundCompound.options = offered
     try: sc = sound_scenario(name); grow(sc, seed, sc.last, Choices())
     except NotGrownError as why: return None, str(why)
+    finally: FoundCompound.options = options
     out = {}
     for agent, got in made.items():
         names = got[0][0]; got = [g for g in got if g[0] == names]; sizes = [g[2].shape[1] for g in got]; first = np.cumsum([0, *sizes])

@@ -38,7 +38,7 @@ from shapely import LineString, Polygon
 from shapely.geometry.base import BaseGeometry
 
 from townkit.ground.ground import Ground
-from townkit.ground.shapes import GRID, polygons_of
+from townkit.ground.shapes import GRID, largest, polygons_of
 from townkit.kernel.ask import Ask
 from townkit.kernel.params import Parameters, guess, param
 from townkit.kernel.records import Record
@@ -123,7 +123,7 @@ class PlotForm(Parameters, ABC):
         # A little beyond the outer sides and the back, so that no sliver of the plot is left over.
         for along, wider in (((0.0, 0.5), (-0.02, 0.5)), ((0.5, 1.0), (0.5, 1.02))):
             cut = plot.geom.intersection(frame.part(wider, (-0.05, 1.1)), grid_size=GRID)
-            half = max(polygons_of(cut).geoms, key=lambda piece: piece.area, default=Polygon())
+            half = largest(cut)
             found.append((frame.piece(along), half))
         return found
 
@@ -316,4 +316,4 @@ def same_objects(these: Sequence[object], those: Sequence[object]) -> bool:
 def largest_left(ground: Polygon, taken: Sequence[BaseGeometry]) -> Polygon:
     """The largest piece of what is left. It may be empty."""
     rest = shapely.difference(ground, shapely.union_all(taken, grid_size=GRID), grid_size=GRID)
-    return max(polygons_of(rest).geoms, key=lambda piece: piece.area, default=Polygon())
+    return largest(rest)

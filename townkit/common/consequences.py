@@ -27,7 +27,7 @@ from shapely.geometry.base import BaseGeometry
 from townkit.ground.field import Places
 from townkit.ground.ground import Ground, GroundChange
 from townkit.ground.process import Falls, Harm, Process
-from townkit.ground.shapes import GRID, polygons_of
+from townkit.ground.shapes import GRID, largest
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import NOT_BY_HAND, Transaction
 from townkit.kernel.params import Parameters, guess, param
@@ -162,9 +162,9 @@ class InATown(Parameters):
             if shape.intersection(gone).area <= SLIVER:
                 return [thing]
             first = thing.was[0].geom if thing.was else shape
-            largest = max(polygons_of(rest).geoms, key=lambda piece: piece.area, default=Polygon())
-            if not isinstance(thing, ONLY_WHOLE) and largest.area >= self.keeps * first.area:
-                return [tx.reshape(thing, largest)]
+            piece = largest(rest)
+            if not isinstance(thing, ONLY_WHOLE) and piece.area >= self.keeps * first.area:
+                return [tx.reshape(thing, piece)]
         elif isinstance(shape, LineString) and not isinstance(thing, ONLY_WHOLE):
             lines = [line for line in shapely.get_parts(rest).tolist() if line.length >= self.shortest]
             if lines:

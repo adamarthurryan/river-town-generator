@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Tasks 4.0 to 4.11 are done, and R4.a is held (row 392); lanes were mended after it (row 393). The format and speed were mended after 4.9b. Next is the end of phase 4.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Phase 4 is done: tasks 4.0 to 4.11, R4.a (rows 392, 393), the mends after 4.9b, and its end, held against batches of eight towns. The count of the code says stop and simplify (2.2 times what it replaced, with the packs); the lead holds that stop. Next is 5.1.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -12,7 +12,7 @@ Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are d
 2. Grow a town and look at it: `python -m townkit grow rivertown --seed 1`, `python -m http.server -d web`, `http://localhost:8000/grown/`. Then `python -m townkit try rivertown --seeds 1-3`, and `explain` on one house.
 3. Read, in this order: `CLAUDE.md`; `DECISIONS.md` from row 350; this plan, down to "Standards", and phase 4; `planning/reviews/r3d-trial/README.md`; `docs/redesign/README.md`, `1-foundation.md`, `3-direction-b-actors.md`, `7-authoring-format.md`. For lanes, `docs/how-it-works.md` where it tells of them, and the lane cut in `rivertown/`.
 4. The handover notes stand under their tasks, and are long. Read those of the tasks that yours leans on. For 4.1: 3.2, 3.4 and 3.7.
-5. 4.0 to 4.11 are done, R4.a is held (row 392), and the format and speed were mended after 4.9b. Go on with the end of phase 4. For lanes, read the handover of 4.1; for crafts and "only where", that of 4.2; for centres, errands and the order of homes and great works, that of 4.3; for compounds, buying several plots and causes of less than one lack, that of 4.3b; for materials, floors and what is built beside a house, that of 4.4; for land value, the lean of rich and poor and plots that change hands, that of 4.5; for plots split and joined, empty plots and what goes back to field, that of 4.6; for shops, markets and the trades that bid for them, that of 4.7; for courtyards, dead ends, `privacy` and `townkit.author.making`, that of 4.8; for the crafts' work yards, trade on the roads, the name of a town and what is grown, that of 4.9a; for the want of a way out, the first that is always there, that of 4.11; for sense against chance in the new towns, that of 4.10; for marked numbers in sums, `unserved(most=...)` and what costs time in `try`, "Mended after 4.9b".
+5. Phase 4 is done, with its end ("Handover, the end of phase 4"). Go on with 5.1, once the lead has held the stop that the count of the code asks for. For lanes, read the handover of 4.1; for crafts and "only where", that of 4.2; for centres, errands and the order of homes and great works, that of 4.3; for compounds, buying several plots and causes of less than one lack, that of 4.3b; for materials, floors and what is built beside a house, that of 4.4; for land value, the lean of rich and poor and plots that change hands, that of 4.5; for plots split and joined, empty plots and what goes back to field, that of 4.6; for shops, markets and the trades that bid for them, that of 4.7; for courtyards, dead ends, `privacy` and `townkit.author.making`, that of 4.8; for the crafts' work yards, trade on the roads, the name of a town and what is grown, that of 4.9a; for the want of a way out, the first that is always there, that of 4.11; for sense against chance in the new towns, that of 4.10; for marked numbers in sums, `unserved(most=...)` and what costs time in `try`, "Mended after 4.9b"; for the batches beside the old towns without events, sense of compounds and the count of the code, "the end of phase 4".
 
 **How the work is run:**
 
@@ -1310,6 +1310,32 @@ Everything that fills a town in, short of its great events. Ported from `Town` p
 >
 >   Seconds of `try`, before and after, in one run each: medina 58.9, 54.4, 40.0 and now 46.3, 45.7, 31.7; rivertown 25.8, 24.8, 16.9 and now 21.5, 20.2, 14.1. Where the medina's time goes now (seed 1): looking round 9.3 s (the ways to five kinds of centre, the walkers, land value), the dead end's and the commune's lane seeing what is lacked 6.6 and 4.8 (each plans the lane it would cut), finding homes 5.2, building houses 3.4.
 > - **Not done, for the next review:** see the review page.
+
+> **Handover, the end of phase 4.** The "done when" of the phase, held against batches of eight towns of each scenario. No town changed: `compare.py --new` says the kept towns are the same, and the medinas of seeds 1 to 3 have the same homes as after 4.9b. Nothing in the kernel or `model/` changed.
+>
+> - **Batches.** `python tools/report.py rivertown 1-8 --quiet` (new option) grows the old towns with no events (`grow.quiet`, which empties the events of every people), to `rivertown-quiet.html`, beside `rivertown-new.html`; the same for `medina`. The numbers that the pages do not give are made by `planning/reviews/phases-4-5/end_of_phase_4.py SCENARIO 1-8` (both generators; `--keep DIR` saves the towns). Floors stand in for means, for the old towns keep none. Medians of eight towns, old against new:
+>
+> | | river, old | river, new | medina, old | medina, new |
+> | --- | --- | --- | --- | --- |
+> | households at the end | 269 | 212 | 333 | 284 |
+> | median plot, m2 | 348 | 358 | 128 | 125 |
+> | street a home, m | 24.6 | 21.1 | 17.2 | 16.4 |
+> | lanes, share of street length | 0.34 | 0.07 | 0.45 | 0.36 |
+> | half the homes within, m | 225 | 213 | 132 | 129 |
+> | materials at the end | brick 47, stone 30, timber 23 % | 47, 31, 22 % | brick 72, earth 20, stone 9 % | 70, 18, 12 % |
+> | mean floors | 1.68 | 1.74 | 1.73 | 1.75 |
+> | floors against land value | +0.36 | +0.40 | +0.29 | +0.25 |
+> | floors, dear quarter / cheap | about 2.05 / 1.36 | 2.15 / 1.30 | 1.95 / 1.42 | 1.92 / 1.51 |
+> | floors against distance | -0.20 | -0.08 | +0.18 | -0.02 |
+> | land value against distance | -0.49 | -0.22 | +0.02 | -0.56 |
+>
+>   Materials at a third and two thirds of the time are as close (river 1250: timber 96 / 94 %; 1500: 58 / 55 %). **Alike in kind:** plots, materials over time, floors, the rich on dear land, the medina's compactness. **Not alike:** (1) the river towns have a fifth of the old share of lanes. Many old lanes have no house on them (the old code kept every lane it cut; 4.6 gives up such lanes), but the old towns also fill in behind the heart, where the new grow long arms on the roads (row 393's finding, made larger by trade, 4.9a). (2) In the new river towns land value follows the long streets more than the heart, so the rich sort by value as before but hardly by distance. (3) In the old medinas value does not fall from the heart (+0.02) and floors rise outwards; in the new it falls clearly (-0.56). (4) The new river towns' crafts gather at the crossing; the old ones stand along the streets by the water.
+> - **`ways_out`** finds nothing in any of the 16 new towns (`tests/rules.py` on each), nor anything else.
+> - **Sense.** The old `found` and `FoundCompound` are the same: both score every lot along the streets, try the best first (400 at most without a yard; the old tried all with one), and take the best score less `price` times the plots lived on (the old `buys.price`, with the same numbers). So it was a true port. What differed was the judge: 4.10 set a compound beside its options, which are only the sites laid out before the loop stops (1 to 37), and these are the best by the fields already. The old tool set it beside every lot along the streets. `tests/sense.py` now does the same for a compound (`FoundCompound.options` is wrapped while the tool grows a town, and the fields are read at every lot, before the act); `FoundCompound.places_of` gives those places, split out of `options` with no change to a town. **Verdicts, seeds 1 to 8: every agent of both scenarios beats chance**, the river church too (unclear before, and in the old), and the great mosque and the hammam (no in the old). Over seeds 1 to 3 the great mosque is unclear (3 places). `SENSELESS_NEW` in `tests/known.py` is empty.
+> - **The code** (`planning/reviews/phases-4-5/code_count.py`, in the parts of `trials.py code`). What the towns need, `ground`, `model` and `common`, is 31,235 parts; with the packs 35,403. What it replaced of the old: every method of `Town` but events, walls, losses and nature, with what phase 4 ported of the other files, 15,983 (of 31,731 in all; the loader, `mechanisms` and `roles` are left out on both sides). **So 1.95 times without the packs, and 2.22 with them.** R3.d counted the packs in (1.8 then), so by its measure the line is crossed, and the plan says stop and simplify before phase 5. The kernel is 5,672 and the author tools 9,954 besides. Done here, with no town changed: one `largest` in `ground/shapes.py`, in place of seven copies (70 parts). The rest is not small, and is listed for the user in the review page. **The lead holds this stop.**
+> - **Smaller things:** the report's time line shows the title of an event whose id is a reason key (a pack's "Another is founded"), not the key in words.
+>
+> **Measured:** `try rivertown --seeds 1-3`: 343, 323, 173 homes, 21.7, 21.5, 15.2 s; `try medina`: 395, 381, 248, 48.0, 43.7, 32.2 s; the rules find nothing. The quick set: 1963 passed in 118 s. Old towns without events: 290, 299, 285, 304, 104, 233, 254, 211 (river); 351, 359, 346, 362, 191, 304, 319, 282 (medina).
 
 ---
 

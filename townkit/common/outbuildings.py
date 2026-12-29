@@ -22,7 +22,7 @@ import shapely
 from shapely import LineString, Polygon
 
 from townkit.ground.ground import Ground
-from townkit.ground.shapes import GRID, polygons_of
+from townkit.ground.shapes import GRID, largest
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import Transaction
 from townkit.kernel.params import Parameters, guess, param
@@ -194,7 +194,7 @@ def in_the_yard(shed: Shed, plot: Plot, house: Building, rng: np.random.Generato
     if end <= start:
         return "there is no room in the yard"
     walls = frame.part(along, (start, end)).intersection(plot.geom.buffer(-0.3), grid_size=GRID)
-    piece = max(polygons_of(walls).geoms, key=lambda one: one.area, default=Polygon())
+    piece = largest(walls)
     return piece if piece.area > shed.smallest else "there is no room in the yard"
 
 
@@ -283,7 +283,7 @@ class SpanLane(Outbuilding):
         room = Polygon([corner - out, corner + along * width - out, far + along * width, far])
         plots = ask.near(Plot, room, NEAR_PLOTS)
         rest = shapely.difference(room, shapely.union_all([one.geom for one in plots]), grid_size=GRID)
-        walls = max(polygons_of(rest).geoms, key=lambda one: one.area, default=Polygon())
+        walls = largest(rest)
         if walls.is_empty or walls.distance(plot.geom) > 0.1:
             return "there is no room over the street"
         meets = shapely.Point(far + along * width / 2)

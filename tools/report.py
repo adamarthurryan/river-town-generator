@@ -4,6 +4,7 @@ looked at after a change, beside the page from before it. It gives no marks and 
     python tools/report.py harbour 1-8                  seeds 1 to 8 of scenarios/harbour.toml, to planning/reports/now/harbour.html
     python tools/report.py harbour 3 7 20-25 --to DIR   other seeds, to another folder
     python tools/report.py rivertown 1-8 --new          the new generator: packs/scenarios/rivertown.py, to planning/reports/now/rivertown-new.html
+    python tools/report.py rivertown 1-8 --quiet        the old generator with no events, to rivertown-quiet.html, to lay beside the new
 
 The page needs no server and no other file. It is made from the saved rows of each town and from the scenario, so it also shows conditions, events and eras
 that did not exist when this was written. Of a pack it knows only the eras of its context, for the new generator has no events yet."""
@@ -116,7 +117,7 @@ def across(m): return lambda y: round(LEFT + (max(y, m['start']) - m['start']) /
 
 def timeline(t):
     m = t.meta; x = across(m); q = t.quiet(False)
-    top, n = stacked([(l, l.get('short') or words(l['id'])) for l in t.events], x); low, k = stacked([(l, words(l['id'])) for l in t.eras], x); Y = 16 + 15 * max(n, 1) + 8; E = Y + 34; H = E + 16 * max(k, 1) + 14
+    top, n = stacked([(l, l.get('short') or (l['title'] if '.' in l['id'] else words(l['id']))) for l in t.events], x); low, k = stacked([(l, words(l['id'])) for l in t.eras], x); Y = 16 + 15 * max(n, 1) + 8; E = Y + 34; H = E + 16 * max(k, 1) + 14
     out = [f'<text class="town" x="0" y="{Y - 6}">{escape(m["name"])}</text><text class="note" x="0" y="{Y + 9}">seed {t.seed}</text>', f'<rect class="quiet" x="{x(q[1])}" y="{Y - 6}" width="{x(q[2]) - x(q[1]):.1f}" height="12" rx="3"{tips(f"Quiet for {q[0]} years, {q[1]} to {q[2]}")}/>', f'<path class="axis" d="M{LEFT} {Y}H{RIGHT}"/>']
     out += [f'<path class="axis" d="M{x(p["start"])} 4V{H - 4}"/>' for p in m.get('peoples', [])[1:]]
     for l in t.events:                                                          # links lie between the line of events and the eras
@@ -226,7 +227,7 @@ def page(towns, lost, sc, name):
 """
 
 
-def grown(job): new, name, seed = job; return seed, *(grow.new_town(name, seed) if new else grow.grow(name, seed))
+def grown(job): new, quiet, name, seed = job; return seed, *(grow.new_town(name, seed) if new else grow.grow(name, seed, change=grow.quiet if quiet else None))
 
 
 def seeds(words): return sorted({s for w in words for a, _, b in [w.partition('-')] for s in range(int(a), int(b or a) + 1)})
@@ -235,16 +236,17 @@ def seeds(words): return sorted({s for w in words for a, _, b in [w.partition('-
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument('scenario', help='the name of a file in scenarios/, or in packs/scenarios/ with --new'); p.add_argument('seeds', nargs='+', help='such as 1-8, or 3 7 20-25')
     p.add_argument('--new', action='store_true', help='grow them with the new generator, to a page of their own: NAME-new.html')
+    p.add_argument('--quiet', action='store_true', help='the old generator with no events, as the new has none yet, to a page of its own: NAME-quiet.html')
     p.add_argument('--to', default=os.path.join(grow.ROOT, 'planning', 'reports', 'now'), metavar='DIR'); p.add_argument('--jobs', type=int, default=os.cpu_count()); p = p.parse_args()
     if not os.path.exists((grow.pack_path if p.new else grow.path)(p.scenario)): sys.exit(f'there is no scenario "{p.scenario}"' + (' in packs/scenarios/' if p.new else ''))
     try: todo = seeds(p.seeds)
     except ValueError: sys.exit(f"cannot read the seeds {p.seeds}; write them as 1-8, or 3 7 20-25")
     sc = grow.pack(p.scenario) if p.new else grow.scenario.load(grow.path(p.scenario)); towns, lost = [], []
     with ProcessPoolExecutor(p.jobs) as pool:
-        for seed, text, why in pool.map(grown, [(p.new, p.scenario, s) for s in todo]):
+        for seed, text, why in pool.map(grown, [(p.new, p.quiet, p.scenario, s) for s in todo]):
             if text is None: lost.append((seed, why)); print(f'seed {seed} gave no town, the generator failed: {why}', flush=True)
             else: towns.append(Town(json.loads(text), seed, sc)); print(f'{towns[-1].meta["name"]} (seed {seed}): {count(towns[-1].houses, "household")}', flush=True)
     if not towns: sys.exit('no town to report on')
-    os.makedirs(p.to, exist_ok=True); out = os.path.join(p.to, p.scenario + '-new' * p.new + '.html')
+    os.makedirs(p.to, exist_ok=True); out = os.path.join(p.to, p.scenario + '-new' * p.new + '-quiet' * (p.quiet and not p.new) + '.html')
     with open(out, 'w') as f: f.write(page(towns, lost, sc, p.scenario))
     print(f'{out}: {os.path.getsize(out) / 1000:.0f} kB')

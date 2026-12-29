@@ -42,7 +42,7 @@ from shapely.ops import substring
 from townkit.ground.field import Places
 from townkit.ground.ground import Ground
 from townkit.ground.maps import Numbers
-from townkit.ground.shapes import polygons_of
+from townkit.ground.shapes import largest
 from townkit.kernel.ask import Ask
 from townkit.kernel.capabilities import Capability
 from townkit.kernel.change import Transaction
@@ -135,10 +135,6 @@ def left_of(along: NDArray[np.float64]) -> NDArray[np.float64]:
     """One metre to the left of a way along, as seen on the map: into a ring that goes round anticlockwise."""
     unit = along / max(float(np.hypot(*along)), 1e-6)
     return np.array([-unit[1], unit[0]])
-
-
-def largest(shape: BaseGeometry) -> Polygon:
-    return max(polygons_of(shape).geoms, key=lambda piece: piece.area, default=Polygon())
 
 
 # ---- A row of shops along the busy streets near the heart

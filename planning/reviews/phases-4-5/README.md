@@ -138,3 +138,23 @@ Decisions taken on the way are marked **taken, to confirm**. Each says what was 
   - A tradition reads whether the culture has a field (`privacy`) by its name (second log). The material of a compound is a name, `"brick"`, while houses take the `Material` (second log). The maker of a dead end is "household", where the old said "the households on it" (second log).
   - How to try a variant of a scenario, with `changed(...)`, is shown nowhere (first log). What `enough` and `margin` of `few_free_places` do to how often dead ends are cut is not said in numbers (first log).
 - **Odd:** the costliest single view left is the walk to each kind of centre, worked out anew for each of five kinds whenever a street is added (some 18 ms each). If phase 5 adds kinds, it grows with them.
+
+### The end of phase 4
+
+- Pictures: `end4-rivertown-batch.png` and `end4-medina-batch.png` (the eight towns of each, old without events on the left, new on the right), and `end4-river-1-old-new.png` (best: seed 1 of the river town, old and new). The pages are `planning/reports/now/rivertown-quiet.html` beside `rivertown-new.html`, and the same for `medina`. The old towns are grown with no events by the new `report.py --quiet`. Numbers: `end_of_phase_4.py` in this folder.
+- **Alike in kind:** the size of plots (river 348 and 358 m2, medina 128 and 125), materials over time (river at 1750 brick 47 %, stone 30 and 31 %; medina brick 72 and 70 %), floors, how far half the homes live from the heart (river 225 and 213 m, medina 132 and 129), and the rich on dear land (floors against land value +0.36 and +0.40; medina +0.29 and +0.25).
+- **Not alike:**
+  - The new river towns have far fewer lanes: 7 % of the street length, against 34 % in the old. Many old lanes have nobody on them, but the old towns fill in behind the heart, where the new ones grow long arms on the roads. The picture of seed 1 shows it. It is the finding of row 393, made larger by trade (4.9a), and belongs with the market (5.1).
+  - In the new river towns land value follows the long streets, so the rich sort by value as before but hardly by distance from the heart (-0.08, against -0.20).
+  - In the old medinas land value does not fall from the heart (+0.02), and floors rise outwards. In the new it falls clearly (-0.56).
+  - The new river towns' crafts gather at the crossing. The old ones stand along the streets by the water.
+- `ways_out` finds nothing in any of the 16 new towns. The other rules find nothing either.
+- **Sense: every agent beats chance now, in both scenarios.** The new compound was a true port of the old `found`: the same lots, the best tried first, the same price for houses bought. What differed was the judge. 4.10 set a compound beside the few sites it had laid out (1 to 37), which were the best by its fields already. The old tool set it beside every lot along the streets, and so does the new one now. No town changed. Over seeds 1 to 8 the mosque, funduq, great mosque, hammam and the river church all say yes; the old towns said no for the great mosque and the hammam, and unclear for the church. `tests/known.py` lists none.
+- **Taken, to confirm:** a compound is judged against every lot along the streets, built on or not, with the fields as they were when it chose. That is the old tool's chance, read at the moment of choice as 4.10 decided.
+- **The count of the code says stop.** What the towns need (ground, model, common) is 31,235 parts; with the packs, 35,403. What it replaced of the old is 15,983. That is 1.95 times without the packs and 2.22 with them. R3.d counted the packs in, so by row 388 the line is crossed. Kernel (5,672) and author tools (9,954) are apart. Script: `code_count.py` in this folder.
+- **For you to decide: what to do about the size.** Done now, with no town changed: one `largest` in place of seven copies. What could still go, roughly:
+  - Three ways to lay a road, each with its own cost map and plan: the lane (`cut_lane`, 2,197 parts), the way out (`way_out`, 1,021) and the travellers' road (`wear_road`, 947). One shared way to plan a road could save perhaps 600 to 900 parts. The wall's gates and the ring street (5.2) would be a fourth.
+  - `shops.py` (1,892) is used by no pack yet; the suq is phase 5.
+  - The packs (4,168) are Python that does the work of the old TOML files, which the old count does not hold.
+  - **Recommended:** go on with phase 5, and make one way to plan a road as the first task of 5.2, before the wall adds a fourth. Count again at the end of phase 5. The other way is to stop now and merge the three before 5.1.
+- **Odd:** the report's time line named a pack's second church by its reason key ("Northwest europe.parish.worship.told again"). It shows the title now.

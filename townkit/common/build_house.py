@@ -32,7 +32,7 @@ from shapely import Polygon
 
 from townkit.ground.ground import Ground
 from townkit.ground.maps import Place
-from townkit.ground.shapes import GRID, polygons_of
+from townkit.ground.shapes import GRID, largest
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import Transaction
 from townkit.kernel.params import Parameters, guess, param
@@ -99,7 +99,7 @@ class FrontHouse(HouseForm):
             side = min(side, self.side / frame.width)
         walls = frame.part((side, 1 - side), (off, off + deep))
         within = plot.geom.buffer(-self.inside).intersection(walls, grid_size=GRID)
-        house = max(polygons_of(within).geoms, key=lambda piece: piece.area, default=Polygon())
+        house = largest(within)
         return house if house.area >= self.least else None
 
 
