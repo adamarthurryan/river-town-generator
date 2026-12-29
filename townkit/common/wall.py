@@ -27,6 +27,9 @@ another, so a second street through the wall had none, and people still used it 
 **The wall comes down** (`TakeDown`): its stretches and gates end, and a ring street is laid on its line, as
 any way is laid (`LaysWay`).
 
+**The walls are torn down** (`TearDown`): its stretches and gates end, and nothing is laid on the line. It is
+for whoever wants no walls that others could hold, such as a conqueror while an army is about.
+
 This is the old generator's `enclose`, `raise_wall`, `round_houses`, `wall_round`, `unenclose` and
 `wall_street` (`rivertown/events.py`), with their numbers. The old wall stood whole at once.
 """
@@ -558,15 +561,7 @@ class TakeDown(LaysWay[Standing]):
         if any(wall.end is not None for wall in walls):
             tx.give_up("the wall is gone already")
         key = chosen.case.want.actor.sort.reason_key(chosen.case.want.aim)
-        areas = {id(wall.encloses): wall.encloses for wall in walls if wall.encloses is not None}
-        outside = [1 - share_inside(ask, area) for area in areas.values()]
-        gone = Reason(f"{key}.gone")
-        line = shapely.line_merge(shapely.union_all([wall.geom for wall in walls]))
-        for gate in ask.standing(Gate):
-            if gate.geom.distance(line) < 1:
-                tx.end(gate, gone)
-        for wall in walls:
-            tx.end(wall, gone)
+        outside, line = pull_down(tx, walls, Reason(f"{key}.gone"))
         pieces = [one for one in shapely.get_parts(line).tolist() if isinstance(one, LineString)]
         laid: list[Road] = []
         for piece in pieces:
@@ -581,10 +576,7 @@ class TakeDown(LaysWay[Standing]):
                     laid.append(road)
         if laid and self.draws:
             tx.change(laid[0]).draws = self.draws.draw
-        facts: dict[str, Fact] = {"outside": round(100 * (outside[0] if outside else 0))}
-        short = Reason(f"{key}.short") if self.short else None
-        closing = Reason(f"{key}.closing") if self.closing else None
-        tx.tell(Reason(f"{key}.told", facts), Reason(f"{key}.note", facts), short=short, closing=closing)
+        tell_down(tx, key, outside, short=bool(self.short), closing=bool(self.closing))
 
     def ring_along(self, ask: Ask, piece: LineString) -> LineString:
         """Smooth, unless that would clip a yard or the river."""
@@ -601,6 +593,72 @@ class TakeDown(LaysWay[Standing]):
     def sentences(self, key: str) -> dict[str, str]:
         own = {f"{key}.told": self.told, f"{key}.note": self.note, f"{key}.gone": self.gone}
         own[f"{key}.cleared"] = self.cleared
+        short = {f"{key}.short": self.short} if self.short else {}
+        closing = {f"{key}.closing": self.closing} if self.closing else {}
+        return super().sentences(key) | own | short | closing
+
+
+def pull_down(tx: Transaction, walls: Sequence[Wall], gone: Reason) -> tuple[float, BaseGeometry]:
+    """The stretches of a wall end, and the gates on them. Gives the share of the houses that were outside it,
+    and its line."""
+    ask = tx.ask
+    areas = {id(wall.encloses): wall.encloses for wall in walls if wall.encloses is not None}
+    outside = [1 - share_inside(ask, area) for area in areas.values()]
+    line = shapely.line_merge(shapely.union_all([wall.geom for wall in walls]))
+    for gate in ask.standing(Gate):
+        if gate.geom.distance(line) < 1:
+            tx.end(gate, gone)
+    for wall in walls:
+        tx.end(wall, gone)
+    return (outside[0] if outside else 0.0), line
+
+
+def tell_down(tx: Transaction, key: str, outside: float, *, short: bool, closing: bool) -> None:
+    facts: dict[str, Fact] = {"outside": round(100 * outside)}
+    tx.tell(
+        Reason(f"{key}.told", facts),
+        Reason(f"{key}.note", facts),
+        short=Reason(f"{key}.short") if short else None,
+        closing=Reason(f"{key}.closing") if closing else None,
+    )
+
+
+class TearDown(Project[Standing]):
+    """The wall and its gates are torn down, and nothing is laid on its line: the old `unenclose` alone. For
+    whoever wants no walls that others could hold, such as a conqueror."""
+
+    name: str = "tear_down"
+    gone: str = "Pulled down with the wall"
+    """Why the stretches and the gates end."""
+    told: str = "The walls are torn down"
+    note: str = "{outside}% of the houses were already outside. The town lies open."
+    short: str = ""
+    closing: str = ""
+    """What a reader is asked at the end, if nothing later has a question."""
+    quotes: ClassVar[Mapping[str, str]] = {"outside": "the share of the houses outside, in percent"}
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        check_facts("told", self.told, self.quotes)
+        check_facts("note", self.note, self.quotes)
+
+    def options(self, case: Case) -> Options[Standing]:
+        walls = finished(case.ask, Wall)
+        return Options([Standing(tuple(wall.id for wall in walls))] if walls else [])
+
+    def years(self, option: Standing) -> float:
+        return 0.0
+
+    def carry_out(self, tx: Transaction, chosen: Chosen[Standing]) -> None:
+        walls = [tx.ask.find(Wall, one) for one in chosen.option.walls]
+        if any(wall.end is not None for wall in walls):
+            tx.give_up("the wall is gone already")
+        key = chosen.case.want.actor.sort.reason_key(chosen.case.want.aim)
+        outside, _ = pull_down(tx, walls, Reason(f"{key}.gone"))
+        tell_down(tx, key, outside, short=bool(self.short), closing=bool(self.closing))
+
+    def sentences(self, key: str) -> dict[str, str]:
+        own = {f"{key}.told": self.told, f"{key}.note": self.note, f"{key}.gone": self.gone}
         short = {f"{key}.short": self.short} if self.short else {}
         closing = {f"{key}.closing": self.closing} if self.closing else {}
         return super().sentences(key) | own | short | closing

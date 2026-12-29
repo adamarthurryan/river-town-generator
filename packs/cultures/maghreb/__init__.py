@@ -51,19 +51,24 @@ from townkit.author import (
     Split,
     Stronghold,
     TakePlot,
+    TearDown,
     TownName,
     Wall,
     Wayfarers,
     WearRoad,
     WidenStreet,
+    above,
     at_least,
     busy_streets,
     empty_shops,
     few_free_places,
+    gone_for,
     guess,
     households,
+    never_gone,
     nobody_uses,
     none_stands,
+    stood_for,
     ungated_streets,
 )
 
@@ -476,10 +481,67 @@ WALL = Enclose(
 
 OPEN_GATE = OpenGate(because="A new lane needed a way through the wall")
 
+# The old event `rewall`: a later ruler builds the walls again, round more of the town, on another line.
+REWALL = Enclose(
+    because="A later ruler of the same dynasty wants the town safe",
+    title="Town wall",
+    material="earth",
+    takes_in=guess(0.94),
+    stretch=guess(150.0),
+    each=guess(1.5),
+    gate="Bab {place}",
+    postern="Small gate",
+    gate_cause="Goods are taxed at the gates, and these are shut at night",
+    postern_cause="A small gate so a street is not cut off",
+    cleared="Cleared for the new wall",
+    told="The walls are to be built again",
+    note="Of rammed earth with lime, {length} m long. It goes up in {stretches} stretches.",
+    closed="The walls are built again",
+    closed_note="The town has grown, so they take in more ground. They have {gates} gates, and {inside}% of "
+    "the houses are inside.",
+    short="New walls",
+    closing="This town's walls were torn down and built again on another line. "
+    "Switch on “What is gone” to see where the first ones stood.",
+)
+
+# The old event `conquest` and its verb `unenclose`, with the old words. The army is the context's.
+TEAR_DOWN = TearDown(
+    because="The town held out against a siege, and this is its punishment",
+    gone="Pulled down with the wall",
+    told="The walls are torn down",
+    note="{outside}% of the houses were already outside. The town lies open.",
+    short="Walls down",
+    closing="This town's walls were torn down after a siege. "
+    "Switch on “What is gone” to see where they stood, and what was built there since.",
+)
+
+# Whether a town holds out against the army, so that it is punished, is history's.
+SIEGES = "Fez lost its walls after a siege in 1145 or 1146; which towns held out is not known"
+
+
+def conqueror() -> Body:
+    """He wants no walls that others could hold. The old conquest came to a town walled for 25 years or more,
+    in half the towns (odds 0.5), with a chance of 0.08 in a turn of five years: a patience of 62.5. It came
+    once: here he never comes back to a town that has lost its walls, for those built after are his own."""
+    return Body(
+        name="conqueror",
+        title="a conqueror",
+        aims=(
+            Aim(
+                name="open_town",
+                project=TEAR_DOWN,
+                when=above("army", 0.5) & stood_for(Wall, guess(25.0)) & never_gone(Wall),
+                given=Given(because=SIEGES, odds=guess(0.5)),
+                patience=guess(62.5),
+            ),
+        ),
+    )
+
 
 def great_works(site: Site) -> tuple[Body, ...]:
     """The endowment of the great mosque lays out the suq and lets its shops, the governor builds a kasbah,
-    and the ruler walls the town, and builds a bridge where the river is crossed."""
+    the ruler walls the town, builds the walls again if they are lost, and builds a bridge where the river is
+    crossed, and a conqueror tears down the walls of a town that held out against his army."""
     endowment = Body(
         name="waqf",
         title="the endowment of the great mosque",
@@ -509,15 +571,25 @@ def great_works(site: Site) -> tuple[Body, ...]:
     )
     # The old wall waited for 80 households and came between 1070 and 1200, with a chance of 0.12 in a turn
     # of five years: a patience of 42. Its `latest` is not ported: a want has no last year.
+    # A first wall only: once one is lost, it is built again by `rewall`.
     walls = (
         Aim(
             name="wall",
             project=WALL,
-            when=at_least(households, guess(80)) & none_stands(Wall),
+            when=at_least(households, guess(80)) & none_stands(Wall) & never_gone(Wall),
             given=Given(because=DATES, earliest=1070, spread=60, odds=guess(0.85)),
             patience=guess(42.0),
         ),
         Aim(name="gate", project=OPEN_GATE, when=ungated_streets(OPEN_GATE), patience=guess(0.5)),
+        # The old `rewall` waited until the town had been without walls for 40 years, and came in nine
+        # towns in ten, with a chance of 0.08 in a turn: a patience of 62.5.
+        Aim(
+            name="rewall",
+            project=REWALL,
+            when=gone_for(Wall, guess(40.0)),
+            given=Given(because="The old generator's odds; phase 7 is to give it a cause", odds=guess(0.9)),
+            patience=guess(62.5),
+        ),
     )
     bridge = Aim(
         name="bridge",
@@ -528,7 +600,7 @@ def great_works(site: Site) -> tuple[Body, ...]:
     )
     crossed = site.has(CROSSING) and site.has(FLOW)
     ruler = Body(name="ruler", title="the ruler", aims=(bridge, *walls) if crossed else walls)
-    return endowment, governor, ruler
+    return endowment, governor, ruler, conqueror()
 
 
 def culture(site: Site) -> Culture:

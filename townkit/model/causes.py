@@ -23,7 +23,7 @@ from townkit.kernel.views import View
 
 from .fields import Weights
 from .outlook import Outlook
-from .works import finished
+from .works import Works, finished, unfinished
 
 
 class Origin(StrEnum):
@@ -211,6 +211,68 @@ class Stands(Condition):
         return f"a {self.kind.kind} stands"
 
 
+def whole_since(ask: Ask, things: list[Record[Any]]) -> int | None:
+    """The year in which the first of these things was whole: when the works that built it was finished, or
+    its start if no works built it. None if there are none."""
+    done = {part: works.end for works in ask.ever(Works) if works.finished for part in works.parts}
+    years = [done.get(thing.id) or thing.start for thing in things]
+    return min(years) if years else None
+
+
+class StoodFor(Condition):
+    """Something of a kind has stood whole for so many years or more, such as a wall that others could
+    hold (the old `walled_for`)."""
+
+    kind: type[Record[Any]]
+    years: float = param(0.0, "years", "how long it has stood, since it was finished", least=0)
+
+    def size(self, eyes: Eyes, actor: Group) -> float:
+        since = whole_since(eyes.ask, finished(eyes.ask, self.kind))
+        return 1 if since is not None and eyes.ask.year - since >= self.years else 0
+
+    def __str__(self) -> str:
+        return f"a {self.kind.kind} has stood for {self.years:g} years"
+
+
+def ended_whole(ask: Ask, kind: type[Record[Any]]) -> list[Record[Any]]:
+    """What of a kind stood whole once, and is gone. What was only half built does not count."""
+    left_out = ask.view(unfinished)
+    return [thing for thing in ask.ever(kind) if thing.end is not None and thing.id not in left_out]
+
+
+class GoneFor(Condition):
+    """Something of a kind stood whole once, and none has stood for so many years or more, such as a wall that
+    was torn down (the old `unwalled_for`). What is half built again does not count, so it holds while they
+    build."""
+
+    kind: type[Record[Any]]
+    years: float = param(0.0, "years", "since the last of them ended", least=0)
+
+    def size(self, eyes: Eyes, actor: Group) -> float:
+        ask = eyes.ask
+        gone = ended_whole(ask, self.kind)
+        if not gone or finished(ask, self.kind):
+            return 0
+        last = max(thing.end for thing in gone if thing.end is not None)
+        return 1 if ask.year - last >= self.years else 0
+
+    def __str__(self) -> str:
+        return f"no {self.kind.kind} has stood for {self.years:g} years"
+
+
+class NeverGone(Condition):
+    """Nothing of a kind that stood whole has ended: what is done once is not done again by the same want,
+    such as a first wall."""
+
+    kind: type[Record[Any]]
+
+    def size(self, eyes: Eyes, actor: Group) -> float:
+        return 0 if ended_whole(eyes.ask, self.kind) else 1
+
+    def __str__(self) -> str:
+        return f"no {self.kind.kind} has ever been lost"
+
+
 def above(name: str, limit: float) -> Condition:
     """A cause for an aim: the condition of the times with this name is above the limit. Several are joined
     with `&`."""
@@ -233,3 +295,18 @@ def below(name: str, limit: float) -> Condition:
 
 def stands(kind: type[Record[Any]]) -> Condition:
     return Stands(kind=kind)
+
+
+def stood_for(kind: type[Record[Any]], years: float) -> Condition:
+    """A cause for an aim: a finished thing of a kind has stood for so many years or more."""
+    return StoodFor(kind=kind, years=years)
+
+
+def gone_for(kind: type[Record[Any]], years: float) -> Condition:
+    """A cause for an aim: a thing of a kind stood once, and none has stood for so many years or more."""
+    return GoneFor(kind=kind, years=years)
+
+
+def never_gone(kind: type[Record[Any]]) -> Condition:
+    """A cause for an aim: nothing of a kind that stood whole has ended yet."""
+    return NeverGone(kind=kind)

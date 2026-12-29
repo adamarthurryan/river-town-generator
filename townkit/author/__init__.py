@@ -33,7 +33,7 @@ from townkit.common.strips import Strips
 from townkit.common.stronghold import Stronghold
 from townkit.common.take_plot import Buys, TakePlot
 from townkit.common.walking import Errand, Walking
-from townkit.common.wall import WALL_FIELDS, Enclose, OpenGate, TakeDown, ungated_streets
+from townkit.common.wall import WALL_FIELDS, Enclose, OpenGate, TakeDown, TearDown, ungated_streets
 from townkit.common.wear_road import Wayfarers, WearRoad
 from townkit.common.widen_street import WidenStreet, busy_streets
 from townkit.ground.features import (
@@ -60,7 +60,16 @@ from townkit.kernel.capabilities import Capability
 from townkit.kernel.clock import Clock
 from townkit.kernel.params import Parameters, guess, param, source
 from townkit.model.actors import Aim, Body, Given
-from townkit.model.causes import above, at_least, below, none_stands, stands
+from townkit.model.causes import (
+    above,
+    at_least,
+    below,
+    gone_for,
+    never_gone,
+    none_stands,
+    stands,
+    stood_for,
+)
 from townkit.model.times import Context, Dated, Era, Route
 
 from .culture import Culture, TownName, changed
@@ -87,11 +96,15 @@ __all__ = [
     "Enclose",
     "OpenGate",
     "TakeDown",
+    "TearDown",
     "Wall",
     "WALL_FIELDS",
     "ungated_streets",
     "below",
     "stands",
+    "stood_for",
+    "gone_for",
+    "never_gone",
     "Draws",
     "Arrivals",
     "BackToField",

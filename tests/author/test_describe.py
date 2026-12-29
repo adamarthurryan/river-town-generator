@@ -104,10 +104,12 @@ def test_it_can_be_read_in_one_go() -> None:
     # shows what every process has (its name, title and sentences), and its numbers that no pack sets are on
     # one line. Merged, the two came to 10670; the limit was 10700. The wants after a loss (5.8) took some
     # 120 words: the words told when a market place is opened again and when the heart moves, which are
-    # texts, and the share of households who leave for good, which a culture may set. The limit is 10800.
+    # texts, and the share of households who leave for good, which a culture may set. The limit was 10800.
+    # The conqueror (5.9b) took some 180 words: `TearDown`, whose texts are the old words of a conquest, and
+    # three causes (`stood_for`, `gone_for`, `never_gone`), each a line. The limit is 11000.
     vocabulary, packs, _ = describe().partition(PACKS)
     assert packs
-    assert len(vocabulary.split()) < 10800
+    assert len(vocabulary.split()) < 11000
 
 
 def test_the_command(capsys: pytest.CaptureFixture[str]) -> None:

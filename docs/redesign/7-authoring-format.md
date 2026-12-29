@@ -69,7 +69,7 @@ A sketch. The names will move; the shape is the point. Actors, aims, crafts, cau
 Research: ideas/settlement-generator.md."""
 from townkit.author import (CROSSING, FLOW, LANDING, POWER, Aim, BackToField, Body, BuildHouse, CompoundBuilding, Craft, Culture, CutLane,
                             Draws, Emission, Enclose, FrontHouse, Farmland, Given, Hall, Stronghold, FillYard, Households, JoinPlots, LandValue, Material, Split, Strips, TakePlot,
-                            TakeDown, Told, TownName, Wall, WidenStreet, WorkYard, above, at_least, below, busy_streets, few_free_places, guess, households, nobody_uses, none_stands, stands)
+                            TakeDown, TearDown, Told, TownName, Wall, WidenStreet, WorkYard, above, at_least, below, busy_streets, few_free_places, gone_for, guess, households, never_gone, nobody_uses, none_stands, stands, stood_for)
 from packs.traditions import waterside
 from . import projects                                   # what only this culture does
 
@@ -179,7 +179,9 @@ a stretch at a time (`stretch` metres in `each` years), each with a gate for eac
 it is closed: `none_stands(Wall)` and the fields `wall.inside` and `wall.outside` (`fields=WALL_FIELDS`). A
 street laid through it later opens a postern at once; `OpenGate`, with `ungated_streets`, is the standing
 want for any crossing that is left. `TakeDown` ends the wall and lays a ring street on its line (the field
-`ring`).
+`ring`). `TearDown` ends it and lays nothing: a conqueror's (5.9b), who is an actor of the culture and reads
+the context's condition `army`: `above('army', 0.5) & stood_for(Wall, 25) & never_gone(Wall)`. A first wall
+asks `never_gone(Wall)` too, and a wall built again after one was lost asks `gone_for(Wall, 40)`.
 
 **A coast** (5.6, 5.7, 5.9). A site with a landing (`Landing`, a feature of the ground) provides `LANDING`; a culture asks `site.has(LANDING)` for its forms by the sea, and the field `landing` weighs nearness to it. What nature does there is a process of the site, which sees the ground only: `harbour.Coast(processes=(harbour.Silting(earliest=1240, latest=1560), harbour.SeaTakesLand(earliest=1230, latest=1680)))`. When each may begin is the scenario's to say. The landing follows the shore as it moves, and what stood on ground the sea took ends. The merchants want a quay, as great works are wanted:
 
