@@ -2,10 +2,13 @@
 
     python planning/reviews/phases-4-5/oasis_land.py land 1-3        # oasis-land.png: seeds side by side
     python planning/reviews/phases-4-5/oasis_land.py years 1 --scenario tests/packs/oasis_town.py
+    python planning/reviews/phases-4-5/oasis_land.py nature 1-3            # the processes alone, 800 to 1900
 
 `land` draws what the site made for each seed: heights, the wadi's bed, the outlets, the channels and their
 gardens, the ways in and the start. `years` grows a town and draws the ground every so many years, with what
-the processes changed, and prints the flow of each outlet and the area of the gardens.
+the processes changed, and prints the flow of each outlet and the area of the gardens. `nature` runs the
+processes of the site with no town, as the turn does (each is handed the ground only), and draws seeds side by
+side at some years: a row for each seed.
 """
 
 import argparse
@@ -20,9 +23,11 @@ from packs.sites import oasis
 from townkit.author.check import load, module_of
 from townkit.author.picture import between, save_sheet
 from townkit.author.scenario import begin_town
-from townkit.ground.ground import Ground
+from townkit.ground.ground import Ground, GroundChange
 from townkit.ground.maps import Numbers, Place
 from townkit.ground.site import MapSize
+from townkit.kernel.chance import Chance
+from townkit.kernel.clock import Clock
 
 FOLDER = Path(__file__).parent
 SCALE = 0.5
@@ -121,7 +126,7 @@ def years(seed: int, scenario: str, every: int) -> None:
     clock = world.clock
     for year in range(clock.first, clock.last + 1, every):
         run.until(year)
-        ground = world.ground
+        ground = world.ask.ground(Ground)
         outlets = ground.features_of(oasis.Outlet)
         channels = ground.features_of(oasis.Channel)
         flows = " + ".join(f"{outlet.flow:.1f}" for outlet in outlets)
@@ -136,15 +141,49 @@ def years(seed: int, scenario: str, every: int) -> None:
     print(path)
 
 
+def nature(seeds: list[int], years: tuple[int, ...] = (800, 1100, 1400, 1650, 1900)) -> None:
+    site = oasis.oasis()
+    rows = []
+    for seed in seeds:
+        first = site.make(seed, MapSize()).ground
+        ground = first
+        chance = Chance(seed)
+        clock = Clock(first=years[0], last=years[-1], step=5)
+        states = {one.name: one.begin(ground, chance.rng(one.name, "begin")) for one in site.processes}
+        row = []
+        while True:
+            for process in site.processes:
+                rng = chance.rng(process.name, f"step {clock.now}")
+                for effect in process.step(states[process.name], ground, clock, rng):
+                    if isinstance(effect, GroundChange):
+                        ground = effect.after
+            if clock.now in years:
+                flows = " + ".join(f"{outlet.flow:.1f}" for outlet in ground.features_of(oasis.Outlet))
+                gardens = sum(channel.garden.area for channel in ground.features_of(oasis.Channel)) / 10_000
+                sand = (ground.elevation > first.elevation + 0.05).sum() * ground.cell**2 / 10_000
+                title = f"seed {seed}, {clock.now}: {flows} L/s, {gardens:.0f} ha gardens, {sand:.1f} ha sand"
+                print(title)
+                row.append(picture(ground, title, first=first).resize((450, 330), Image.Resampling.LANCZOS))
+            if clock.now == clock.last:
+                break
+            clock = clock.next()
+        rows.append(row)
+    path = FOLDER / "oasis-nature.png"
+    save_sheet(path, rows)
+    print(path)
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("what", choices=("land", "years"))
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser.add_argument("what", choices=("land", "years", "nature"))
     parser.add_argument("seeds")
     parser.add_argument("--scenario", default="tests/packs/oasis_town.py")
     parser.add_argument("--every", type=int, default=150)
     arguments = parser.parse_args()
     if arguments.what == "land":
         land(seeds_of(arguments.seeds))
+    elif arguments.what == "nature":
+        nature(seeds_of(arguments.seeds))
     else:
         years(seeds_of(arguments.seeds)[0], arguments.scenario, arguments.every)
 

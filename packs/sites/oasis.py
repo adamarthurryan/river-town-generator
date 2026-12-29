@@ -14,7 +14,7 @@ south). The research is `ideas/research/oasis-caravan-research.md`. Where a numb
 says so; all the others are guesses, made to look right on a map of some 1500 by 1100 m.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import ClassVar, Literal, NamedTuple
 
 import numpy as np
@@ -26,12 +26,16 @@ from packs.lands import CHANNEL
 from townkit.author import (
     FLOW,
     Capability,
+    Clock,
     Counts,
+    Effect,
     Feature,
     Field,
     Flow,
     Going,
     Ground,
+    GroundChange,
+    Harm,
     Layer,
     MapSize,
     Marks,
@@ -39,12 +43,14 @@ from townkit.author import (
     Parameters,
     Place,
     Places,
+    Process,
     Sight,
     Site,
     Unit,
     cell_centres,
     fading,
     guess,
+    happens,
     noise,
     param,
     polygons_of,
@@ -695,6 +701,170 @@ class Garden(Field):
         return fading(np.asarray(metres), self.reach)
 
 
+# ---- What nature does here
+
+
+class Weakening:
+    """What `WaterWeakens` remembers of each outlet, by its place: until when its water falls, and how much
+    of what its gardens were laid out for is left."""
+
+    def __init__(self) -> None:
+        self.until: dict[Place, float] = {}
+        self.left: dict[Place, float] = {}
+
+
+class WaterWeakens(Process[Ground]):
+    """The water of an outlet falls, slowly, over decades, in some histories. Its channels carry less, and
+    the lowest gardens die first.
+
+    A qanat changes only slowly from wet years to dry (documented). The lower reaches lose their water first
+    in dry years (documented for Iran). Water fails slowly: El Meghier fell from 50 to 3 L/s between 1970 and
+    2007, by pumping; the Garamantes' foggaras gave less as the water under them fell (documented). How often
+    it began before there were pumps, how fast and for how long, are guesses. That people dig further, or a
+    new channel, to win some back is theirs to do, and is not here.
+    """
+
+    name: str = "water_weakens"
+    title: str = "the water"
+    because: str = "The water of the outlet fell, and the lowest gardens died"
+
+    begins: float = param(
+        guess(0.001), "a year", "how often the water of an outlet begins to fall", least=0, most=1
+    )
+    fall: float = param(
+        guess(0.015),
+        "share a year",
+        "how much of its water it loses each year while it falls",
+        least=0,
+        most=1,
+    )
+    lasts: tuple[float, float] = param(
+        guess((20.0, 80.0)), "years", "how long it falls, least and most", least=0
+    )
+    notice: float = param(
+        guess(0.15),
+        "share",
+        "how much less water there is before the lowest gardens are given up, and when the fall is over",
+        least=0,
+        most=1,
+    )
+
+    def begin(self, sees: Ground, rng: np.random.Generator) -> Weakening:
+        return Weakening()
+
+    def step(self, state: Weakening, sees: Ground, clock: Clock, rng: np.random.Generator) -> list[Effect]:
+        year = clock.now / clock.dates_per_year
+        since = year - clock.passed / clock.dates_per_year
+        shares: dict[Place, float] = {}
+        for outlet in sees.features_of(Outlet):
+            # Both are drawn each turn, so that one outlet moves the draws of no other.
+            starts = happens(rng, clock, self.begins)
+            lasts = rng.uniform(*self.lasts)
+            place = outlet.place
+            until = state.until.get(place, -np.inf)
+            if until > since:
+                state.left[place] = state.left.get(place, 1.0) * (1 - self.fall) ** (min(year, until) - since)
+            elif starts:
+                state.until[place] = year + lasts
+            left = state.left.get(place, 1.0)
+            # Gardens are given up when there is clearly less water, and once more when it stops falling.
+            if left <= 1 - self.notice or (left < 1 and until <= year):
+                shares[place] = left
+                state.left[place] = 1.0
+        if not shares:
+            return []
+        features: list[Feature] = []
+        for feature in sees.features:
+            if isinstance(feature, Outlet) and feature.place in shares:
+                feature = Outlet(feature.place, feature.flow * shares[feature.place])
+            elif isinstance(feature, Channel) and feature.outlet in shares:
+                feature = weakened(feature, shares[feature.outlet], sees)
+            features.append(feature)
+        return [GroundChange(sees, replace(sees, features=tuple(features)), MultiPolygon())]
+
+
+def weakened(channel: Channel, share: float, ground: Ground) -> Channel:
+    """The same channel with a share of its water. It keeps that share of its gardens, those nearest to its
+    outlet, and its tail moves up to the last of them."""
+    rows, columns = np.nonzero(ground.cells_in(channel.garden))
+    places = ground.places_of((rows, columns))
+    along = np.asarray(shapely.line_locate_point(channel.line, shapely.points(places)))
+    kept = np.argsort(along, kind="stable")[: round(len(along) * share)]
+    marks = np.zeros(ground.elevation.shape, bool)
+    marks[rows[kept], columns[kept]] = True
+    tail = float(along[kept].max()) if len(kept) else 0
+    line = cut_at(channel.line, max(tail, min(channel.line.length, ground.cell)))
+    return Channel(line=line, flow=channel.flow * share, garden=outline_of(marks, ground.cell))
+
+
+class Drifting:
+    """What `SandComes` remembers: from which edge the sand comes, and how far in it lies."""
+
+    def __init__(self, side: Side, front: float) -> None:
+        self.side: Side = side
+        self.front = front
+
+
+class SandComes(Process[Ground]):
+    """Sand drifts in from the open desert on one side and lies where nothing holds it. A garden holds it off;
+    where gardens died, it comes. What stands under a drift may be buried.
+
+    At Dunhuang the desert has reached the edge of the town; at Mhamid dunes cover houses left by people who
+    moved away (the research: documented, and weak). How fast it comes is disputed (1.2 to 150 m a year, both
+    weak); these numbers are guesses for times before overgrazing.
+    """
+
+    name: str = "sand_comes"
+    title: str = "the sand"
+    because: str = "Sand drifted in and lies here"
+    gained: str = "Drifted sand"
+
+    each_year: float = param(guess(0.02), "a year", "how often a drift of sand comes", least=0, most=1)
+    speed: float = param(
+        guess(0.5), "m a year", "how fast the edge of the sand moves in from its side", least=0
+    )
+    first: float = param(guess(40.0), "m", "how far in from its side the sand lies at first", least=0)
+    size: tuple[float, float] = param(
+        guess((35.0, 80.0)), "m", "from the middle of a drift to its edge, least and most", least=1
+    )
+    depth: float = param(guess(1.5), "m", "how deep a drift lies on its highest ground", least=0)
+    held: float = param(guess(10.0), "m", "how far round a garden the sand is held off", least=0)
+    buries: float = param(
+        guess(0.5), "share", "the chance that what stands under a drift is lost", least=0, most=1
+    )
+
+    def begin(self, sees: Ground, rng: np.random.Generator) -> Drifting:
+        """From one of the low edges: there is no sand on the higher ground."""
+        edges: dict[Side, Numbers] = {
+            "north": sees.elevation[0],
+            "south": sees.elevation[-1],
+            "west": sees.elevation[:, 0],
+            "east": sees.elevation[:, -1],
+        }
+        low: list[Side] = [
+            side for side in SIDES if float(np.mean(edges[side])) <= float(np.mean(sees.elevation))
+        ]
+        return Drifting(low[int(rng.integers(len(low)))], self.first)
+
+    def step(self, state: Drifting, sees: Ground, clock: Clock, rng: np.random.Generator) -> list[Effect]:
+        state.front += self.speed * clock.passed / clock.dates_per_year
+        # All is drawn each turn, so that the draws do not hang on what came before.
+        comes = happens(rng, clock, self.each_year)
+        along, inwards, radius = rng.random(), rng.random(), rng.uniform(*self.size)
+        if not comes:
+            return []
+        frame = frame_of(state.side, MapSize(width=sees.width, height=sees.height, cell=sees.cell))
+        middle = frame.place(min(inwards * state.front, frame.depth), along * frame.length)
+        gardens = [piece for channel in sees.features_of(Channel) for piece in channel.garden.geoms]
+        held = shapely.buffer(MultiPolygon(gardens), self.held) if gardens else MultiPolygon()
+        drift = polygons_of(Point(middle).buffer(radius).intersection(sees.outline).difference(held))
+        under = sees.cells_in(drift)
+        if drift.is_empty or not under.any():
+            return []
+        moved = sees.raise_(drift, to=float(sees.elevation[under].max()) + self.depth, wet=False)
+        return [moved, Harm(np.where(under, self.buries, 0.0))]
+
+
 # ---- The site
 
 
@@ -768,5 +938,5 @@ class Oasis(Site):
 
 
 def oasis(*, high_side: Side | None = None) -> Oasis:
-    """A qanat oasis on a dry plain, as in the Sahara or in Iran."""
-    return Oasis(name="oasis", climate="dry", high_side=high_side)
+    """A qanat oasis on a dry plain, as in the Sahara or in Iran. Its water may weaken, and sand comes."""
+    return Oasis(name="oasis", climate="dry", high_side=high_side, processes=(WaterWeakens(), SandComes()))

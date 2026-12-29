@@ -1,5 +1,7 @@
 """The oasis: that each seed gives a land one can use, and that its parts do what they say."""
 
+from functools import cache
+
 import numpy as np
 import pytest
 import shapely
@@ -15,18 +17,25 @@ from packs.sites.oasis import (
     Oasis,
     Outlet,
     Plain,
+    SandComes,
     Side,
     Upstream,
     Wadi,
+    WaterWeakens,
+    cut_at,
     frame_of,
     oasis,
     outline_of,
 )
 from townkit.author import (
     FLOW,
+    Clock,
+    Effect,
     Feature,
     Flow,
     Ground,
+    GroundChange,
+    Harm,
     Layer,
     MapSize,
     Numbers,
@@ -34,6 +43,7 @@ from townkit.author import (
     Sight,
     cell_centres,
 )
+from townkit.ground.site import Land
 from townkit.kernel.views import View
 
 LARGE = MapSize(width=1500, height=1100, cell=5)
@@ -41,9 +51,14 @@ COARSE = MapSize(width=1500, height=1100, cell=20)
 """As large as the large one, and made in a tenth of the time."""
 
 
+@cache
+def land_of(seed: int) -> Land:
+    return oasis().make(seed, LARGE)
+
+
 @pytest.mark.parametrize("seed", range(1, 9))
 def test_every_seed_gives_a_land(seed: int) -> None:
-    land = oasis().make(seed, LARGE)
+    land = land_of(seed)
     ground = land.ground
 
     outlets = ground.features_of(Outlet)
@@ -105,7 +120,7 @@ def wet_places(ground: Ground) -> Numbers:
 
 @pytest.mark.parametrize("seed", range(1, 9))
 def test_every_seed_has_channels_that_are_flows(seed: int) -> None:
-    ground = oasis().make_ground(seed, LARGE)
+    ground = land_of(seed).ground
     assert set(ground.provides) == {FLOW, CHANNEL}
     channels = ground.features_of(Channel)
     assert len(channels) == len(ground.features_of(Flow))
@@ -201,7 +216,7 @@ NO_VIEWS = NoViews()
 
 @pytest.mark.parametrize("seed", range(1, 4))
 def test_the_gardens_are_what_the_water_keeps(seed: int) -> None:
-    ground = oasis().make_ground(seed, LARGE)
+    ground = land_of(seed).ground
     channels = ground.features_of(Channel)
     keeps = Channels().keeps
     hectares = [channel.garden.area / 10_000 for channel in channels]
@@ -231,3 +246,87 @@ def test_marked_cells_become_one_shape() -> None:
     shape = outline_of(marks, 5)
     assert shape.area == pytest.approx((12 + 3) * 25, rel=0.05)
     assert len(shape.geoms) == 1
+
+
+# ---- What nature does
+
+
+def watered_plain(flow: float = 4.0) -> Ground:
+    """The tilted plain with an outlet near the north edge, and a channel south from it, with its gardens."""
+    outlet = Outlet((300.0, 50.0), flow)
+    [(tail, marks)] = Channels(reach=50).watered(tilted_plain(), [(DOWN, flow)])
+    channel = Channel(line=cut_at(DOWN, tail), flow=flow, garden=outline_of(marks, TILTED.cell))
+    return tilted_plain((outlet, channel))
+
+
+def turn_of(year: int, step: int = 5) -> Clock:
+    clock = Clock(first=year - step, last=year + 100, step=step)
+    return clock.next()
+
+
+def test_when_the_water_weakens_the_lowest_gardens_die_first() -> None:
+    ground = watered_plain()
+    [before] = ground.features_of(Channel)
+    process = WaterWeakens(notice=0)
+    state = process.begin(ground, np.random.default_rng(1))
+    state.until[(300.0, 50.0)] = 1100.0
+    [change] = process.step(state, ground, turn_of(1050), np.random.default_rng(1))
+    assert isinstance(change, GroundChange)
+    assert change.area.is_empty
+    share = (1 - process.fall) ** 5
+    [outlet] = change.after.features_of(Outlet)
+    [after] = change.after.features_of(Channel)
+    assert outlet.flow == pytest.approx(4.0 * share)
+    assert after.flow == pytest.approx(4.0 * share)
+    assert after.garden.area == pytest.approx(before.garden.area * share, rel=0.02)
+    assert after.garden.difference(before.garden).area < 1
+    # What is left is the top of the gardens, and the tail moved up.
+    assert after.garden.bounds[3] < before.garden.bounds[3] - 5
+    assert after.garden.bounds[1] == pytest.approx(before.garden.bounds[1])
+    assert after.line.length < before.line.length
+    assert (change.after.elevation == ground.elevation).all()
+
+
+def test_the_gardens_shrink_only_when_the_fall_is_noticed() -> None:
+    ground = watered_plain()
+    process = WaterWeakens(fall=0.012, notice=0.15)
+    state = process.begin(ground, np.random.default_rng(1))
+    state.until[(300.0, 50.0)] = 1030.0
+    # Some 6 % less in each turn: not yet at 11 %, and at 17 %.
+    assert not process.step(state, ground, turn_of(1005), np.random.default_rng(1))
+    assert not process.step(state, ground, turn_of(1010), np.random.default_rng(2))
+    assert process.step(state, ground, turn_of(1015), np.random.default_rng(3))
+
+
+def test_water_does_not_weaken_where_it_has_not_begun_to() -> None:
+    ground = watered_plain()
+    process = WaterWeakens(begins=0)
+    state = process.begin(ground, np.random.default_rng(1))
+    assert not process.step(state, ground, turn_of(1050), np.random.default_rng(1))
+    assert not state.until
+
+
+def test_sand_lies_where_no_garden_holds_it() -> None:
+    ground = watered_plain()
+    process = SandComes(each_year=1, first=800, size=(150.0, 150.0))
+    state = process.begin(ground, np.random.default_rng(1))
+    # The plain falls to the south, so the sand comes from there or from a side.
+    assert state.side in ("south", "east", "west")
+    effects: list[Effect] = []
+    for number in range(20):
+        effects = process.step(state, ground, turn_of(1000 + 5 * number), np.random.default_rng(number))
+        if effects:
+            break
+    [moved, harm] = effects
+    assert isinstance(moved, GroundChange) and isinstance(harm, Harm)
+    raised = moved.after.elevation > ground.elevation
+    assert raised.any()
+    [channel] = ground.features_of(Channel)
+    held = ground.cells_in(channel.garden.buffer(process.held - TILTED.cell))
+    assert not (raised & held).any()
+    assert moved.after.elevation[raised].max() == pytest.approx(
+        ground.elevation[raised].max() + process.depth
+    )
+    assert set(np.unique(harm.force[raised])) == {process.buries}
+    assert not harm.force[~raised].any()
+    assert moved.after.features == ground.features

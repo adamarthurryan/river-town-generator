@@ -34,7 +34,7 @@ from townkit.common.wear_road import Wayfarers, WearRoad
 from townkit.common.widen_street import WidenStreet, busy_streets
 from townkit.ground.features import CROSSING, FLOW, SHORE, Bluff, Crossing, Feature, Flow, Shore
 from townkit.ground.field import Field, Places, Sight, Unit, fading
-from townkit.ground.ground import Going, Ground, Layer, slope_of
+from townkit.ground.ground import Going, Ground, GroundChange, Layer, slope_of
 from townkit.ground.maps import Counts, Marks, Numbers, Place, cell_centres, cells_at
 from townkit.ground.process import Effect, Harm, Process, happens
 from townkit.ground.raster import noise, smoothed
@@ -102,6 +102,7 @@ __all__ = [
     "Given",
     "Going",
     "Ground",
+    "GroundChange",
     "Growth",
     "Harm",
     "Households",

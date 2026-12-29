@@ -18,9 +18,9 @@ from .hamlet import scenario as hamlet
 
 # What only a site needs. A site is written after `packs/sites/river.py`, and by its docstrings.
 FOR_SITES = """
-    Bluff Capability Climate Clock Counts Crossing Effect Feature Field Flow Going Ground Harm Layer Marks
-    Numbers Parameters Place Places Process Shore Sight Site Unit WayIn WaysByLand cell_centres cells_at
-    fading happens noise param polygons_of slope_of smoothed
+    Bluff Capability Climate Clock Counts Crossing Effect Feature Field Flow Going Ground GroundChange Harm
+    Layer Marks Numbers Parameters Place Places Process Shore Sight Site Unit WayIn WaysByLand cell_centres
+    cells_at fading happens noise param polygons_of slope_of smoothed
 """.split()
 
 

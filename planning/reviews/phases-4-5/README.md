@@ -196,3 +196,24 @@ Decisions taken on the way are marked **taken, to confirm**. Each says what was 
   - A suq lets its shops again and again: in medina seed 2, 470 lettings and 700 tries given up because the shop was let since. It costs little time.
   - The kept small towns are larger (seed 2 has 149 households in 1200, against 71), so a kept file may be 150 KB (was 100).
   - `describe` grew by about 750 words (three projects, `Draws`, `none_stands`, `LongProject`). The limit went from 7600 to 8400.
+
+### 5b The oasis site
+
+Tasks 5b.1 to 5b.4, on the branch `claude/oasis-5b`, one commit each. 5b.5 (a town on it) is not done. The handovers are "Handover, 5b.1" to "5b.4" in the plan; they number the places where the site contract was not enough (1 to 13).
+
+- Pictures: `oasis-land.png` (best: seeds 1 to 3 side by side: the plain, the higher ground on one side, the wadi, two outlets with their flow, the channels that fan out from each, their gardens and tails, the ways in and the start), `oasis-nature.png` (the land alone, seeds 1 to 3 in rows, in 800, 1100, 1400, 1650 and 1900: the gardens shrink from the bottom where an outlet fails, and sand comes in drifts from one low edge) and `oasis-years-2.png` (seed 2 with a Maghreb town, every 100 years). Drawn by `oasis_land.py` in this folder. `look` draws channels now, as thin lines of water.
+- **What it is.** A dry plain falling gently from higher ground on one side; the outlets of one or two qanats at the foot, 6 to 18 L/s each (the research: 10 to 15 L/s for a village); maybe a wadi across it. From each outlet 2 to 4 channels fan out downhill, and each waters 1.4 ha a litre a second (sourced) from the outlet down, until its water is used up: 20 to 25 ha of gardens on a map of 165 ha. Fields: `upstream`, `water.drawn`, `garden`. Processes: `WaterWeakens` and `SandComes`; their numbers are guesses, marked.
+- **The kernel and `model/` were not opened.** What changed outside the packs: `GroundChange` exported from `townkit.author` (one name); a site may import `dataclasses`; `look` draws flows that meet no water; and `WearRoad.by_the_draw` in `common/wear_road.py` (below).
+- **Taken, to confirm: `WearRoad.by_the_draw`.** On a plain with no ford and no river, the travellers' tracks never met near the outlet, and no town began (seeds 1 to 3). With it, every way goes by the place that draws people, as caravans go by water. Off by default; the test scenario sets it when the site has `CHANNEL`. River towns are the same. The other way is for the site to give ways in that meet at the outlet, which would be the site steering the travellers.
+- **Taken, to confirm:** `CHANNEL` lives in `packs/lands.py`, a pack of capabilities that no single site owns, so that a culture may ask `site.has(CHANNEL)` without importing a site (which it may not).
+- **Taken, to confirm:** outlets and channels are features; the wadi is not (it is only lower, stony ground, as a dry valley is). Gardens are a shape on each channel, not a map of the ground, so that a channel, its water and its gardens change together.
+- **Taken, to confirm:** a garden is not land that people own or use: it is ground the site keeps watered. A house may stand in it, and the garden stays as it was (finding 7).
+- **For you: `water` is open water.** Two fields of one name are refused, so the oasis cannot give its own `water`. The Maghreb tanners and dyers want `water` and never find a home in an oasis town. A culture must name `water.drawn` when the site has `CHANNEL` (5b.5), or the ground must learn of drawn water.
+- **Proposed, not done:**
+  - People dig a channel further, or a new one, when the water falls; they dig out a channel that sand chokes. Both are the town's, with a want of the body that holds the water.
+  - A culture keeps off its gardens (the field `garden`), and builds a ksar between two channels. 5b.5.
+  - The saved file and the viewer show channels and gardens (finding 8).
+- **Odd:**
+  - In seed 2 the long channel of the larger outlet has a bare stretch near its head, where the ground is higher than its water, and its gardens begin below that.
+  - `tests/test_tools.py::test_a_page_for_new_towns` fails on this branch before any change of mine; not mended.
+  - `describe` does not list a site's own fields (finding 5).
