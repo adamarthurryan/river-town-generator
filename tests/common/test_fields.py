@@ -8,6 +8,7 @@ import pytest
 from tests.model.small_world import act, add_plot, found_centre, make_street, new_world, put_heart, settle
 from townkit.common.centres import COMMON_CENTRES, FAITH, HEART, TRADE, CentreKind
 from townkit.common.fields import FlowBelow, Near, fields_of_every_town
+from townkit.common.find_heart import FindHeart
 from townkit.common.kinds import Vacancy
 from townkit.ground.field import Places
 from townkit.kernel.capabilities import Contract, check_contracts
@@ -38,6 +39,12 @@ def test_flood_counts_the_front_and_the_middle() -> None:
     wet = (200, 55)
     dry = (200, 200)
     assert read("flood", Places([wet, dry, dry], fronts=[wet, wet, dry])) == [2, 1, 0]
+
+
+def test_a_point_that_floods_is_its_own_front_and_middle() -> None:
+    assert read("flood", Places([(200, 55), (200, 200)])) == [2, 0]
+    # So the heart weighs the field that homes weigh, and its old weight of wet ground is halved.
+    assert FindHeart(because="Here").weights.numbers["flood"] == pytest.approx(-2.2 / 2)
 
 
 def test_water_is_near_at_the_bank_and_fades() -> None:

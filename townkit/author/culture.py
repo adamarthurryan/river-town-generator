@@ -19,6 +19,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import field, fields
 
 from townkit.common.beginning import SENTENCES
+from townkit.common.walking import ON_FOOT, Walking
 from townkit.common.wear import Material, Wear
 from townkit.kernel.hints import is_of, shown
 from townkit.kernel.names import not_known
@@ -41,6 +42,9 @@ class Culture(Parameters):
     """The sentence for a house that fell because it was old, or because nobody kept it up."""
     words: Mapping[str, str] = field(default_factory=dict[str, str])
     """Other sentences in place of those that the vocabulary brings: `comers.came`, `people.came`."""
+    walking: Walking = ON_FOOT
+    """How they walk, and where they go each day. Their fields are given it, and each project that has a
+    `walking` must be given the same object."""
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -90,15 +94,17 @@ class Culture(Parameters):
 
     def change(self, part: Parameters, **given: object) -> None:
         """Sets numbers, or anything else, of something in this culture. `part` is the thing itself."""
-        now = with_change(self._all(), str(self), part, given)
+        walking, *now = with_change(self._all(), str(self), part, given)
         number = len(self.materials)
-        object.__setattr__(self, "materials", now[:number])
+        assert isinstance(walking, Walking)
+        object.__setattr__(self, "walking", walking)
+        object.__setattr__(self, "materials", tuple(now[:number]))
         vars(self)["_sorts"][:] = now[number:]
 
     # ---- What is made of it
 
     def _all(self) -> tuple[Parameters, ...]:
-        return (*self.materials, *self.sorts)
+        return (self.walking, *self.materials, *self.sorts)
 
     def actors(self) -> ActorSorts:
         """The actors of one run."""

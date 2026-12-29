@@ -10,11 +10,13 @@ write fields and processes. What a culture needs to write a project of its own c
 
 from townkit.common.arrivals import Arrivals, Growth
 from townkit.common.build_house import BuildHouse, FrontHouse
+from townkit.common.centres import FAITH, HEART, POWER, TRADE, WATER, CentreKind
 from townkit.common.cut_lane import CutLane, few_free_places
 from townkit.common.find_heart import FindHeart
 from townkit.common.households import Craft, Emission, Households, households
 from townkit.common.strips import Strips
 from townkit.common.take_plot import Buys, TakePlot
+from townkit.common.walking import Errand, Walking
 from townkit.common.wear import Material
 from townkit.common.wear_road import Wayfarers, WearRoad
 from townkit.common.widen_street import WidenStreet, busy_streets
@@ -38,8 +40,13 @@ from .scenario import Scenario
 
 __all__ = [
     "CROSSING",
+    "FAITH",
     "FLOW",
+    "HEART",
+    "POWER",
     "SHORE",
+    "TRADE",
+    "WATER",
     "WATERWAY",
     "Aim",
     "Arrivals",
@@ -48,6 +55,7 @@ __all__ = [
     "BuildHouse",
     "Buys",
     "Capability",
+    "CentreKind",
     "Climate",
     "Clock",
     "Context",
@@ -59,6 +67,7 @@ __all__ = [
     "Dated",
     "Effect",
     "Emission",
+    "Errand",
     "Era",
     "Feature",
     "Field",
@@ -88,6 +97,7 @@ __all__ = [
     "Strips",
     "TakePlot",
     "Unit",
+    "Walking",
     "Wayfarers",
     "WayIn",
     "WaysByLand",

@@ -18,6 +18,7 @@ from typing import Any, get_args
 
 from townkit import author
 from townkit.common.beginning import SENTENCES
+from townkit.common.centres import CentreKind
 from townkit.common.fields import fields_of_every_town
 from townkit.kernel.capabilities import Capability
 from townkit.kernel.hints import in_words
@@ -49,7 +50,7 @@ A pattern to copy: `tests/author/hamlet.py`.
 
 PARTS: dict[str, tuple[object, ...]] = {
     "A scenario": (author.Scenario, author.MapSize),
-    "A culture": (author.Culture, author.changed, author.Material),
+    "A culture": (author.Culture, author.changed, author.Material, author.Walking, author.Errand),
     "Who is there": (
         ActorSort,
         author.Wayfarers,
@@ -115,6 +116,10 @@ def about_class(cls: type, described: Collection[object]) -> str:
             f"- weighs also `{one.name}`, {plain(one.weight)} if `needs` does not say: {one.meaning}. "
             f'Its name for readers: "{one.measures}"'
             for one in cls.own
+        ]
+        lines += [
+            f"- weighs also the field `{name}`, {plain(weight)} if `needs` does not say"
+            for name, weight in cls.by_default.items()
         ]
         lines += [f"- sentences may name {{{name}}}: {meaning}" for name, meaning in cls.quotes.items()]
     if not issubclass(cls, ActorSort | Project):
@@ -220,7 +225,12 @@ def about_fields() -> str:
     for field in fields_of_every_town():
         if field.name == names[type(field)][0]:
             low, high = field.runs
-            of_land = [word for word in author.__all__ if getattr(author, word) in field.requires]
+            of_land = [
+                word
+                for word in author.__all__
+                if getattr(author, word) in field.requires
+                and not isinstance(getattr(author, word), CentreKind)
+            ]
             needs = (
                 f". Needs {', '.join(of_land)}" if of_land else ". Needs a centre" if field.requires else ""
             )
@@ -237,12 +247,18 @@ def about_fields() -> str:
 
 def about_capabilities() -> str:
     lines = ["## What a site can have\n", "For `site.has(...)`."]
+    centres = [
+        "## Kinds of centre\n",
+        "For `Errand(to=...)`. The fields `near.trade` and `walk.trade` are of one.",
+    ]
     for name in author.__all__:
         one = getattr(author, name)
         if isinstance(one, Capability):
-            lines.append(f"- {name}: '{one.name}', {one.meaning}")
+            (centres if isinstance(one, CentreKind) else lines).append(
+                f"- {name}: '{one.name}', {one.meaning}"
+            )
     lines.append(f"`site.climate` is {in_words(author.Climate)}.")
-    return "\n".join([*lines, ""])
+    return "\n".join([*lines, "", *centres, ""])
 
 
 def about_sentences() -> str:

@@ -170,6 +170,8 @@ class Project[Option](Parameters, ABC):
     )
 
     own: ClassVar[tuple[Column, ...]] = ()
+    by_default: ClassVar[Mapping[str, float]] = {}
+    """Fields it weighs if `needs` does not say, with their weights. It may be a guess."""
     quotes: ClassVar[Mapping[str, str]] = {}
     """What its sentences may name in braces, such as `{one}`, each with what it is. `facts` gives these."""
 
@@ -248,7 +250,8 @@ class Project[Option](Parameters, ABC):
     @cached_property
     def weights(self) -> Weights:
         """Of the columns and the fields together."""
-        return Weights(str(self), {one.name: one.weight for one in self.own} | dict(self.needs))
+        columns = {one.name: one.weight for one in self.own}
+        return Weights(str(self), columns | dict(self.by_default) | dict(self.needs))
 
     @property
     def stages(self) -> tuple["Project[Any]", ...]:

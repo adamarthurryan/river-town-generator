@@ -8,9 +8,12 @@ from packs.sites import river
 from townkit.author import Craft, Culture, Households, Scenario, changed
 from townkit.author.culture import parts_of
 from townkit.author.scenario import begin_town, put_together
+from townkit.common.centres import HEART
+from townkit.common.centres import TRADE as TRADE_CENTRE
 from townkit.common.households import Household
 from townkit.common.kinds import Building
 from townkit.common.take_plot import TakePlot
+from townkit.common.walking import Errand, Walking
 from townkit.kernel.params import parameters_of
 from townkit.kernel.reasons import Reason
 from townkit.model.turn import Run
@@ -60,6 +63,16 @@ def test_what_a_function_made_is_found_by_its_name(people: Culture) -> None:
     assert people.find(Craft, "fisher").title == "Fishing family"
     with pytest.raises(LookupError, match="Did you mean 'fisher'"):
         people.find(Craft, "fishr")
+
+
+def test_how_people_walk_is_changed_as_the_rest() -> None:
+    trade = Errand(to=TRADE_CENTRE, often=0.5)
+    people = Culture(name="walkers", materials=(TIMBER,), walking=Walking(errands=(Errand(to=HEART), trade)))
+    before = people.walking
+    people.change(trade, often=1.0)
+    assert [errand.often for errand in people.walking.errands] == [1.0, 1.0]
+    assert people.walking is not before
+    assert trade.often == 0.5
 
 
 def test_a_change_is_checked_as_the_first_number_was(people: Culture) -> None:

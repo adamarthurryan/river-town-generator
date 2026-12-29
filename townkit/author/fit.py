@@ -3,7 +3,7 @@ line of the pack where the thing was made, and the next is looked for. What is n
 know, is a note."""
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 
 from townkit import author
 from townkit.common.centres import CentreKind
@@ -11,6 +11,7 @@ from townkit.common.comers import ways_of_routes
 from townkit.common.households import Craft, Emission, Households
 from townkit.common.plot_form import PlotForm
 from townkit.common.take_plot import TakePlot
+from townkit.common.walking import Walking
 from townkit.common.wear_road import Wayfarers
 from townkit.ground.field import Field
 from townkit.ground.site import Land, MapSize
@@ -22,6 +23,7 @@ from townkit.kernel.world import World
 from townkit.model.fields import Emitted, Weights
 from townkit.model.times import Course
 
+from .culture import parts_of
 from .scenario import Parts, Scenario
 
 SEEDS = (1, 2, 3)
@@ -36,6 +38,7 @@ def check_fit(parts: Parts) -> list[Land]:
     parts.wear.check_materials(parts.sorts)
     check_who_is_there(parts)
     check_plot_forms(parts)
+    check_walking(parts)
     check_crafts(parts)
     check_needs(parts)
     lands = [coarse_land(parts.scenario, seed) for seed in SEEDS]
@@ -64,6 +67,20 @@ def check_plot_forms(parts: Parts) -> None:
             "share one. Make it once, as in `STRIPS = Strips(...)`, and give that to each `form`"
         )
         refuse(ValueError(text), spot_of(other))
+
+
+def check_walking(parts: Parts) -> None:
+    """Fields and projects that read the traffic or the walks must see the same, or paving would follow
+    other walks than those that people weigh."""
+    for one in parts_of(tuple(parts.sorts)):
+        for name, given in ((part.name, getattr(one, part.name)) for part in fields(one)):
+            if isinstance(given, Walking) and given is not parts.culture.walking:
+                text = (
+                    f"{one}: its `{name}` is another `Walking` than that of {parts.culture}. All of a people "
+                    "walk alike: make it once, as in `WALKING = Walking(...)`, and give that to the culture "
+                    "and to each `walking`"
+                )
+                refuse(ValueError(text), spot_of(one))
 
 
 def crafts_of(parts: Parts) -> list[Craft]:

@@ -146,6 +146,14 @@ MISTAKES: dict[str, tuple[tuple[Swap, ...], str, tuple[str, ...]]] = {
         "form=Strips(),",
         ("a second plot form", "Make it once"),
     ),
+    "another way of walking": (
+        (
+            ("worn=", "walking=Walking(), worn="),
+            ("    WearRoad,\n", "    Walking,\n    WearRoad,\n"),
+        ),
+        "house=BuildHouse(",
+        ("its `walking` is another `Walking` than that of the culture 'ford_people'", "make it once"),
+    ),
     "a condition that there is not": (
         (('condition="trade"', 'condition="trad"'),),
         "routes=(Route(",
@@ -244,8 +252,11 @@ def test_a_planted_mistake_is_told_with_its_line(name: str, plant: Plant) -> Non
     assert line_of(findings).startswith(line)
     assert not [one for one in says if one not in findings.refusals[0].text], str(findings)
     assert findings.stopped == (name in STOPPING)
-    # The same thing is not told twice, but four roads of one line are four.
-    assert len(findings.refusals) == 1 or name == "a route that no way in can take"
+    # The same thing is not told twice, but four roads of one line are four, and two houses are two.
+    assert len(findings.refusals) == 1 or name in (
+        "a route that no way in can take",
+        "another way of walking",
+    )
 
 
 ISLAND = (

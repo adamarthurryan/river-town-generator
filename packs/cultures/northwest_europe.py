@@ -134,8 +134,9 @@ def culture(site: Site) -> Culture:
                 "Netherby",
             ),
             way=WearRoad(because="The easiest way from {one} to {other}"),
-            # The usual -2.2 left some hearts in a wet meadow, with the houses on dry land beyond.
-            halt=FindHeart(because=halt, needs={"wet": guess(-4.0)}),
+            # The usual -1.1 left some hearts in a wet meadow, with the houses on dry land beyond. It was -2.2
+            # for wet ground, which is 1 where a point floods, and `flood` is 2 there.
+            halt=FindHeart(because=halt, needs={"flood": guess(-2.0)}),
         ),
         Households(
             name="household",

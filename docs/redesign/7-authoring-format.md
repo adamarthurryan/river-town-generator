@@ -75,8 +75,12 @@ from . import projects                                   # what only this cultur
 
 
 STRIPS = Strips(width=(7, 12.5), depth=(28, 44))           # one form, for all who settle here
-HOUSE = BuildHouse(form=FrontHouse(), material='timber', because='Built again')
-TANNERY = BuildHouse(form=FrontHouse(), material='timber', use='tannery', because='The tannery is built again')
+WALKING = Walking(errands=(                                 # where they go each day, and how often: the traffic
+    Errand(to=HEART), Errand(to=TRADE, often=guess(0.5)), Errand(to=FAITH, often=guess(0.15)),
+))                                                          # one for all of a people, as the plot form
+HOUSE = BuildHouse(form=FrontHouse(), material='timber', walking=WALKING, because='Built again')
+TANNERY = BuildHouse(form=FrontHouse(), material='timber', use='tannery', walking=WALKING,
+                     because='The tannery is built again')
 
 
 def culture(site: Site) -> Culture:
@@ -87,6 +91,7 @@ def culture(site: Site) -> Culture:
             Material(name='stone', rock='stone', carry=900, rich=1.5, lasts=(250, 500), left=(40, 150)),
         ),
         worn='Worn out',
+        walking=WALKING,
     )
 
     of_tanner = {'water': 2.4, 'near.trade': 1.5, 'steepness': -9.0}
@@ -112,7 +117,8 @@ def culture(site: Site) -> Culture:
     c.add(Households(name='household', title='household', crafts=(tanner,), home=home))
 
     lane = CutLane(needs={'near.heart': guess(3.0)}, because='A lane into the backland')
-    widen = WidenStreet(widths=(2.6, 4.4, 6.2, 8), because='So many passed that the street was widened')
+    widen = WidenStreet(widths=(2.6, 4.4, 6.2, 8), walking=WALKING,
+                        because='So many passed that the street was widened')
     c.add(Body(name='commune', title='households together', aims=(
         Aim(name='frontage', project=lane, when=few_free_places(home, lane), patience=guess(3)),
         Aim(name='paving', project=widen, when=busy_streets(widen), patience=guess(2)),

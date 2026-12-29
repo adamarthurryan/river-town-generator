@@ -1,8 +1,12 @@
 """Travellers stop where their ways meet, and that becomes the heart of the town.
 
 They look along the roads, near what drew them here, such as a ford. The best place is busy, level, dry and
-not far from there. It keeps off the water. It is a place on a road, so it is there before any house is.
+not far from there. Dry is the field `flood`, which homes weigh too. It keeps off the water. It is a place on
+a road, so it is there before any house is.
 """
+
+from collections.abc import Mapping
+from typing import ClassVar
 
 import numpy as np
 import shapely
@@ -40,18 +44,16 @@ class FindHeart(Project[Place]):
         ),
         Column("slope", guess(-14.0), "metres up for each metre along", "Slope of the ground", PERCENT),
         Column(
-            "wet",
-            guess(-2.2),
-            "1 if it floods now and then",
-            "Whether it floods now and then (1 if so, 0 if not)",
-        ),
-        Column(
             "bluff",
             guess(1.2),
             "1 if a height that stands out is near",
             "Whether a height that stands out is near (1 if so, 0 if not)",
         ),
     )
+
+    # A point is its own front and middle, so where it floods, `flood` is 2. The old weight of wet ground was
+    # -2.2, for 1 where it floods.
+    by_default: ClassVar[Mapping[str, float]] = {"flood": guess(-1.1)}
 
     within: float = param(guess(260.0), "m", "how far from what draws people here they stop", least=0)
     dry: float = param(guess(33.0), "m", "how far from open water, or more", least=0)
@@ -90,7 +92,6 @@ class FindHeart(Project[Place]):
             "passing": passing,
             "away": away,
             "slope": ground.slope[cells],
-            "wet": ground.wet[cells],
             "bluff": in_sight,
         }
         return Options(spots, Places(spots, facing=facing), own)

@@ -43,7 +43,10 @@ class Steepness(Field):
 
 class Flood(Field):
     name: str = "flood"
-    meaning: str = "0 on dry land, 1 if the front or the middle of the place floods, 2 if both do"
+    meaning: str = (
+        "0 on dry land, 1 if the front or the middle of the place floods, 2 if both do. A point, such as a "
+        "spot on a road, is its own front and middle: 2 if it floods"
+    )
     low: str = "Dry"
     high: str = "Floods"
     measures: str = "Parts of the place that flood, its front and its middle"

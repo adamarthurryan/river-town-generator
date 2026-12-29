@@ -13,6 +13,7 @@ run.to_the_end()
 
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
+from functools import partial
 
 from townkit.common.beginning import SENTENCES, begin, bring_people
 from townkit.common.consequences import IN_A_TOWN
@@ -113,7 +114,7 @@ class Parts:
             sorts=self.sorts,
             fields=self.fields,
             consequences=IN_A_TOWN,
-            noted=(count_traffic,),
+            noted=(partial(count_traffic, walking=self.culture.walking),),
             watcher=watcher,
         )
 
@@ -138,7 +139,7 @@ def put_together(scenario: Scenario) -> Parts:
     shocks = tuple(named_after(context.name, shock) for shock in context.shocks)
     processes = tuple(named_after(site.name, process) for process in site.processes)
     sorts = culture.actors()
-    fields = [*fields_of_every_town(), *site.own_fields()]
+    fields = [*fields_of_every_town(walking=culture.walking), *site.own_fields()]
     fields += emitted_fields(sorts, [field.name for field in fields])
     return Parts(
         scenario=scenario,
