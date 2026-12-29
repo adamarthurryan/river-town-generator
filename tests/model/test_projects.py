@@ -396,6 +396,9 @@ def test_what_all_projects_of_a_people_need_is_known_before_a_town_is_grown() ->
         "household.chapel.step",
         "household.chapel.done",
         "household.chapel.given_up",
+        # Every people's households want a way out, in the common words.
+        "household.way_out",
+        "household.way_out.left",
     }
 
 

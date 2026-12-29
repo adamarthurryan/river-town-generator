@@ -8,8 +8,9 @@
 
 **Who wants what.** Whoever holds the aim, such as the commune, wants the ground back for the plough. **Among
 which options.** A street that nobody lives on, that no household walks along on its errands and no traveller
-takes, `streets` years after it was laid; and a plot that nobody has lived on for `plots` years. **How.** The
-street ends; or the plot ends, with whatever still stands on it. Each in an act of its own.
+takes, and that is no house's only way out of the town (`would_cut_off`), `streets` years after it was laid;
+and a plot that nobody has lived on for `plots` years. **How.** The street ends; or the plot ends, with
+whatever still stands on it. Each in an act of its own.
 
 This is the old generator's `abandon`, which looked every 15 years for lanes nobody built on for 55 years, and
 the end of `vacant`, in which a plot that the plague emptied went back to open ground after 90. The old
@@ -37,12 +38,13 @@ from .comers import travellers_on
 from .households import fall_with_their_houses, house_on
 from .kinds import Compound, Plot, Road
 from .walking import ON_FOOT, Walking
+from .way_out import REACH, would_cut_off
 
 
 class BackToField(Project[Road | Plot]):
     """A street that nobody uses, or a plot that has stood empty for long, goes back to field."""
 
-    seldom_set: ClassVar[tuple[str, ...]] = ("takes",)
+    seldom_set: ClassVar[tuple[str, ...]] = ("takes", "reach")
 
     name: str = "back_to_field"
     left: str
@@ -53,6 +55,9 @@ class BackToField(Project[Road | Plot]):
     plots: float = param(guess(90.0), "years", "that a plot nobody lives on is kept", least=0)
     walking: Walking = ON_FOOT
     takes: float = param(guess(0.5), "years", "to plough it in", least=0)
+    reach: float = param(
+        guess(REACH), "m", "a street is kept that is the only way out of a house so near it", least=0
+    )
 
     @property
     def reads(self) -> tuple[View[Any], ...]:
@@ -71,6 +76,8 @@ class BackToField(Project[Road | Plot]):
             if travellers_on(ask, road) > 0 or road.passing:
                 continue
             if float(np.max(walkers[ground.cells_along(road.geom)], initial=0)) > 0:
+                continue
+            if would_cut_off(ask, road, self.reach):
                 continue
             found.append(road)
         found += [

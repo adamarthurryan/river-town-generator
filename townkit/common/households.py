@@ -132,12 +132,12 @@ class Households(ActorSort):
             super().check_names()
 
     def every_aim(self) -> tuple[Aim, ...]:
-        """A home for those without a craft, one for each craft, a house for whoever has only the plot, and
-        what is in `aims`."""
+        """A home for those without a craft, one for each craft, a house for whoever has only the plot, a way
+        out for whoever is cut off from the streets, and what is in `aims`."""
         found = homes_and_houses(self.home, None, self.patience, self.way, self.way_margin)
         for craft in self.crafts:
             found += homes_and_houses(craft.home, craft, craft.patience, craft.way, craft.way_margin)
-        return (*found, *self.aims)
+        return (*found, way_out(), *self.aims)
 
     def find_craft(self, name: str) -> Craft:
         for craft in self.crafts:
@@ -182,6 +182,15 @@ def homes_and_houses(
         when = better_behind(home, way, craft, margin)
         aims.append(Aim(name=f"way{whose}", project=way, when=when, patience=patience))
     return aims
+
+
+def way_out() -> Aim:
+    """The want that the households of every people have, whatever their pack says: a way out of the town
+    from a house that no street reaches. Its words and numbers are those of `way_out.WAY_OUT`."""
+    # Here and not at the top, for a way out knows households.
+    from .way_out import WAY_OUT
+
+    return Aim(name="way_out", project=WAY_OUT, when=WAY_OUT.when, patience=WAY_OUT.patience)
 
 
 class WithoutHome(Cause):

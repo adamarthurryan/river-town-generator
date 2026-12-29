@@ -142,6 +142,8 @@ Today each of these is handled where the trouble was caused. `losses.py` is 180 
 
 In B the land takes the ground and that is all it does. The wants arise from the state that is left, whoever left it so, and the same projects answer them every time. The four known faults are then not four bugs but one missing want each. Rebuilding "only if there is still a reason, and someone to pay" (sprint 1b, task 4) is the same thing seen from the other side: a want lasts while its cause lasts.
 
+The first is built (task 4.11): `townkit/common/way_out.py`. Its cause measures the town every turn, its project answers it, and `Households.every_aim` gives it to every people, so no pack can forget it. What building it showed: such a want is met in the same turn only if what cut the house off came before people looked round (nature, fire, the times). Where a people's own act would cut a house off, the actor should not do it: the commune does not give a street back to field if it is a house's only way out.
+
 ## What comes out of the model, not out of extra code
 
 **Growth by cause.** Newcomers are actors who want a living. Things in the town offer livings (a market, a port, a court, a craft's share of custom). The context says how many people are looking. The town's size follows. This is sprint 1b, and in B it needs no special place: it is a want and a project like any other.

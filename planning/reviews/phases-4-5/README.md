@@ -67,3 +67,15 @@ Decisions taken on the way are marked **taken, to confirm**. Each says what was 
 - **Proposed, not done:** measure again the weight of traffic in land value (0.2, set in 4.5 from towns without trade). With trade the same working would give less. Best done with the market (5.1) and value from a busy point.
 - Left to phase 5: events, walls and what households weigh of them, fire. Left to 5.6: the tradition `waterside`, whose crafts weigh `landing` of the harbour. The dry valley needed nothing more.
 - **Odd:** three of eight towns are called Aldhythe. The old lists have twelve first pieces and four last ones at a river.
+
+### 4.11 A way out, the first want that is always there
+
+- Picture: `looks/ways-out-1-1750.png`, made by `ways_out.py rivertown --picture 1 1750 --floods` in this folder. **It is the river town with floods that take pieces of the bank by the ford**, which the old town had not; their numbers are made up, to try the want in a whole town. The river has grown wide by the ford. The three ways out that households laid are red: on the west bank by the ford, and south of it on the east bank.
+- Ported from the old generator: after a loss, "households together" laid a street from what was cut off to the rest of the town, and a house with no street within 14 m was given up. Here the want is asked every turn, whatever cut the house off.
+- Today's towns lose no way out: the rule `ways_out` found nothing before and nothing after, in seeds 1 to 8 of the river town and of the small town of dead ends. No way was laid, and the towns are the same.
+- With the floods, seeds 1 to 8: without the want, 51 houses in four towns had no way out (44 in seed 1). With it, none; eight ways were laid, and two households left where none could be.
+- **Taken, to confirm:** the household that is cut off lays the way, not the commune ("households together" in the old). Where no way can be laid (over water, or more than 300 m of level going) it leaves the town, as the old code gave up the house.
+- **Taken, to confirm:** every people's households have this want, and no pack can leave it out or change its words. So nothing new is written in a pack.
+- **Taken, to confirm:** the commune does not give a street back to field if it is somebody's only way out. Otherwise the house would wait a turn for its way, and the rule counts that. It is also the old fault `abandoned`.
+- **Found, not mended:** a flood whose piece meets the water along a line stops the town, in `townkit/ground/ground.py` (`GroundChange._from`). Seeds 2 and 8 with floods did. The script leaves such floods out. It is a one-line mend outside this task.
+- Left for 5.8: churches and halls cut off from the streets. Nobody lays a way to them yet, though the rule asks it.
