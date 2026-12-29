@@ -37,11 +37,19 @@ SENSELESS = {
     'roman-grid': {'church': 'as in the river town'},
 }
 
+# The same for the new generator, by its scenarios in packs/scenarios/ (`sense.py --new`). Its fields are read when a place is chosen, and chance is what was left that day.
+SENSELESS_NEW = {
+    'medina': {'funduq': 'a compound chooses among 1 to 37 sites, and the price of the houses it must buy decides most choices, not its fields. The old chose among all free places',
+               'mosque': 'as the funduq. Density and sanctity pull against each other too, as in the old towns',
+               'hammam': 'as the funduq. The old one did no better either',
+               'great_mosque': 'one in a town, chosen among 1 to 3 sites, by price. The old one did no better either'},
+}
 
-def senseless(scenario, rows):
-    """What the list does not say about the agents of a batch, as lines of text."""
+
+def senseless(scenario, rows, new=False):
+    """What the list does not say about the agents of a batch, as lines of text. `new`: a scenario of the new generator."""
     from sense import verdicts
-    found = verdicts(rows); listed = SENSELESS.get(scenario, {})
+    found = verdicts(rows); listed = (SENSELESS_NEW if new else SENSELESS).get(scenario, {})
     return [f'new: {a} does no better than chance' for a, v in found.items() if v == 'no' and a not in listed] + [f'listed in known.py, but {a} {"beats chance" if a in found else "has no place in these towns"}' for a in listed if found.get(a, 'yes') == 'yes']
 
 

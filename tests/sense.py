@@ -2,6 +2,7 @@
 
     python tests/sense.py harbour 1-8             seeds 1 to 8 of scenarios/harbour.toml
     python tests/sense.py rivertown 1-8 --dull    the same with no events, and trades that do not care where they are
+    python tests/sense.py rivertown 1-8 --new     packs/scenarios/rivertown.py, of the new generator (see "towns of the new generator" below)
 
 For each agent and each of its needs, the mean of that field over the agent's places in a grown town is set beside the mean over as many places drawn at random,
 DRAWS times. The batch is judged as a whole, never one town. The agents and their needs come from the scenario, so a new agent is covered by itself.
@@ -208,7 +209,57 @@ def table(rows):
     return out
 
 
+# ---- towns of the new generator
+# Its projects keep no list of free places for later, but a `Watcher` is shown every choice as it is made: all that was left to choose from, and the fields at each as they
+# were weighed. So chance is what the old tool takes it to be (any place that was left that day), and the same `read` and `judge` follow. Two things differ, for the
+# fields are read when the place is chosen, not at the end. What an agent gives off, and its people, are not in them yet, so nothing has to be taken out, and kin are
+# what was there before. And what the town did round a place later is not seen. Households are judged too: each chose from the places left that day, as a trade did.
+# Where households weigh a field by their means, rich for and poor against, each choice is read in the direction of its own weight, and the weight is the mean of its size.
+def new_agent(attempt):
+    """The agent that a choice gave a place of its own, or None: a household or a craft that took a home, or a body that founded a compound of a kind."""
+    from townkit.common.found_compound import FoundCompound
+    from townkit.common.households import FindHome
+    project = attempt.table.project
+    if isinstance(project, FoundCompound): return project.name if project.name != 'found_compound' else project.title.lower().replace(' ', '_')
+    if isinstance(project, FindHome): return attempt.want.aim.name.partition('.')[2] or attempt.want.actor.sort.name.rpartition('.')[2]
+    return None
+
+
+def new_views(name, seed):
+    """A `View` for each agent of a town of the new generator, from every choice that was carried out, or no views and why it gave no town."""
+    from townkit.author.growing import NotGrownError, grow, sound_scenario
+    from townkit.ground.field import Field
+    from townkit.model.pursue import Watcher
+    made = defaultdict(list)                                                     # agent: [(fields, weights, values of what was left, the one chosen)]
+
+    class Choices(Watcher):
+        def tried(self, attempt):
+            if attempt.best is None or attempt.given_up is not None or (agent := new_agent(attempt)) is None: return
+            s = attempt.best.scores; on = [i for i, m in enumerate(attempt.table.measures) if isinstance(m, Field) and s.names[i] != 'taste']
+            w = s.weights[on]; made[agent].append((tuple(s.names[i] for i in on), abs(w), (s.values[:, on] * np.sign(w)).T.astype('f4'), attempt.best.place))
+    try: sc = sound_scenario(name); grow(sc, seed, sc.last, Choices())
+    except NotGrownError as why: return None, str(why)
+    out = {}
+    for agent, got in made.items():
+        names = got[0][0]; got = [g for g in got if g[0] == names]; sizes = [g[2].shape[1] for g in got]; first = np.cumsum([0, *sizes])
+        out[agent] = View(dict(zip(names, np.mean([g[1] for g in got], 0))), np.hstack([g[2] for g in got]).astype(float), np.zeros((first[-1], 2)),
+                          np.array([a + g[3] for a, g in zip(first, got)]), [np.arange(a, a + n) for a, n in zip(first, sizes)], np.arange(first[-1]), {})
+    return out, None
+
+
+def one_new(name, seed):
+    v, why = new_views(name, seed); return (None, why) if v is None else (read(v, seed), None)
+
+
+def batch_new(name, seeds):
+    with ProcessPoolExecutor() as pool: got = list(zip(seeds, pool.map(one_new, [name] * len(seeds), seeds)))
+    return [r for _, (r, _) in got if r is not None], [(s, why) for s, (r, why) in got if r is None]
+
+
 if __name__ == '__main__':
     from report import seeds
     ask = argparse.ArgumentParser(description=__doc__.split('\n')[0]); ask.add_argument('scenario'); ask.add_argument('seeds', nargs='+'); ask.add_argument('--dull', action='store_true', help='no events, and trades that do not care where they are')
-    a = ask.parse_args(); readings, lost = batch(a.scenario, seeds(a.seeds), a.dull); print('\n'.join([*(f'Seed {s} gave no town: {why}' for s, why in lost), f'{len(readings)} towns', *table(judge(readings))]))
+    ask.add_argument('--new', action='store_true', help='a scenario of the new generator, in packs/scenarios/')
+    a = ask.parse_args()
+    if a.new and a.dull: sys.exit('--dull is for the old generator only')
+    readings, lost = batch_new(a.scenario, seeds(a.seeds)) if a.new else batch(a.scenario, seeds(a.seeds), a.dull); print('\n'.join([*(f'Seed {s} gave no town: {why}' for s, why in lost), f'{len(readings)} towns', *table(judge(readings))]))
