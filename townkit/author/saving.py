@@ -12,6 +12,7 @@ from townkit.common.comers import Comers
 from townkit.common.countryside import Countryside
 from townkit.common.households import Households
 from townkit.common.kinds import Heart
+from townkit.common.widen_street import street_widths
 from townkit.ground.land_rows import currents, land_rows
 from townkit.kernel.export import Json, Row, save
 from townkit.kernel.records import coordinates
@@ -54,6 +55,7 @@ def meta_of(run: Run, parts: Parts) -> Row:
         "country": {"ground": parts.site.climate},
         "water": parts.site.water_name,
         "trades": trades,
+        "widths": list(street_widths(run.sorts)),
         "closing": "",
     }
 

@@ -66,6 +66,10 @@ class Craft(Parameters):
     patience: float = param(
         guess(0.5), "years", "how long such a household goes on without a place", least=0.01
     )
+    way: Project[Any] | None = None
+    """A lane of their own, `CutLane(weighs_as=home, ...)`, which they cut to ground that suits them if no
+    free place does as well by `way_margin`. Without it they take what is free."""
+    way_margin: float = param(guess(0.8), "points", "how much better ground behind must suit them")
 
 
 class Households(ActorSort):
@@ -75,6 +79,10 @@ class Households(ActorSort):
     """How those without a craft come by a place to live: a `TakePlot`."""
     crafts: tuple[Craft, ...] = ()
     patience: float = param(guess(0.5), "years", "how long a household goes on without a home", least=0.01)
+    way: Project[Any] | None = None
+    """As for a craft: a lane that those without a craft cut for themselves. Most peoples have none, and
+    leave lanes to a body that wants `frontage`."""
+    way_margin: float = param(guess(0.8), "points", "how much better ground behind must suit them")
     few_rich: float = param(
         guess(2.2), "power", "how much rarer the rich are than the poor. At 1 all means are alike", least=0.1
     )
@@ -88,9 +96,9 @@ class Households(ActorSort):
     def every_aim(self) -> tuple[Aim, ...]:
         """A home for those without a craft, one for each craft, a house for whoever has only the plot, and
         what is in `aims`."""
-        found = homes_and_houses(self.home, None, self.patience)
+        found = homes_and_houses(self.home, None, self.patience, self.way, self.way_margin)
         for craft in self.crafts:
-            found += homes_and_houses(craft.home, craft, craft.patience)
+            found += homes_and_houses(craft.home, craft, craft.patience, craft.way, craft.way_margin)
         return (*found, *self.aims)
 
     def find_craft(self, name: str) -> Craft:
@@ -100,8 +108,11 @@ class Households(ActorSort):
         raise LookupError(not_known(f"{self}: the craft", name, [craft.name for craft in self.crafts]))
 
 
-def homes_and_houses(home: Project[Any], craft: Craft | None, patience: float) -> list[Aim]:
-    """What those of one craft want for themselves, or those without any: `home.tanner`, `house.tanner`."""
+def homes_and_houses(
+    home: Project[Any], craft: Craft | None, patience: float, way: Project[Any] | None, margin: float
+) -> list[Aim]:
+    """What those of one craft want for themselves, or those without any: `home.tanner`, `house.tanner`, and
+    `way.tanner` if they cut a lane of their own."""
     whose = f".{craft.name}" if craft else ""
     aims = [Aim(name=f"home{whose}", project=home, when=WithoutHome(craft=craft), patience=patience)]
     if isinstance(home, FindHome):
@@ -109,6 +120,14 @@ def homes_and_houses(home: Project[Any], craft: Craft | None, patience: float) -
         aims.append(
             Aim(name=f"house{whose}", project=house, when=WithoutHouse(craft=craft), patience=patience)
         )
+    if way is not None:
+        # Here and not at the top, for a lane knows households: who seeks a home, and where they live.
+        from .cut_lane import CutLane, better_behind
+
+        if not isinstance(way, CutLane):
+            raise TypeError(f"the way of {craft.name if craft else 'households'} must be a `CutLane`")
+        when = better_behind(home, way, craft, margin)
+        aims.append(Aim(name=f"way{whose}", project=way, when=when, patience=patience))
     return aims
 
 

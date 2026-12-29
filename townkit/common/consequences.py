@@ -31,6 +31,7 @@ from townkit.ground.shapes import GRID, polygons_of
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import NOT_BY_HAND, Transaction
 from townkit.kernel.params import Parameters, guess, param
+from townkit.kernel.reasons import Reason
 from townkit.kernel.records import Record
 from townkit.kernel.views import View, view
 from townkit.kernel.world import World
@@ -125,8 +126,20 @@ class InATown(Parameters):
             if works.geom.intersects(gone):
                 self.what_is_left(tx, works, gone)
 
-    def what_is_left(self, tx: Transaction, thing: Record[Any], gone: BaseGeometry) -> list[Record[Any]]:
-        """The thing itself if it goes on, the pieces that replace it, or nothing."""
+    def cut_through(self, tx: Transaction, band: BaseGeometry, why: Reason | None = None) -> None:
+        """A way is made through this ground. Plots, and what stands on them, go on or end by the rules above.
+        Streets, yards and works are left alone: whoever makes the way goes round them, or gives up."""
+        hit = [thing for kind in (Plot, Building) for thing in tx.ask.near(kind, band, 0)]
+        left = {thing.id: self.what_is_left(tx, thing, band, why) for thing in hit}
+        for house in tx.ask.standing(Building):
+            if left.get(house.plot) == []:
+                tx.end(house, why)
+
+    def what_is_left(
+        self, tx: Transaction, thing: Record[Any], gone: BaseGeometry, why: Reason | None = None
+    ) -> list[Record[Any]]:
+        """The thing itself if it goes on, the pieces that replace it, or nothing. What ends, ends for `why`,
+        or for the reason of the act."""
         shape = thing.geom
         rest = shapely.difference(shape, gone, grid_size=GRID)
         if isinstance(shape, Polygon):
@@ -139,9 +152,9 @@ class InATown(Parameters):
         elif isinstance(shape, LineString) and not isinstance(thing, ONLY_WHOLE):
             lines = [line for line in shapely.get_parts(rest).tolist() if line.length >= self.shortest]
             if lines:
-                tx.end(thing)
+                tx.end(thing, why)
                 return [the_same_along(tx, thing, line) for line in lines]
-        tx.end(thing)
+        tx.end(thing, why)
         return []
 
     # ---- What is built
@@ -184,6 +197,10 @@ class InATown(Parameters):
         if len(cohorts) != 1:
             raise ValueError(f"{len(cohorts)} peoples live here, and newcomers must know which they join")
         come(world, tx, cohorts[0], newcomers.count)
+
+
+IN_A_TOWN = InATown()
+"""The rules with the numbers they have if nothing else is said."""
 
 
 def the_same_along(tx: Transaction, thing: Record[Any], line: LineString) -> Record[Any]:

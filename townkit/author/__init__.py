@@ -10,12 +10,14 @@ write fields and processes. What a culture needs to write a project of its own c
 
 from townkit.common.arrivals import Arrivals, Growth
 from townkit.common.build_house import BuildHouse, FrontHouse
+from townkit.common.cut_lane import CutLane, few_free_places
 from townkit.common.find_heart import FindHeart
 from townkit.common.households import Craft, Households, households
 from townkit.common.strips import Strips
 from townkit.common.take_plot import TakePlot
 from townkit.common.wear import Material
 from townkit.common.wear_road import Wayfarers, WearRoad
+from townkit.common.widen_street import WidenStreet, busy_streets
 from townkit.ground.features import CROSSING, FLOW, SHORE, Bluff, Crossing, Feature, Flow, Shore
 from townkit.ground.field import Field, Places, Sight, Unit, fading
 from townkit.ground.ground import Going, Ground, Layer, slope_of
@@ -52,6 +54,7 @@ __all__ = [
     "Craft",
     "Crossing",
     "Culture",
+    "CutLane",
     "Dated",
     "Effect",
     "Era",
@@ -87,12 +90,15 @@ __all__ = [
     "WayIn",
     "WaysByLand",
     "WearRoad",
+    "WidenStreet",
     "above",
     "at_least",
+    "busy_streets",
     "cell_centres",
     "cells_at",
     "changed",
     "fading",
+    "few_free_places",
     "guess",
     "happens",
     "households",

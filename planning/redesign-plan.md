@@ -17,7 +17,7 @@ Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are d
 **How the work is run:**
 
 - The tasks of a phase are done one by one, each by a subagent with the task, its "done when", the standards and the handover notes it needs as its brief. A task is not begun before those it needs are done.
-- **Whoever leads checks each task before the next begins:** reads the code, opens the pictures, and runs all four checks again. Then a handover note, a commit and a push.
+- **Whoever leads checks each task before the next begins:** reads the code and opens the pictures. The subagent runs the four checks, and the lead does not run them again (the user, Dec 29, 2026). Then a handover note, a commit and a push.
 - **Stop at each review.** Prepare what its row lists, with "For you to decide" first, in plain words, with a recommendation. Then wait. Answers go into `DECISIONS.md` if they are of direction, and into the design.
 - The design in `docs/redesign/` is a sketch. Where building shows it to be wrong, change it there and say so. Do not bend the code to fit it.
 - The old generator in `rivertown/`, `web/` and the old tests are not changed. They are the measure until phase 9.
@@ -985,6 +985,35 @@ Everything that fills a town in, short of its great events. Ported from `Town` p
 > **Measured:** `report.py rivertown 1-8 --new` in 15 s on four cores (the old one in 79 s); `compare.py --new` in 6 s; the quick set in 107 s, 1774 tests.
 >
 > **Not caught, and odd:** the pages of old and new towns have maps of another width (the window is fitted to each batch), so compare them by the scale bar. New roads are all of grade 0, and so drawn as thin as lanes, here and in the viewer. A town grown until 1200 lists in `layers` the eras of later years too (cannon in 1620); the report and the viewer show them past the end. The guesses of a craft's house, which copies that of the household, are listed twice.
+
+> **Handover, 4.1.** Lanes, and streets widened by their traffic. The kernel was not opened.
+>
+> - **`CutLane`** (`townkit/common/cut_lane.py`) ports the old `lane()`, `cut()`, `trim` and `clear`. Its options are places on a grid of every second cell, on ground that no street reaches (`gap` 44 m to `farthest` 130 m from one), dry, not steep, `bank` 32 m from water, not on or near what stands for long (yards, halls, walls, kept works) nor within `apart` of anything. Each is read as if from the nearest street (`Places.facing` is `NEW_STREET`, which the fields take as a street made this turn), and weighed by the fields of `needs` and a column `opens`, the depth of ground it opens (to `deepest` 80 m). Those tried in a turn lie `spacing` 28 m apart. Places that cost more than `most` to reach over bare ground are left out (a view, `over_ground_to_streets`), so the same far place is not tried each turn.
+> - **Carrying out:** the cheapest way from the place to the nearest street, over plots at `plots` 3 more, round yards, halls, kept works and what stands apart at 300, over a wall at 4000. It goes on to a street on the other side if one costs less than `through` (300 m of level going). The end near the street is trimmed, and the line smoothed over `bend` 20 m. It is given up if shorter than `shortest` 35 m, over water, or near what it keeps from. Plots in a band of `cut` 3.4 m are cut back or end by `InATown.cut_through`, the general rule for what is hit (`consequences.py`); a house on such a plot ends, and those who lived there want a home again by the usual causes (tested). The lane is laid by `road_net.lay`, grade 0, joined where it meets a street. One lane is one act of one actor.
+> - **The want `frontage`** (`few_free_places(home, lane)`) is held in the north-west European pack by the commune ("households together", patience 3, a guess) and the ruler (patience 9, a guess). A plain count of free lots never lacks in a river town: some 800 are free at any time. So the cause asks how many free places suit those who seek a home (who came this year, or have none) nearly as well as the best ground behind the streets would, less `margin` 0.8 points: the worth of not having to cut a lane, after the old craft's `lane = 0.8`. It lacks when fewer than `enough` 0.75 of the seekers would find such a place. **The margin is the one number that decides how many lanes there are:** at 0 there were 95 lanes in seed 2 and the commune cut them every turn. It is a guess, for R4.a.
+> - **A craft's own lane** is `Craft.way` (also `Households.way`), a `CutLane(weighs_as=home)` that scores places by the craft's own needs, held by the cohort, for it is the craftsmen who want it. Its cause, `better_behind`, lacks when the best ground behind beats the best free place by `way_margin` 0.8. No craft comes yet (4.2), so in a whole town it is never wanted; `try rivertown --as tanner` shows it: 21 lanes in seed 1, down to the water on both banks.
+> - **What a lane keeps from** is `apart` (metres from its middle) on `Compound` and `Landmark`, set by whoever founds it. No pack sets one yet (4.3). Tested on a hand-made castle.
+> - **`WidenStreet`** (`townkit/common/widen_street.py`) and its cause `busy_streets`: a street whose traffic (`Walking.traffic`, held for the turn) has passed thresholds `busy` (5, 14, 30, the old ones) gets that grade, as a `GradeChange`; a grade never goes down. The commune holds it as `paving` (patience 2, a guess). `widths` (2.6, 4.4, 6.2, 8 m) are on the project, and go to the saved file as `meta.widths`, which the viewer reads. `look` draws each grade as wide as it is, and no thinner than 5 m.
+> - **Smaller changes:** `TakePlot.free_places` gives the free lots and empty plots with their places, for the cause. `PlotForm.every_lot` keeps the lots of each street while its line is the same, for a lane or a new grade made it work out all lots again (49 times in a town, 0.2 s each). A cause may weigh fields (`Cause.weighs`), so they are worked out for it. `look --as` and `try --as` give all comers the craft's lane too.
+>
+> **Measured** (seeds 1 to 3, to 1750; `try` finds nothing wrong by the town rules):
+>
+> | Seed | Homes | Year | Half live within | Nine in ten within | Before 4.1 (half, nine in ten) |
+> | --- | --- | --- | --- | --- | --- |
+> | 1 | 175 | 1300 | **151 m** | 348 m | 310 m, 463 m |
+> | 1 | 343 | 1750 | 242 m | 442 m | 391 m, 568 m |
+> | 2 | 175 | 1310 | **166 m** | 379 m | 317 m, 453 m |
+> | 2 | 323 | 1750 | 211 m | 429 m | 343 m, 487 m |
+> | 3 | 89 | 1300 | 118 m | 217 m | 140 m, 227 m |
+> | 3 | 172 | 1750 | 157 m | 268 m | 224 m, 355 m |
+>
+> The old town of seed 1 had half within 168 m at 177 homes. Straight-line distance from the middle of each plot to the heart, as `r3d-trial` measured. Lanes cut: by the commune 12, 17 and 5; by the ruler 8, 6 and 1. Streets widened 46, 45 and 23 times. Lanes ended 1, 5 and 4 plots and 9, 15 and 9 houses. Give-ups: 0, 13 and 0, all "the nearest street is too far" once plots are counted. A town of seed 2 grows in 14 s (7 s before); `try` of three seeds in 38 s. The quick set: 1794 tests in 111 s.
+>
+> **For 4.2 to 4.11:** a craft's lane is wanted only once crafts come (4.2). `apart` waits for a pack that founds a castle or a church (4.3). Lanes that nobody built on stay (4.6). A lane does not yet cut a road that travellers use; if one did, they wear another (handover 3.7). The causes of `frontage` keep their last comparison in a module dictionary (`cut_lane._LAST`), keyed by the identity of the views it read, for several ask for it in a turn; a view of its own would be cleaner once causes may hold views.
+>
+> **`docs/redesign/`:** in `7-authoring-format.md` the widths moved from `Culture(streets=Streets(...))` to `WidenStreet`, for it is the project that makes streets wider; `few_free_places` takes the home and the lane, for "free places that will do" is measured against the ground behind.
+>
+> **Not caught, and odd:** in seed 1, 4 of the 20 lanes (6 of 24 pieces) have nobody living on them in 1750, cut in 1265, 1270, 1405 and 1440. I did not find out why: perhaps the ground along them suits nobody better than what is free, once the lack is met by another lane in the same turn. Nothing stops the commune and the ruler from both answering one lack in a turn. In seed 2 a small group of plots sits across the river, as before.
 
 ---
 

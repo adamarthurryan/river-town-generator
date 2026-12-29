@@ -40,18 +40,19 @@ def sound_scenario(name: str, craft: str | None = None) -> Scenario:
 
 
 def all_as(scenario: Scenario, craft: str) -> Scenario:
-    """The same, but whoever comes seeks a home, and builds, as those of one craft do. It shows where they
-    would live, for so far nobody who comes takes a craft (4.2)."""
+    """The same, but whoever comes seeks a home, builds, and cuts a lane of their own, as those of one craft
+    do. It shows where they would live, for so far nobody who comes takes a craft (4.2)."""
     [people] = scenario.peoples
 
     def with_one_home(site: Site) -> Culture:
         culture = people(site)
         [households] = (one for one in culture.sorts if isinstance(one, Households))
         try:
-            home = households.find_craft(craft).home
+            chosen = households.find_craft(craft)
         except LookupError as error:
             raise WrongAskError(str(error)) from None
-        culture.change(households, home=home, crafts=())
+        given = {"home": chosen.home, "crafts": (), "way": chosen.way, "way_margin": chosen.way_margin}
+        culture.change(households, **given)
         return culture
 
     given = {"name": f"{scenario.name} as {craft}", "peoples": (with_one_home,)}

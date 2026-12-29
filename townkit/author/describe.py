@@ -59,8 +59,18 @@ PARTS: dict[str, tuple[object, ...]] = {
         author.Strips,
         author.BuildHouse,
         author.FrontHouse,
+        author.CutLane,
+        author.WidenStreet,
     ),
-    "What else they want": (author.Aim, author.Given, author.above, author.at_least, author.households),
+    "What else they want": (
+        author.Aim,
+        author.Given,
+        author.above,
+        author.at_least,
+        author.households,
+        author.few_free_places,
+        author.busy_streets,
+    ),
     "The times": (author.Context, author.Dated, author.Era, author.Growth, author.Route, author.Arrivals),
 }
 """What is described, and in which order. Of a base, what is said there is not said again below it."""

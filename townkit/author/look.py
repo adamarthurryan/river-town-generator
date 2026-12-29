@@ -10,6 +10,7 @@ import numpy as np
 
 from townkit.common.households import Household, home_of
 from townkit.common.kinds import Heart
+from townkit.common.widen_street import street_widths
 from townkit.kernel.world import World
 from townkit.model.fields import Weights
 from townkit.model.outlook import Outlook
@@ -42,7 +43,7 @@ def look(
     title = f"{scenario.name}, seed {seed}, {world.year}: {facts_of(world)}"
     if shade:
         title += f". Field '{shade.field.name}'"
-    scene = town_scene(world, title, shade=shade)
+    scene = town_scene(world, title, shade=shade, widths=street_widths(run.sorts))
     parts = [scenario.name.lower().replace(" ", "-"), str(seed), str(world.year)]
     parts += [field] if field else []
     parts += ["close"] if close else []

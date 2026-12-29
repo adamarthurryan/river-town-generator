@@ -20,6 +20,7 @@ from shapely import LineString, Point, Polygon
 
 from townkit.common.comers import Comers
 from townkit.common.kinds import Building, Heart, Plot, Road, Vacancy
+from townkit.common.widen_street import WIDTHS, grade_of
 from townkit.ground.features import Crossing
 from townkit.ground.field import Field
 from townkit.ground.ground import Ground
@@ -48,7 +49,8 @@ FIELD = ((250, 247, 235), (215, 200, 225), (165, 135, 195), (110, 70, 150), (55,
 """A field, from its least to its most."""
 
 LANE = 5.0
-"""How wide a road is drawn, in metres."""
+"""How wide a road is drawn at the least, in metres, so that a lane is seen on a whole map. A wider street is
+drawn as wide as it is."""
 STEP_UP = 4
 """Metres of height from one darker line to the next."""
 FINE = 2
@@ -87,8 +89,15 @@ class Scene:
 # ---- A town as a scene
 
 
-def town_scene(world: World, title: str, year: int | None = None, shade: Shade | None = None) -> Scene:
-    """What stands now, or what stood in an earlier year. The number of a plot is its id."""
+def town_scene(
+    world: World,
+    title: str,
+    year: int | None = None,
+    shade: Shade | None = None,
+    widths: Sequence[float] = WIDTHS,
+) -> Scene:
+    """What stands now, or what stood in an earlier year. The number of a plot is its id. A street is as wide
+    as `widths` says for its grade, then."""
     year = world.year if year is None else year
     ask = world.ask
     hearts = ask.stood_in(Heart, year)
@@ -97,7 +106,10 @@ def town_scene(world: World, title: str, year: int | None = None, shade: Shade |
         title=title,
         ground=ask.ground(Ground),
         heart=hearts[0].geom if hearts else None,
-        roads=[(road.geom, LANE) for road in ask.stood_in(Road, year)],
+        roads=[
+            (road.geom, max(LANE, widths[min(grade_of(road, year), len(widths) - 1)]))
+            for road in ask.stood_in(Road, year)
+        ],
         plots=[plot.geom for plot in plots],
         houses=[
             (house.geom, ON_FIELD if shade else colour_of(house, year))

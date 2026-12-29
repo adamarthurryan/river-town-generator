@@ -112,19 +112,38 @@ class PlotForm(Parameters, ABC):
     def every_lot(self) -> View[Lots]:
         """All there are along the streets, whether anything stands there or not."""
 
+        # The lots of each street, as they were last worked out. A street that changes in another way, such
+        # as its grade, has the same lots, for they follow from its line and its draws alone. Only the
+        # streets of the last answer are kept.
+        known: dict[int, tuple[Road, LineString, Polygon, list[Lot]]] = {}
+
         def every_lot(ask: Ask) -> Lots:
             on_map = ask.ground(Ground).outline
             found: list[Lot] = []
+            now: dict[int, tuple[Road, LineString, Polygon, list[Lot]]] = {}
             for road in ask.standing(Road):
-                rng = ask.draws_of(road, "lots")
-                frames = list(self.lots_along(road.geom, rng))
-                for frame, taste in zip(frames, rng.random(len(frames)).tolist(), strict=True):
-                    whole = frame.part()
-                    if on_map.contains(whole):
-                        found.append(Lot(road.id, frame, whole, taste))
+                before = known.get(id(road))
+                if before and before[0] is road and before[1] is road.geom and before[2] is on_map:
+                    lots = before[3]
+                else:
+                    lots = self.lots_of(road, ask.draws_of(road, "lots"), on_map)
+                now[id(road)] = (road, road.geom, on_map, lots)
+                found += lots
+            known.clear()
+            known.update(now)
             return self.table_of(found)
 
         return View(f"the lots of {type(self).__name__}", every_lot, depends=[Road], ground=True)
+
+    def lots_of(self, road: Road, rng: np.random.Generator, on_map: Polygon) -> list[Lot]:
+        """All there are along one street, that lie wholly on the map."""
+        frames = list(self.lots_along(road.geom, rng))
+        lots: list[Lot] = []
+        for frame, taste in zip(frames, rng.random(len(frames)).tolist(), strict=True):
+            whole = frame.part()
+            if on_map.contains(whole):
+                lots.append(Lot(road.id, frame, whole, taste))
+        return lots
 
     @cached_property
     def open_lots(self) -> View[Lots]:

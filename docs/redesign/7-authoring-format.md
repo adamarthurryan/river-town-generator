@@ -68,8 +68,8 @@ A sketch. The names will move; the shape is the point. Actors, aims, crafts, cau
 """North-west Europe: timber towns on long plots along the street.
 Research: ideas/settlement-generator.md."""
 from townkit.author import (FLOW, SHORE, Aim, Body, BuildHouse, Craft, Culture, CutLane, Emits, Enclose, FrontHouse, Given, Hall,
-                            Households, Material, Strips, Streets, TakePlot, Told, Wall, above, at_least, few_free_places, guess,
-                            households, none_stands)
+                            Households, Material, Strips, TakePlot, Told, Wall, WidenStreet, above, at_least, busy_streets,
+                            few_free_places, guess, households, none_stands)
 from packs.traditions import waterside
 from . import projects                                   # what only this culture does
 
@@ -82,7 +82,6 @@ TANNERY = BuildHouse(form=FrontHouse(), material='timber', use='tannery', becaus
 def culture(site: Site) -> Culture:
     c = Culture(
         name='northwest_europe',                           # the keys of its reasons begin with it
-        streets=Streets(widths=(2.6, 4, 6, 8)),
         materials=(
             Material(name='timber', lasts=(45, 130), left=(10, 60), burns=True),   # years: kept up, and left
             Material(name='stone', rock='stone', carry=900, rich=1.5, lasts=(250, 500), left=(40, 150)),
@@ -103,23 +102,23 @@ def culture(site: Site) -> Culture:
                       because='Hides need water, and the smell keeps other people away'),
     )
 
-    c.add(Households(
-        name='household', title='household', crafts=(tanner,),
-        home=TakePlot(
-            form=STRIPS, house=HOUSE,
-            needs={'near.heart': 4.0, 'steepness': -9.0, 'flood': -3.0, 'traffic': 0.4},
-            lean={'land_value': 1.2, 'nuisance': -2.0},          # the rich add these, the poor take them away
-            because='A place to live',                            # if nothing set the place apart. Else what decided is told
-        ),
-    ))
+    home = TakePlot(
+        form=STRIPS, house=HOUSE,
+        needs={'near.heart': 4.0, 'steepness': -9.0, 'flood': -3.0, 'traffic': 0.4},
+        lean={'land_value': 1.2, 'nuisance': -2.0},              # the rich add these, the poor take them away
+        because='A place to live',                                # if nothing set the place apart. Else what decided is told
+    )
+    c.add(Households(name='household', title='household', crafts=(tanner,), home=home))
 
-    lane = CutLane(gap=44, because='A lane into the backland')
+    lane = CutLane(needs={'near.heart': guess(3.0)}, because='A lane into the backland')
+    widen = WidenStreet(widths=(2.6, 4.4, 6.2, 8), because='So many passed that the street was widened')
     c.add(Body(name='commune', title='households together', aims=(
-        Aim(name='frontage', project=lane, when=few_free_places(), patience=guess(3)),
+        Aim(name='frontage', project=lane, when=few_free_places(home, lane), patience=guess(3)),
+        Aim(name='paving', project=widen, when=busy_streets(widen), patience=guess(2)),
     )))
 
     c.add(Body(name='ruler', title='ruler', aims=(
-        Aim(name='frontage', project=lane, when=few_free_places(), patience=guess(9)),
+        Aim(name='frontage', project=lane, when=few_free_places(home, lane), patience=guess(9)),
         Aim(
             name='safety', patience=guess(3),                     # years they would go on without it
             project=Enclose(takes_in=0.9, material='stone', title='Town wall', told=Told(

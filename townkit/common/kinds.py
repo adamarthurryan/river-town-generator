@@ -141,6 +141,8 @@ class Compound(Record[Polygon]):
 
     centre_of: Working[tuple[CentreKind, ...]] = ()
     """What people come here for, such as to pray. Whoever founds it says so."""
+    apart: Working[float] = 0.0
+    """Metres from its middle within which nobody cuts a lane, as round a castle. Whoever founds it says."""
 
 
 @record("", detail=OUTLINE)
@@ -151,6 +153,8 @@ class Landmark(Record[Polygon]):
 
     centre_of: Working[tuple[CentreKind, ...]] = ()
     """What people come here for, such as to trade. Whoever makes it says so."""
+    apart: Working[float] = 0.0
+    """Metres from its middle within which nobody cuts a lane. Whoever makes it says so."""
 
 
 @record("hall", detail=OUTLINE)

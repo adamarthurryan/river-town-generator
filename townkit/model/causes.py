@@ -20,6 +20,7 @@ from townkit.kernel.people import Group
 from townkit.kernel.records import Record
 from townkit.kernel.views import View
 
+from .fields import Weights
 from .outlook import Outlook
 from .works import finished
 
@@ -69,6 +70,11 @@ class Cause(Parameters, ABC):
         """The conditions of the times that it reads."""
         return ()
 
+    @property
+    def weighs(self) -> tuple[Weights, ...]:
+        """What fields it weighs places by, if it does, as a project does: so they are worked out."""
+        return ()
+
     @abstractmethod
     def look(self, eyes: Eyes, actor: Group) -> Lack:
         """How much this actor lacks now."""
@@ -105,6 +111,10 @@ class Both(Condition):
     @property
     def conditions(self) -> tuple[str, ...]:
         return self.first.conditions + self.second.conditions
+
+    @property
+    def weighs(self) -> tuple[Weights, ...]:
+        return self.first.weighs + self.second.weighs
 
     def size(self, eyes: Eyes, actor: Group) -> float:
         return min(self.first.size(eyes, actor), self.second.size(eyes, actor))

@@ -15,7 +15,7 @@ from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 
 from townkit.common.beginning import SENTENCES, begin, bring_people
-from townkit.common.consequences import InATown
+from townkit.common.consequences import IN_A_TOWN
 from townkit.common.fields import fields_of_every_town
 from townkit.common.walking import count_traffic
 from townkit.common.wear import Wear
@@ -111,7 +111,7 @@ class Parts:
             context=self.context,
             sorts=self.sorts,
             fields=self.fields,
-            consequences=InATown(),
+            consequences=IN_A_TOWN,
             noted=(count_traffic,),
             watcher=watcher,
         )

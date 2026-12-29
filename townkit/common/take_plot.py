@@ -19,6 +19,7 @@ import numpy as np
 import shapely
 
 from townkit.ground.field import PER_HUNDRED, Places
+from townkit.kernel.ask import Ask
 from townkit.kernel.change import Transaction
 from townkit.kernel.params import guess, param
 from townkit.kernel.people import Group
@@ -60,7 +61,11 @@ class TakePlot(FindHome[Lot | Plot]):
         return self.house.reads
 
     def options(self, case: Case) -> Options[Lot | Plot]:
-        ask = case.ask
+        free, places, tastes = self.free_places(case.ask)
+        return Options(free, places, {"taste": tastes})
+
+    def free_places(self, ask: Ask) -> tuple[tuple[Lot | Plot, ...], Places, list[float]]:
+        """The lots that are free now and the plots that stand empty, where each is, and a taste for each."""
         lots = ask.view(self.form.free_lots)
         empty = [plot for plot in ask.standing(Plot) if not plot.is_lived_on]
         frames = [one.frame for one in (*lots, *empty)]
@@ -72,7 +77,7 @@ class TakePlot(FindHome[Lot | Plot]):
         fronts = shapely.points(np.array([frame.at(0.5, 0) for frame in frames]).reshape(-1, 2))
         steps = shapely.line_interpolate_point(lines, shapely.line_locate_point(lines, fronts))
         places = Places([frame.at(0.5, MIDDLE) for frame in frames], shapely.get_coordinates(steps), streets)
-        return Options((*lots, *empty), places, {"taste": tastes})
+        return (*lots, *empty), places, tastes
 
     def in_order(self, members: Sequence[Group]) -> Sequence[Group]:
         return sorted(members, key=lambda one: -one.means if isinstance(one, Household) else 0)

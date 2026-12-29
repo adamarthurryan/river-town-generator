@@ -157,8 +157,10 @@ class ActorSorts:
     # ---- What all their projects need, for whoever puts a town together
 
     def weights(self) -> list[Weights]:
-        """What fields they weigh: `Outlook(world, fields.used_by(*sorts.weights()), sorts.reads())`."""
-        return [stage.field_weights(f"{sort}, the aim '{aim.name}'") for sort, aim, stage in self.stages()]
+        """What fields they weigh: `Outlook(world, fields.used_by(*sorts.weights()), sorts.reads())`. Those of
+        their projects, and of causes that weigh places."""
+        found = [stage.field_weights(f"{sort}, the aim '{aim.name}'") for sort, aim, stage in self.stages()]
+        return found + [one for sort in self for aim in sort.every_aim() for one in aim.when.weighs]
 
     def reads(self) -> list[View[Any]]:
         """The maps that projects ask the outlook for themselves."""

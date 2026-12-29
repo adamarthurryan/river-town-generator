@@ -9,9 +9,12 @@ for any of them, so all are guesses here too.
 from townkit.author import (
     CROSSING,
     FLOW,
+    Aim,
+    Body,
     BuildHouse,
     Craft,
     Culture,
+    CutLane,
     FindHeart,
     FrontHouse,
     Households,
@@ -21,6 +24,9 @@ from townkit.author import (
     TakePlot,
     Wayfarers,
     WearRoad,
+    WidenStreet,
+    busy_streets,
+    few_free_places,
     guess,
 )
 
@@ -45,6 +51,13 @@ HOME = TakePlot(
 )
 
 
+# The old generator weighed deep ground by the depth it opens times the nearness of the heart. Here the two
+# are added, and these weights are a guess at the same trade: 15 m more depth for a tenth more nearness.
+LANE = CutLane(needs={"near.heart": guess(3.0)}, because="A way in to unbuilt land behind the streets")
+
+WIDEN = WidenStreet(because="So many passed that the street was widened and paved")
+
+
 def tanner(site: Site) -> Craft:
     """Where water runs, the tanners keep below the town, for they foul it."""
     needs = {
@@ -58,22 +71,25 @@ def tanner(site: Site) -> Craft:
     }
     if site.has(FLOW):
         needs["flow.below"] = guess(1.2)
+    home = TakePlot(
+        form=STRIPS,
+        house=BuildHouse(
+            form=FrontHouse(),
+            material="timber",
+            use="tannery",
+            because="Built again on the same plot, for the same work",
+            when_new="A tannery for a new tanner",
+            when_changed="Turned into a tannery by who moved in",
+        ),
+        needs=needs,
+        because="Room for a tan yard",
+    )
     return Craft(
         name="tanner",
         title="Tanner",
-        home=TakePlot(
-            form=STRIPS,
-            house=BuildHouse(
-                form=FrontHouse(),
-                material="timber",
-                use="tannery",
-                because="Built again on the same plot, for the same work",
-                when_new="A tannery for a new tanner",
-                when_changed="Turned into a tannery by who moved in",
-            ),
-            needs=needs,
-            because="Room for a tan yard",
-        ),
+        home=home,
+        way=CutLane(weighs_as=home, because="A way to ground that suits a tanner"),
+        way_margin=guess(0.8),
     )
 
 
@@ -111,6 +127,19 @@ def culture(site: Site) -> Culture:
             home=HOME,
             crafts=(tanner(site),),
             few_rich=guess(2.2),
+        ),
+        Body(
+            name="commune",
+            title="households together",
+            aims=(
+                Aim(name="frontage", project=LANE, when=few_free_places(HOME, LANE), patience=guess(3)),
+                Aim(name="paving", project=WIDEN, when=busy_streets(WIDEN), patience=guess(2)),
+            ),
+        ),
+        Body(
+            name="ruler",
+            title="ruler",
+            aims=(Aim(name="frontage", project=LANE, when=few_free_places(HOME, LANE), patience=guess(9)),),
         ),
     )
     return c
