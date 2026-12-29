@@ -1405,6 +1405,21 @@ Moved up from phase 8 by the user, as an early test of the site contract and as 
 
 *Done when* a medina grows on the oasis for seeds 1 to 8 and the rules find nothing; tanners stand at the tail of the channels by the same field that puts them below a town on a river; and **the diff of `townkit/kernel`, `townkit/ground` and `townkit/model` for this phase is empty**, or every line of it is written down as a place where the site contract was wrong. What it teaches is written into `docs/redesign/1-foundation.md` before phase 6.
 
+> **Handover, 5b.1.** The land of the oasis, in `packs/sites/oasis.py`, written with what `townkit.author` gives. No old site was ported: there was none. The research is `ideas/research/oasis-caravan-research.md`; a number with a source there says so, the rest are guesses.
+>
+> - **The parts**, each with its numbers and the one thing it makes, as in `river.py`. `Plain`: higher ground along one side of the map (drawn from the seed, or `high_side`), its foot 170 to 260 m in and swinging, crags on it, a fan of gravel at its foot, and a plain that falls 0.5 % away from it, with low ridges. A qanat falls 1 in 1000 to 1 in 1500 (the research), so the plain must fall faster, or the water would never come out: that is the `least` of `tilt`. `Wadi`: on 60 % of the maps, a dry bed 25 to 50 m wide that comes down through the higher ground in a gorge and crosses the plain aslant; its bed is `wet`, for it floods now and then. `Rock`: silt on the plain (clay), gravel on the fan and in the wadi (poor stone), limestone in the higher ground. `Cover`: no wood (all `wood` is -1), and rougher going on the higher ground. `Outlets`: one, or two on 60 % of the maps, 90 to 260 m beyond the foot, 320 m apart and 140 m from the wadi, each of 6 to 18 L/s (an Iranian qanat gave 15 on average in 1942 and 7.6 in 2005; a foggara of the Touat 3.4).
+> - **An `Outlet` is a feature** (a place and a flow), for the start is found from the ground alone (`Site.start(ground)`), and the processes of 5b.4 must see and change the flow. It provides nothing, as a `Bluff`. The start is the outlet that gives most.
+> - **No open water.** `water` is empty, `water_level` lies 6 m below all ground, and `distance_to_water` is infinite everywhere. Nothing refused that: the ways in, the regions and the start need no water.
+> - **The wadi is no feature**: only a shape of the ground and its `wet` bed. So it is no `Flow` (it would pull `flow.below` towards itself), and a map with none promises nothing less. Row 2.4's question ("a wadi on some maps only") does not arise.
+> - **Each part draws from its own stream** (`self.rng(seed, "plain")`, `"wadi"`, `"outlets"`...). The wadi draws all its numbers whether it is there or not.
+>
+> **Where the contract was not enough** (the measure of the phase; none of it is in `kernel`, `ground` or `model`):
+>
+> 1. **A feature of a site's own needs `dataclasses`.** A feature is a frozen dataclass; a pack could import numpy and shapely, but not that. `dataclasses` is now a third library for a site (`townkit/author/imports.py`). Foreseen in 2.4.
+> 2. **Nothing brings travellers to the start on a plain.** On a river the ford does it, for water is dear to cross. Here tracks ran between the ways in and passed 300 m and more from the outlet, and no town began on seeds 1 to 3 (`NoTownError`), as the old trial found. New in `common/wear_road.py`: `WearRoad.by_the_draw` (default no), every way goes by what draws people here, as caravans go by the water. It is the culture's word, not the site's; `tests/packs/oasis_town.py` sets it. River towns are the same (`compare.py --new`).
+>
+> **Measured:** making a land 0.4 s at 1500 by 1100 m in cells of 5 m. `try tests/packs/oasis_town.py --seeds 1-3` (the Maghreb pack, 800 to 1100): 258, 270, 134 households, the rules find nothing. Tanners and dyers find no home: their `only_where` is the field `water`, which is open water (for 5b.2 and 5b.5).
+
 ---
 
 ### Phase 6: one people after another
