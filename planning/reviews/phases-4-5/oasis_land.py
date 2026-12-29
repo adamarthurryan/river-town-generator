@@ -15,7 +15,6 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
-from shapely import MultiPolygon
 
 from packs.sites import oasis
 from townkit.author.check import load, module_of
@@ -70,10 +69,10 @@ def picture(
     def paper(coords: Iterable[Sequence[float]]) -> list[tuple[float, float]]:
         return [(east * SCALE, south * SCALE) for east, south in coords]
 
-    for channel in ground.features_of(getattr(oasis, "Channel", type(None))):
-        for piece in getattr(channel, "garden", MultiPolygon()).geoms:
+    for channel in ground.features_of(oasis.Channel):
+        for piece in channel.garden.geoms:
             pen.polygon(paper(piece.exterior.coords), fill=(*GARDEN, 150), outline=(*GARDEN, 255))
-    for channel in ground.features_of(getattr(oasis, "Channel", type(None))):
+    for channel in ground.features_of(oasis.Channel):
         pen.line(paper(channel.line.coords), fill=CHANNEL, width=2)
         east, south = paper([channel.tail])[0]
         pen.rectangle((east - 2, south - 2, east + 2, south + 2), fill=CHANNEL)
@@ -102,8 +101,8 @@ def land(seeds: list[int]) -> None:
     for seed in seeds:
         made = site.make(seed, MapSize())
         ground = made.ground
-        channels = ground.features_of(getattr(oasis, "Channel", type(None)))
-        gardens = sum(getattr(channel, "garden", MultiPolygon()).area for channel in channels) / 10_000 if channels else 0
+        channels = ground.features_of(oasis.Channel)
+        gardens = sum(channel.garden.area for channel in channels) / 10_000 if channels else 0
         flows = " + ".join(f"{outlet.flow:.1f}" for outlet in ground.features_of(oasis.Outlet))
         title = f"oasis, seed {seed}: {flows} L/s, {len(channels)} channels, {gardens:.0f} ha of gardens"
         print(title)
@@ -126,7 +125,7 @@ def years(seed: int, scenario: str, every: int) -> None:
         outlets = ground.features_of(oasis.Outlet)
         channels = ground.features_of(oasis.Channel)
         flows = " + ".join(f"{outlet.flow:.1f}" for outlet in outlets)
-        gardens = sum(getattr(channel, "garden", MultiPolygon()).area for channel in channels) / 10_000
+        gardens = sum(channel.garden.area for channel in channels) / 10_000
         sand = (ground.elevation > first.elevation + 0.05).sum() * ground.cell**2 / 10_000
         title = f"seed {seed}, {world.year}: {flows} L/s, {gardens:.0f} ha of gardens, {sand:.1f} ha of sand"
         print(title)

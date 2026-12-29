@@ -2,7 +2,8 @@
 
 import numpy as np
 import pytest
-from shapely import LineString, MultiPolygon, Point
+import shapely
+from shapely import LineString, MultiPolygon, Point, box
 
 from packs.lands import CHANNEL
 from packs.sites.oasis import (
@@ -10,6 +11,7 @@ from packs.sites.oasis import (
     Channel,
     Channels,
     DrawnWater,
+    Garden,
     Oasis,
     Outlet,
     Plain,
@@ -18,6 +20,7 @@ from packs.sites.oasis import (
     Wadi,
     frame_of,
     oasis,
+    outline_of,
 )
 from townkit.author import (
     FLOW,
@@ -191,3 +194,40 @@ class NoViews:
 
 
 NO_VIEWS = NoViews()
+
+
+# ---- The gardens
+
+
+@pytest.mark.parametrize("seed", range(1, 4))
+def test_the_gardens_are_what_the_water_keeps(seed: int) -> None:
+    ground = oasis().make_ground(seed, LARGE)
+    channels = ground.features_of(Channel)
+    keeps = Channels().keeps
+    hectares = [channel.garden.area / 10_000 for channel in channels]
+    # As much as its flow keeps, or less if it ends at a wadi, a rise or the edge of the map with water left.
+    assert all(area <= channel.flow * keeps * 1.03 for area, channel in zip(hectares, channels, strict=True))
+    assert 0.3 * sum(channel.flow for channel in channels) * keeps < sum(hectares)
+    gardens = [channel.garden for channel in channels]
+    for number, one in enumerate(gardens):
+        for other in gardens[number + 1 :]:
+            assert one.intersection(other).area < 50
+    assert not ground.wet[ground.cells_in(shapely.union_all(gardens))].any()
+
+
+def test_gardens_are_weighed_as_ground_one_would_not_build_on() -> None:
+    garden = MultiPolygon([box(280, 50, 320, 300)])
+    channel = Channel(line=LineString([(300, 50), (300, 300)]), flow=1.0, garden=garden)
+    ground = tilted_plain((channel,))
+    places = Places([(300, 100), (320 + Garden().reach, 100), (500, 600)])
+    near = Garden().at(Sight(Garden(), ground, NO_VIEWS), places)
+    assert near == pytest.approx([1, np.exp(-1), 0], abs=1e-6)
+
+
+def test_marked_cells_become_one_shape() -> None:
+    marks = np.zeros((10, 10), bool)
+    marks[2:5, 3:7] = True
+    marks[5:8, 3:4] = True
+    shape = outline_of(marks, 5)
+    assert shape.area == pytest.approx((12 + 3) * 25, rel=0.05)
+    assert len(shape.geoms) == 1

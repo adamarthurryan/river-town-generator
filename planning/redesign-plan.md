@@ -1438,6 +1438,20 @@ Moved up from phase 8 by the user, as an early test of the site contract and as 
 >
 > **Measured:** a land with its channels in 1.0 to 1.7 s (the watering is a distance to each channel from every cell). Seeds 1 to 3: 6, 4, 8 channels, of 0.9 to 9.2 L/s, 30 to 900 m long. `try tests/packs/oasis_town.py --seeds 1-3`: 258, 270, 134 households as before (nobody weighs the new fields yet), 19.0, 18.1, 14.4 s; the rules find nothing. Picture: `planning/reviews/phases-4-5/oasis-land.png`.
 
+> **Handover, 5b.3.** Gardens, over the area the flow can keep.
+>
+> - **A channel holds its garden**: `Channel.garden`, a `MultiPolygon`, the cells that `Channels.watered` gave it (5b.2), as one shape (`outline_of`: a box for each run of cells along a row, joined, the steps smoothed off by 2 m). So a channel, its water and its gardens change together, in one feature, when the water weakens (5b.4). Gardens of two channels do not overlap: each cell goes to the nearest channel.
+> - **How much:** 1.4 ha a litre a second (sourced in 5b.2), or less where a channel ends at a wadi, a rise or another channel with water left, or runs off the map, where its gardens go on beyond the edge. Seeds 1 to 3: 25, 20 and 20 ha of gardens, from 28, 28 and 20 L/s; the map is 165 ha. The research put a village of 10 to 15 L/s on one qanat, and the sprint plan 20 to 120 ha on a map of this size: these lie in that range.
+> - **The field `garden`**: 1 in a garden, a third at 15 m beyond its edge, needing `CHANNEL`. That people kept off their gardens is a guess, and so marked: no source gives it as a motive. Nobody weighs it yet: the Maghreb town of `tests/packs/oasis_town.py` builds over the gardens at the outlet (`looks/`, field `garden`). That is for the culture (5b.5).
+> - **`look` draws channels**: every flow that meets no open water is drawn as a line 1.5 m wide in the colour of water, and the key says "channel" (`townkit/author/picture.py`). A river is drawn as before.
+>
+> **Where the contract was not enough:**
+>
+> 7. **What is watered is not land that people use.** The garden is ground the site keeps watered; the ground has no idea of fields (and 4.9a's `Farmland` is only for the saved file). So a house built in a garden leaves the garden as it was, and its water does not go on to new gardens further down. Who owns and digs the gardens is phase 8's (the sprint's "water shares" are left out).
+> 8. **The saved file cannot show channels or gardens.** The land rows draw open water only where there is a `Flow`, and the viewer has no layer for either; `web/` is not changed in this phase.
+>
+> **Measured:** a land in 1.0 to 1.7 s, as before; the shapes add some 0.1 s. `try tests/packs/oasis_town.py --seeds 1-3`: 258, 270, 134 households, 19.4, 18.9, 14.7 s; the rules find nothing. `compare.py --new`: the kept river towns are the same. Picture: `planning/reviews/phases-4-5/oasis-land.png` (seeds 1 to 3: the outlets with their flow, the channels and their tails, the gardens, the wadi, the ways in and the start).
+
 ---
 
 ### Phase 6: one people after another

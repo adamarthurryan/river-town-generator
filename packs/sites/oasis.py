@@ -14,7 +14,7 @@ south). The research is `ideas/research/oasis-caravan-research.md`. Where a numb
 says so; all the others are guesses, made to look right on a map of some 1500 by 1100 m.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import ClassVar, Literal, NamedTuple
 
 import numpy as np
@@ -47,6 +47,7 @@ from townkit.author import (
     guess,
     noise,
     param,
+    polygons_of,
     smoothed,
     source,
 )
@@ -376,14 +377,17 @@ class Channel(Flow):
     """Water led from an outlet across the plain in an open channel, by gravity, to the gardens beside it.
 
     Its line runs from the outlet to its tail, where the last of its water is used up; below that it is dry.
-    It stays when the ground moves. When the water weakens, another takes its place, with less water and a
-    shorter line.
+    It stays when the ground moves. When the water weakens, another takes its place, with less water, a
+    shorter line and smaller gardens.
     """
 
     provides = (*Flow.provides, CHANNEL)
 
     flow: float
     """Litres a second: its share of what the outlet gives."""
+    garden: MultiPolygon = field(default_factory=MultiPolygon)
+    """The ground that its water keeps: palms, and what grows under them. Nothing in it says who owns it, or
+    whether anybody has built on it since."""
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -558,9 +562,19 @@ class Channels(Parameters):
             return []
         watered = self.watered(ground, lines)
         return [
-            Channel(line=cut_at(line, tail), flow=flow)
-            for (line, flow), (tail, _) in zip(lines, watered, strict=True)
+            Channel(line=cut_at(line, tail), flow=flow, garden=outline_of(marks, ground.cell))
+            for (line, flow), (tail, marks) in zip(lines, watered, strict=True)
         ]
+
+
+def outline_of(marks: Marks, cell: float) -> MultiPolygon:
+    """The cells that are marked, as a shape: a box for each run of them along a row, all joined."""
+    edges = np.diff(np.pad(marks, ((0, 0), (1, 1))).astype(np.int8), axis=1)
+    rows, firsts = np.nonzero(edges == 1)
+    _, ends = np.nonzero(edges == -1)
+    boxes = shapely.box(firsts * cell, rows * cell, ends * cell, (rows + 1) * cell)
+    # The steps of the cells are smoothed off, by less than half a cell.
+    return polygons_of(shapely.union_all(boxes).simplify(0.4 * cell))
 
 
 def cut_at(line: LineString, metres: float) -> LineString:
@@ -656,6 +670,31 @@ class DrawnWater(Field):
         return fading(metres, self.reach)
 
 
+class Garden(Field):
+    """Gardens are worth more than the ground a house stands on. That people kept off them is a guess: every
+    source seen gives defence or the slope of the water as the reason a town stood where it did."""
+
+    name: str = "garden"
+    meaning: str = "1 in a garden that a channel waters, less beyond its edge, 0 far from one"
+    low: str = "Open ground"
+    high: str = "In a garden"
+    measures: str = "Nearness to a watered garden"
+    unit: ClassVar[Unit] = PER_HUNDRED
+
+    reach: float = param(guess(15.0), "m", "beyond the edge of a garden, where a third is left", least=1)
+
+    @property
+    def requires(self) -> tuple[Capability, ...]:
+        return (CHANNEL,)
+
+    def at(self, sight: Sight, places: Places) -> Numbers:
+        gardens = [piece for channel in sight.ground.features_of(Channel) for piece in channel.garden.geoms]
+        if not gardens:
+            return np.zeros(len(places))
+        metres = shapely.distance(shapely.points(places.middles), MultiPolygon(gardens))
+        return fading(np.asarray(metres), self.reach)
+
+
 # ---- The site
 
 
@@ -720,7 +759,7 @@ class Oasis(Site):
         return ground_with((*outlets, *channels))
 
     def own_fields(self) -> tuple[Field, ...]:
-        return (Upstream(), DrawnWater())
+        return (Upstream(), DrawnWater(), Garden())
 
     def start(self, ground: Ground) -> Place | None:
         """At the outlet that gives the most: all who come want water. None if no place would do for one."""
