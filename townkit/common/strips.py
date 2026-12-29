@@ -33,7 +33,7 @@ class Strips(PlotForm):
         guess(5.0), "m", "the piece of street, each way, that says how a side runs", least=0.1
     )
 
-    def lots_along(self, line: LineString, rng: np.random.Generator) -> Iterable[Frame]:
+    def lots_along(self, line: LineString, rng: np.random.Generator, setback: float) -> Iterable[Frame]:
         for side in (1, -1):
             row = self.row(line.length, rng)
             starts, ends, depths = np.array(row).reshape(-1, 3).T
@@ -42,8 +42,8 @@ class Strips(PlotForm):
                 corner
                 for places, across in fronts
                 for corner in (
-                    places + self.setback * across,
-                    places + (self.setback + depths[:, None]) * across,
+                    places + setback * across,
+                    places + (setback + depths[:, None]) * across,
                 )
             ]
             for start, back_start, end, back_end in zip(

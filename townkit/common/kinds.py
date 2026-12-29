@@ -83,6 +83,11 @@ class Road(Record[LineString]):
     passing: Working[dict[tuple[int, int], float]] = field(default_factory=dict[tuple[int, int], float])
     """Who among the travellers comes this way: the ids of the two `Comers` between whose places they go, and
     the pull between these."""
+    setback: Working[float | None] = None
+    """Metres from its middle to the front of a plot along it, if not as far as the plot form says: along a
+    narrow lane, as whoever laid it out says."""
+    keep: Working[float | None] = None
+    """Metres from its middle that no plot may reach, if not as far as the plot form says."""
 
 
 @record("plot", detail=OUTLINE)

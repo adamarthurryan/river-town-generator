@@ -51,6 +51,7 @@ from townkit.model.projects import Case, Chosen, Column, Options, Project
 from townkit.model.works import works_that_keep
 
 from .consequences import IN_A_TOWN, InATown
+from .frame import Frame
 from .households import Craft, Household, home_of
 from .kinds import Compound, Hall, Landmark, Plot, Road, Wall
 from .plot_form import Lot, PlotForm
@@ -270,7 +271,7 @@ class CutLane(Project[Target]):
         if ask.view(streets, now=True).distance[ground.cells_at(np.array([end]))][0] <= ground.cell:
             ends.append(end)
         rng = np.random.default_rng([round(start[0] * 10), round(start[1] * 10)])
-        frames = [frame for frame in form.lots_along(line, rng) if ground.outline.contains(frame.part())]
+        frames = [frame for frame in self.frames_on(form, line, rng) if ground.outline.contains(frame.part())]
         if not frames:
             return Places(np.zeros((0, 2)), np.zeros((0, 2)), [])
         area = line.buffer(form.setback + max(frame.depth for frame in frames))
@@ -286,6 +287,21 @@ class CutLane(Project[Target]):
         nearer_end = along > line.length / 2 if len(ends) > 1 else np.zeros(len(along), bool)
         fronts = np.where(nearer_end[:, None], np.array(ends[-1]), np.array(ends[0]))
         return Places(middles, fronts, np.full(len(middles), NEW_STREET))
+
+    def frames_on(self, form: PlotForm, line: LineString, rng: np.random.Generator) -> list[Frame]:
+        """The places for plots along a lane of this line, as the plot form lays them out. A lane of another
+        kind, such as one that ends blind, says so here."""
+        return form.frames_along(line, rng)
+
+    @property
+    def reach(self) -> float:
+        """Metres from a place within which its lane must lie, in a straight line. A lane of another kind
+        that is never so long says so here: the less of the maps is looked at, the sooner it is laid out."""
+        return max(self.most, self.through)
+
+    def may_join(self, road: Road) -> bool:
+        """Whether a lane may begin from this street. Any may, unless a lane of another kind says not."""
+        return True
 
     # ---- Carrying it out
 
@@ -309,7 +325,9 @@ class CutLane(Project[Target]):
         start = target.cell[0] - rows.start, target.cell[1] - columns.start
         starts = np.array([start[0]]), np.array([start[1]])
         ways = ways_from(self.cost(ask, ground, window), starts, ground.cell)
-        on_street = np.argwhere(found.ids[window] != NO_STREET)
+        ids = found.ids[window]
+        joined = [road.id for road in ask.standing(Road) if self.may_join(road)]
+        on_street = np.argwhere((ids != NO_STREET) & np.isin(ids, joined))
         if not len(on_street):
             return "no street is within reach"
         cost = ways.distance[on_street[:, 0], on_street[:, 1]]
@@ -330,7 +348,7 @@ class CutLane(Project[Target]):
 
     def window(self, ground: Ground, cell: Cell) -> tuple[slice, slice]:
         """The part of the maps within reach of a place: no lane goes further."""
-        reach = math.ceil(max(self.most, self.through) / ground.cell) + 2
+        reach = math.ceil(self.reach / ground.cell) + 2
         row, column = cell
         return (
             slice(max(0, row - reach), min(ground.rows, row + reach + 1)),
@@ -345,7 +363,7 @@ class CutLane(Project[Target]):
         cost = ground.cost[window].copy()
         lived = [plot.geom for plot in ask.near(Plot, area, 0) if plot.is_lived_on]
         if lived:
-            cost[ground.cells_in(shapely.union_all(lived))[window]] += self.plots
+            cost[cells_under(ground, lived, window)] += self.plots
         around = [thing.geom for kind in GONE_ROUND for thing in ask.near(kind, area, 0)]
         around += [works.geom for works in works_that_keep(ask, area)] + apart_from(ask)
         if around:
@@ -396,6 +414,17 @@ def over_ground_to_streets(ask: Ask) -> Numbers:
     ground = ask.ground(Ground)
     rows, columns = np.nonzero(ask.view(streets, now=True).ids != NO_STREET)
     return ways_from(ground.cost, (rows, columns), ground.cell).distance
+
+
+def cells_under(ground: Ground, shapes: Sequence[BaseGeometry], window: tuple[slice, slice]) -> Marks:
+    """The cells of a part of the map whose middle is inside one of some shapes, as a map of that part. As
+    `Ground.cells_in` of them all, without joining them first, which is slow for many."""
+    rows, columns = np.mgrid[window]
+    places = ground.places_of((rows.ravel(), columns.ravel()))
+    inside, _ = shapely.STRtree(shapes).query(shapely.points(places), predicate="within")
+    marks = np.zeros(rows.size, bool)
+    marks[inside] = True
+    return marks.reshape(rows.shape)
 
 
 def apart_from(ask: Ask) -> list[Polygon]:

@@ -219,7 +219,28 @@ It changes wherever the thing is used, and what the packs hold stays as it was. 
 
 ## Where the line lies for logic of its own
 
-`townkit.author` holds what describes, and what a site needs to make a land. It has no world and no transaction, so a pack cannot write a project or a view with it. The first that must is a project of a culture (task 4.8), and then a view (5.5). They get a second module, `townkit.author.making`, with `Project`, `Option`, `View` and what these are handed. It is kept apart so that a pack that only describes neither sees nor needs it.
+`townkit.author` holds what describes, and what a site needs to make a land. It has no world and no transaction, so a pack cannot write a project or a view with it. The first that must is a project of a culture (task 4.8), and then a view (5.5). They get a second module, `townkit.author.making`. It is kept apart so that a pack that only describes neither sees nor needs it.
+
+**`making`, as built in 4.8.** It holds the bases (`Project`, `Case`, `Options`, `Chosen`, `Cause`, `Lack`, `Places`, `View`; `Field` and `CutLane` are in `townkit.author`) and what these are handed (`Transaction`, `Ask`, `Ground`, `Reason`), the kinds a project makes (`Road`, `Plot`, `Building`...), the bases a pack is likely to build on (`PlotForm`, `Frame`, `InATown`, `Target`), and a few helpers for maps and shapes. A culture may not import numpy or shapely, so whatever it needs of these is a named helper here: `numbers`, `rows_of`, `distance_to_lines`, `clear_of` (which places keep some metres from things of some kinds), `facing_streets`, `nearest_of`. Its docstring shows how a project, a cause, a field and a view are written. The first pack to use it is `packs/cultures/maghreb/dead_ends.py`: the project `DeadEnd` (a `CutLane` that ends blind, laid out by the households, and that a closing lot ends) and the field `privacy`. A culture hands in a field of its own by `Culture(fields=(Privacy(),))`.
+
+```python
+from townkit.author import CutLane, guess, param
+from townkit.author.making import Frame, PlotForm, Road
+
+
+class DeadEnd(CutLane):
+    """A lane that ends blind, laid out by the households who will live on it, and owned by them."""
+
+    longest: float = param(guess(62), "metres", "the longest a dead end may be")
+
+    def may_join(self, road: Road) -> bool:        # a hook of `CutLane`: which streets it may begin from
+        return road.closed < self.branches
+
+    def frames_on(self, form: PlotForm, line, rng) -> list[Frame]:   # its lots, and one that closes it
+        return form.frames_along(line.reverse(), rng, self.setback, blind=True)
+```
+
+**What had to change in `common/` to let it in** (the kernel and `model/` were not opened): a road may say how near plots stand to it (`Road.setback`, `Road.keep`); a plot form lays frames along any line (`PlotForm.frames_along`, with a setback and whether the line ends blind); `CutLane` has two hooks (`frames_on`, `may_join`); a house form may place its door (`HouseForm.door`); a culture may bring fields (`Culture.fields`). Each is a hook with a default that leaves other towns as they were. That a culture cannot import numpy is met by helpers in `making`, which grows by one name when a pack needs one; whether that stays small is to be seen in 4.9 and 5.5.
 
 ## Rules of style, for packs
 

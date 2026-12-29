@@ -35,6 +35,7 @@ WATER = (62, 116, 168)
 FLOODS = (150, 190, 215)
 HEART = (200, 30, 40)
 ROAD = (150, 108, 70)
+BLIND = (95, 62, 38)
 PLOT = (214, 226, 170)
 PLOT_EDGE = (120, 130, 90)
 HOUSE = (150, 62, 40)
@@ -63,6 +64,8 @@ FIELD = ((250, 247, 235), (215, 200, 225), (165, 135, 195), (110, 70, 150), (55,
 LANE = 5.0
 """How wide a road is drawn at the least, in metres, so that a lane is seen on a whole map. A wider street is
 drawn as wide as it is."""
+BLIND_LANE = 2.0
+"""The same, for a lane that ends blind. It is drawn darker, so it is seen though it is narrower."""
 STEP_UP = 4
 """Metres of height from one darker line to the next."""
 FINE = 2
@@ -89,6 +92,8 @@ class Scene:
     heart: Point | None = None
     roads: Sequence[tuple[LineString, float]] = ()
     """Each with how wide it is drawn, in metres."""
+    blind: Sequence[tuple[LineString, float]] = ()
+    """Lanes that end blind, drawn as the roads, darker, and as narrow as they are."""
     plots: Sequence[Polygon] = ()
     yards: Sequence[tuple[Polygon, Colour]] = ()
     """The ground of compounds, of earth or paved."""
@@ -141,6 +146,12 @@ def town_scene(
         roads=[
             (road.geom, max(LANE, widths[min(grade_of(road, year), len(widths) - 1)]))
             for road in ask.stood_in(Road, year)
+            if not road.closed
+        ],
+        blind=[
+            (road.geom, max(BLIND_LANE, 2 * road.keep if road.keep else widths[0]))
+            for road in ask.stood_in(Road, year)
+            if road.closed
         ],
         plots=[plot.geom for plot in plots],
         yards=[
@@ -256,9 +267,10 @@ def draw_map(scene: Scene, window: Window) -> Image.Image:
     )
     pen = ImageDraw.Draw(picture)
     scale = window.pixels * FINE
-    for road, wide in scene.roads:
-        line = window.on_paper(road.coords, FINE)
-        pen.line(line, fill=ROAD, width=max(2, round(wide * scale)), joint="curve")
+    for roads, colour in ((scene.roads, ROAD), (scene.blind, BLIND)):
+        for road, wide in roads:
+            line = window.on_paper(road.coords, FINE)
+            pen.line(line, fill=colour, width=max(2, round(wide * scale)), joint="curve")
     for crossing in ground.features_of(Crossing):
         pen.line(window.on_paper(crossing.area.exterior.coords, FINE), fill=FORD, width=3)
     for plot in scene.plots:
@@ -272,6 +284,8 @@ def draw_map(scene: Scene, window: Window) -> Image.Image:
         )
     for house, colour in scene.houses:
         pen.polygon(window.on_paper(house.exterior.coords, FINE), fill=colour)
+        for court in house.interiors if window.pixels >= CLOSE else ():  # on a whole map, a ring
+            pen.polygon(window.on_paper(court.coords, FINE), fill=None if scene.shade else PLOT)
     if scene.heart:
         [(east, south)] = window.on_paper(scene.heart.coords, FINE)
         pen.ellipse((east - 10, south - 10, east + 10, south + 10), fill=HEART, outline="white", width=3)
@@ -367,6 +381,7 @@ def key_of(scene: Scene) -> list[tuple[str, Colour]]:
         (scene.shade is None and bool(ground.wet.any()), "floods now and then", mixed(FLOODS, HEIGHTS[0])),
         (bool(ground.features_of(Crossing)), "crossing (outline)", FORD),
         (bool(scene.roads), "road", ROAD),
+        (bool(scene.blind), "dead end", BLIND),
         (bool(scene.plots), "plot (outline)" if scene.shade else "plot", PLOT_EDGE if scene.shade else PLOT),
         (any(colour == YARD for _, colour in scene.yards), "yard of a compound", YARD),
         (any(colour == PAVED for _, colour in scene.yards), "paved yard", PAVED),

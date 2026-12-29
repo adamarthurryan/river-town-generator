@@ -9,7 +9,7 @@ A culture picks a form and sets its numbers. `take_plot` knows none of them by n
 
 | Question | How |
 | --- | --- |
-| Where could plots be, along a street? | `lots_along(line, rng)` |
+| Where could plots be, along a street? | `lots_along`, and `frames_along` for a street that ends blind |
 | Is what is left of a lot enough? | `least`, `share`, and `needs_open`, the part that must be free |
 | Which ground does a plot take in the end? | `outline`. If it does not say, all that is left of its lot |
 | What house stands on it? | A form of its own, `HouseForm` in `build_house.py`, which is handed the plot |
@@ -95,9 +95,17 @@ class PlotForm(Parameters, ABC):
     # ---- What each form writes
 
     @abstractmethod
-    def lots_along(self, line: LineString, rng: np.random.Generator) -> Iterable[Frame]:
-        """The places for plots along a street, on both sides of it. Those that lie side by side may touch,
-        and not overlap. Each frame must be a sound shape."""
+    def lots_along(self, line: LineString, rng: np.random.Generator, setback: float) -> Iterable[Frame]:
+        """The places for plots along a street, on both sides of it, their fronts `setback` metres from its
+        middle. Those that lie side by side may touch, and not overlap. Each frame must be a sound shape."""
+
+    def frames_along(
+        self, line: LineString, rng: np.random.Generator, setback: float | None = None, blind: bool = False
+    ) -> list[Frame]:
+        """All places for plots along a street: `setback` metres from its middle, or as far as the form says.
+        A street that is `blind` ends where its line begins, behind the streets. A form whose plots close
+        such an end writes its own."""
+        return list(self.lots_along(line, rng, self.setback if setback is None else setback))
 
     @abstractmethod
     def needs_open(self, frame: Frame) -> BaseGeometry:
@@ -168,7 +176,7 @@ class PlotForm(Parameters, ABC):
 
     def lots_of(self, road: Road, rng: np.random.Generator, on_map: Polygon) -> list[Lot]:
         """All there are along one street, that lie wholly on the map."""
-        frames = list(self.lots_along(road.geom, rng))
+        frames = self.frames_along(road.geom, rng, road.setback, road.closed > 0)
         lots: list[Lot] = []
         for frame, taste in zip(frames, rng.random(len(frames)).tolist(), strict=True):
             whole = frame.part()
@@ -214,8 +222,13 @@ class PlotForm(Parameters, ABC):
         found: list[BaseGeometry] = [shapely.buffer(ask.ground(Ground).water_outline, self.bank)]
         for kind, metres in rooms.items():
             things = ask.standing(kind) if near is None else ask.near(kind, near, metres)
-            found += [shapely.buffer(thing.geom, metres) for thing in things]
+            found += [shapely.buffer(thing.geom, self.room_of(thing, metres)) for thing in things]
         return found
+
+    @staticmethod
+    def room_of(thing: Record[Any], metres: float) -> float:
+        """The room left round a thing: what the form says, or what a street says of itself."""
+        return thing.keep if isinstance(thing, Road) and thing.keep is not None else metres
 
     def table_of(self, lots: Sequence[Lot]) -> Lots:
         return Lots(

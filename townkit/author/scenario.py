@@ -144,7 +144,7 @@ def put_together(scenario: Scenario) -> Parts:
     shocks = tuple(named_after(context.name, shock) for shock in context.shocks)
     processes = tuple(named_after(site.name, process) for process in site.processes)
     sorts = culture.actors()
-    fields = [*fields_of_every_town(walking=culture.walking), *site.own_fields()]
+    fields = [*fields_of_every_town(walking=culture.walking), *site.own_fields(), *culture.fields]
     fields += emitted_fields(sorts, [field.name for field in fields])
     if culture.land_value:
         fields.append(land_value_field(culture.land_value, fields))

@@ -22,6 +22,7 @@ from townkit.common.beginning import SENTENCES
 from townkit.common.land_value import LandValue
 from townkit.common.walking import ON_FOOT, Walking
 from townkit.common.wear import Material, Wear
+from townkit.ground.field import Field
 from townkit.kernel.hints import is_of, shown
 from townkit.kernel.names import not_known
 from townkit.kernel.params import Parameters, made_anew, spot_of
@@ -51,6 +52,9 @@ class Culture(Parameters):
     maps: Mapping[str, str] = field(default_factory=dict[str, str])
     """The fields a reader may colour the town by in the viewer, each with its title: `{"land_value": "Land
     value"}`."""
+    fields: tuple[Field, ...] = ()
+    """Fields of its own, which every town does not have, such as one its pack writes: for its people, and
+    any other part, to weigh. Each has a name of its own."""
 
     def __post_init__(self) -> None:
         super().__post_init__()

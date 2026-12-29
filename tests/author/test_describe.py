@@ -76,9 +76,11 @@ def test_it_can_be_read_in_one_go() -> None:
     # (`seldom_set`). Splitting, joining and giving back to field (4.6) took some 460 words: the numbers
     # that no pack sets of `FrontHouse`, `Strips`, `BuildHouse`, `FillYard`, `WearRoad`, `FindHeart` and
     # others went on one line too. Shops (4.7) took some 500 words: four classes and a cause. The numbers
-    # that no pack sets of the shops and of `FoundCompound` went on one line, and the limit is 7000. What
-    # could go next: the long sentences of `Project` and `Aim`, which a pack reads once.
-    assert len(describe().split()) < 7000
+    # that no pack sets of the shops and of `FoundCompound` went on one line, and the limit is 7000. The
+    # second plot form and its house (4.8) took some 330 words, with their seldom set numbers on one line,
+    # and the limit is 7500. What could go next: the long sentences of `Project` and `Aim`, which a pack
+    # reads once. What a pack writes logic with, `townkit.author.making`, is not described here.
+    assert len(describe().split()) < 7500
 
 
 def test_the_command(capsys: pytest.CaptureFixture[str]) -> None:

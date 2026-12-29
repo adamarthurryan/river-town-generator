@@ -31,7 +31,9 @@ import numpy as np
 from shapely import Polygon
 
 from townkit.ground.ground import Ground
+from townkit.ground.maps import Place
 from townkit.ground.shapes import GRID, polygons_of
+from townkit.kernel.ask import Ask
 from townkit.kernel.change import Transaction
 from townkit.kernel.params import Parameters, guess, param
 from townkit.kernel.reasons import Reason, check_facts
@@ -54,6 +56,10 @@ class HouseForm(Parameters, ABC):
     @abstractmethod
     def outline(self, plot: Plot, walk: float, rng: np.random.Generator) -> Polygon | None:
         """The walls, or None if there is no room. `walk` is how far the heart is on foot, in metres."""
+
+    def door(self, ask: Ask, plot: Plot, walls: Polygon) -> Place | None:
+        """Where the door is, if the form says. Most do not, and the viewer puts it on the street."""
+        return None
 
 
 class FrontHouse(HouseForm):
@@ -181,6 +187,7 @@ class BuildHouse(Project[Plot]):
         if outline is None:
             tx.give_up("there is no room for a house")
         material, floors = self.material_and_floors(tx, plot, household, outlook)
+        door = self.form.door(tx.ask, plot, outline)
         before = tx.ask.view(last_houses).get(plot.id)
         return tx.add(
             Building,
@@ -191,6 +198,7 @@ class BuildHouse(Project[Plot]):
             use=self.use,
             floors=floors,
             trade=household.craft.name if household.craft else None,
+            door=door,
             replaces=[] if before is None else [before],
         )
 

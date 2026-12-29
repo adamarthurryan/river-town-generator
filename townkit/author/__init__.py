@@ -2,8 +2,8 @@
 
 There are two halves. A culture, a context and a scenario **describe**: they make objects of these classes,
 and write no class of their own. A site **makes a land**, so it has maps and shapes to do that with, and may
-write fields and processes. What a culture needs to write a project of its own comes with the first that does
-(task 4.8), in a module beside this one, so that whoever only describes need not read it.
+write fields and processes. What a pack needs to write a project, a field or a view of its own is in
+`townkit.author.making`, beside this one, so that whoever only describes need not read it.
 
 `python -m townkit describe` prints the first half, made from the classes themselves.
 """
@@ -12,6 +12,7 @@ from townkit.common.arrivals import Arrivals, Growth
 from townkit.common.back_to_field import BackToField, nobody_uses
 from townkit.common.build_house import BuildHouse, FrontHouse
 from townkit.common.centres import FAITH, HEART, POWER, TRADE, WATER, CentreKind
+from townkit.common.courtyards import CourtyardHouse, Courtyards
 from townkit.common.cut_lane import CutLane, few_free_places
 from townkit.common.find_heart import FindHeart
 from townkit.common.found_compound import CompoundBuilding, FoundCompound, Yard, unserved
@@ -68,6 +69,8 @@ __all__ = [
     "Clock",
     "Context",
     "Counts",
+    "CourtyardHouse",
+    "Courtyards",
     "Craft",
     "Crossing",
     "Culture",
