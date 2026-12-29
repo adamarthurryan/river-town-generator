@@ -26,6 +26,7 @@ from townkit.author import (
     Bluff,
     Counts,
     Crossing,
+    Earthquake,
     Flow,
     Going,
     Ground,
@@ -487,8 +488,14 @@ def green_valley(*, river_shift: float = 0, rock_rises_towards: float | None = N
     )
 
 
+# The old dry valley's earthquake (`scenarios/sites/dry-valley.toml`), with its numbers. Its years are the
+# scenario's: `changed(river.dry_valley(), river.EARTHQUAKE, earliest=1522, latest=1760)`.
+EARTHQUAKE = Earthquake()
+
+
 def dry_valley(*, river_shift: float = 0, rock_rises_towards: float | None = None) -> RiverValley:
-    """In dry hills, as in the Maghreb. The shape of the land is that of the green valley."""
+    """In dry hills, as in the Maghreb, where the ground shakes now and then. The shape of the land is that of
+    the green valley."""
     return RiverValley(
         name="dry valley",
         climate="dry",
@@ -496,4 +503,5 @@ def dry_valley(*, river_shift: float = 0, rock_rises_towards: float | None = Non
         river_shift=river_shift,
         rock_rises_towards=rock_rises_towards,
         rock=Rock(layers=DRY_ROCK),
+        processes=(EARTHQUAKE,),
     )

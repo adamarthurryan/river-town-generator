@@ -28,7 +28,7 @@ def test_what_a_pack_can_ask_before_there_is_a_ground() -> None:
     assert green_coast().has(SHORE)
     assert dry_coast().has(LANDING)
     assert green_coast().has(WATERWAY)
-    assert [process.name for process in green_coast().processes] == ["silting", "sea_takes_land"]
+    assert [process.name for process in green_coast().processes] == ["silting", "sea_takes_land", "storm"]
 
 
 @pytest.mark.parametrize("seed", range(1, 9))

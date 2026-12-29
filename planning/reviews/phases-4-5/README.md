@@ -309,6 +309,47 @@ Tasks 5b.1 to 5b.4, on the branch `claude/oasis-5b`, one commit each. 5b.5 (a to
 - **Left undone:** the culture's layers (stone, brick, upper floors) are not in the file, and the eras have no note; the oasis processes are not told (the old had none); the first question of one people after another (phase 6).
 - **Odd:** in the forced harbour town, "A market is chartered" is told twice (1190 and 1405): the sea took the first market place, and the ruler laid out another. It reads as if the charter came twice. 5.8 may want other words for a market place built again.
 
+### 5.4 Fire, storm and earthquake
+
+- Pictures, made by `harms.py` in this folder:
+  - `fire-river-2-1400-before-after.png` (best): the river town, seed 2, close round the scar, in 1395 and in 1400, with a fire forced in 1400 (`--forced 1400`; none came by chance in seed 2). 86 houses fell, 70 of them timber and 16 stone. The scar is the orange outline. The fire took the core inside the wall, round the market and the church, and spread to the east along the main street. It did not cross the river or the wall. Stone houses stand here and there inside it: stone falls at 0.55 of timber's chance.
+  - `fire-river-2-1430-rebuilt.png`: the same in 1430. All 86 households built again on their plots, half of them within 5 years and the last after 55. They built 36 of stone, 38 of timber and 12 of brick: timber is chosen half as gladly on a plot whose house burned (`after_loss` 0.5).
+  - `earthquake-medina-3-1605.png`: the medina, seed 3, in 1600 and 1605. The earthquake brought down 60 houses all over the town, 31 of them of earth (earth is `weak`; others fall at 0.3 of the force). It struck more on the slopes at the edge.
+- The old towns and the new, event by event (seeds 1 to 3; the old from `generate.py`, the new from `try` and `harms.py`). Houses that fell:
+
+  | Town | Old | New |
+  | --- | --- | --- |
+  | river town 1 | fire 1425: 71 | fire 1575: 68 (29 timber); all 68 built again |
+  | river town 2 | fire 1685: 96 | none (forced in 1400: 86; all built again) |
+  | river town 3 | none | fire 1310: 35 (31 timber); all built again |
+  | medina 1 | earthquake 1540: 59 | none |
+  | medina 2 | earthquake 1580: 63 | none |
+  | medina 3 | none | earthquake 1605: 60 (31 earth); 57 built again |
+  | harbour 1 (old Brammouth; new small harbour town) | fire 1415: 66 | fire 1575: 68 (16 timber); 65 built again |
+  | harbour 2 | storm 1235: 20; fire 1685: 85 | storm 1385: 11 |
+  | harbour 3 | storm 1370: 18 | fire 1310: 53 (47 timber); 52 built again |
+
+  The sizes are alike: a fire takes 35 to 86 houses, an earthquake about 60, a storm 11 to 20. The years and which towns are struck differ, as they must: the draws are new. Old and new have about as many blows (8 and 7, with the earthquake's odds of 0.6). Half the households build again within 5 to 10 years, as the old chance of 0.35 a turn gave.
+- `try`, seeds 1 to 3, the rules find nothing in any:
+  - rivertown: 527, 508, 356 households; 45, 63, 43 s (three runs at once).
+  - medina: 565, 547, 337; 102, 91, 41 s at once. Alone, seed 1 takes 60.1 s, as after 5.2 (62.8).
+  - harbour town: 522, 502, 355; 66, 73, 29 s at once.
+- **Taken, to confirm:** a household rebuilds after a time of its culture's (`Households.rebuild`: 11.6 years in north-west Europe, the old fire's 0.35 a turn; 14.0 in the Maghreb, the old earthquake's 0.3), whatever the blow. So after a storm the harbour's households rebuild at the fire's rate, not the old storm's 0.25.
+- **Taken, to confirm:** the storm's level is derived. The old storm took 8 to 15% of the houses, which a process cannot see; the level on the ground (0.3 to 0.45 of exposure) was measured on seed 2 at 1235, where it reaches 11% and 4% of the houses.
+- **Taken, to confirm:** the fire sees two fields, `density` and `fire_risk`, as a score for each piece (`OnFabric.weighs`), and the ground inside a closed wall. It sees no people. This is near the line of row 385, for the fields come from where homes and smiths are; the other way was to hand it the use of each house.
+- **Taken, to confirm:** the fire's `houses` (100) counts houses; the old counted households.
+- **Taken, to confirm:** `after_loss` holds for whoever builds on a plot whose last house a blow brought down, not only for the household that lived there.
+- **Taken, to confirm:** a rebuilt house's reason is the house project's ("Built again on the same plot"), not "Rebuilt after the great fire". The fallen house says why it fell, and the new one replaces it.
+- **Taken, to confirm:** the scar is a `Damage` record round the plots that lost houses, less compounds, and it ends after 25 years (storm 20), "Built over again, or grown over". It stands in the saved file.
+- **Left undone:**
+  - The storm's drowned households (the old `depopulate`): for 5.5 or 5.8.
+  - Ways round, a new heart or a centre after a blow: 5.8.
+  - Salvage is ported (`materials.salvage`, from `Ruin` and `OldWall` records), but nothing makes those records yet: phase 6. The old `rob` (stone carried off) is not ported.
+- **Odd:**
+  - The fire does not cross a wall that is open at its gates: the ground inside a closed wall is one side, the rest the other. A fire outside the wall stays outside, which is right for a stone wall and a suburb of timber.
+  - `describe` grew by about 470 words (9982, from 9513); the limit went from 9600 to 10100.
+  - The kept small towns are the same: they end in 1200, before the fire's first year.
+
 ### 5.5 Plague, and households that leave
 
 - Picture: `plague-rivertown-2.png` in this folder (best; also in `looks/`), made by `plague.py --picture rivertown 2` in this folder. Three panels: 1380, before; 1385, the plague, with the 164 plots it emptied in magenta (their houses grey: they stand empty); 1445, those still empty in magenta, and plots bought by a neighbour since in blue. It hits the crowded streets near St Peter's and the low arm along the west bank hardest. Sixty years on, half are still empty; along the river many have been joined to the plot next door.

@@ -17,7 +17,7 @@ some 1500 by 1100 m, and is marked so here. What is known of real harbours is in
 `ideas/research/harbour-research.md`.
 """
 
-from typing import NamedTuple
+from typing import ClassVar, NamedTuple
 
 import numpy as np
 import shapely
@@ -27,22 +27,30 @@ from shapely.ops import substring
 from packs.sites.river import Cover, Rock
 from townkit.author import (
     LANDING,
+    PER_HUNDRED,
     SHORE,
     WATERWAY,
+    Capability,
     Clock,
+    Field,
     Going,
     Ground,
     GroundChange,
+    Harm,
     Landing,
     MapSize,
     Marks,
     Numbers,
     Parameters,
     Place,
+    Places,
     Process,
     Shore,
+    Sight,
     Site,
+    Struck,
     Telling,
+    Unit,
     WayIn,
     WeighsLandings,
     cell_centres,
@@ -678,6 +686,101 @@ def smooth_places(line: LineString, width: float) -> Numbers:
     return curve
 
 
+# ---- The storm
+
+
+class Exposure(Parameters):
+    """How far a high sea would reach: 1 on the lowest ground by the shore, nothing from `high` up, and a
+    third as much `reach` metres inland. The old field `exposed`, with its numbers. The height is the
+    elevation of the land, which is the old height."""
+
+    reach: float = param(guess(60.0), "m", "inland from the water, where a third of it is left", least=1)
+    high: float = param(guess(4.5), "m", "ground as high as this, or higher, is out of reach", least=0)
+    rise: float = param(guess(3.0), "m", "below `high`, how far down it is at its full", least=0.01)
+
+    def of(self, ground: Ground) -> Numbers:
+        """For each cell of the map. 0 in the water."""
+        near = np.exp(-ground.distance_to_water / self.reach)
+        low = np.clip((self.high - ground.elevation) / self.rise, 0, 1)
+        return np.where(ground.water, 0.0, near * low)
+
+
+class Exposed(Field):
+    name: str = "exposed"
+    meaning: str = "how far a high sea would reach: 1 on the lowest ground by the shore, 0 high up or inland"
+    low: str = "Out of reach"
+    high: str = "By the sea, and low"
+    measures: str = "Low ground by the sea"
+    unit: ClassVar[Unit] = PER_HUNDRED
+
+    exposure: Exposure = Exposure()
+
+    @property
+    def requires(self) -> tuple[Capability, ...]:
+        return (SHORE,)
+
+    def at(self, sight: Sight, places: Places) -> Numbers:
+        ground = sight.ground
+        return self.exposure.of(ground)[ground.cells_at(places.middles)]
+
+
+class Storm(Process[Ground]):
+    """A gale on top of a spring tide drives the sea over the low ground by the shore, and wrecks what stands
+    there. The old event `storm` of the site, with its years given by the scenario.
+
+    The old one wrecked a share of the households (6 to 18%), the highest on `exposed` and a draw of their
+    own, and none below 0.3 of that sum. A process does not know where the houses are, so here the surge
+    reaches a level of the same sum, drawn for each storm, on every cell. In the small harbour town of seed 2
+    in 1235, a level of 0.3 reaches 11% of the houses and one of 0.45 some 4%. So the level is drawn between
+    the two, and the old floor of 0.3 is its least (task 5.4). It wrecks what it reaches by `others`, whatever
+    it is made of.
+    """
+
+    name: str = "storm"
+    title: str = "the storm"
+    because: str = "Wrecked by the storm"
+
+    odds: float = param(guess(0.75), "share", "of the coasts where it comes at all", least=0, most=1)
+    each_year: float = param(
+        guess(0.00404), "a year", "how often, while it may (the old 0.02 in a turn of 5 years)", least=0
+    )
+    earliest: float | None = param(None, "year", "it does not come before this year. None: any year")
+    latest: float | None = param(None, "year", "nor after this one. None: any year")
+    most: int = param(guess(1), "count", "how many times on one coast", least=0)
+    exposure: Exposure = Exposure()
+    chance: float = param(
+        guess(0.25),
+        "share",
+        "added to the exposure of each spot, by a draw of its own (the old `taste`)",
+        least=0,
+    )
+    level: tuple[float, float] = param(
+        guess((0.3, 0.45)),
+        "share",
+        "the exposure, with that draw, that the surge reaches: least and most",
+        least=0,
+    )
+    least: float = param(guess(0.3), "share", "below this, nothing is reached, whatever the level", least=0)
+    others: float = param(guess(0.75), "share", "of what it reaches, how much is wrecked", least=0, most=1)
+    scar: float = param(guess(20.0), "years", "how long the ground shows it", least=0)
+
+    def begin(self, sees: Ground, rng: np.random.Generator) -> list[int]:
+        """Whether it comes to this coast at all, and how often it has come."""
+        return [int(rng.random() < self.odds), 0]
+
+    def step(self, state: list[int], sees: Ground, clock: Clock, rng: np.random.Generator) -> list[Harm]:
+        if not happens(rng, clock, self.each_year):
+            return []
+        will, count = state
+        if not will or count >= self.most or not in_years(year_of(clock), self.earliest, self.latest):
+            return []
+        state[1] += 1
+        score = self.exposure.of(sees) + self.chance * rng.random(sees.elevation.shape)
+        level = max(rng.uniform(*self.level), self.least)
+        reached = (score >= level) & ~sees.water
+        return [Harm(reached.astype(float), Struck(others=self.others, scar=self.scar))]
+
+
 # ---- The site
 
 
@@ -693,6 +796,8 @@ class Coast(Site):
     cover: Cover = Cover()
     landings: Landings = Landings()
     shelter: Shelter = Shelter()
+    exposure: Exposure = Exposure()
+    """For the field `exposed`. The storm has its own, with the same numbers."""
     smallest: float = param(guess(2000.0), "m2", "a pool smaller than this is no open water", least=0)
     from_landing: float = param(guess(9.0), "m", "inland from the landing, where the town starts", least=0)
     by_water: int = param(guess(2), "count", "how many ways in there are by sea", least=0)
@@ -760,6 +865,9 @@ class Coast(Site):
             features=(shore, landing),
         )
 
+    def own_fields(self) -> tuple[Field, ...]:
+        return (Exposed(exposure=self.exposure),)
+
     def open_sea(self, water: Marks, size: MapSize) -> Place:
         """The middle of the edge of the map that has the most water: the open sea."""
         edges = (water[-1].mean(), water[0].mean(), water[:, -1].mean(), water[:, 0].mean())
@@ -802,7 +910,7 @@ class Coast(Site):
 
 # ---- The two coasts
 
-WHAT_THE_SEA_DOES: tuple[Process[Ground], ...] = (Silting(), SeaTakesLand())
+WHAT_THE_SEA_DOES: tuple[Process[Ground], ...] = (Silting(), SeaTakesLand(), Storm())
 
 
 def green_coast() -> Coast:

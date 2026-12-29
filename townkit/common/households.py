@@ -22,6 +22,7 @@ years in which it stood empty and what is worked there, for the saved file and f
 such years too. `move_in` and `leave` write them, and `homes_agree` is a check for a debug run that they do.
 """
 
+import math
 from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass
@@ -117,6 +118,12 @@ class Households(ActorSort):
         0, "households", "newcomers who bid against the heirs for a plot whose house is worn out", least=0
     )
     bids: float = param(guess(0.5), "points", "how far a bid may differ from what the place is worth to one")
+    rebuild: float = param(
+        guess(11.6),
+        "years",
+        "how long a household whose house a blow brought down, as a fire, goes on before it builds again",
+        least=0.01,
+    )
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -134,9 +141,11 @@ class Households(ActorSort):
     def every_aim(self) -> tuple[Aim, ...]:
         """A home for those without a craft, one for each craft, a house for whoever has only the plot, a way
         out for whoever is cut off from the streets, and what is in `aims`."""
-        found = homes_and_houses(self.home, None, self.patience, self.way, self.way_margin)
+        found = homes_and_houses(self.home, None, self.patience, self.way, self.way_margin, self.rebuild)
         for craft in self.crafts:
-            found += homes_and_houses(craft.home, craft, craft.patience, craft.way, craft.way_margin)
+            found += homes_and_houses(
+                craft.home, craft, craft.patience, craft.way, craft.way_margin, self.rebuild
+            )
         return (*found, way_out(), *self.aims)
 
     def find_craft(self, name: str) -> Craft:
@@ -147,11 +156,16 @@ class Households(ActorSort):
 
 
 def homes_and_houses(
-    home: Project[Any], craft: Craft | None, patience: float, way: Project[Any] | None, margin: float
+    home: Project[Any],
+    craft: Craft | None,
+    patience: float,
+    way: Project[Any] | None,
+    margin: float,
+    rebuild: float,
 ) -> list[Aim]:
     """What those of one craft want for themselves, or those without any: `home.tanner`, `house.tanner`,
-    `yard.tanner`, `span.tanner` and `next_door.tanner` if their house says so, and `way.tanner` for a lane of
-    their own."""
+    `rebuild.tanner` after a blow, `yard.tanner`, `span.tanner` and `next_door.tanner` if their house says so,
+    and `way.tanner` for a lane of their own."""
     whose = f".{craft.name}" if craft else ""
     aims = [Aim(name=f"home{whose}", project=home, when=WithoutHome(craft=craft), patience=patience)]
     if isinstance(home, FindHome):
@@ -163,6 +177,9 @@ def homes_and_houses(
         aims.append(
             Aim(name=f"house{whose}", project=house, when=WithoutHouse(craft=craft), patience=patience)
         )
+        # When they build again is drawn by the cause; once they do, they are as quick as for any house.
+        when = AfterBlow(craft=craft, rebuild=rebuild)
+        aims.append(Aim(name=f"rebuild{whose}", project=house, when=when, patience=patience))
         later = (house.fill_yard, house.span_lane) if isinstance(house, BuildHouse) else ()
         for name, project in zip(("yard", "span"), later, strict=True):
             if project is not None:
@@ -212,7 +229,8 @@ class WithoutHome(Cause):
 
 
 class WithoutHouse(Cause):
-    """There are members with a plot and no house on it: it fell, and the plot is still theirs."""
+    """There are members with a plot and no house on it: it fell, and the plot is still theirs. Those whose
+    house a blow brought down are left to `AfterBlow`."""
 
     craft: Craft | None = None
 
@@ -223,11 +241,47 @@ class WithoutHouse(Cause):
             if one.craft is self.craft
             and (plot := home_of(eyes.ask, one))
             and house_on(eyes.ask, plot) is None
+            and not struck_down(eyes.ask, plot)
         )
         return Lack(1 if without else 0, without)
 
     def __str__(self) -> str:
         return f"a {self.craft.name if self.craft else 'household'} has a plot and no house"
+
+
+class AfterBlow(Cause):
+    """There are members whose house a blow brought down, such as a fire, and the plot is still theirs, and
+    who get round to building again this year. Each in its own time, for the ground must be cleared and much
+    else was lost with the house: a household does so in `rebuild` years on average, by a draw of its own
+    plot and year, as the old owners rebuilt by a chance in each turn."""
+
+    craft: Craft | None = None
+    rebuild: float = param(
+        guess(11.6), "years", "how long a household goes on before it builds again", least=0.01
+    )
+
+    def look(self, eyes: Eyes, actor: Group) -> Lack:
+        ask = eyes.ask
+        chance = 1 - math.exp(-eyes.years / self.rebuild)
+        ready = tuple(
+            one
+            for one in members_of(ask, actor, Household)
+            if one.craft is self.craft
+            and (plot := home_of(ask, one))
+            and house_on(ask, plot) is None
+            and struck_down(ask, plot)
+            and ask.draws_of(plot, f"building again in {ask.year}").random() < chance
+        )
+        return Lack(1 if ready else 0, ready)
+
+    def __str__(self) -> str:
+        return f"a {self.craft.name if self.craft else 'household'} builds again after a blow"
+
+
+def struck_down(ask: Ask, plot: Plot) -> bool:
+    """Whether a blow, such as a fire, brought down the last house on the plot."""
+    last = ask.view(last_houses).get(plot.id)
+    return last is not None and ask.find(Building, last).gave_way is not None
 
 
 # ---- Who is in the town

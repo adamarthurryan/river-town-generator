@@ -26,9 +26,13 @@ import time
 from collections.abc import Callable, Iterable, Sequence
 from typing import Any, Protocol
 
+import numpy as np
 import shapely
+from shapely.geometry.base import BaseGeometry
 
+from townkit.ground.field import Places
 from townkit.ground.ground import Ground, GroundChange
+from townkit.ground.maps import Numbers
 from townkit.ground.process import Effect, Falls, Harm, Process
 from townkit.kernel.change import Transaction
 from townkit.kernel.clock import Clock
@@ -40,7 +44,7 @@ from townkit.kernel.world import World
 
 from .actors import Actor, ActorSorts
 from .causes import Eyes
-from .fabric import Fabric, Piece
+from .fabric import Fabric, OnFabric, Piece
 from .fields import Fields
 from .outlook import Outlook
 from .pursue import NOBODY, Watcher, go_on_with_works, pursue
@@ -60,6 +64,11 @@ class Consequences(Protocol):
     @property
     def built(self) -> View[tuple[Piece, ...]]:
         """What fire and wear may know."""
+        ...
+
+    @property
+    def enclosed(self) -> View[BaseGeometry | None]:
+        """The ground inside a town wall that is closed, which a fire does not cross."""
         ...
 
     def ground_moved(
@@ -117,17 +126,21 @@ class Run:
         self._check_conditions()
         self.times = Times(world, context)
         world.set_conditions(self.times.conditions(world.year))
-        ground, fabric = world.ask.ground(Ground), self.fabric()
+        ground = world.ask.ground(Ground)
         self._states: dict[str, Any] = {
             process.name: process.begin(ground, world.rng(str(process), "begin")) for process in self.nature
         }
         for process in self.on_fabric:
+            fabric = self.fabric(process)
             self._states[process.name] = process.begin(fabric, world.rng(str(process), "begin"))
 
     def _check_conditions(self) -> None:
         known = [course.name for course in self.context.conditions]
         self.sorts.check_conditions(known)
-        exposed = self.fields.used_by(*[shock.weights for shock in self.context.shocks])
+        exposed = self.fields.used_by(
+            *[shock.weights for shock in self.context.shocks],
+            *[process.weights for process in self.on_fabric if isinstance(process, OnFabric)],
+        )
         of_fields = [
             (str(field), view) for some in (self.weighed, exposed) for field in some for view in field.reads
         ]
@@ -176,7 +189,7 @@ class Run:
             for effect in self.step(process, world.ask.ground(Ground)):
                 self.carry_out(process, effect)
         for process in self.on_fabric:  # fire and wear are handed what is built, and not who lives there
-            for effect in self.step(process, self.fabric()):
+            for effect in self.step(process, self.fabric(process)):
                 self.carry_out(process, effect)
         for shock in self.context.shocks:  # the times are handed a few numbers, and no place
             for blow in self.times.strikes(world, shock, world.ask.view(self.consequences.measures)):
@@ -214,8 +227,20 @@ class Run:
         outlook = Outlook(self.world, self.weighed, also=self.sorts.reads())
         return Eyes(self.world.ask, outlook, years_of(self.world.clock))
 
-    def fabric(self) -> Fabric:
-        return Fabric(self.world.ask.ground(Ground), self.world.ask.view(self.consequences.built))
+    def fabric(self, process: Process[Fabric]) -> Fabric:
+        """What is built, as it is now, with the score of each piece by what the process weighs."""
+        ask = self.world.ask
+        pieces = ask.view(self.consequences.built)
+
+        def scores() -> Numbers:
+            if not isinstance(process, OnFabric) or not process.weighs or not pieces:
+                return np.zeros(len(pieces))
+            weights = process.weights
+            middles = [piece.outline.centroid.coords[0] for piece in pieces]
+            outlook = Outlook(self.world, self.fields.used_by(weights))
+            return outlook.score(weights, Places(middles)).total
+
+        return Fabric(ask.ground(Ground), pieces, ask.view(self.consequences.enclosed), scores)
 
     def step[Sees](self, process: Process[Sees], sees: Sees) -> list[Effect]:
         """All that a process does in this turn, by its own chance and its own state. It is asked for before

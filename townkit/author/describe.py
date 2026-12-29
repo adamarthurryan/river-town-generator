@@ -64,6 +64,7 @@ PARTS: dict[str, tuple[object, ...]] = {
         author.LandValue,
         author.TownName,
         author.Farmland,
+        author.Fire,
     ),
     "Who is there": (
         ActorSort,

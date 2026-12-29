@@ -19,6 +19,7 @@ from townkit.common.cut_lane import CutLane, few_free_places
 from townkit.common.depopulation import Depopulation
 from townkit.common.find_heart import FindHeart
 from townkit.common.found_compound import CompoundBuilding, FoundCompound, Yard, unserved
+from townkit.common.harms import Earthquake, Fire
 from townkit.common.households import Craft, Emission, Households, households
 from townkit.common.kinds import Bridge, Hall, Market, Wall
 from townkit.common.land_value import LandValue
@@ -48,10 +49,10 @@ from townkit.ground.features import (
     Shore,
     WeighsLandings,
 )
-from townkit.ground.field import Field, Places, Sight, Unit, fading
+from townkit.ground.field import PER_HUNDRED, Field, Places, Sight, Unit, fading
 from townkit.ground.ground import Going, Ground, GroundChange, Layer, slope_of
 from townkit.ground.maps import Counts, Marks, Numbers, Place, cell_centres, cells_at
-from townkit.ground.process import Effect, Harm, Process, Telling, happens
+from townkit.ground.process import Effect, Harm, Process, Struck, Telling, happens
 from townkit.ground.raster import distance_to, lines_at, noise, pieces_of, read_between, smoothed, ways_from
 from townkit.ground.shapes import polygons_of
 from townkit.ground.site import WATERWAY, Climate, MapSize, Site, WayIn, WaysByLand
@@ -131,6 +132,10 @@ __all__ = [
     "GroundChange",
     "Growth",
     "Harm",
+    "Fire",
+    "Earthquake",
+    "Struck",
+    "PER_HUNDRED",
     "Households",
     "JoinPlots",
     "LandValue",

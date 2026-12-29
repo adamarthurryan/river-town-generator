@@ -90,7 +90,9 @@ def test_fire_leaps_to_what_stands_close_and_stops_at_a_gap() -> None:
 
 
 def test_fire_and_wear_are_handed_no_people() -> None:
-    assert [one.name for one in fields(Fabric)] == ["ground", "pieces"]
+    # Besides what stands: the ground inside a closed wall, and a score for each piece by fields of its own
+    # choosing (5.4). Neither says who lives there.
+    assert [one.name for one in fields(Fabric)] == ["ground", "pieces", "enclosed", "scores"]
     assert Piece._fields == ("id", "outline", "material", "since", "left")
 
 

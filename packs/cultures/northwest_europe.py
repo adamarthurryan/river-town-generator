@@ -33,6 +33,7 @@ from townkit.author import (
     Farmland,
     FillYard,
     FindHeart,
+    Fire,
     FoundCompound,
     FrontHouse,
     Given,
@@ -75,7 +76,10 @@ from townkit.author import (
 # Households choose among these by one draw, as the old generator did: by the pull of each, which the times
 # change (see `packs/contexts/medieval_europe.py`), how near its rock is, and what they can pay. How long one
 # stands once nobody keeps it up is not in the old data for stone and brick, so it is the default.
-TIMBER = Material(name="timber", lasts=guess((45, 130)), left=guess((10, 60)))
+# Timber burns, and whoever builds again after a fire chooses it half as often (the old `after_loss`).
+TIMBER = Material(
+    name="timber", lasts=guess((45, 130)), left=guess((10, 60)), burns=True, after_loss=guess(0.5)
+)
 # Churches are of stone too. They do not wear: whoever holds a compound keeps it up, as in the old generator.
 STONE = Material(
     name="stone",
@@ -185,7 +189,18 @@ FIRE_OF_SMITHS = Emission(
     strength=guess(0.5),
     reach=guess(30.0),
 )
-"""Nobody weighs it yet. The old great fire began sooner near a forge (phase 5)."""
+"""The great fire begins sooner near a forge (`FIRE`)."""
+
+# The old event `fire` of the culture: once, from 1200 to 1720, in a town of 100 households or more (here:
+# houses), by a chance of 0.012 in a turn of 5 years. It reaches 15 to 35% of the houses, from one of the 25
+# likeliest, which are the most crowded and those by a forge. Timber burns; of the rest 55% fall. The scar
+# shows for 25 years.
+FIRE = Fire(
+    earliest=1200,
+    latest=1720,
+    houses=guess(100),
+    weighs={"density": guess(1.0), "fire_risk": guess(0.3)},
+)
 
 
 NEAR_A_CHURCH = Emission(
@@ -657,6 +672,7 @@ def culture(site: Site) -> Culture:
         fields=WALL_FIELDS,
         closing="This town never had a wall, so nothing marks where the old part ends. Can you tell? "
         "Switch on “Colour by age” to check.",
+        harms=(FIRE,),
     )
     halt = "Travellers rest here, near the crossing" if at_a_crossing else "Travellers rest here"
     c.add(
@@ -694,6 +710,8 @@ def culture(site: Site) -> Culture:
             crafts=(tanner(site), dyer(site), smith(), *by_the_sea(site)),
             few_rich=guess(2.2),
             bidders=guess(3),
+            # The old owners rebuilt after a fire by a chance of 0.35 in a turn of 5 years: 5 / -ln(0.65).
+            rebuild=guess(11.6),
         ),
         Body(
             name="commune",

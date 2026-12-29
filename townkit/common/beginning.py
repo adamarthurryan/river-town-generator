@@ -36,10 +36,12 @@ SENTENCES = {
     "traffic.counted": "So many go by here",
     "plot.sold": "The heirs were outbid for the plot when the house was worn out",
     "plot.bought": "Built again by who outbid the heirs for the plot",
+    "scar.healed": "Built over again, or grown over",
 }
 """Why those are there who came before the first turn, and the sea (`consequences.the_sea_as_found`), what
 a reader is told of the first year, why a street has a number (`walking.count_traffic`), and why a plot
-changed hands (`change_hands.py`). A pack may give other words."""
+changed hands (`change_hands.py`), and why the scar of a blow is gone (`consequences.InATown.scar`). A pack
+may give other words."""
 
 
 class NoTownError(Exception):

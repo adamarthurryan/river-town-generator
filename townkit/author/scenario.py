@@ -31,6 +31,7 @@ from townkit.kernel.reasons import Sentences
 from townkit.kernel.refusals import Spot
 from townkit.kernel.world import World
 from townkit.model.actors import ActorSorts
+from townkit.model.fabric import OnFabric
 from townkit.model.fields import Fields
 from townkit.model.pursue import NOBODY, Watcher
 from townkit.model.times import Context
@@ -87,6 +88,8 @@ class Parts:
     culture: Culture
     sorts: ActorSorts
     wear: Wear
+    harms: tuple[OnFabric, ...]
+    """The culture's, such as a fire, named after it."""
     context: Context
     site: Site
     """With the names of its processes after its own, as those of the shocks are after the context."""
@@ -104,6 +107,8 @@ class Parts:
         """All that the packs have written, by the key of the reason, with whose it is."""
         for sentences in (self.culture.words, self.sorts.sentences(), self.wear.sentences()):
             yield str(self.culture), sentences
+        for harm in self.harms:
+            yield str(self.culture), harm.sentences()
         for shock in self.context.shocks:
             yield str(self.context), shock.sentences()
         for process in self.site.processes:
@@ -114,11 +119,11 @@ class Parts:
         return Run(
             World(land.ground, self.scenario.clock, seed),
             nature=self.site.processes,
-            on_fabric=(self.wear,),
+            on_fabric=(*self.harms, self.wear),
             context=self.context,
             sorts=self.sorts,
             fields=self.fields,
-            consequences=IN_A_TOWN,
+            consequences=made_anew(IN_A_TOWN, {"materials": self.culture.materials}, spot_of(IN_A_TOWN)),
             noted=(
                 partial(count_traffic, walking=self.culture.walking),
                 Charts(self.fields, self.culture.maps),
@@ -157,6 +162,7 @@ def put_together(scenario: Scenario) -> Parts:
         culture=culture,
         sorts=sorts,
         wear=culture.wear(),
+        harms=culture.blows(),
         context=made_anew(context, {"shocks": shocks}, spot_of(context)),
         site=made_anew(site, {"processes": processes}, spot_of(site)),
         fields=Fields(fields),
