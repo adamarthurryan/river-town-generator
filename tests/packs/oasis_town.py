@@ -1,10 +1,12 @@
-"""A small town on the oasis, to see the site grow one (phase 5b). It is not the medina of 5b.5.
+"""A medina on the oasis (task 5b.5): the Maghreb pack, written for a river, on a land it has never seen.
 
-The Maghreb pack as it stands, with its context, for three centuries. One thing is changed, for without it no
-town begins: caravans go by the water (`WearRoad.by_the_draw`). On a river the ford brings them by; on a
-plain nothing does. What else the pack lacks here is for 5b.5 to find.
+The pack and its context as they stand, for the years of the medina (`packs/scenarios/medina.py`). One thing
+is changed, for without it no town begins: caravans go by the water (`WearRoad.by_the_draw`). On a river the
+ford brings them by; on a plain nothing does. Tanners and dyers find the channels by the field `water`, which
+reads every flow, and go to their tails by `flow.below`, as below a town on a river. The water may weaken, and
+sand comes (`packs/sites/oasis.py`).
 
-    python -m townkit try tests/packs/oasis_town.py --seeds 1-3
+    python -m townkit try tests/packs/oasis_town.py --seeds 1-8
 """
 
 from packs.contexts import medieval_maghreb
@@ -22,12 +24,12 @@ def culture(site: Site) -> Culture:
 
 
 scenario = Scenario(
-    name="Oasis town",
+    name="Oasis medina",
     site=oasis.oasis(),
     size=MapSize(width=1500, height=1100, cell=5),
     context=medieval_maghreb.context,
     peoples=(culture,),
     first=800,
-    last=1100,
+    last=1900,
     turn=5,
 )

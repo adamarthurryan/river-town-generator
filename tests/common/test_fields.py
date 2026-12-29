@@ -9,11 +9,11 @@ import shapely
 
 from tests.model.small_world import act, add_plot, found_centre, make_street, new_world, put_heart, settle
 from townkit.common.centres import COMMON_CENTRES, FAITH, HEART, TRADE, CentreKind
-from townkit.common.fields import FlowBelow, Near, NearLanding, fields_of_every_town
+from townkit.common.fields import FlowBelow, Near, NearLanding, Water, fields_of_every_town
 from townkit.common.find_heart import FindHeart
 from townkit.common.kinds import Vacancy
 from townkit.common.walking import NEW_STREET
-from townkit.ground.features import Landing
+from townkit.ground.features import Flow, Landing
 from townkit.ground.field import Places, Sight
 from townkit.ground.ground import Ground
 from townkit.kernel.capabilities import Contract, check_contracts
@@ -57,6 +57,24 @@ def test_water_is_near_at_the_bank_and_fades() -> None:
     bank, further = read("water", Places([(200, 55), (200, 95)]))
     assert bank == pytest.approx(math.exp(-10 / 40))
     assert further == pytest.approx(math.exp(-50 / 40))
+
+
+def test_a_flow_too_narrow_for_the_map_of_water_is_water_too() -> None:
+    # A channel on dry ground: no open water, only a flow that runs off the map to the east.
+    ground = new_world().ask.ground(Ground)
+    channel = Flow(shapely.LineString([(100, 250), (600, 250)]))
+    dry = replace(
+        ground,
+        water=np.zeros_like(ground.water),
+        water_outline=shapely.MultiPolygon(),
+        features=(channel,),
+    )
+    field = Water()
+    sight = Sight(field, dry, Outlook(World(dry, Clock(first=1000, last=1100, step=10), seed=1), FIELDS))
+    near = field.at(sight, Places([(200, 250), (200, 290), (50, 250), (200, 50)]))
+    assert near.tolist() == pytest.approx(
+        [1, math.exp(-40 / 40), math.exp(-50 / 40), math.exp(-200 / 40)], rel=1e-6
+    )
 
 
 def test_flow_below_runs_from_the_centre_and_is_cut_off() -> None:

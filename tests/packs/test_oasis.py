@@ -12,7 +12,6 @@ from packs.sites.oasis import (
     SIDES,
     Channel,
     Channels,
-    DrawnWater,
     Garden,
     Oasis,
     Outlet,
@@ -43,6 +42,7 @@ from townkit.author import (
     Sight,
     cell_centres,
 )
+from townkit.common.fields import Water
 from townkit.ground.site import Land
 from townkit.kernel.views import View
 
@@ -196,9 +196,10 @@ def test_a_place_is_weighed_by_how_near_the_top_of_the_water_it_is() -> None:
     assert upstream[0] == pytest.approx(1)
     assert upstream[0] > upstream[1] > upstream[2] > upstream[4]
     assert upstream[3] < upstream[1]
-    drawn = DrawnWater().at(Sight(DrawnWater(), ground, NO_VIEWS), places)
-    assert drawn[:3] == pytest.approx(1)
-    assert drawn[3] == pytest.approx(np.exp(-40 / DrawnWater().reach))
+    # A channel is water, as a river is: the field of every town reads every flow.
+    water = Water().at(Sight(Water(), ground, NO_VIEWS), places)
+    assert water[:3] == pytest.approx(1)
+    assert water[3] == pytest.approx(np.exp(-40 / Water().reach))
     # The tail of a channel is below its outlet, as below a town on a river.
     assert (ground.metres_below((300, 50), [(300, 500), (320, 450)]) >= 390).all()
 

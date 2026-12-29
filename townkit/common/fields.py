@@ -10,7 +10,7 @@ from typing import Any, ClassVar
 import numpy as np
 import shapely
 
-from townkit.ground.features import FLOW, LANDING
+from townkit.ground.features import FLOW, LANDING, Flow
 from townkit.ground.field import NOT_SAID, PER_HUNDRED, PERCENT, Field, Places, Sight, Unit, fading
 from townkit.ground.maps import Numbers
 from townkit.kernel.ask import Ask
@@ -64,17 +64,27 @@ class Flood(Field):
 
 
 class Water(Field):
+    """Open water, and every flow, which may be too narrow for the map of water, as a channel is. A flow is
+    water one can draw and rinse in, wherever it runs. On a river its line lies in the open water, so it
+    changes nothing there (seeds 1 to 8 of both valleys were measured)."""
+
     name: str = "water"
-    meaning: str = "how near open water is: 1 at the bank or the shore, 0 far from it"
+    meaning: str = "how near open or running water is: 1 at its edge, 0 far from it"
     low: str = "Far from water"
     high: str = "At the water"
-    measures: str = "Nearness to open water"
+    measures: str = "Nearness to water"
     unit: ClassVar[Unit] = PER_HUNDRED
 
     reach: float = param(guess(40.0), "m", "how far from the water about a third is left", least=1)
 
     def at(self, sight: Sight, places: Places) -> Numbers:
-        metres = sight.ground.distance_to_water[sight.ground.cells_at(places.middles)]
+        ground = sight.ground
+        metres = ground.distance_to_water[ground.cells_at(places.middles)]
+        flows = [flow.line for flow in ground.features_of(Flow)]
+        if flows and len(places):
+            # Only on the map: a river runs on beyond its edge, where the map has no water.
+            running = shapely.MultiLineString(flows).intersection(ground.outline)
+            metres = np.minimum(metres, shapely.distance(shapely.points(places.middles), running))
         return fading(metres, self.reach)
 
 
