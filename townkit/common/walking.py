@@ -27,6 +27,7 @@ from typing import Any
 import numpy as np
 
 from townkit.ground.features import Crossing
+from townkit.ground.field import Places
 from townkit.ground.ground import Ground
 from townkit.ground.maps import Cells, Counts, Numbers
 from townkit.ground.raster import Ways, nearest_marked, ways_from
@@ -58,6 +59,18 @@ class Streets:
 
 
 NO_STREET = -1
+
+NEW_STREET = -2
+"""What a place behind the streets faces in `Places.facing`: a street that is not there yet, from its middle
+to its front, where it would join the streets. The walk along it is counted, and nobody passes on it yet."""
+
+
+def walk_from(ways: Ways, places: Places, cells: Cells) -> Numbers:
+    """What the walk from each place costs, by the ways, in metres of street. It starts at the front; for a
+    place that faces a street not there yet, at its middle, down that street, straight to the front."""
+    walk = ways.distance[cells]
+    along = np.hypot(*(places.middles - places.fronts).T)
+    return walk + np.where(places.facing == NEW_STREET, along, 0.0)
 
 
 @view(depends=(Road,), ground=True, overlay=True)

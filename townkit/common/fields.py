@@ -20,7 +20,7 @@ from townkit.kernel.views import View, view
 
 from .centres import COMMON_CENTRES, HEART, CentreKind
 from .kinds import Plot
-from .walking import NO_STREET, ON_FOOT, Walking, centres_of, streets
+from .walking import NEW_STREET, NO_STREET, ON_FOOT, Walking, centres_of, streets, walk_from
 
 # ---- Of the ground
 
@@ -55,7 +55,9 @@ class Flood(Field):
 
     def at(self, sight: Sight, places: Places) -> Numbers:
         ground = sight.ground
-        front = ground.wet[ground.cells_at(places.fronts)]
+        # A lot at the end of a street that is not there yet has its front there, beside its middle.
+        fronts = np.where((places.facing == NEW_STREET)[:, None], places.middles, places.fronts)
+        front = ground.wet[ground.cells_at(fronts)]
         middle = ground.wet[ground.cells_at(places.middles)]
         return front.astype(float) + middle
 
@@ -147,7 +149,8 @@ class Near(Field):
         return self.walking.ways_to(self.centre), homes
 
     def at(self, sight: Sight, places: Places) -> Numbers:
-        walk = sight.view(self.walking.ways_to(self.centre)).distance[sight.ground.cells_at(places.fronts)]
+        ways = sight.view(self.walking.ways_to(self.centre))
+        walk = walk_from(ways, places, sight.ground.cells_at(places.fronts))
         return fading(walk, self.reach + self.growth * np.sqrt(len(sight.view(homes))))
 
 
@@ -184,7 +187,7 @@ class Walk(Field):
         if not len(sight.view(centres_of(self.centre))):
             return np.zeros(len(places))
         ways = sight.view(self.walking.ways_to(self.centre))
-        return ways.distance[sight.ground.cells_at(places.fronts)] / self.pace
+        return walk_from(ways, places, sight.ground.cells_at(places.fronts)) / self.pace
 
 
 def name_after_centre(field: Near | Walk, sort: str) -> None:
@@ -223,7 +226,10 @@ class Passers(Field):
         nearest = found.ids[rows[fronts], columns[fronts]]
         in_front = np.where(places.facing == NOT_SAID, nearest, places.facing)
         flow = sight.view(self.walking.traffic).flow
-        passing = [0 if one == NO_STREET else flow.get(one, self.unknown) for one in in_front.tolist()]
+        # A street that is not there yet has nobody on it: a lane cut there gets few but its own.
+        passing = [
+            0 if one in (NO_STREET, NEW_STREET) else flow.get(one, self.unknown) for one in in_front.tolist()
+        ]
         return np.log1p(np.array(passing, float))
 
 

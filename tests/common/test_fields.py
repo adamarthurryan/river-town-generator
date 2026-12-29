@@ -10,6 +10,7 @@ from townkit.common.centres import COMMON_CENTRES, FAITH, HEART, TRADE, CentreKi
 from townkit.common.fields import FlowBelow, Near, fields_of_every_town
 from townkit.common.find_heart import FindHeart
 from townkit.common.kinds import Vacancy
+from townkit.common.walking import NEW_STREET
 from townkit.ground.field import Places
 from townkit.kernel.capabilities import Contract, check_contracts
 from townkit.kernel.world import World
@@ -143,6 +144,8 @@ def test_traffic_is_that_of_the_street_in_front() -> None:
     # A street that people do not know of yet is taken to be a quiet one.
     assert read("traffic", said, world) == pytest.approx([0, log(9), 0, log(1)])
     assert read("traffic", Places(fronts), world) == pytest.approx([0, log(9), log(9), log(9)])
+    # A street that is not there yet has nobody on it.
+    assert read("traffic", Places(fronts, facing=[NEW_STREET] * 4), world) == [0, 0, 0, 0]
 
 
 def test_without_a_street_nobody_passes() -> None:

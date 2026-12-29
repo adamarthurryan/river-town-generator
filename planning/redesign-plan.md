@@ -1,6 +1,6 @@
 # The redesign: plan of work
 
-Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Tasks 4.0 to 4.4 are done, and R4.a is held (row 392). Next is 4.5.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
+Dec 29, 2026. Status: **approved by the user; under way. Phases 1, 2 and 3 are done, and all their reviews are held. Tasks 4.0 to 4.4 are done, and R4.a is held (row 392); lanes were mended after it (row 393). Next is 4.5.** This plan takes the place of `docs/redesign/6-getting-there.md`, which was written before two of the user's answers.
 
 ## For whoever starts
 
@@ -1132,6 +1132,15 @@ Everything that fills a town in, short of its great events. Ported from `Town` p
 > **`docs/redesign/`:** doc 7 showed `material='timber'`; it now shows `materials` and `fill_yard`.
 >
 > **Not caught:** a span is only tried from the house whose plot is on the lane, so a lane between two backs never gets one. `Eyes.years` is a change to the model that no other cause uses yet.
+
+> **Mended after 4.4: lanes go where they were wanted, judged by their plots.** Three trials on the branch `claude/lane-walk-trial`, merged after the user had seen them. The material, with pictures and tables over seeds 1 to 8, is in `planning/reviews/lane-walk/`.
+>
+> - **What was wrong.** Ground behind the streets was scored as if it stood at the front of the street the lane would join: the walk down the lane, and that a new lane has no traffic, were not counted. And the lane was then cut to another place, chosen by its own weights, or could not reach the place at all (behind a churchyard). So the lack never closed, and lanes were cut that nobody took.
+> - **What was done.** The walk down a lane that is not there yet is counted (`walking.walk_from`, read by `near.*` and `walk.*`). A place on a street that is not there yet has no passers, and is read for flood at its middle. The cause measures the place the lane will go to: `CutLane.plan` lays out the line or says why not, `ranked` and `goes_to` pick the first place whose line can be laid, and `offers` scores the lots that the planned line would have (`lots_on`), the mean of the best of them, as many as there are seekers.
+> - **The margin is now 0** (row 393, in place of the margin of row 392). The offer counts the walk, the empty street and the real lots, so a margin on top counted these twice.
+> - **Numbers,** seeds 1 to 8 to 1750: before, 105 pieces of lane, 27 empty, half the homes at 175 homes within 169 m (152 to 187). Now, at margin 0: 58 pieces, 2 empty, 184 m (148 to 221). The old towns: 168 to 189 m.
+> - **A finding about the design, not mended:** the long arms along the main roads stay at any margin. At the end of a road, traffic and neighbours weigh about as much as the walk saves, so it stays about as good as the best lot of a new lane. Neither nearness nor the walk holds a town together by itself. To look at again with the market (5.1); research is in `ideas/medieval-town-morphology-research.md`.
+> - **Not mended:** the lane chooses its place by its own weights (`near.heart` and depth), and does not weigh steepness, so it may pick steep ground with few lots. Those weights were set in 4.1 as guesses; to be looked at with the research, at 4.9.
 
 ---
 
