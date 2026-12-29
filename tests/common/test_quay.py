@@ -12,7 +12,8 @@ from shapely import LineString, Point
 
 from tests.ground.hand_made_sites import SMALL, island
 from tests.model.small_world import act, make_street
-from tests.model.stand_ins import founded, respond
+from tests.model.stand_ins import eyes_of, founded, respond
+from townkit.common.arrivals import Draws, drawn
 from townkit.common.comers import Comers, begins_at, coming, drawn_to, who_comes
 from townkit.common.consequences import the_sea_as_found
 from townkit.common.kinds import Quay, Road, Sea
@@ -32,7 +33,10 @@ from townkit.ground.site import Land, WayIn
 from townkit.kernel.clock import Clock
 from townkit.kernel.world import World
 from townkit.model.actors import ActorSorts, Aim, Body
+from townkit.model.pursue import go_on_with_works
 from townkit.model.times import Context
+from townkit.model.wants import gather
+from townkit.model.works import LongProject, Works
 
 HERE = Landing(place=(210.0, 250.0), inland=(0.0, -1.0))
 """On the south coast of the island, whose middle is at (210, 150) and whose radius is 100 m."""
@@ -224,3 +228,57 @@ def test_once_their_quay_is_left_dry_they_build_another_near_it() -> None:
     [told] = [act.told for act in world.history.acts if act.told]
     assert told.title.key == "merchants.quay.told_again"
     assert chosen.option.again
+
+
+# ---- A works, a stretch at a time
+
+
+SLOW = replace(QUAY, each=4.0, draws=Draws(households=30.0, per_year=1.0))
+"""60 m in two stretches of 40, each in 4 years: 8 years, longer than a turn of 5."""
+
+
+def go_on(world: World, sort: Body) -> None:
+    """A turn later: what they have begun goes on, and then they act. As in a turn (`townkit.model.turn`)."""
+    world.advance()
+    sorts = ActorSorts("a test", [sort])
+    eyes = eyes_of(world, sorts)
+    for want in gather(eyes):
+        if isinstance(want.aim.project, LongProject) and (now := want.as_it_is(eyes)):
+            go_on_with_works(world, eyes, now)
+    respond(world, sorts)
+
+
+def test_a_quay_goes_up_a_stretch_at_a_time_and_serves_only_when_its_front_is_whole() -> None:
+    world = World(coast(), Clock(first=1000, last=1100, step=5), seed=1)
+    the_sea_as_found(world, Land(coast(), (210.0, 241.0), (BY_SEA,), "the sea"))
+    make_street(world, (210, 150), (210, 215))
+    sort = merchants(SLOW)
+    founded(world, sort)
+    site = QuaySite(HERE, 60, 8, 0, again=False)
+    assert SLOW.stretches(site) == 2 and SLOW.years(site) == 8
+    respond(world, ActorSorts("a test", [sort]))
+    [works] = world.ask.standing(Works)
+    # Begun: nothing of it serves, the water is not filled in, and nothing is drawn.
+    assert not world.ask.standing(Quay) and works.plan
+    assert world_landing(world) == HERE.place
+    assert world.ask.ground(Ground).water_outline.contains(Point(210, 252))
+    # The first stretch is up, and still nothing serves.
+    go_on(world, sort)
+    [works] = world.ask.standing(Works)
+    assert len(works.plan) == 1 and not world.ask.standing(Quay)
+    assert world.ask.ground(Ground).water_outline.contains(Point(210, 252))
+    go_on(world, sort)
+    [quay] = world.ask.standing(Quay)
+    assert not world.ask.standing(Works)
+    assert world_landing(world) == pytest.approx(quay.geom.interpolate(0.5, normalized=True).coords[0])
+    world.advance()
+    assert world.ask.view(drawn) == pytest.approx(5.0)
+
+
+def test_only_the_first_quay_draws_households() -> None:
+    world = on_the_coast()
+    a_quay(world, LineString([(190, 200), (230, 200)]))
+    sort = merchants(replace(QUAY, draws=Draws(households=30.0, per_year=1.0)))
+    founded(world, sort)
+    respond(world, ActorSorts("a test", [sort]))
+    assert all(quay.draws is None for quay in world.ask.standing(Quay))

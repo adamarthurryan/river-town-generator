@@ -261,3 +261,13 @@ Decisions taken on the way are marked **taken, to confirm**. Each says what was 
 - **Taken, to confirm:** the weight of a place overseas is the context's (`overseas`), not the site's: it is the world outside.
 - **Left undone:** the old `reclaim` (a second quay further out, with made ground); the `decline` event that reads access; the quay as a works in steps (5.1).
 - **Odd:** `look` writes the name of a place overseas where its people first came ashore ("Tarrow" in the picture), not at the landing in use.
+
+### The harbour merged, and the quay as a works
+
+- Pictures: `harbour-merged-1-1400.png` (best: the small harbour town, seed 1, in 1400, with the hall to the north, the market place at the heart, the wall round the core, and the quay by the market) and `harbour-merged-1-1400-close.png` (close: the first quay, of 1170, left inland by silt, and the second, of 1380, on the new shore).
+- 5.6, 5.7 and 5.9 came from a branch made before 5.1 and 5.2, and are merged in. The harbour town now has the ruler's great works and wall: 522, 504 and 354 households (337, 315, 168 before). The rules find nothing. 39, 41 and 19 s.
+- **The quay is a works now**, as 5.1 asked: its front goes up 40 m at a time, each stretch in 1.5 years, and only with the last is the water filled in and does it serve. Both numbers are guesses: nothing was read on how long a town quay took.
+- **Taken, to confirm:** the old odds of a quay (0.95) hold for the merchants' one aim, so in one town in twenty there is never a quay, not even after silt. The old `new_landing` had odds of its own (0.65).
+- **Taken, to confirm:** the first quay draws 70 more households (the old `attract`); a later one none, as before.
+- A quay's street crosses a wall only by a postern, opened as it is laid. In seeds 1 and 2 the wall ends short of the water, and no quay street crosses it.
+- **Odd:** a quay that silt left dry still stands, and still draws.

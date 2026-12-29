@@ -1464,6 +1464,17 @@ Everything that fills a town in, short of its great events. Ported from `Town` p
 >
 > **Measured:** `try tests/packs/harbour_town.py --seeds 1-3`: the rules find nothing; 337, 315 and 168 households (338, 316, 169 before); 2, 2 and 1 quays, in 1155 and 1355, 1230 and 1370, and 1165; access by water 0.41 to 0.44 before a quay and 0.71 to 0.89 after; 28.4, 28.3 and 13.1 s (26, 28 and 11 before). `quays.py` in `planning/reviews/phases-4-5/` gives these. Forced by the sea: 44.3, 31.8 and 15.6 s (54 s for seed 1 before). `rivertown` seed 1 to 1750 is the same as before but for the seconds; `compare.py --new` finds all three the same. `describe` grew by some 250 words; its limit is 7900.
 
+
+> **Handover, the harbour merged, and the quay as a works.** 5.6, 5.7 and 5.9 were done on a branch from before 5.1 and 5.2, and are merged in. The conflicts were where both added to the same lists (the culture's imports and bodies, `describe`, the picture, walking and the travellers' road): both are kept. The travellers' road now takes the bridge and comes ashore at the landing in use.
+>
+> - **The quay is a works** (`BuildQuay`, `common/quay.py`), in the shape of 5.1: a `LongProject` of the merchants, whose step `RaiseFront` puts up its front a stretch at a time, `stretch` 40 m in `each` 1.5 years (guesses; nothing was read on how long a town quay took), so 4.5 to 7.5 years for 110 to 170 m. Begun, it keeps the ground to be filled in; nothing of it counts until the last stretch, when the water behind is filled in, its street laid and joined to the town, and the quay serves. Its link to the town may cross its own kept ground.
+> - **The old `odds` and `attract` are ported:** `Given(odds=0.95)`, which holds for the one aim, so a town that never wants a first quay wants no later one either; and `draws=Draws(70, 0.5)`, for the first quay only, as the old `new_landing` drew none. `Quay` has `draws`, and is among the kinds that draw (`arrivals.DRAWING`).
+> - **A wall:** the quay's street and its link are laid by `road_net.lay`, which opens a postern where a street crosses a wall (`barriers.break_through`). In the harbour towns of seeds 1 and 2 the wall is closed by 1200, and ends short of the water; no street of a quay crosses it. The rules find nothing.
+> - **Tests:** `tests/common/test_quay.py`: a quay of two stretches, longer than a turn, that serves and draws only when whole; only the first quay draws.
+> - **Not done:** a stranded quay still stands and still draws. The old `reclaim` and `decline` wait for 5.10.
+>
+> **Measured:** `try tests/packs/harbour_town.py --seeds 1-3`: 522, 504 and 354 households (with the hall, the market and in seeds 1 and 2 the wall of 5.1 and 5.2; 337, 315, 168 before them); 2, 2 and 1 quays; 39.4, 41.2 and 18.8 s. `try rivertown`: 527, 508, 356; 36.0, 34.5, 21.9 s. `try medina`: 65.6, 59.4, 36.4 s, as after 5.2 (over 60 s for seed 1). The rules find nothing in any. `compare.py --new`: the kept towns are the same. `describe` grew by some 410 words with the quay and its works; the limit is 9600.
+
 ---
 
 ### Phase 5b: the oasis site

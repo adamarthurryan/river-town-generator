@@ -67,7 +67,7 @@ A sketch. The names will move; the shape is the point. Actors, aims, crafts, cau
 ```python
 """North-west Europe: timber towns on long plots along the street.
 Research: ideas/settlement-generator.md."""
-from townkit.author import (CROSSING, FLOW, POWER, SHORE, Aim, BackToField, Body, BuildHouse, CompoundBuilding, Craft, Culture, CutLane,
+from townkit.author import (CROSSING, FLOW, LANDING, POWER, Aim, BackToField, Body, BuildHouse, CompoundBuilding, Craft, Culture, CutLane,
                             Draws, Emission, Enclose, FrontHouse, Farmland, Given, Hall, Stronghold, FillYard, Households, JoinPlots, LandValue, Material, Split, Strips, TakePlot,
                             TakeDown, Told, TownName, Wall, WidenStreet, WorkYard, above, at_least, below, busy_streets, few_free_places, guess, households, nobody_uses, none_stands, stands)
 from packs.traditions import waterside
@@ -108,7 +108,7 @@ def culture(site: Site) -> Culture:
     of_tanner = {'water': 2.4, 'near.trade': 1.5, 'steepness': -9.0}
     if site.has(FLOW):                                  # a form for the land is an `if`
         of_tanner['flow.below'] = 1.2
-    if site.has(SHORE):
+    if site.has(LANDING):                               # a coast, where boats come in
         of_tanner['landing'] = -1.2
         waterside.add_to(c)                               # a tradition is a function
     tanner = Craft(
@@ -180,6 +180,18 @@ it is closed: `none_stands(Wall)` and the fields `wall.inside` and `wall.outside
 street laid through it later opens a postern at once; `OpenGate`, with `ungated_streets`, is the standing
 want for any crossing that is left. `TakeDown` ends the wall and lays a ring street on its line (the field
 `ring`).
+
+**A coast** (5.6, 5.7, 5.9). A site with a landing (`Landing`, a feature of the ground) provides `LANDING`; a culture asks `site.has(LANDING)` for its forms by the sea, and the field `landing` weighs nearness to it. What nature does there is a process of the site, which sees the ground only: `harbour.Coast(processes=(harbour.Silting(earliest=1240, latest=1560), harbour.SeaTakesLand(earliest=1230, latest=1680)))`. When each may begin is the scenario's to say. The landing follows the shore as it moves, and what stood on ground the sea took ends. The merchants want a quay, as great works are wanted:
+
+```python
+quay = BuildQuay(because='Ships can lie alongside', draws=Draws(households=guess(70), per_year=guess(0.5)))
+c.add(Body(name='merchants', title='the merchants', aims=(
+    Aim(name='quay', project=quay, when=at_least(households, guess(25)) & no_quay_serves(), patience=guess(47.5),
+        given=Given(earliest=1090, spread=70, odds=guess(0.95), because='The old date')),
+)))
+```
+
+It is a works: its front goes up a stretch at a time (`stretch` metres in `each` years), and only with the last is the water behind filled in, its street laid, and does it serve. One aim gives the first quay and a new one whenever none serves (silt left it dry, or the sea took it); only the first draws. **Places overseas** are named by the travellers, `Wayfarers(..., overseas=('Varrenholm', 'Lisk'))`, and weighed by the context, `Context(..., overseas=(1.2, 2.4))`, as `nearby`. Those who come by water come ashore at the landing in use, the quay that ships reach, and come as often as the access by water lets them.
 
 **Compounds and kinds of centre** (4.3b, and after 4.9b). A body founds a compound when households are unserved by its kind of centre: `unserved(mosque, serves=source(115, ...), reach=guess(400))`, the first of `centre_of`. A pack may make kinds of its own, `CentreKind("centre.baths", "a bathhouse")`: people walk to them and are unserved by them, but they have no field. One for the whole town is `unserved(great_mosque, most=1)`: wanted as the town grows, by `serves` households, until one stands.
 

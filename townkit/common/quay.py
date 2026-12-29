@@ -17,11 +17,16 @@ come from a place count by the access of its way in. So a harbour that silts up 
 stands at the best landing near the one in use, by the site's measure (`Landing.best_near`). Nothing here
 says "after the sea": a quay that the sea took, or that silt left dry, serves no more, and the merchants want
 one again.
+
+It goes up as great works do (`LongProject`): its front a stretch at a time, each in `each` years. Nothing of
+it counts until the last stretch is up. Then the water behind it is filled in, its street is laid, and it
+serves. A street through a wall opens a postern there (`barriers.break_through`).
 """
 
+import math
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, replace
-from typing import ClassVar
+from dataclasses import dataclass, field, replace
+from typing import Any, ClassVar
 
 import numpy as np
 import shapely
@@ -40,10 +45,13 @@ from townkit.kernel.change import Transaction
 from townkit.kernel.params import Parameters, guess, param
 from townkit.kernel.people import Group
 from townkit.kernel.reasons import Fact, Reason
+from townkit.kernel.records import Record
 from townkit.kernel.views import view
 from townkit.model.causes import Condition, Eyes
 from townkit.model.projects import Case, Chosen, Options
+from townkit.model.works import LongProject, Part, Plan, Step, Works
 
+from .arrivals import Draws
 from .consequences import chart_the_sea
 from .kinds import Compound, Plot, Quay, Road
 from .lay_way import GONE_ROUND, LaysWay, in_the_way, whole
@@ -155,10 +163,33 @@ class QuaySite:
     """Whether a quay was built before."""
 
 
-class BuildQuay(LaysWay[QuaySite]):
+@dataclass(frozen=True, eq=False)
+class QuayStretch(Part):
+    """One stretch of the front of a quay. With the last, the water behind is filled in and it serves."""
+
+    site: QuaySite
+    last: bool
+    key: str
+    """With what the keys of its reasons begin."""
+    quay: "BuildQuay"
+    """Who lays it out, and fills it in at the end."""
+
+
+class RaiseFront(Step[QuayStretch]):
+    """The next stretch of the front, along the shore."""
+
+    name: str = "raise_front"
+    because: str = "The next stretch of the front"
+
+    def build(self, tx: Transaction, works: Works, part: QuayStretch) -> Sequence[Record[Any]]:
+        return part.quay.finish(tx, works, part) if part.last else ()
+
+
+class BuildQuay(LongProject[QuaySite], LaysWay[QuaySite]):
     """A quay along the shore near the landing in use, the water behind it filled in, and a street behind.
 
-    It is the old verb `quay`. Plots in the way of the street are cut back by the rule of what is hit. Ships
+    It is the old verb `quay`. Its front goes up a stretch at a time; with the last the water behind is filled
+    in, and the street laid. Plots in the way of the street are cut back by the rule of what is hit. Ships
     come alongside it from then on, and those who come by sea come ashore there and wear a way to the others:
     that is the old moving of trade by sea to the streets from the new landing."""
 
@@ -172,10 +203,12 @@ class BuildQuay(LaysWay[QuaySite]):
         "shore_bend",
         "front_bend",
         "clear",
+        "keeps",
     )
 
     name: str = "quay"
     title: str = "Quay"
+    step: Step[Any] = field(default_factory=RaiseFront)
     way: str = "The street along the quay"
     told: str = "A quay is built"
     told_again: str = "A new quay on the new shore"
@@ -188,6 +221,13 @@ class BuildQuay(LaysWay[QuaySite]):
 
     length: tuple[float, float] = param(guess((110.0, 170.0)), "m", "how long: the least and the most")
     out: tuple[float, float] = param(guess((7.0, 11.0)), "m", "how far out: the least and the most")
+    # Nothing was read on how long a town quay took. A front of timber, filled behind with earth and rubbish,
+    # some 40 m in a season and a half, is a guess: a quay of 110 to 170 m takes 4.5 to 7.5 years.
+    stretch: float = param(guess(40.0), "m", "of front built as one stretch", least=1)
+    each: float = param(guess(1.5), "years", "to build one stretch of the front", least=0)
+    draws: Draws | None = None
+    """How many more households come to live in the town once the first quay serves. A later one draws none,
+    as the old `new_landing` drew none."""
     within: float = param(guess(60.0), "m", "the first, within this of the landing in use", least=0)
     # The old 280 where silt left the last quay dry, and 160 where the sea took it.
     again_within: float = param(guess(280.0), "m", "a later one, within this of the landing in use", least=0)
@@ -208,6 +248,12 @@ class BuildQuay(LaysWay[QuaySite]):
     def requires(self) -> tuple[Capability, ...]:
         return (LANDING,)
 
+    def stretches(self, option: QuaySite) -> int:
+        return max(1, math.ceil(option.length / self.stretch))
+
+    def years(self, option: QuaySite) -> float:
+        return self.stretches(option) * self.each
+
     def options(self, case: Case) -> Options[QuaySite]:
         ask = case.ask
         ground = ask.ground(Ground)
@@ -227,8 +273,30 @@ class BuildQuay(LaysWay[QuaySite]):
     def facts(self, option: QuaySite) -> Mapping[str, Fact]:
         return {"metres": round(option.out), "moved": int(round(option.moved, -1))}
 
-    def carry_out(self, tx: Transaction, chosen: Chosen[QuaySite]) -> None:
+    def begin(self, tx: Transaction, chosen: Chosen[QuaySite]) -> Plan:
+        """The ground of the quay and its street kept, if there is room; and its front in stretches."""
         site = chosen.option
+        ground = tx.ask.ground(Ground)
+        laid = self.lay_out(ground, site)
+        if isinstance(laid, str):
+            tx.give_up(laid)
+        _, street, made = laid
+        if made.intersection(ground.water_outline).area <= 1:
+            tx.give_up("there is no water there to fill in")
+        if any(tx.ask.near(Compound, street, self.clear)):
+            tx.give_up("a yard is in the way")
+        key = chosen.case.want.actor.sort.reason_key(chosen.case.want.aim)
+        count = self.stretches(site)
+        parts = tuple(
+            QuayStretch(f"stretch {number} of {count}", self.each, site, number == count, key, self)
+            for number in range(1, count + 1)
+        )
+        return Plan(ground=largest(shapely.make_valid(made)), parts=parts)
+
+    def finish(self, tx: Transaction, works: Works, part: QuayStretch) -> list[Record[Any]]:
+        """The water behind the front filled in, the street along it laid and joined to the town, and the quay
+        itself. What stands of it."""
+        site, key = part.site, part.key
         ground = tx.ask.ground(Ground)
         laid = self.lay_out(ground, site)
         if isinstance(laid, str):
@@ -236,8 +304,6 @@ class BuildQuay(LaysWay[QuaySite]):
         edge, street, made = laid
         if made.intersection(ground.water_outline).area <= 1:
             tx.give_up("there is no water there to fill in")
-        if any(tx.ask.near(Compound, street, self.clear)):
-            tx.give_up("a yard is in the way")
         change = tx.move_ground(ground.raise_(made, to=ground.water_level + self.height, wet=False))
         chart_the_sea(tx, change.after)
         # Where the filled ground tapers off, so does the street.
@@ -248,25 +314,28 @@ class BuildQuay(LaysWay[QuaySite]):
         along = self.put_down(tx, street, street.buffer(self.cut))
         for road in along:
             tx.change(road).title = self.way
-        link = self.link(tx.ask, street, along)
+        link = self.link(tx.ask, street, along, works.geom)
         if link is not None:
             for road in self.put_down(tx, link, link.buffer(self.cut)):
                 tx.change(road).title = self.way
-        tx.add(Quay, title=self.title, geom=edge)
-        key = chosen.case.want.actor.sort.reason_key(chosen.case.want.aim)
+        draws = self.draws.draw if self.draws and not site.again else None
+        quay = tx.add(Quay, title=self.title, geom=edge, draws=draws)
         facts = dict(self.facts(site))
         again = "_again" if site.again else ""
         tx.tell(Reason(f"{key}.told{again}", facts), Reason(f"{key}.note{again}", facts))
+        return [quay]
 
-    def link(self, ask: Ask, street: LineString, along: Sequence[Road]) -> LineString | None:
+    def link(self, ask: Ask, street: LineString, along: Sequence[Road], own: Polygon) -> LineString | None:
         """The cheapest way from the street along the quay to the nearest other street, over dry ground and
-        round yards, as the old `link`. None if they meet already, or if no street is near."""
+        round yards, as the old `link`, but over the quay's `own` ground. None if they meet already, or if no
+        street is near."""
         ground = ask.ground(Ground)
         others = [road for road in ask.standing(Road) if road not in along]
         if not others or any(road.geom.distance(street) <= TOUCH for road in others):
             return None
         lived = [plot.geom for plot in ask.standing(Plot) if plot.is_lived_on]
-        cost = self.cost(ask, whole(ground), lived, in_the_way(ask, GONE_ROUND), ground.cell)
+        around = [shape for shape in in_the_way(ask, GONE_ROUND) if not shape.equals(own)]
+        cost = self.cost(ask, whole(ground), lived, around, ground.cell)
         cost[ground.water] = np.inf
         ways = ways_from(cost, cells_of(ground, [street]), ground.cell)
         ends = cells_of(ground, [road.geom for road in others])

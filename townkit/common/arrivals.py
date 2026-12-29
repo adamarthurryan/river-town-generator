@@ -26,7 +26,7 @@ from townkit.kernel.views import view
 from townkit.model.times import Blow, Course, Measures, Newcomers, Shock
 from townkit.model.works import Works, unfinished
 
-from .kinds import Bridge, Draw, Hall, Market, Road
+from .kinds import Bridge, Draw, Hall, Market, Quay, Road
 
 ARRIVALS = "arrivals"
 
@@ -66,7 +66,7 @@ class Draws(Parameters):
         return Draw(float(self.households), float(self.per_year))
 
 
-DRAWING = (Hall, Market, Bridge, Road)
+DRAWING = (Hall, Market, Bridge, Quay, Road)
 """The kinds that may draw households. For another kind, give it `draws` and add it here."""
 
 

@@ -577,11 +577,17 @@ def merchants(site: Site) -> tuple[Body, ...]:
     `rebuilt_quay`, with one patience. The old `reclaim`, a second quay further out, is not ported yet."""
     if not site.has(LANDING):
         return ()
-    quay = BuildQuay(because="Ships can lie alongside, where goods had to be carried through the surf")
+    # The old `attract` of the first quay: 70 more households, at 0.5 a year. The old new quay drew none.
+    quay = BuildQuay(
+        because="Ships can lie alongside, where goods had to be carried through the surf",
+        draws=Draws(households=guess(70.0), per_year=guess(0.5)),
+    )
+    # The old odds were 0.95. They hold for the one aim, so a town without a first quay builds none later.
     given = Given(
         because="The old event's years: no cause in the town is known for when the first quay came",
         earliest=1090,
         spread=70,
+        odds=guess(0.95),
     )
     # The old chance was 0.1 in a turn of 5 years, once the town had 25 houses: 5 / -ln(0.9) is 47.5 years.
     when = at_least(households, guess(25)) & no_quay_serves()

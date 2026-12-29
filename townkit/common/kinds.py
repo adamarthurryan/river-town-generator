@@ -251,6 +251,9 @@ class Bridge(Record[LineString]):
 class Quay(Record[LineString]):
     title: Saved[str]
 
+    draws: Working[Draw | None] = None
+    """How many more households come to live in the town because it serves. Whoever builds it says so."""
+
 
 # ---- Land and water that change
 
