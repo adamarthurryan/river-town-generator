@@ -1141,6 +1141,8 @@ Everything that fills a town in, short of its great events. Ported from `Town` p
 > - **Numbers,** seeds 1 to 8 to 1750: before, 105 pieces of lane, 27 empty, half the homes at 175 homes within 169 m (152 to 187). Now, at margin 0: 58 pieces, 2 empty, 184 m (148 to 221). The old towns: 168 to 189 m.
 > - **A finding about the design, not mended:** the long arms along the main roads stay at any margin. At the end of a road, traffic and neighbours weigh about as much as the walk saves, so it stays about as good as the best lot of a new lane. Neither nearness nor the walk holds a town together by itself. To look at again with the market (5.1); research is in `ideas/medieval-town-morphology-research.md`.
 > - **Not mended:** the lane chooses its place by its own weights (`near.heart` and depth), and does not weigh steepness, so it may pick steep ground with few lots. Those weights were set in 4.1 as guesses; to be looked at with the research, at 4.9.
+>
+> **Research for 4.5 and 5.1** (`ideas/medieval-town-morphology-research.md`, asked by the user after row 393). Two rentals studied by regression (Gloucester 1455, Hull 1347) say: the street counted before the distance, a lane in the centre paid about half the rent of a main street there; rents fell as a power of the distance from a busy point (in Hull a crossroads between market and quays, about a quarter off for each doubling), not from the market place or the middle as such; plots near the market were taken first and split along the street; market places were built over. Arms along approach roads, and backs left as gardens until the 18th century, are historical. 4.5 (land value) and 5.1 (the market street) should read it first. Each number there is from one town, and is a guess for ours.
 
 ---
 
