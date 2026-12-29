@@ -142,6 +142,12 @@ class CompoundBuilding(Parameters):
     parts: tuple[tuple[float, float, float, float], ...]
     """Boxes, in metres: along and across from the middle of the group, length and breadth. It faces along."""
     floors: int = param(1, "count", "floors", least=1)
+    years: float = param(
+        guess(1.0),
+        "years",
+        "to build it, where it is one part of a works, as in a stronghold. A compound is built in one act",
+        least=0,
+    )
 
 
 class Yard(Parameters):

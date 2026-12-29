@@ -102,7 +102,11 @@ def test_the_plague_comes_sooner_to_a_large_town_and_only_in_its_years() -> None
 
 def test_the_times_know_one_number_of_the_town() -> None:
     """If this fails, somebody widened what the times may know. That is a matter of the design."""
-    assert [one.name for one in fields(Measures)] == ["households"]
+    # Row 385: the times see only how many households there are. Task 5.1 added `drawn`, how many more would
+    # live here because of what stands (the old `attract`), for the arrivals to count them in the town's size.
+    # It is a number and no place, and no shock but `Arrivals` reads it. That is against the letter of row
+    # 385, and is for the user to confirm (planning/reviews/phases-4-5/README.md, 5.1).
+    assert [one.name for one in fields(Measures)] == ["households", "drawn"]
 
 
 # ---- In the world

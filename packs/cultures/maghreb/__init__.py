@@ -15,34 +15,51 @@ from packs.traditions import islamic_town
 from townkit.author import (
     CROSSING,
     FLOW,
+    POWER,
+    TRADE,
     Aim,
     BackToField,
     Body,
+    Bridge,
+    BuildBridge,
     BuildHouse,
+    CompoundBuilding,
     CourtyardHouse,
     Courtyards,
     Craft,
     Culture,
     CutLane,
+    Draws,
     Emission,
     Farmland,
     FindHeart,
+    Given,
+    Hall,
     Households,
     JoinPlots,
     LandValue,
+    LetShops,
+    Market,
     Material,
+    ShopStreet,
+    ShopTrade,
     Site,
     SpanLane,
     Split,
+    Stronghold,
     TakePlot,
     TownName,
     Wayfarers,
     WearRoad,
     WidenStreet,
+    at_least,
     busy_streets,
+    empty_shops,
     few_free_places,
     guess,
+    households,
     nobody_uses,
+    none_stands,
 )
 
 from .dead_ends import DeadEnd, Privacy
@@ -314,6 +331,161 @@ PLACES = (
 NAMES_AFTER = ("ar-Rumman", "al-Luz", "al-Qasab", "ad-Difla", "al-Laqlaq", "as-Sarw", "al-Kharrub")
 
 
+# ---- The suq, the kasbah and the bridge, which were events of the old generator. Their dates, the households
+# they wait for, the odds that a town has them at all and how many more people each draws are the old ones.
+# The old chance in a turn of five years is a patience of 5 / chance years. Phase 7 is to give them causes.
+
+DATES = "The old generator's date for it; phase 7 is to give it a cause"
+
+# The trades that rent the small shops of the suq, with the old shares and needs. `congregation` is the
+# nearness of the great mosque, which the tradition gives off.
+SHOP_TRADES = (
+    ShopTrade(
+        name="bookseller",
+        use="bookseller's shop",
+        because="Scholars and readers come to the great mosque. The rent goes to its endowment",
+        share=guess(0.1),
+        needs={"congregation": guess(4.0)},
+    ),
+    ShopTrade(
+        name="perfumer",
+        use="perfumer's shop",
+        because="Scent and spices sell best where people gather to pray",
+        share=guess(0.18),
+        needs={"congregation": guess(3.4), "traffic": guess(0.1)},
+    ),
+    ShopTrade(
+        name="cloth_seller",
+        use="cloth shop",
+        because="Good cloth needs passing trade and safe keeping near the centre",
+        share=guess(0.27),
+        needs={"congregation": guess(2.2), "traffic": guess(0.4)},
+    ),
+    ShopTrade(
+        name="shoemaker",
+        use="shoemaker's shop",
+        because="Slippers sell to everyone who passes",
+        share=guess(0.25),
+        needs={"traffic": guess(0.6)},
+    ),
+    ShopTrade(
+        name="coppersmith",
+        use="coppersmith's shop",
+        because="The hammering is kept away from the great mosque",
+        share=guess(0.2),
+        needs={"congregation": guess(-1.5), "traffic": guess(0.3)},
+    ),
+)
+
+# Shops took the front rooms of the houses on the main street (the research, "Mosques, markets and baths").
+SUQ = ShopStreet(
+    because="Rents from shops pay for the mosque, its lamps and its teachers",
+    title="Suq",
+    form=COURTYARDS,
+    reach=guess(105.0),
+    front=guess((2.4, 3.6)),
+    depth=guess((2.6, 3.4)),
+    centre_of=(TRADE,),
+    draws=Draws(households=guess(80.0), per_year=guess(0.5)),
+    cleared="Front rooms taken for shops",
+    told="The suq is laid out",
+    note="{shops} small shops line the main street, in the front rooms of the houses.",
+    short="Suq",
+)
+
+LET = LetShops(
+    because="The shop goes to the trade that bids most for it", trades=SHOP_TRADES, materials=MATERIALS
+)
+
+# Rammed earth went up a course at a time, and a small governor's seat of earth took a few years. These are
+# guesses; nothing was read on how long a kasbah took.
+KASBAH = Stronghold(
+    because="The governor wants a seat of his own, apart from the town",
+    title="Kasbah",
+    buildings=(
+        CompoundBuilding(
+            use="governor's house",
+            material="earth",
+            floors=2,
+            parts=((-9, 8, 18, 4), (-9, -8, 18, 4), (-16, 0, 4, 20), (-2, 0, 4, 20)),
+            years=guess(3.0),
+        ),
+        CompoundBuilding(use="barracks", material="earth", parts=((12, 4, 7, 22),), years=guess(2.0)),
+        CompoundBuilding(use="store", material="earth", parts=((8, -14, 12, 6),), years=guess(1.0)),
+    ),
+    away=guess((130.0, 260.0)),
+    radius=guess((36.0, 41.0)),
+    corners=4,
+    centre_of=(POWER,),
+    draws=Draws(households=guess(30.0), per_year=guess(0.4)),
+    way="The way up to the kasbah",
+    cleared="Cleared for the kasbah",
+    told="A kasbah is built",
+    note="It stands on high ground at the edge of the houses.",
+    short="Kasbah",
+)
+
+# The first bridges of Fez were built from 1037 to 1049 (the old data). Some 1.7 years an arch is the guess of
+# north-west Europe: Old London Bridge, 19 arches in 33 years.
+BRIDGE = BuildBridge(
+    because="The river cuts the town in two when it is high",
+    title="Bridge",
+    traffic=guess(1.3),
+    each=guess(1.7),
+    draws=Draws(households=guess(60.0), per_year=guess(0.5)),
+    told="A bridge replaces the ford",
+    note="The far bank is closer now, and the main street gets busier.",
+)
+
+
+def great_works(site: Site) -> tuple[Body, ...]:
+    """The endowment of the great mosque lays out the suq and lets its shops, the governor builds a kasbah,
+    and the ruler a bridge where the river is crossed."""
+    endowment = Body(
+        name="waqf",
+        title="the endowment of the great mosque",
+        aims=(
+            Aim(
+                name="suq",
+                project=SUQ,
+                when=at_least(households, guess(60)) & none_stands(Market),
+                given=Given(because=DATES, earliest=920, spread=80, odds=guess(0.95)),
+                patience=guess(62.0),
+            ),
+            Aim(name="letting", project=LET, when=empty_shops(LET), patience=guess(0.5)),
+        ),
+    )
+    governor = Body(
+        name="governor",
+        title="the governor",
+        aims=(
+            Aim(
+                name="seat",
+                project=KASBAH,
+                when=at_least(households, guess(70)) & none_stands(Hall),
+                given=Given(because=DATES, earliest=1040, spread=90, odds=guess(0.8)),
+                patience=guess(50.0),
+            ),
+        ),
+    )
+    if not (site.has(CROSSING) and site.has(FLOW)):
+        return endowment, governor
+    ruler = Body(
+        name="ruler",
+        title="the ruler",
+        aims=(
+            Aim(
+                name="bridge",
+                project=BRIDGE,
+                when=at_least(households, guess(60)) & none_stands(Bridge),
+                given=Given(because=DATES, earliest=1040, spread=80, odds=guess(0.9)),
+                patience=guess(50.0),
+            ),
+        ),
+    )
+    return endowment, governor, ruler
+
+
 def culture(site: Site) -> Culture:
     at_a_crossing = site.has(CROSSING)
     c = Culture(
@@ -372,6 +544,7 @@ def culture(site: Site) -> Culture:
                 Aim(name="fields", project=BACK, when=nobody_uses(BACK), patience=guess(8)),
             ),
         ),
+        *great_works(site),
     )
     islamic_town.add_to(
         c,

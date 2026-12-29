@@ -46,6 +46,9 @@ class Given(Parameters):
         0, "year", "from when it is wanted, before the spread. 0 is from the start", least=0
     )
     spread: int = param(0, "years", "how much earlier or later it may be from one town to the next", least=0)
+    odds: float = param(
+        1.0, "share", "of towns in which it is wanted at all. In the others it never is", least=0, most=1
+    )
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -230,8 +233,16 @@ def bring_in(
     return tx.add(Actor, name=name, sort=sort, seat=seat, begins=begins)
 
 
+NEVER = 10**9
+"""The year from which an aim is wanted in a town where it never is."""
+
+
 def drawn_date(world: World, actor: str, aim: str, given: Given) -> int:
+    """The year from which it is wanted here. Whether it is wanted at all is drawn by itself, so that the
+    odds move no date."""
     shift = world.rng(actor, f"the date of {aim}").uniform(-given.spread, given.spread)
+    if given.odds < 1 and world.rng(actor, f"whether {aim}").random() >= given.odds:
+        return NEVER
     return given.earliest + round(shift)
 
 

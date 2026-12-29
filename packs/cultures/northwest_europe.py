@@ -10,28 +10,38 @@ from townkit.author import (
     CROSSING,
     FAITH,
     FLOW,
+    POWER,
+    TRADE,
     Aim,
     BackToField,
     Body,
+    Bridge,
+    BuildBridge,
     BuildHouse,
     Buys,
     CompoundBuilding,
     Craft,
     Culture,
     CutLane,
+    Draws,
     Emission,
     Farmland,
     FillYard,
     FindHeart,
     FoundCompound,
     FrontHouse,
+    Given,
+    Hall,
     Households,
     JoinPlots,
     LandValue,
+    Market,
     Material,
+    OpenSquare,
     Site,
     Split,
     Strips,
+    Stronghold,
     TakePlot,
     TownName,
     Wayfarers,
@@ -39,10 +49,13 @@ from townkit.author import (
     WidenStreet,
     WorkYard,
     Yard,
+    at_least,
     busy_streets,
     few_free_places,
     guess,
+    households,
     nobody_uses,
+    none_stands,
     unserved,
 )
 
@@ -359,6 +372,101 @@ LAND_VALUE = LandValue(
 )
 
 
+# ---- The ruler's great works, which were events of the old generator: the hall, the market and the bridge.
+# Their dates, the households they wait for, the odds that a town has them at all and how many more people
+# each draws are the old ones. The old chance in a turn of five years is a patience of 5 / chance years.
+# Phase 7 is to give them causes in place of dates.
+
+DATES = "The old generator's date for it, the usual one for the region; phase 7 is to give it a cause"
+
+
+def hall(at_a_crossing: bool) -> Stronghold:
+    """The ruler's seat, on high ground near the town. The old one stood whole at once. Here each building
+    takes its years. A stone keep of some 16 by 14 m took about eight: Orford's, 1165 to 1173, by the Pipe
+    Rolls as they are usually cited, which were not read here. The timber hall and stables, a year or two."""
+    return Stronghold(
+        because="To hold the crossing and take tolls" if at_a_crossing else "To hold the town and take tolls",
+        title="The hall",
+        buildings=(
+            CompoundBuilding(
+                use="keep", material="stone", floors=3, parts=((-9, -6, 16, 14),), years=guess(8.0)
+            ),
+            CompoundBuilding(use="great hall", material="timber", parts=((12, 6, 10, 20),), years=guess(2.0)),
+            CompoundBuilding(use="stables", material="timber", parts=((-8, 16, 18, 7),), years=guess(1.0)),
+        ),
+        away=guess((85.0, 220.0)),
+        radius=guess((29.0, 36.0)),
+        centre_of=(POWER,),
+        draws=Draws(households=guess(35.0), per_year=guess(0.4)),
+        way="The way up to the hall",
+        cleared="Cleared for the hall",
+        told="The ruler builds a hall",
+        note="It stands on the high ground above the crossing."
+        if at_a_crossing
+        else "It stands on the high ground above the town.",
+        short="Hall",
+    )
+
+
+MARKET = OpenSquare(
+    because="The ruler wants rents and tolls from traders",
+    title="Market place",
+    form=STRIPS,
+    length=guess((54.0, 72.0)),
+    width=guess((22.0, 30.0)),
+    centre_of=(TRADE,),
+    draws=Draws(households=guess(80.0), per_year=guess(0.5)),
+    cleared="Cleared for the market place",
+    told="A market is chartered",
+    note="The street is widened, and the houses in the way go.",
+    short="Market",
+)
+
+# Old London Bridge had 19 arches and took 33 years (1176 to 1209), some 1.7 years an arch. That is a guess
+# for a small town's bridge too; it was not read in a source here.
+BRIDGE = BuildBridge(
+    because="Carts were waiting on high water",
+    title="Bridge",
+    traffic=guess(1.35),
+    each=guess(1.7),
+    draws=Draws(households=guess(70.0), per_year=guess(0.5)),
+    told="A bridge replaces the ford",
+    note="More carts come this way, and the main street gets busier.",
+)
+
+
+def ruler(site: Site) -> Body:
+    at_a_crossing = site.has(CROSSING)
+    aims = [
+        Aim(name="frontage", project=LANE, when=few_free_places(HOME, LANE), patience=guess(9)),
+        Aim(
+            name="seat",
+            project=hall(at_a_crossing),
+            when=at_least(households, guess(10)) & none_stands(Hall),
+            given=Given(because=DATES, earliest=1060, spread=50, odds=guess(0.93)),
+            patience=guess(42.0),
+        ),
+        Aim(
+            name="market",
+            project=MARKET,
+            when=at_least(households, guess(28)) & none_stands(Market),
+            given=Given(because=DATES, earliest=1120, spread=70, odds=guess(0.92)),
+            patience=guess(50.0),
+        ),
+    ]
+    if at_a_crossing and site.has(FLOW):
+        aims.append(
+            Aim(
+                name="bridge",
+                project=BRIDGE,
+                when=at_least(households, guess(40)) & none_stands(Bridge),
+                given=Given(because=DATES, earliest=1170, spread=80, odds=guess(0.9)),
+                patience=guess(50.0),
+            )
+        )
+    return Body(name="ruler", title="ruler", aims=tuple(aims))
+
+
 def culture(site: Site) -> Culture:
     at_a_crossing = site.has(CROSSING)
     c = Culture(
@@ -453,10 +561,6 @@ def culture(site: Site) -> Culture:
                 ),
             ),
         ),
-        Body(
-            name="ruler",
-            title="ruler",
-            aims=(Aim(name="frontage", project=LANE, when=few_free_places(HOME, LANE), patience=guess(9)),),
-        ),
+        ruler(site),
     )
     return c

@@ -139,6 +139,9 @@ class Measures:
 
     households: int
     """How many live there. Sickness spreads sooner in a large town."""
+    drawn: float = 0.0
+    """How many more households would live here because of what stands in the town, such as a market, by
+    now. Newcomers come for it (the old `attract`). It is a number, and no place."""
 
 
 @dataclass(frozen=True)

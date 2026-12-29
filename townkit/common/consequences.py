@@ -41,6 +41,7 @@ from townkit.model.outlook import Outlook
 from townkit.model.times import Measures, Newcomers, Shock, Toll
 from townkit.model.works import SLIVER, Works
 
+from .arrivals import drawn
 from .households import (
     Household,
     Households,
@@ -59,10 +60,10 @@ ONLY_WHOLE = (Building, Bridge)
 # ---- What others may know of the town
 
 
-@view(depends=(households,))
+@view(depends=(households, drawn))
 def measures(ask: Ask) -> Measures:
     """All that the times may know. A number is added only if a shock cannot do without it."""
-    return Measures(households=ask.view(households))
+    return Measures(households=ask.view(households), drawn=ask.view(drawn))
 
 
 @view(depends=(Building, Plot))

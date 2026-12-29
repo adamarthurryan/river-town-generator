@@ -8,9 +8,9 @@
 
 **Who wants what.** Whoever holds the aim, such as the commune, wants the ground back for the plough. **Among
 which options.** A street that nobody lives on, that no household walks along on its errands and no traveller
-takes, and that is no house's only way out of the town (`would_cut_off`), `streets` years after it was laid;
-and a plot that nobody has lived on for `plots` years. **How.** The street ends; or the plot ends, with
-whatever still stands on it. Each in an act of its own.
+takes, and that is no house's or other street's only way out of the town (`would_cut_off`, asked again when
+it ends), `streets` years after it was laid; and a plot that nobody has lived on for `plots` years. **How.**
+The street ends; or the plot ends, with whatever still stands on it. Each in an act of its own.
 
 This is the old generator's `abandon`, which looked every 15 years for lanes nobody built on for 55 years, and
 the end of `vacant`, in which a plot that the plague emptied went back to open ground after 90. The old
@@ -36,7 +36,7 @@ from townkit.model.projects import Case, Chosen, Options, Project
 
 from .comers import travellers_on
 from .households import fall_with_their_houses, house_on
-from .kinds import Compound, Plot, Road
+from .kinds import Compound, Landmark, Plot, Road
 from .walking import ON_FOOT, Walking
 from .way_out import REACH, would_cut_off
 
@@ -67,6 +67,7 @@ class BackToField(Project[Road | Plot]):
         """The streets that nobody uses, and the plots that have stood empty for long, the oldest first."""
         year = ask.year
         faced = {one.road for one in [*ask.standing(Plot), *ask.standing(Compound)]}
+        faced |= {way for landmark in ask.standing(Landmark) for way in landmark.ways}
         walkers = outlook.view(self.walking.traffic).walkers
         ground = ask.ground(Ground)
         found: list[Road | Plot] = []
@@ -98,6 +99,8 @@ class BackToField(Project[Road | Plot]):
         if not stands_in(thing, tx.ask.year):
             tx.give_up("it is gone already")
         if isinstance(thing, Road):
+            if would_cut_off(tx.ask, thing, self.reach):
+                tx.give_up("a street was laid from it since")
             tx.end(thing)
             return
         if thing.is_lived_on:

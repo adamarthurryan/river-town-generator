@@ -67,8 +67,8 @@ A sketch. The names will move; the shape is the point. Actors, aims, crafts, cau
 ```python
 """North-west Europe: timber towns on long plots along the street.
 Research: ideas/settlement-generator.md."""
-from townkit.author import (CROSSING, FLOW, SHORE, Aim, BackToField, Body, BuildHouse, Craft, Culture, CutLane, Emission, Enclose, FrontHouse,
-                            Farmland, Given, Hall, FillYard, Households, JoinPlots, LandValue, Material, Split, Strips, TakePlot,
+from townkit.author import (CROSSING, FLOW, POWER, SHORE, Aim, BackToField, Body, BuildHouse, CompoundBuilding, Craft, Culture, CutLane,
+                            Draws, Emission, Enclose, FrontHouse, Farmland, Given, Hall, Stronghold, FillYard, Households, JoinPlots, LandValue, Material, Split, Strips, TakePlot,
                             Told, TownName, Wall, WidenStreet, WorkYard, above, at_least, busy_streets, few_free_places, guess, households, nobody_uses, none_stands)
 from packs.traditions import waterside
 from . import projects                                   # what only this culture does
@@ -147,12 +147,27 @@ def culture(site: Site) -> Culture:
             when=above('threat', 0.5) & at_least(households, 90) & none_stands(Wall),
         ),
         Aim(
-            name='seat', project=projects.Stronghold(away=(120, 260)), when=none_stands(Hall),
-            given=Given(earliest=1040, spread=60, because='When lords built here is not known'),
+            name='seat', patience=guess(42),
+            project=Stronghold(title='The hall', away=guess((85, 220)), centre_of=(POWER,),
+                               buildings=(CompoundBuilding(use='keep', material='stone', floors=3,
+                                                           parts=((-9, -6, 16, 14),), years=guess(8)),),
+                               draws=Draws(households=guess(35), per_year=guess(0.4))),
+            when=at_least(households, guess(10)) & none_stands(Hall),
+            given=Given(earliest=1060, spread=50, odds=guess(0.93), because='When lords built here is not known'),
         ),
     )))
     return c
 ```
+
+**Great works** (5.1) are long projects: each is begun in one act and built in parts, each in its years, and
+counts only when it is whole (`none_stands` asks only for finished things). The old events are wants of the
+body that made them, with the old date given (`Given(earliest, spread, odds)`: `odds` is the share of towns
+in which it is wanted at all) and a cause that waits for the town (`at_least(households, 28)`). A stronghold
+(`Stronghold`) takes a ring on high ground near the heart and lays a way up; an open market place
+(`OpenSquare`) widens the street at the heart, with a street round it; a bridge (`BuildBridge`) goes up an
+arch at a time at a crossing over water, and then nobody waits there and those who go over it come more
+often (`traffic`). Each may say how many more households live in the town once it stands
+(`draws=Draws(households=..., per_year=...)`), the old `attract`.
 
 **Compounds and kinds of centre** (4.3b, and after 4.9b). A body founds a compound when households are unserved by its kind of centre: `unserved(mosque, serves=source(115, ...), reach=guess(400))`, the first of `centre_of`. A pack may make kinds of its own, `CentreKind("centre.baths", "a bathhouse")`: people walk to them and are unserved by them, but they have no field. One for the whole town is `unserved(great_mosque, most=1)`: wanted as the town grows, by `serves` households, until one stands.
 
@@ -168,8 +183,9 @@ SHOP_TRADES = (
 suq = ShopStreet(title='Suq', form=COURTYARDS, reach=guess(105), centre_of=(TRADE,), walking=WALKING,
                  because='Rents from shops pay for the mosque')
 let = LetShops(trades=SHOP_TRADES, materials=MATERIALS, because='The shop goes to who bids most')
-c.add(Body(name='endowment', title='the endowment of the great mosque', aims=(
-    Aim(name='suq', project=suq, when=at_least(households, 60) & none_stands(Market), patience=guess(62)),
+c.add(Body(name='waqf', title='the endowment of the great mosque', aims=(
+    Aim(name='suq', project=suq, when=at_least(households, 60) & none_stands(Market), patience=guess(62),
+        given=Given(earliest=920, spread=80, odds=guess(0.95), because='The old date')),
     Aim(name='letting', project=let, when=empty_shops(let), patience=guess(0.5)),
 )))
 ```

@@ -58,6 +58,7 @@ from townkit.model.outlook import Scores
 from townkit.model.projects import Case, Chosen, Column, Options, Project
 from townkit.model.works import SLIVER
 
+from .arrivals import Draws
 from .centres import HEART, CentreKind
 from .consequences import InATown
 from .kinds import Building, Compound, Landmark, Market, Road, Stall
@@ -176,6 +177,8 @@ class ShopStreet(Project[Row]):
     )
     centre_of: tuple[CentreKind, ...] = ()
     """What people come to the market for, such as to trade."""
+    draws: Draws | None = None
+    """How many more households come to live in the town once it is laid out."""
     walking: Walking = ON_FOOT
     takes: float = param(guess(2.0), "years", "to lay out", least=0)
     cleared: str = "Front rooms taken for shops"
@@ -323,7 +326,14 @@ class ShopStreet(Project[Row]):
             shapely.union_all([stall.outline.buffer(0.1) for stall in row.stalls]),
             Reason(f"{key}.cleared"),
         )
-        tx.add(Market, title=self.title, geom=row.ground, centre_of=self.centre_of, stalls=row.stalls)
+        tx.add(
+            Market,
+            title=self.title,
+            geom=row.ground,
+            centre_of=self.centre_of,
+            stalls=row.stalls,
+            draws=self.draws.draw if self.draws else None,
+        )
         facts: dict[str, Fact] = {"name": self.title, "shops": len(row.stalls)}
         short = Reason(f"{key}.short") if self.short else None
         tx.tell(Reason(f"{key}.told", facts), Reason(f"{key}.note", facts), short=short)

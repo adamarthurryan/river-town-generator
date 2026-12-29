@@ -26,6 +26,7 @@ from townkit.kernel.hints import in_words
 from townkit.kernel.params import Parameter, Parameters, parameters_of
 from townkit.model.actors import ActorSort
 from townkit.model.projects import Project
+from townkit.model.works import LongProject
 
 from .imports import file_of
 
@@ -74,6 +75,7 @@ PARTS: dict[str, tuple[object, ...]] = {
     ),
     "What they do": (
         Project,
+        LongProject,
         author.WearRoad,
         author.FindHeart,
         author.TakePlot,
@@ -99,6 +101,10 @@ PARTS: dict[str, tuple[object, ...]] = {
         author.ShopStreet,
         author.LetShops,
         author.ShopTrade,
+        author.Stronghold,
+        author.OpenSquare,
+        author.BuildBridge,
+        author.Draws,
     ),
     "What else they want": (
         author.Aim,
@@ -111,6 +117,7 @@ PARTS: dict[str, tuple[object, ...]] = {
         author.nobody_uses,
         author.unserved,
         author.empty_shops,
+        author.none_stands,
     ),
     "The times": (author.Context, author.Dated, author.Era, author.Growth, author.Route, author.Arrivals),
 }

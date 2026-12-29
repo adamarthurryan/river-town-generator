@@ -8,8 +8,9 @@ write fields and processes. What a pack needs to write a project, a field or a v
 `python -m townkit describe` prints the first half, made from the classes themselves.
 """
 
-from townkit.common.arrivals import Arrivals, Growth
+from townkit.common.arrivals import Arrivals, Draws, Growth
 from townkit.common.back_to_field import BackToField, nobody_uses
+from townkit.common.bridge import BuildBridge
 from townkit.common.build_house import BuildHouse, FrontHouse
 from townkit.common.centres import FAITH, HEART, POWER, TRADE, WATER, CentreKind
 from townkit.common.countryside import Farmland
@@ -18,12 +19,15 @@ from townkit.common.cut_lane import CutLane, few_free_places
 from townkit.common.find_heart import FindHeart
 from townkit.common.found_compound import CompoundBuilding, FoundCompound, Yard, unserved
 from townkit.common.households import Craft, Emission, Households, households
+from townkit.common.kinds import Bridge, Hall, Market
 from townkit.common.land_value import LandValue
+from townkit.common.market_place import OpenSquare
 from townkit.common.materials import Material
 from townkit.common.outbuildings import FillYard, SpanLane, WorkYard
 from townkit.common.shops import Booths, LetShops, ShopStreet, ShopTrade, empty_shops
 from townkit.common.split_join import JoinPlots, Split
 from townkit.common.strips import Strips
+from townkit.common.stronghold import Stronghold
 from townkit.common.take_plot import Buys, TakePlot
 from townkit.common.walking import Errand, Walking
 from townkit.common.wear_road import Wayfarers, WearRoad
@@ -40,7 +44,7 @@ from townkit.kernel.capabilities import Capability
 from townkit.kernel.clock import Clock
 from townkit.kernel.params import Parameters, guess, param, source
 from townkit.model.actors import Aim, Body, Given
-from townkit.model.causes import above, at_least
+from townkit.model.causes import above, at_least, none_stands
 from townkit.model.times import Context, Dated, Era, Route
 
 from .culture import Culture, TownName, changed
@@ -57,6 +61,13 @@ __all__ = [
     "WATER",
     "WATERWAY",
     "Aim",
+    "Stronghold",
+    "OpenSquare",
+    "Market",
+    "Hall",
+    "Bridge",
+    "BuildBridge",
+    "Draws",
     "Arrivals",
     "BackToField",
     "Bluff",
@@ -139,6 +150,7 @@ __all__ = [
     "happens",
     "households",
     "nobody_uses",
+    "none_stands",
     "noise",
     "param",
     "polygons_of",

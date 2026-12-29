@@ -51,6 +51,14 @@ class Stall(NamedTuple):
     """The id of the last shop built on it. It stands empty if that has ended, or there was none."""
 
 
+class Draw(NamedTuple):
+    """How many more households would live in the town because something stands there: the old `attract`."""
+
+    households: float
+    per_year: float
+    """How many of them come in a year, from the year it was finished."""
+
+
 class TrafficCount(NamedTuple):
     """How many used a street in a year."""
 
@@ -183,6 +191,10 @@ class Landmark(Record[Polygon]):
     """Metres from its middle within which nobody cuts a lane. Whoever makes it says so."""
     stalls: Working[tuple[Stall, ...]] = ()
     """Places for small shops, which it lets, as along a market street."""
+    ways: Working[tuple[int, ...]] = ()
+    """The ids of the streets laid to reach it, such as the way up to a hall. Kept while it stands."""
+    draws: Working[Draw | None] = None
+    """How many more households come to live in the town because it stands. Whoever makes it says so."""
 
 
 @record("hall", detail=OUTLINE)
@@ -217,6 +229,11 @@ class Postern(Gate):
 @record("bridge", detail=LINE)
 class Bridge(Record[LineString]):
     title: Saved[str]
+
+    traffic: Working[float] = 1.0
+    """What it multiplies those by who go over it between places outside, next to the ford."""
+    draws: Working[Draw | None] = None
+    """How many more households come to live in the town because it stands."""
 
 
 @record("quay", detail=LINE)

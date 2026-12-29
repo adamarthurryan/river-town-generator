@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw, ImageFont
 from shapely import LineString, Point, Polygon
 
 from townkit.common.comers import Comers
-from townkit.common.kinds import Building, Compound, Heart, Market, Plot, Road, Vacancy
+from townkit.common.kinds import Bridge, Building, Compound, Hall, Heart, Market, Plot, Road, Vacancy
 from townkit.common.widen_street import WIDTHS, grade_of
 from townkit.ground.features import Crossing
 from townkit.ground.field import Field
@@ -64,6 +64,8 @@ FIELD = ((250, 247, 235), (215, 200, 225), (165, 135, 195), (110, 70, 150), (55,
 LANE = 5.0
 """How wide a road is drawn at the least, in metres, so that a lane is seen on a whole map. A wider street is
 drawn as wide as it is."""
+BRIDGE_WIDTH = 7.0
+"""How wide a bridge is drawn, in metres."""
 BLIND_LANE = 2.0
 """The same, for a lane that ends blind. It is drawn darker, so it is seen though it is narrower."""
 STEP_UP = 4
@@ -126,7 +128,8 @@ def town_scene(
     plots = ask.stood_in(Plot, year)
     compounds = ask.stood_in(Compound, year)
     markets = ask.stood_in(Market, year)
-    public = {compound.id for compound in compounds}
+    halls = ask.stood_in(Hall, year)
+    public = {one.id for one in [*compounds, *halls]}
     buildings = ask.stood_in(Building, year)
     of = {name: BY_MATERIAL[number % len(BY_MATERIAL)] for number, name in enumerate(materials)}
 
@@ -147,7 +150,8 @@ def town_scene(
             (road.geom, max(LANE, widths[min(grade_of(road, year), len(widths) - 1)]))
             for road in ask.stood_in(Road, year)
             if not road.closed
-        ],
+        ]
+        + [(bridge.geom, BRIDGE_WIDTH) for bridge in ask.stood_in(Bridge, year)],
         blind=[
             (road.geom, max(BLIND_LANE, 2 * road.keep if road.keep else widths[0]))
             for road in ask.stood_in(Road, year)
@@ -156,6 +160,7 @@ def town_scene(
         plots=[plot.geom for plot in plots],
         yards=[
             *((market.geom, MARKET) for market in markets),
+            *((hall.geom, YARD) for hall in halls),
             *((compound.geom, PAVED if compound.ground else YARD) for compound in compounds),
         ],
         houses=[(house.geom, colour(house)) for house in buildings],
@@ -163,6 +168,7 @@ def town_scene(
             *((comers.place, comers.begins) for comers in ask.stood_in(Comers, year)),
             *((compound.title, below(compound.geom)) for compound in compounds),
             *((market.title, below(market.geom)) for market in markets),
+            *((hall.title, below(hall.geom)) for hall in halls),
         ],
         numbers=[(str(plot.id), plot.frame.at(0.5, 0.65)) for plot in plots],
         shade=shade,

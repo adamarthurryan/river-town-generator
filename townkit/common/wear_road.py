@@ -19,6 +19,7 @@ one is cut they want a way again, and if more come than before they may want one
 """
 
 import itertools
+import math
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -41,10 +42,11 @@ from townkit.kernel.views import view
 from townkit.model.actors import Actor, Aim, Travellers, members_of
 from townkit.model.causes import Cause, Eyes, Lack, none_stands
 from townkit.model.projects import Case, Chosen, Column, Options, Project
+from townkit.model.works import finished
 
 from .comers import Comers, passing_between, travellers_on
 from .find_heart import FindHeart
-from .kinds import Building, Compound, GradeChange, Hall, Heart, Plot, Road, Wall
+from .kinds import Bridge, Building, Compound, GradeChange, Hall, Heart, Plot, Road, Wall
 from .lay_way import in_the_way
 from .road_net import RoadNet, join_at, lay, nearest_road, smooth_line
 from .walking import NO_STREET, streets
@@ -228,6 +230,28 @@ def go_by(tx: Transaction, journey: Journey, way: Sequence[Road]) -> None:
         changed.through = travellers_on(tx.ask, road) if road.passing else 0
 
 
+def over_bridges(ask: Ask) -> float:
+    """What the bridges that stand multiply those by who meet here with water between them."""
+    return math.prod(bridge.traffic for bridge in finished(ask, Bridge))
+
+
+def take_the_bridge(tx: Transaction, bridge: Bridge, within: float) -> None:
+    """Those who go over the water where a bridge now stands come more often, by its `traffic`: on every
+    road of their way, and not only by the bridge. Their roads are those that go over water `within` so many
+    metres of it. The old bridge multiplied those on all roads within 60 m of the ford."""
+    ground = tx.ask.ground(Ground)
+    over = [road for road in tx.ask.near(Road, bridge.geom, within) if ground.meets_water(road.geom)]
+    pairs = {pair for road in over for pair in road.passing}
+    for road in tx.ask.standing(Road):
+        if not pairs & road.passing.keys():
+            continue
+        changed = tx.change(road)
+        changed.passing = {
+            pair: pull * bridge.traffic if pair in pairs else pull for pair, pull in road.passing.items()
+        }
+        changed.through = travellers_on(tx.ask, road)
+
+
 # ---- Who still wants a way
 
 
@@ -258,7 +282,7 @@ def without_way(ask: Ask, travellers: Group) -> list[Journey]:
             continue
         by_water = "water" in (one.way.by, other.way.by)
         apart = by_water or not ground.is_same_region(one.begins, other.begins)
-        pull = sort.across if apart else sort.beside
+        pull = sort.across * over_bridges(ask) if apart else sort.beside
         travellers_now = passing_between(ask, one.id, other.id, pull)
         if travellers_now >= sort.few:
             found.append(Journey(one, other, pull, travellers_now))

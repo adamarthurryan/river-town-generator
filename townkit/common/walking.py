@@ -38,10 +38,11 @@ from townkit.kernel.records import Mover, Record, Source
 from townkit.kernel.refusals import refuse
 from townkit.kernel.views import EVERY_CONDITION, View, view
 from townkit.kernel.world import World
+from townkit.model.works import finished, unfinished
 
 from .centres import HEART, CentreKind
 from .comers import Comers, swollen_by_trade, travellers_on
-from .kinds import Compound, Heart, Landmark, Plot, Road, TrafficCount
+from .kinds import Bridge, Compound, Heart, Landmark, Plot, Road, TrafficCount
 
 # ---- Streets
 
@@ -169,12 +170,17 @@ class Walking(Parameters):
             ground = ask.ground(Ground)
             cost = self.off_street + self.ground * ground.cost
             cost[ask.view(streets).ids != NO_STREET] = 1
+            bridges = [bridge.geom for bridge in finished(ask, Bridge)]
             for crossing in ground.features_of(Crossing):
+                # A bridge takes off the wait of the crossing it meets.
+                if any(bridge.intersects(crossing.area) for bridge in bridges):
+                    continue
                 # Whoever wades waits, on a street or not. The banks are only the way down to it.
                 cost[ground.water & ground.cells_in(crossing.area)] += crossing.wait / crossing.width
             return cost
 
-        return View("the cost of walking", cost, depends=[streets], ground=True, overlay=True)
+        depends = [streets, Bridge, unfinished]
+        return View("the cost of walking", cost, depends=depends, ground=True, overlay=True)
 
     @cache  # noqa: B019
     def ways_to(self, centre: CentreKind, /) -> View[Ways]:

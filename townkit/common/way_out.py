@@ -105,9 +105,12 @@ def cut_off(ask: Ask, reach: float = REACH) -> list[Plot]:
 
 
 def would_cut_off(ask: Ask, road: Road, reach: float = REACH) -> bool:
-    """Whether some house that has a way out now would have none without this street."""
+    """Whether some house, or some other street, that has a way out now would have none without this street.
+    A street that nobody lives on yet, such as a dead end just laid, is not left hanging."""
     roads = [one for one in ask.standing(Road) if one.id != road.id]
     out = leading_out(roads, ask.standing(Market), ask.ground(Ground))
+    if not ask.view(led_out) - {road.id} <= out:
+        return True
     return len(without_way(ask, out, reach)) > len(cut_off(ask, reach))
 
 

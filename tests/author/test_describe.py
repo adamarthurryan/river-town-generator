@@ -87,10 +87,13 @@ def test_it_can_be_read_in_one_go() -> None:
     # pack and its tradition (4.9b) are listed among the packs, and each pack adds its lines: the limit was
     # 8000. After 4.9b the packs are not counted, for they grow with every pack and are read only for their
     # names (some 270 words now). What a marked number can do, and `unserved` and kinds of centre, took some
-    # 150 words. The limit is 7600, without the packs.
+    # 150 words. The limit was 7600, without the packs. The great works (5.1) took some 750 words: three
+    # projects (a stronghold, a market place, a bridge), what each draws, `none_stands`, and `LongProject`,
+    # which says once what the works have in common. Their numbers that no pack sets are on one line. The
+    # limit is 8400. What could go next: the "weighs also" lines, which are long and alike.
     vocabulary, packs, _ = describe().partition(PACKS)
     assert packs
-    assert len(vocabulary.split()) < 7600
+    assert len(vocabulary.split()) < 8400
 
 
 def test_the_command(capsys: pytest.CaptureFixture[str]) -> None:
