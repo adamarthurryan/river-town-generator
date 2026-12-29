@@ -6,7 +6,7 @@ import pytest
 
 from townkit import author
 from townkit.author.commands import main
-from townkit.author.describe import PARTS, describe, plain
+from townkit.author.describe import PACKS, PARTS, describe, plain
 from townkit.author.guesses import OF_THE_VOCABULARY, guesses_in, walk
 from townkit.author.scenario import put_together
 from townkit.common.fields import fields_of_every_town
@@ -68,6 +68,9 @@ def test_how_far_a_field_reaches() -> None:
 def test_the_packs_are_named() -> None:
     assert "packs.sites.river" in describe()
     assert "- green_valley(" in describe()
+    # A pack that is a folder is its `__init__.py`; a folder of packs is none.
+    assert "- packs.cultures.maghreb: The people of a North African medina" in describe()
+    assert "- packs.cultures: " not in describe()
 
 
 def test_it_can_be_read_in_one_go() -> None:
@@ -81,8 +84,13 @@ def test_it_can_be_read_in_one_go() -> None:
     # and the limit is 7500. What could go next: the long sentences of `Project` and `Aim`, which a pack
     # reads once. What a pack writes logic with, `townkit.author.making`, is not described here. A town's
     # name, its farmland, a craft's work yard and trade on the roads (4.9a) took some 270 words. The Maghreb
-    # pack and its tradition (4.9b) are listed among the packs, and each pack adds its lines: the limit is 8000.
-    assert len(describe().split()) < 8000
+    # pack and its tradition (4.9b) are listed among the packs, and each pack adds its lines: the limit was
+    # 8000. After 4.9b the packs are not counted, for they grow with every pack and are read only for their
+    # names (some 270 words now). What a marked number can do, and `unserved` and kinds of centre, took some
+    # 150 words. The limit is 7600, without the packs.
+    vocabulary, packs, _ = describe().partition(PACKS)
+    assert packs
+    assert len(vocabulary.split()) < 7600
 
 
 def test_the_command(capsys: pytest.CaptureFixture[str]) -> None:

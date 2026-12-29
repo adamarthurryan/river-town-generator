@@ -33,13 +33,16 @@ INTRODUCTION = """\
 A pack is Python that describes. It imports `townkit.author` and other packs, and nothing else but `typing`.
 - A culture is a function in `packs/cultures/`: it is handed the site, and gives a `Culture`. What fits only
   some lands stands under an `if site.has(FLOW):`.
-- A tradition is a function in `packs/traditions/` that several cultures call: `add_to(c, site)`.
+- A tradition is a function in `packs/traditions/` that several cultures call: `add_to(c, site)`. What is
+  of the region, such as names or how many one serves, the culture hands it by keyword.
 - A context is a `Context`, in `packs/contexts/`. It is for any land and any people.
 - A scenario is a file in `packs/scenarios/`, with one `scenario = Scenario(...)`.
 - To change what another pack says: `c.change(THING, number=...)` on a culture, and
   `changed(context, THING, number=...)` on anything else. THING is the object itself, imported from its pack.
 All is given by keyword. What has no default must be given. `guess(3)` marks a number without a source, and
-`source(3, "ideas/note.md, part")` says where one is from. Round a pair it is `guess((7, 12))`.
+`source(3, "ideas/note.md, part")` says where one is from. Round a pair it is `guess((7, 12))`. A marked
+number can be reckoned with, and what comes of it keeps the mark: `guess(5) / (0.004 * serves)` is a guess.
+`float(...)` gives the plain number.
 Lines have 110 characters at most: `ruff format` and `ruff check` see to that.
 A sentence is a plain fact. In braces it may name what is listed under `sentences may name`, and nothing else.
 Why a place was chosen is recorded and worded without you, so most packs leave `because_of` out.
@@ -284,7 +287,11 @@ def about_capabilities() -> str:
     lines = ["## What a site can have\n", "For `site.has(...)`."]
     centres = [
         "## Kinds of centre\n",
-        "For `Errand(to=...)`. The fields `near.trade` and `walk.trade` are of one.",
+        "For `Errand(to=...)`, `centre_of` of a compound or a market, and `unserved`. The fields "
+        "`near.trade` and `walk.trade` are of one. A pack may make a kind of its own, such as "
+        '`CentreKind("centre.baths", "a bathhouse")`. It has no field, but people walk to it and can be '
+        "unserved by it. A compound of two kinds serves those who seek either, and `unserved` counts every "
+        "centre of the first kind of its compound, whatever else it is.",
     ]
     for name in author.__all__:
         one = getattr(author, name)
@@ -301,20 +308,28 @@ def about_sentences() -> str:
     return "\n".join(["## Sentences that `words` of a culture can replace\n", *lines, ""])
 
 
+PACKS = "## The packs there are"
+"""The title of the last part. It grows with each pack, so it is not counted against the length."""
+
+
 def about_packs() -> str:
-    """The first line of each file, and what can be called there with nothing, or with the site."""
-    lines = ["## The packs there are\n"]
+    """The first paragraph of each file, and what can be called there with nothing, or with the site. A pack
+    that is a folder, such as a culture with files of its own beside it, is its `__init__.py`."""
+    lines = [f"{PACKS}\n"]
     package = file_of("packs")
+    root = package.parent.parent if package else Path()
     for path in sorted(package.parent.rglob("*.py")) if package else []:
-        if path.name != "__init__.py":
-            lines += about_pack(path, package.parent.parent if package else path)
+        # packs/cultures/__init__.py is a folder of packs, and packs/cultures/maghreb/__init__.py a pack.
+        if path.name != "__init__.py" or len(path.relative_to(root).parts) > 3:
+            lines += about_pack(path, root)
     return "\n".join([*lines, ""])
 
 
 def about_pack(path: Path, root: Path) -> list[str]:
     tree = ast.parse(path.read_text(encoding="utf-8"))
-    title = (ast.get_docstring(tree) or "").split("\n")[0]
-    lines = [f"- {'.'.join(path.relative_to(root).with_suffix('').parts)}: {title}"]
+    title = on_one_line((ast.get_docstring(tree) or "").split("\n\n")[0])
+    parts = path.relative_to(root).with_suffix("").parts
+    lines = [f"- {'.'.join(parts[:-1] if path.name == '__init__.py' else parts)}: {title}"]
     for one in tree.body:
         if isinstance(one, ast.FunctionDef):
             needed = [each.arg for each in one.args.args]
@@ -322,5 +337,5 @@ def about_pack(path: Path, root: Path) -> list[str]:
             if needed in ([], ["site"]) and None not in one.args.kw_defaults:
                 given = ", ".join([*needed, *(f"{name}=..." for name in choices)])
                 about = on_one_line((ast.get_docstring(one) or "").split("\n\n")[0])
-                lines.append(f"  - {one.name}({given}): {about}")
+                lines.append(f"  - {one.name}({given})" + (f": {about}" if about else ""))
     return lines

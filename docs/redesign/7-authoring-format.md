@@ -56,7 +56,7 @@ A model does not tire of syntax and does not need a format that is kind to the e
    | `python -m townkit grow <scenario> [--seed n] [--year y] [--out file]` | The whole town as a file for the viewers. Without `--out` it goes into `web/grown/`, with pages that open the towns there | A town's time |
 
    The last four run `check` first, and stop with what it says. `try`, `look` and `explain` take `--as tanner`, to see where a craft would live that nobody has yet. A scenario is given by its name, or by a path inside the project. Each grows the town anew, for the same seed gives the same town, and nothing that is read here can be out of date. They end with 0 if all is well, 1 if something is wrong with the scenario or a seed gives no town, and 2 if what was typed cannot be answered. Still to come in `try`: the rules (they are in `tests/rules.py`, which `townkit` may not lean on, and read a saved file), and actors against chance (4.10).
-6. **Guesses and sources are part of the format.** `guess(0.035)` marks a number with no source. `source(0.035, 'ideas/research/medina-research.md, tanneries')` ties one to its note. `townkit describe --guesses` is to list them (not built). "Research first; mark guesses as guesses" becomes something the tools can see.
+6. **Guesses and sources are part of the format.** `guess(0.035)` marks a number with no source. `source(0.035, 'ideas/research/medina-research.md, tanneries')` ties one to its note. `townkit describe --guesses` lists them. "Research first; mark guesses as guesses" becomes something the tools can see. A marked number can be reckoned with, and what comes of it keeps the mark: a culture's sourced `serves` and a guessed chance give a patience `guess(5) / (chance * serves)` that is a guess (after 4.9b). `float(...)` takes the plain number.
 7. **A pattern to copy.** One small culture, complete and commented, that the tests grow. A model writes better from a good example than from a specification.
 8. **The same seed, the same town**, so that a change to a pack can be judged with `tools/compare.py`. Chances go by name, so a pack that gets another name grows another town.
 
@@ -153,6 +153,8 @@ def culture(site: Site) -> Culture:
     )))
     return c
 ```
+
+**Compounds and kinds of centre** (4.3b, and after 4.9b). A body founds a compound when households are unserved by its kind of centre: `unserved(mosque, serves=source(115, ...), reach=guess(400))`, the first of `centre_of`. A pack may make kinds of its own, `CentreKind("centre.baths", "a bathhouse")`: people walk to them and are unserved by them, but they have no field. One for the whole town is `unserved(great_mosque, most=1)`: wanted as the town grows, by `serves` households, until one stands.
 
 **Small shops** (task 4.7) are let by whoever laid them out, to the trade that bids most for each, while it has fewer than its share. A row of them along the busy streets near the heart is a market; a compound may have them round its yard (`FoundCompound(shops=Booths())`). The Maghreb's suq would read:
 

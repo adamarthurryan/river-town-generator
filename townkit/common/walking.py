@@ -29,7 +29,7 @@ import numpy as np
 from townkit.ground.features import Crossing
 from townkit.ground.field import Places
 from townkit.ground.ground import Ground
-from townkit.ground.maps import Cells, Counts, Numbers
+from townkit.ground.maps import Cells, Counts, Marks, Numbers
 from townkit.ground.raster import Ways, nearest_marked, ways_from
 from townkit.kernel.ask import Ask
 from townkit.kernel.params import Parameters, guess, param, spot_of
@@ -183,6 +183,10 @@ class Walking(Parameters):
         If there is none, every distance is infinite.
         """
         where = centres_of(centre)
+        # The cost and the starts of the last answer, and the answer. A new street or centre that changes
+        # neither, such as a street made wider, does not change the ways, which cost most of any view to work
+        # out. So they are not worked out again.
+        last: list[tuple[Numbers, Marks, Ways]] = []
 
         def ways(ask: Ask) -> Ways:
             ground = ask.ground(Ground)
@@ -191,8 +195,12 @@ class Walking(Parameters):
                 starts |= ground.cells_in(thing.geom)
             # A point, or what is smaller than a cell, holds the middle of none.
             starts[ground.cells_at(ask.view(where))] = True
-            rows, columns = np.nonzero(starts)
-            return ways_from(ask.view(self.cost), (rows, columns), ground.cell)
+            cost = ask.view(self.cost)
+            if last and np.array_equal(last[0][0], cost) and np.array_equal(last[0][1], starts):
+                return last[0][2]
+            found = ways_from(cost, np.nonzero(starts), ground.cell)
+            last[:] = [(cost, starts, found)]
+            return found
 
         depends = [*CAN_BE_CENTRES, where, self.cost]
         return View(f"the ways to '{centre.name}'", ways, depends, ground=True, overlay=True)

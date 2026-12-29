@@ -7,7 +7,7 @@ be aimed at.
 
 import importlib.util
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from functools import cache
@@ -25,7 +25,7 @@ from townkit.kernel.reasons import Sentences
 from townkit.kernel.records import Record
 from townkit.kernel.store import Entry
 from townkit.kernel.world import World
-from townkit.model.actors import ActorSort, Aim
+from townkit.model.actors import Actor, ActorSort, Aim
 from townkit.model.projects import MEASURED
 from townkit.model.pursue import Attempt, Watcher
 from townkit.model.turn import Run
@@ -43,6 +43,8 @@ RULES_FILE = Path(__file__).parents[2] / "tests" / "rules.py"
 are until the old generator goes (phase 9). So they are loaded by their path, and each town is saved."""
 BROKEN_LINES = 5
 """How many of the faults that the rules find in one town are told. The rest are counted."""
+COSTLIEST = 12
+"""How many of the wants and parts of the turn that took most seconds are told."""
 
 
 class Tally(Watcher):
@@ -55,6 +57,8 @@ class Tally(Watcher):
         """By the want, and why it came to nothing."""
         self.decided: Counter[tuple[str, str]] = Counter()
         """By the want, and the field or the project's own number that set the chosen place apart."""
+        self.seconds: defaultdict[str, float] = defaultdict(float)
+        """By a want, seeing the lack or doing what was done, or by a part of the turn."""
 
     def wanted(self, want: Want) -> None:
         self.turns_wanted[aim_of(want)] += 1
@@ -70,6 +74,15 @@ class Tally(Watcher):
             self.done[aim] += 1
             if attempt.reason and attempt.reason.decided:
                 self.decided[aim, attempt.reason.decided.name] += 1
+
+    def looked(self, actor: Actor, aim: Aim, seconds: float) -> None:
+        self.seconds[f"{without_pack(actor.sort.reason_key(aim))}, seeing what is lacked"] += seconds
+
+    def spent(self, want: Want, seconds: float) -> None:
+        self.seconds[f"{aim_of(want)}, by `{want.aim.project.name}`"] += seconds
+
+    def turned(self, part: str, seconds: float) -> None:
+        self.seconds[part] += seconds
 
 
 @dataclass(frozen=True)
@@ -133,6 +146,7 @@ def about(parts: Parts, towns: Sequence[Town]) -> str:
         *table("Tried for a want, and came to nothing", what_failed(towns), seeds),
         *table("What decided between places, so many times", what_decided(towns), seeds),
         *table("Fell or ended", what_ended(parts, towns), seeds),
+        *table(f"Seconds spent, the {COSTLIEST} that cost most", what_cost_time(towns), seeds),
         *table("Sentences given, by so many acts", often, seeds),
         *listed("Sentences never given", never or ["none"]),
     ]
@@ -237,6 +251,21 @@ def what_was_done(parts: Parts, towns: Sequence[Town]) -> list[Row]:
         key = without_pack(sort.reason_key(aim))
         rows.append((f"{key}, by `{aim.project.name}`", [town.tally.done[key] for town in towns]))
     return rows
+
+
+def what_cost_time(towns: Sequence[Town]) -> list[Row]:
+    """To see what to leave out of a scenario that grows too slowly. The rest is what the seconds to grow it
+    hold besides, such as beginning the town."""
+    every: defaultdict[str, float] = defaultdict(float)
+    for town in towns:
+        for what, seconds in town.tally.seconds.items():
+            every[what] += seconds
+    costliest = sorted(every, key=lambda what: -every[what])[:COSTLIEST]
+    rows: list[Row] = [
+        (what, [f"{town.tally.seconds.get(what, 0.0):.1f}" for town in towns]) for what in costliest
+    ]
+    rest = [town.seconds - sum(town.tally.seconds.get(what, 0.0) for what in costliest) for town in towns]
+    return [*rows, ("the rest, and beginning the town", [f"{seconds:.1f}" for seconds in rest])]
 
 
 def what_failed(towns: Sequence[Town]) -> list[Row]:

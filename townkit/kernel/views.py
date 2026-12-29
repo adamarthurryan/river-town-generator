@@ -137,6 +137,8 @@ def protect(answer: object, name: str) -> None:
 
     It looks into tuples and frozen dataclasses. Records in an answer are not protected, here or anywhere.
     """
+    if isinstance(answer, Record | Group):
+        return  # said first, for an answer may hold thousands
     if isinstance(answer, np.ndarray):
         answer.setflags(write=False)
     elif isinstance(answer, list | dict | set | Iterator) or is_open_dataclass(answer):

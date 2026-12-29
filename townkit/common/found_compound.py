@@ -505,10 +505,21 @@ class Unserved(Cause):
         least=0,
     )
 
+    most: float = param(
+        math.inf,
+        "count",
+        "of the kind that may stand: once so many stand, nobody is unserved. 1 is one for the whole town",
+        least=1,
+    )
+
     def __post_init__(self) -> None:
         super().__post_init__()
         if not self.compound.centre_of:
-            raise ValueError(f"{self.compound} is a centre of no kind, so nobody can be unserved by it")
+            raise ValueError(
+                f"{self.compound} ('{self.compound.title}') is a centre of no kind, so nobody can be "
+                "unserved by it. Give it one: `centre_of=(FAITH,)`, or a kind of the pack's own, made as "
+                '`CentreKind("centre.baths", "a bathhouse")`. The first of `centre_of` is the one counted'
+            )
 
     @property
     def kind(self) -> CentreKind:
@@ -519,9 +530,9 @@ class Unserved(Cause):
 
     def unserved(self, eyes: Eyes) -> float:
         homes = [plot for plot in eyes.ask.standing(Plot) if plot.is_lived_on]
-        if not homes:
-            return 0.0
         standing = len(standing_centres(eyes.ask, self.kind))
+        if not homes or standing >= self.most:
+            return 0.0
         too_many = len(homes) - standing * self.serves
         ground = eyes.ask.ground(Ground)
         fronts = ground.cells_at([plot.frame.at(0.5, 0) for plot in homes])
@@ -531,10 +542,17 @@ class Unserved(Cause):
 
     def __str__(self) -> str:
         kind, serves, reach = self.kind.short, self.serves, self.reach
-        return f"more households than {serves:g} for each '{kind}', or some beyond {reach:g} m on foot of one"
+        fewer = f", while fewer than {self.most:g} stand" if self.most < math.inf else ""
+        beyond = f"or some beyond {reach:g} m on foot of one{fewer}"
+        return f"more households than {serves:g} for each '{kind}', {beyond}"
 
 
 def unserved(compound: FoundCompound, **numbers: float) -> Unserved:
-    """A cause for an aim with `FoundCompound`: so many households are unserved by its kind of centre. The
-    numbers are `serves` and `reach`."""
+    """A cause for an aim with `FoundCompound`: households are unserved by its kind of centre, the first of
+    its `centre_of`. They are those beyond `serves` households (160) for each centre of the kind that stands,
+    or those who live further than `reach` metres (800) on foot along the streets from the nearest one,
+    whichever are more. The lack is the unserved in so many `serves`: the aim's `patience` is how many years
+    they wait when one centre's worth is unserved, and they wait longer for fewer. `most` (no limit) is how
+    many may stand: with `most=1` there is one for the whole town, wanted more as the town grows. A kind of
+    centre is a `CentreKind`: one of those listed below, or one of the pack's own."""
     return Unserved(compound=compound, **numbers)

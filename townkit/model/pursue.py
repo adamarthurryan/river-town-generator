@@ -40,6 +40,7 @@ from townkit.kernel.reasons import Measured, Reason
 from townkit.kernel.store import stands_in
 from townkit.kernel.world import World
 
+from .actors import Actor, Aim
 from .causes import Eyes
 from .fields import Weights
 from .outlook import Scores
@@ -213,6 +214,18 @@ class Watcher:
 
     def tried(self, attempt: Attempt) -> None:
         """It is told after the act, so what was done is the last in the history."""
+
+    def looked(self, actor: Actor, aim: Aim, seconds: float) -> None:
+        """It took so many seconds to see what an actor lacks for an aim. This and the two below are for
+        `try`, which says what costs time."""
+
+    def spent(self, want: Want, seconds: float) -> None:
+        """So many seconds went to what was done for a want in a turn: its options, its scores and its acts.
+        A view that is worked out when first asked for counts for whoever asks first."""
+
+    def turned(self, part: str, seconds: float) -> None:
+        """So many seconds went to a part of the turn that is nobody's want, such as nature, or looking
+        round."""
 
 
 NOBODY = Watcher()

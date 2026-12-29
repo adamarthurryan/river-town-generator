@@ -188,8 +188,11 @@ class PlotForm(Parameters, ABC):
     def open_lots(self) -> View[Lots]:
         """Those that water, streets, yards and walls leave room for. These seldom change."""
 
+        # What was left of each lot the last time, and the room round each thing: see `Cuts`.
+        cuts = Cuts()
+
         def open_lots(ask: Ask) -> Lots:
-            return self.what_is_left(ask.view(self.every_lot), self.lasting(ask))
+            return self.what_is_left(ask.view(self.every_lot), self.lasting(ask, cuts=cuts), cuts)
 
         depends = [Road, *IN_THE_WAY, self.every_lot]
         return View(f"the open lots of {type(self).__name__}", open_lots, depends, ground=True)
@@ -198,10 +201,12 @@ class PlotForm(Parameters, ABC):
     def free_lots(self) -> View[Lots]:
         """Those where a plot can be laid out now, each with what is left of its ground."""
 
+        cuts = Cuts()
+
         def free_lots(ask: Ask) -> Lots:
             taken = [plot.geom for plot in ask.standing(Plot)]
             kept = [works.geom for works in ask.standing(Works) if works.is_kept(ask.year)]
-            return self.what_is_left(ask.view(self.open_lots), [*taken, *kept])
+            return self.what_is_left(ask.view(self.open_lots), [*taken, *kept], cuts)
 
         depends = [Plot, Works, self.open_lots]
         return View(f"the free lots of {type(self).__name__}", free_lots, depends, year=True)
@@ -215,14 +220,18 @@ class PlotForm(Parameters, ABC):
 
     # ---- How that is worked out
 
-    def lasting(self, ask: Ask, near: Polygon | None = None) -> list[BaseGeometry]:
+    def lasting(
+        self, ask: Ask, near: Polygon | None = None, cuts: "Cuts | None" = None
+    ) -> list[BaseGeometry]:
         """What stays for long and where no plot may be, each with the room that is left round it. All of it,
-        or what is near a shape."""
+        or what is near a shape. `cuts` keeps the rooms from one time to the next."""
+        cuts = cuts or Cuts()
         rooms = {Road: self.keep} | dict.fromkeys(IN_THE_WAY, self.apart)
-        found: list[BaseGeometry] = [shapely.buffer(ask.ground(Ground).water_outline, self.bank)]
+        found: list[BaseGeometry] = [cuts.room(ask.ground(Ground).water_outline, self.bank)]
         for kind, metres in rooms.items():
             things = ask.standing(kind) if near is None else ask.near(kind, near, metres)
-            found += [shapely.buffer(thing.geom, self.room_of(thing, metres)) for thing in things]
+            found += [cuts.room(thing.geom, self.room_of(thing, metres)) for thing in things]
+        cuts.forget_old_rooms()
         return found
 
     @staticmethod
@@ -237,25 +246,71 @@ class PlotForm(Parameters, ABC):
             np.array([self.needs_open(lot.frame) for lot in lots], object),
         )
 
-    def what_is_left(self, table: Lots, taken: Sequence[BaseGeometry]) -> Lots:
-        """The lots that are still of use when this ground is taken from them."""
+    def what_is_left(self, table: Lots, taken: Sequence[BaseGeometry], cuts: "Cuts | None" = None) -> Lots:
+        """The lots that are still of use when this ground is taken from them. `cuts` keeps what was left of
+        each from one time to the next."""
+        cuts = cuts or Cuts()
         tree = shapely.STRtree(taken)
         of_use = np.ones(len(table), bool)
         of_use[tree.query(table.needed, predicate="intersects")[0]] = False
         hit, by = tree.query(table.grounds, predicate="intersects")
-        cuts: defaultdict[int, list[BaseGeometry]] = defaultdict(list)
+        by_lot: defaultdict[int, list[BaseGeometry]] = defaultdict(list)
         for number, one in zip(hit.tolist(), by.tolist(), strict=True):
             if of_use[number]:
-                cuts[number].append(taken[one])
+                by_lot[number].append(taken[one])
         lots = table.lots.copy()
         grounds = table.grounds.copy()
-        for number, others in cuts.items():
+        for number, others in by_lot.items():
             lot: Lot = lots[number]
-            left = largest_left(lot.ground, others)
-            lots[number] = replace(lot, ground=left)
-            grounds[number] = left
-            of_use[number] = left.area >= max(self.least, self.share * lot.frame.width * lot.frame.depth)
+            lots[number] = cuts.left(lot, others)
+            grounds[number] = lots[number].ground
+            whole = self.share * lot.frame.width * lot.frame.depth
+            of_use[number] = lots[number].ground.area >= max(self.least, whole)
+        cuts.forget_old_lots()
         return Lots(lots[of_use], grounds[of_use], table.needed[of_use])
+
+
+class Cuts:
+    """What was left of each lot, and the room round each thing that stays, as they were last worked out.
+
+    Free lots are asked for anew whenever a plot, a street or a yard changes, and that is many times a turn.
+    Most lots are cut by the same shapes as the time before, and what is left of them is the same: so it is
+    kept, and not worked out again. A lot is the same if it is the same object, and so are the shapes that
+    cut it, in the same order. What was not asked for the last time is forgotten.
+    """
+
+    def __init__(self) -> None:
+        self._rooms: dict[tuple[int, float], tuple[BaseGeometry, BaseGeometry]] = {}
+        self._rooms_now: dict[tuple[int, float], tuple[BaseGeometry, BaseGeometry]] = {}
+        self._lots: dict[int, tuple[Lot, tuple[BaseGeometry, ...], Lot]] = {}
+        self._lots_now: dict[int, tuple[Lot, tuple[BaseGeometry, ...], Lot]] = {}
+
+    def room(self, shape: BaseGeometry, metres: float) -> BaseGeometry:
+        """The shape with so many metres round it."""
+        key = (id(shape), metres)
+        before = self._rooms.get(key) or self._rooms_now.get(key)
+        if before is None or before[0] is not shape:
+            before = (shape, shapely.buffer(shape, metres))
+        self._rooms_now[key] = before
+        return before[1]
+
+    def left(self, lot: Lot, taken: Sequence[BaseGeometry]) -> Lot:
+        """The lot with what is left of its ground when these are taken from it."""
+        before = self._lots.get(id(lot)) or self._lots_now.get(id(lot))
+        if not (before and before[0] is lot and same_objects(before[1], taken)):
+            before = (lot, tuple(taken), replace(lot, ground=largest_left(lot.ground, taken)))
+        self._lots_now[id(lot)] = before
+        return before[2]
+
+    def forget_old_rooms(self) -> None:
+        self._rooms, self._rooms_now = self._rooms_now, {}
+
+    def forget_old_lots(self) -> None:
+        self._lots, self._lots_now = self._lots_now, {}
+
+
+def same_objects(these: Sequence[object], those: Sequence[object]) -> bool:
+    return len(these) == len(those) and all(one is other for one, other in zip(these, those, strict=True))
 
 
 def largest_left(ground: Polygon, taken: Sequence[BaseGeometry]) -> Polygon:

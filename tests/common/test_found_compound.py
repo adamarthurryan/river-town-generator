@@ -175,8 +175,19 @@ def test_households_beyond_the_reach_of_a_walk_are_unserved_however_many_a_centr
     assert (near.size, far.size) == (0, pytest.approx(homes / 100))
 
 
-def test_a_cause_for_a_compound_that_is_a_centre_of_no_kind_is_refused() -> None:
-    with pytest.raises(ValueError, match="is a centre of no kind"):
+def test_one_for_the_whole_town_is_wanted_until_it_stands_and_then_nobody_is_unserved() -> None:
+    world, _ = with_homes(16)
+    project = church()
+    body = founded(world, parish(project))
+    homes = sum(plot.is_lived_on for plot in world.ask.standing(Plot))
+    cause = unserved(project, most=1, reach=100)
+    assert cause.look(eyes_of(world, project), body).size == pytest.approx(homes / 160)
+    found_centre(world, (380, 150), FAITH)
+    assert cause.look(eyes_of(world, project), body).size == 0
+
+
+def test_a_cause_for_a_compound_that_is_a_centre_of_no_kind_is_refused_with_what_to_do() -> None:
+    with pytest.raises(ValueError, match=r"is a centre of no kind.*Give it one: `centre_of=\(FAITH,\)`"):
         unserved(church(centre_of=()))
 
 

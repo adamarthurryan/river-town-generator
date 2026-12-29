@@ -89,6 +89,16 @@ def test_try_counts_what_decided_in_each_choice_of_a_place() -> None:
     assert "travellers.way" not in counted
 
 
+def test_try_says_what_cost_time_and_it_adds_up_to_the_seconds_to_grow_it() -> None:
+    told, _ = try_out(scenario, [1], EARLY)
+    grown = float(next(line for line in told.splitlines() if "seconds to grow it" in line).split()[0])
+    spent = told.partition("Seconds spent, the")[2].partition("\n\n")[0].splitlines()[2:]
+    assert any(line.endswith("household.home, by `take_plot`") for line in spent)
+    assert any(line.endswith("household.home, seeing what is lacked") for line in spent)
+    assert spent[-1].endswith("the rest, and beginning the town")
+    assert sum(float(line.split()[0]) for line in spent) == pytest.approx(grown, abs=0.1 * len(spent))
+
+
 def test_a_craft_that_nobody_takes_can_be_seen(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["try", HAMLET, "--as", "fisher", "--seeds", "1", "--until", str(EARLY)]) == 0
     told = capsys.readouterr().out

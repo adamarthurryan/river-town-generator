@@ -95,3 +95,46 @@ Decisions taken on the way are marked **taken, to confirm**. Each says what was 
 - The first author's pack is kept for comparison in `planning/reviews/phases-4-5/maghreb-first-pack/` (not imported).
 - **Over the time limit:** after merging with 4.11, medina seed 1 takes 62 s, against the limit of 60. A pass on speed is due before phase 5 (the lead).
 - **A fault found by 4.11, not mended yet:** `GroundChange._from` (`townkit/ground/ground.py`) fails with "Overlay input is mixed-dimension" when sunk ground meets the water along a line. Due with 5.7, which changes ground.
+
+### 4.10 Sense against chance, for the new generator
+
+- No picture: the tool is `python tests/sense.py rivertown 1-8 --new` (and `medina`). The old command is unchanged, and judges the old towns as before.
+- **Taken, to confirm: the new towns are judged when the choice is made, not at the end.** The new projects keep no list of free places, but a `Watcher` sees every choice with all that was left to choose from, and the fields at each as they were weighed. So chance is the same as in the old tool: any place left that day. Then nothing of the agent's own doing has to be taken out. What is lost: what the town did round a place later is not seen. Reading the saved file would not do: it keeps no list of what was left, and only two fields as coarse maps.
+- **Taken, to confirm:** households are judged too, among the places left that day. The old tool left them out. Where they weigh land value by their means, each choice is read in the direction of its own weight.
+- Verdicts over seeds 1 to 8 (old towns with their events, as `known.py` was made; the new have none yet):
+
+| Agent | river, old | river, new | medina, old | medina, new |
+| --- | --- | --- | --- | --- |
+| household | not judged | yes | not judged | yes |
+| tanner | yes | yes | yes | yes |
+| dyer | yes | yes | yes | yes |
+| smith | yes | yes | yes | yes |
+| church | unclear | unclear | | |
+| great mosque | | | no | no |
+| mosque | | | yes | **no** |
+| hammam | | | no | no |
+| funduq | | | yes | **no** |
+| bookseller, cloth seller, coppersmith, shoemaker | | | yes | no shops yet |
+| perfumer | | | unclear | no shops yet |
+
+- **So phase 4's "no worse verdict" is not met, for the mosque and the funduq.** The reason found: a compound chooses among few sites (1 to 37, half the time 10 or fewer), and the column `price`, the points paid for houses it must buy, decides half the choices (12 of 23 in medina seeds 1 to 3; the fields decide 8, taste 1, and 2 had one site). The cheap site, where nobody lives, is away from the heart and from the people. The old compounds chose among all free places along the streets and paid no price. With so few sites, chance is hard to beat at all, and a town of one great mosque with 1 to 3 sites tells nothing. The packs were not changed. Listed in `tests/known.py` as `SENSELESS_NEW`, checked both ways by `pytest --full`.
+- **Proposed, not done:** that the price of houses weigh less than the fields, or that compounds be offered more sites (sites that need more houses bought). Either is a change of the pack or of `FoundCompound`, for the user or the lead. Also: sense in `try`, as the plan's note says (left out, for another agent works on `townkit/author/`).
+- **Odd:** over three seeds the river church does beat chance in the new towns (sanctity, chance 0.0003); over eight it is unclear, as in the old. Smiths stand on wetter ground than chance in both generators, pulled by the walk to the heart. Homes beat chance most by the walk to the heart, and in the river town by flood and land value as well.
+- `--dull` (the control) is for the old generator only.
+
+### After 4.9b: the format, and speed
+
+- No picture: no town changed. Medina seeds 1 to 3 and river seeds 1 to 3 are the same files, byte for byte, before and after; `tools/compare.py --new` says the kept towns are the same.
+- **Speed.** Seconds of `try`, before and after: medina 58.9, 54.4, 40.0 and now 46.3, 45.7, 31.7; rivertown 25.8, 24.8, 16.9 and now 21.5, 20.2, 14.1. Four changes, each in one place: what is left of each free lot is kept until what cuts it changes (`Cuts`, `common/plot_form.py`); the ways to a kind of centre are kept while the cost of walking and the starts are the same; the turn no longer asks every want whether it still holds before going on with works, only those that are works; and the kernel's `protect` skips records at once. The medina is under the limit again, by 14 s.
+- **Taken, to confirm: a marked number can be reckoned with, and keeps its mark.** `guess(5) / (chance * serves)` is a guess; of two sources, both are kept. Chosen over a named way to take the value (`.value`), for then a tradition can work out a patience from a culture's sourced numbers, and the tools still see it as a guess. `float(...)` takes the plain number.
+- **Taken, to confirm: `unserved(..., most=1)` is one for the whole town.** It is wanted as the town grows, in so many `serves`, until one stands. The medina still writes `serves=100000` and a reach of 5000 m, so that its towns stayed the same here. It can move to `most=1` when its towns may change.
+- `try` now ends with "Seconds spent, the 12 that cost most": each want, seeing what is lacked and doing it, and the parts of the turn. In the medina most goes to looking round (9 s of 46), to the two lanes seeing what is lacked (the dead end and the commune's lane, 11 s together: each plans the lane it would cut), and to finding homes (5 s).
+- `describe` explains `unserved`, `serves`, `reach` and `most`, says a pack may make a kind of centre and how `centre_of` and `unserved` use it, lists a pack that is a folder, and says that a culture hands a tradition its regional numbers by keyword. The packs are no longer counted against its word limit (7,471 of 7,600 without them). "A centre of no kind" says what to do.
+- **Not mended, for the next review** (from the two logs):
+  - The plot form is handed again to each `TakePlot` and `FoundCompound` (both logs). The house of a craft repeats the house of a household. Something a culture holds once would do.
+  - Fewer homes on dead ends than in the old medinas (36 to 46%, against 67 to 72%). A cause could ask for several dead ends a turn (`Lack.times`, as the old newcomers tried three), but `few_free_places` does not say it (both logs).
+  - `try` lists the `because` of every project among "sentences never given", for it is said only when nothing set a place apart, which never happens (first log).
+  - "Given up: the dead end would cut into a plot", 90 to 210 times a town, does not say that the next place was tried (second log).
+  - A tradition reads whether the culture has a field (`privacy`) by its name (second log). The material of a compound is a name, `"brick"`, while houses take the `Material` (second log). The maker of a dead end is "household", where the old said "the households on it" (second log).
+  - How to try a variant of a scenario, with `changed(...)`, is shown nowhere (first log). What `enough` and `margin` of `few_free_places` do to how often dead ends are cut is not said in numbers (first log).
+- **Odd:** the costliest single view left is the walk to each kind of centre, worked out anew for each of five kinds whenever a street is added (some 18 ms each). If phase 5 adds kinds, it grows with them.

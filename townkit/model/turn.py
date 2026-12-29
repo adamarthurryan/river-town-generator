@@ -22,6 +22,7 @@ wait has no memory, so two turns of 5 years are the same as one of 10. The earli
   would be empty. Nature and shocks have none, for nothing has passed.
 """
 
+import time
 from collections.abc import Callable, Iterable, Sequence
 from typing import Any, Protocol
 
@@ -43,6 +44,7 @@ from .outlook import Outlook
 from .pursue import NOBODY, Watcher, go_on_with_works, pursue
 from .times import Blow, Context, Measures, Newcomers, Shift, Shock, Times, Toll, refuse_twice
 from .wants import Want, gather, want_of
+from .works import LongProject
 
 
 class Consequences(Protocol):
@@ -164,9 +166,10 @@ class Run:
 
     def turn(self) -> None:
         """All that happens at one date. This is the whole of it, and its order."""
-        world = self.world
+        world, watcher = self.world, self.watcher
         world.set_conditions(self.times.conditions(world.year))  # how the times are this year
 
+        began = time.perf_counter()
         for process in self.nature:  # nature is handed the ground, and nothing else
             for effect in self.step(process, world.ask.ground(Ground)):
                 self.carry_out(process, effect)
@@ -176,20 +179,31 @@ class Run:
         for shock in self.context.shocks:  # the times are handed a few numbers, and no place
             for blow in self.times.strikes(world, shock, world.ask.view(self.consequences.measures)):
                 self.strike(shock, blow)
+        watcher.turned("nature, fire, wear and the times", time.perf_counter() - began)
 
+        began = time.perf_counter()
         eyes = self.look_round()  # once for all who act in this turn
-        wants = gather(eyes)
+        watcher.turned(
+            "looking round: the fields, and what is held for the turn", time.perf_counter() - began
+        )
+        wants = gather(eyes, watcher.looked)
         for want in wants:
-            self.watcher.wanted(want)
+            watcher.wanted(want)
         for want in wants:  # what they have begun goes on, the most pressing first
-            if now := want.as_it_is(eyes):
-                go_on_with_works(world, eyes, now, self.watcher)
+            if isinstance(want.aim.project, LongProject) and (now := want.as_it_is(eyes, watcher.looked)):
+                began = time.perf_counter()
+                go_on_with_works(world, eyes, now, watcher)
+                watcher.spent(now, time.perf_counter() - began)
         for want in in_time(world, wants):  # and what somebody gets round to, the earliest first
-            if now := want.as_it_is(eyes):
-                pursue(world, eyes, now, self.watcher)
+            if now := want.as_it_is(eyes, watcher.looked):
+                began = time.perf_counter()
+                pursue(world, eyes, now, watcher)
+                watcher.spent(now, time.perf_counter() - began)
 
+        began = time.perf_counter()
         for write_down in self.noted:
             write_down(world)
+        watcher.turned("written down for the saved file", time.perf_counter() - began)
 
     # ---- Its parts
 
