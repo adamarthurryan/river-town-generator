@@ -55,7 +55,7 @@ from .frame import Frame
 from .households import Craft, Household, home_of
 from .kinds import Compound, Landmark, Plot, Road, Wall
 from .lay_way import GONE_ROUND, LaysWay, Window, in_the_way
-from .plot_form import Lot, PlotForm
+from .plot_form import Last, Lot, PlotForm
 from .road_net import point_on, smooth_line
 from .take_plot import MIDDLE, TakePlot
 from .walking import NEW_STREET, NO_STREET, Streets, streets
@@ -218,17 +218,25 @@ class CutLane(LaysWay[Target]):
     def kept_off(self) -> View[Marks]:
         """Where no lane may end: on what stands for long, near a yard or a hall, and near what stands
         apart. A view of its own, for it is asked for often, and changes seldom. Nor may it end on ground
-        that is kept for a works: see `behind`."""
+        that is kept for a works: see `behind`.
+
+        A market changes whenever a stall in it is let, which is in most turns, and its shape stays: so the
+        last answer is kept with what it was worked out from, and given again while all of that is the same
+        objects, and the same distances apart."""
+
+        last = Last()
 
         def work_out(ask: Ask) -> Marks:
             ground = ask.ground(Ground)
-            shapes: list[BaseGeometry] = [
-                shapely.buffer(thing.geom, self.clear)
-                for kind in (Compound, Landmark, Wall)
-                for thing in ask.standing(kind)
-            ]
+            things = [thing for kind in (Compound, Landmark, Wall) for thing in ask.standing(kind)]
+            # `apart_from` reads the shapes and how far apart of these kinds.
+            aparts = tuple(thing.apart for kind in KEEP_APART for thing in ask.standing(kind))
+            found: Marks | None = last.given((ground, *(thing.geom for thing in things)), aparts)
+            if found is not None:
+                return found
+            shapes: list[BaseGeometry] = [shapely.buffer(thing.geom, self.clear) for thing in things]
             shapes += apart_from(ask)
-            return (
+            return last.keep(
                 ground.cells_in(shapely.union_all(shapes)) if shapes else np.zeros(ground.water.shape, bool)
             )
 

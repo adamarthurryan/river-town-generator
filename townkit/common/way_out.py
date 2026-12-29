@@ -44,6 +44,7 @@ from townkit.model.projects import Case, Chosen, Options
 from .households import Household, dweller_of, leave
 from .kinds import Market, Plot, Road
 from .lay_way import GONE_ROUND, LaysWay, in_the_way, whole
+from .plot_form import same_objects
 from .road_net import point_on, smooth_line
 
 TOUCH = 1.0
@@ -86,22 +87,59 @@ def led_out(ask: Ask) -> frozenset[int]:
     return leading_out(ask.standing(Road), ask.standing(Market), ask.ground(Ground))
 
 
-def without_way(ask: Ask, out: Collection[int], reach: float) -> list[Plot]:
-    """The plots that somebody lives on and that have no street within `reach` among those of `out`."""
+def without_way(ask: Ask, out: Collection[int], reach: float, served: "Served | None" = None) -> list[Plot]:
+    """The plots that somebody lives on and that have no street within `reach` among those of `out`.
+    `served` keeps what was found from one time to the next."""
     lived = [plot for plot in ask.standing(Plot) if plot.is_lived_on]
     ways = [thing.geom for kind in (Road, Market) for thing in ask.standing(kind) if thing.id in out]
     if not lived:
         return []
     if not ways:
         return lived
-    near, _ = shapely.STRtree(ways).query([plot.geom for plot in lived], predicate="dwithin", distance=reach)
-    served = set(near.tolist())
-    return [plot for number, plot in enumerate(lived) if number not in served]
+    near = (served or Served()).near([plot.geom for plot in lived], ways, reach)
+    return [plot for plot, has_one in zip(lived, near, strict=True) if not has_one]
+
+
+class Served:
+    """Whether each plot has one of some ways within reach, as it was last found. It is asked in every turn,
+    and most plots and ways are the same as the time before: a plot is the same if its shape is the same
+    object, and so are the ways, in the same order. When the ways or the reach change, all is found again."""
+
+    MOST: ClassVar[int] = 50_000
+    """At most so many plots are kept, so that towns grown one after another do not fill the memory."""
+
+    def __init__(self) -> None:
+        self._ways: tuple[BaseGeometry, ...] = ()
+        self._reach = -1.0
+        self._tree: shapely.STRtree | None = None
+        self._plots: dict[int, tuple[BaseGeometry, bool]] = {}
+
+    def near(self, plots: Sequence[BaseGeometry], ways: Sequence[BaseGeometry], reach: float) -> list[bool]:
+        """For each plot, whether a way lies within `reach` of it."""
+        if self._tree is None or reach != self._reach or not same_objects(self._ways, ways):
+            self._ways, self._reach, self._tree = tuple(ways), reach, shapely.STRtree(ways)
+            self._plots = {}
+        kept = [self._plots.get(id(shape)) for shape in plots]
+        found = [one[1] if one and one[0] is shape else None for one, shape in zip(kept, plots, strict=True)]
+        new = [number for number, one in enumerate(found) if one is None]
+        if new:
+            near, _ = self._tree.query([plots[one] for one in new], predicate="dwithin", distance=reach)
+            within = set(near.tolist())
+            if len(self._plots) >= self.MOST:
+                self._plots = {}
+            for place, number in enumerate(new):
+                found[number] = place in within
+                self._plots[id(plots[number])] = (plots[number], place in within)
+        return [bool(one) for one in found]
+
+
+SERVED = Served()
+"""What `cut_off` found the last time."""
 
 
 def cut_off(ask: Ask, reach: float = REACH) -> list[Plot]:
     """The plots that somebody lives on and from which no street leads out of the town."""
-    return without_way(ask, ask.view(led_out), reach)
+    return without_way(ask, ask.view(led_out), reach, SERVED)
 
 
 def would_cut_off(ask: Ask, road: Road, reach: float = REACH) -> bool:

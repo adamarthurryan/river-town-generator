@@ -371,3 +371,7 @@ Tasks 5b.1 to 5b.4, on the branch `claude/oasis-5b`, one commit each. 5b.5 (a to
 - The storm takes people too, as the old one did after it: those whose home is lowest by the shore are drowned, or go and never come back, and their houses stand empty. In the harbour town of seed 2 it wrecks 35 buildings and takes 19 households.
 - **Taken, to confirm:** the storm's chance to take a household where it reaches is derived (0.15 to 0.7), so that it takes 1 to 5% of the town on average, as the old one did. A storm does not see the households, so it cannot take a share of them.
 - **Left undone:** fewer come to the town for decades after a storm (the old `recover`): a process may not shift the times.
+
+### Faster after 5.5
+
+- The medina grows in 53 s for seeds 1 and 2 (60 and 62 before), under the 60 s limit; rivertown and the harbour town some 2 s faster. No town changed, byte for byte. See "Faster after 5.5" in the plan.

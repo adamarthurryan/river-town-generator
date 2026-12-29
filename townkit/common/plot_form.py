@@ -191,9 +191,12 @@ class PlotForm(Parameters, ABC):
 
         # What was left of each lot the last time, and the room round each thing: see `Cuts`.
         cuts = Cuts()
+        last = Last()
 
         def open_lots(ask: Ask) -> Lots:
-            return self.what_is_left(ask.view(self.every_lot), self.lasting(ask, cuts=cuts), cuts)
+            every, lasting = ask.view(self.every_lot), self.lasting(ask, cuts=cuts)
+            found: Lots | None = last.given((every, *lasting))
+            return last.keep(self.what_is_left(every, lasting, cuts)) if found is None else found
 
         depends = [Road, *IN_THE_WAY, self.every_lot]
         return View(f"the open lots of {type(self).__name__}", open_lots, depends, ground=True)
@@ -311,6 +314,32 @@ class Cuts:
 
 def same_objects(these: Sequence[object], those: Sequence[object]) -> bool:
     return len(these) == len(those) and all(one is other for one, other in zip(these, those, strict=True))
+
+
+class Last:
+    """The last answer of a view, and what it was worked out from. A view is worked out again whenever a
+    thing of a kind it reads changes, as a market does each time a stall in it is let. If all it is worked
+    out from is the same objects as the last time, the answer is the same, and need not be worked out."""
+
+    def __init__(self) -> None:
+        self._from: tuple[object, ...] = ()
+        self._values: tuple[object, ...] = ()
+        self._answer: Any = None
+
+    def given(self, worked_out_from: tuple[object, ...], values: tuple[object, ...] = ()) -> Any:  # noqa: ANN401
+        """The last answer, if it was worked out from the same objects and equal `values`; else None, and
+        these are kept."""
+        same = same_objects(self._from, worked_out_from) and self._values == values
+        if self._answer is not None and same:
+            return self._answer
+        self._from, self._values = worked_out_from, values
+        self._answer = None
+        return None
+
+    def keep[Answer](self, answer: Answer) -> Answer:
+        """The answer, kept with what it was worked out from."""
+        self._answer = answer
+        return answer
 
 
 def largest_left(ground: Polygon, taken: Sequence[BaseGeometry]) -> Polygon:
