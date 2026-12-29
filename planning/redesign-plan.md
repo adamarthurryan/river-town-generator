@@ -1420,6 +1420,24 @@ Moved up from phase 8 by the user, as an early test of the site contract and as 
 >
 > **Measured:** making a land 0.4 s at 1500 by 1100 m in cells of 5 m. `try tests/packs/oasis_town.py --seeds 1-3` (the Maghreb pack, 800 to 1100): 258, 270, 134 households, the rules find nothing. Tanners and dyers find no home: their `only_where` is the field `water`, which is open water (for 5b.2 and 5b.5).
 
+> **Handover, 5b.2.** Channels as features, and the two fields that only an oasis has. In `packs/sites/oasis.py`; the capability in `packs/lands.py`.
+>
+> - **`Channel(Flow)`**: a frozen dataclass with `line` (from the outlet to its tail) and `flow` (litres a second); `outlet` and `tail` are the ends of its line. `provides = (*Flow.provides, CHANNEL)`, as 2.2 foresaw, so `features_of(Flow)` finds it, `flow.below` measures along it, and `site.has(FLOW)` is true on the oasis. Nothing in the ground was opened for it.
+> - **`Channels`** draws them. At each outlet a comb splits the flow into 2 to 4 channels by shares drawn from a Dirichlet (evenness 4); the comb is documented for the Touat, the count a guess. They fan out over 100 degrees round the fall of the plain (taken over 250 m), each in steps of 10 m that wander 4 degrees and turn at most 30 degrees from the way it set out. A channel is dug, so it does not seek the hollows: a first try that turned towards the fall of the ground ran into the valleys between the ridges, joined its neighbours and circled in the hollows. One ends off the map, at a wadi's bed, at a rise of more than 1.5 m above the water in it, or 25 m from another channel.
+> - **Its tail is where its water is used up** (`Channels.watered`). Each cell goes to the channel nearest it. It can be watered if it is within 70 m, no higher than the water in the channel there (the lowest ground along it so far, plus 0.5 m, as water is banked up), not of a wadi and not steeper than 6 %. Cells are watered from the outlet down, until the flow is used: 1.4 ha a litre a second (the research: palms need 15,000 to 35,000 m3 a hectare a year, so 0.9 to 2 ha). Ground just above an outlet is watered first, as gardens lie over the last stretch of a qanat too (documented). A channel that ends at a wadi or a rise before its water is used up loses the rest. The cells are kept for 5b.3.
+> - **Two fields**, `own_fields`, both needing `CHANNEL`: `upstream`, 1 at an outlet and fading (a third at 250 m) with the metres along the nearest channel and then away from it, for the better-off live at the top of the water (documented for Iran); and `water.drawn`, 1 at a channel and a third at 30 m, for what tanners and dyers need where there is no open water. The field `water` of every town stays open water.
+>
+> **Where the contract was not enough:**
+>
+> 3. **A capability of one site has no home a culture can import.** A culture may not import a site, and `townkit.author` names only `CROSSING`, `FLOW` and `SHORE`. `CHANNEL` is in a new pack module, `packs/lands.py`, which a culture may import. So `describe` does not list it under "What a site can have"; it lists the module among the packs.
+> 4. **`water` cannot mean "water that can be drawn" here.** Two fields of one name are refused, so a site cannot give its own `water`. The Maghreb tanners' `only_where={"water": 0.2}` keeps them out of every oasis town; on a river the same field is right. A culture must name `water.drawn` under `if site.has(CHANNEL)` (5b.5). The other way is a map of drawn water in the ground that `water` reads: that opens the ground.
+> 5. **`describe` does not list a site's own fields**, only those of every town. An author of a culture learns of `upstream` and `water.drawn` only from the site's file.
+> 6. **`collections.abc` is not allowed in a pack**, and ruff asks for it in place of `typing.Callable` and `Sequence`. Written round it.
+>
+> **For later:** the stronghold (5.1) keeps to the heart's side of every flow ("also where it runs dry"). Channels fan out from the heart, so a kasbah may only stand between two of them. Written for a river; for 5b.5.
+>
+> **Measured:** a land with its channels in 1.0 to 1.7 s (the watering is a distance to each channel from every cell). Seeds 1 to 3: 6, 4, 8 channels, of 0.9 to 9.2 L/s, 30 to 900 m long. `try tests/packs/oasis_town.py --seeds 1-3`: 258, 270, 134 households as before (nobody weighs the new fields yet), 19.0, 18.1, 14.4 s; the rules find nothing. Picture: `planning/reviews/phases-4-5/oasis-land.png`.
+
 ---
 
 ### Phase 6: one people after another

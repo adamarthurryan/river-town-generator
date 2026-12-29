@@ -9,13 +9,15 @@ plain nothing does. What else the pack lacks here is for 5b.5 to find.
 
 from packs.contexts import medieval_maghreb
 from packs.cultures import maghreb
+from packs.lands import CHANNEL
 from packs.sites import oasis
 from townkit.author import Culture, MapSize, Scenario, Site, WearRoad
 
 
 def culture(site: Site) -> Culture:
     c = maghreb.culture(site)
-    c.change(c.find(WearRoad, "wear_road"), by_the_draw=True)
+    if site.has(CHANNEL):
+        c.change(c.find(WearRoad, "wear_road"), by_the_draw=True)
     return c
 
 

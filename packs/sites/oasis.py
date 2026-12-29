@@ -15,15 +15,21 @@ says so; all the others are guesses, made to look right on a map of some 1500 by
 """
 
 from dataclasses import dataclass
-from typing import Literal, NamedTuple
+from typing import ClassVar, Literal, NamedTuple
 
 import numpy as np
 import shapely
 from shapely import LineString, MultiPolygon, Point
+from shapely.ops import substring
 
+from packs.lands import CHANNEL
 from townkit.author import (
+    FLOW,
+    Capability,
     Counts,
     Feature,
+    Field,
+    Flow,
     Going,
     Ground,
     Layer,
@@ -32,11 +38,17 @@ from townkit.author import (
     Numbers,
     Parameters,
     Place,
+    Places,
+    Sight,
     Site,
+    Unit,
     cell_centres,
+    fading,
     guess,
     noise,
     param,
+    smoothed,
+    source,
 )
 
 type Side = Literal["north", "east", "south", "west"]
@@ -356,11 +368,301 @@ def cells_of(place: Place, size: MapSize) -> tuple[int, int]:
     return row, column
 
 
+# ---- The channels
+
+
+@dataclass(frozen=True)
+class Channel(Flow):
+    """Water led from an outlet across the plain in an open channel, by gravity, to the gardens beside it.
+
+    Its line runs from the outlet to its tail, where the last of its water is used up; below that it is dry.
+    It stays when the ground moves. When the water weakens, another takes its place, with less water and a
+    shorter line.
+    """
+
+    provides = (*Flow.provides, CHANNEL)
+
+    flow: float
+    """Litres a second: its share of what the outlet gives."""
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if not (np.isfinite(self.flow) and self.flow >= 0):
+            raise ValueError(f"a channel cannot carry {self.flow} litres a second")
+
+    @property
+    def outlet(self) -> Place:
+        """Where its water comes from."""
+        east, south = self.line.coords[0]
+        return float(east), float(south)
+
+    @property
+    def tail(self) -> Place:
+        """Where its water is used up, or where it leaves the map."""
+        east, south = self.line.coords[-1]
+        return float(east), float(south)
+
+
+class Channels(Parameters):
+    """How the water of an outlet is led across the plain, and how far it goes.
+
+    At the outlet a comb of stone splits the flow into channels, each by its share (the research, "How the
+    water was shared": documented for the foggaras of the Touat and Gourara). Here they fan out and run
+    downhill, as the open channels below a qanat do. Each waters the ground beside it, from the outlet down,
+    until its water is used up: there is its tail. How many there are and how they run is a guess.
+    """
+
+    split: tuple[int, int] = param(
+        guess((2, 4)),
+        "count",
+        "how many channels the water of one outlet is split into, least and most",
+        least=1,
+    )
+    evenness: float = param(
+        guess(4.0), "share", "how even their shares are: the more, the more alike", least=0.1
+    )
+    fan: float = param(
+        guess(100.0), "degrees", "how wide they fan out from the outlet, round the fall of the plain", least=0
+    )
+    step: float = param(guess(10.0), "m", "how long each piece of a channel is", least=1)
+    wander: float = param(guess(4.0), "degrees", "how much it turns at each step by chance", least=0)
+    bend: float = param(
+        guess(30.0), "degrees", "how far it may turn away from the way it set out on, either way", least=0
+    )
+    smoothing: float = param(
+        guess(250.0), "m", "the fall of the plain at the outlet is taken over ground as wide as this", least=0
+    )
+    apart: float = param(
+        guess(25.0), "m", "a channel ends where it comes this near to another, beyond its outlet", least=0
+    )
+    longest: float = param(guess(2000.0), "m", "how long a channel is at most", least=0)
+    cut: float = param(
+        guess(1.5),
+        "m",
+        "how deep a channel is dug through a rise. Where the ground rises more, it ends",
+        least=0,
+    )
+    keeps: float = param(
+        source(
+            1.4,
+            "ideas/research/oasis-caravan-research.md, 'How much ground and how many people': palms need "
+            "15,000 to 35,000 m3 a hectare a year, so 1 L/s keeps 0.9 to 2 ha",
+        ),
+        "ha",
+        "of gardens that one litre a second keeps watered",
+        least=0,
+    )
+    reach: float = param(guess(70.0), "m", "how far from a channel its water is led to gardens", least=0)
+    head: float = param(
+        guess(0.5),
+        "m",
+        "how far above the ground beside it the water stands in a channel, banked up",
+        least=0,
+    )
+    steepest: float = param(guess(0.06), "share", "no garden is laid on ground steeper than this", least=0)
+
+    def lines(
+        self, rng: np.random.Generator, ground: Ground, outlet: Outlet, others: list[LineString]
+    ) -> list[tuple[LineString, float]]:
+        """Each channel of an outlet as it would run if it had water enough, with its flow.
+
+        They are dug, and do not seek the hollows as a stream would: each holds to the way it set out on, but
+        for a little.
+        """
+        count = int(rng.integers(self.split[0], self.split[1] + 1))
+        shares = rng.dirichlet(np.full(count, self.evenness))
+        east_fall, south_fall = falls_of(ground, self.smoothing)
+        cell = ground.cell_at(outlet.place)
+        downhill = float(np.arctan2(south_fall[cell], east_fall[cell]))
+        spread = np.radians(self.fan) * (np.arange(count) - (count - 1) / 2) / max(count - 1, 1)
+        found: list[tuple[LineString, float]] = []
+        for angle, share in zip(downhill + spread, shares, strict=True):
+            line = self.walk(rng, ground, outlet.place, float(angle), [*others, *(one for one, _ in found)])
+            found.append((line, outlet.flow * float(share)))
+        return found
+
+    def walk(
+        self, rng: np.random.Generator, ground: Ground, start: Place, angle: float, others: list[LineString]
+    ) -> LineString:
+        """From the outlet, step by step, until it is off the map, at a wadi, at a rise, or at another."""
+        # Those of the same outlet begin at the same place, and are only looked at further on.
+        apart = shapely.difference(
+            shapely.union_all([*others, LineString()]), Point(start).buffer(2 * self.apart)
+        )
+        shapely.prepare(apart)
+        place = start
+        level = ground.elevation_at(start)
+        places = [start]
+        turned = 0.0
+        for _ in range(int(self.longest // self.step)):
+            bend = np.radians(self.bend)
+            turned = float(np.clip(turned + rng.normal(0, np.radians(self.wander)), -bend, bend))
+            heading = angle + turned
+            place = (place[0] + self.step * np.cos(heading), place[1] + self.step * np.sin(heading))
+            if not ground.outline.covers(Point(place)):
+                places.append(place)
+                break
+            if ground.is_wet(place) or ground.elevation_at(place) > level + self.cut:
+                break
+            if shapely.dwithin(apart, Point(place), self.apart):
+                break
+            level = min(level, ground.elevation_at(place))
+            places.append(place)
+        if len(places) < 2:
+            places.append((start[0] + self.step * np.cos(angle), start[1] + self.step * np.sin(angle)))
+        return LineString(places)
+
+    def watered(self, ground: Ground, lines: list[tuple[LineString, float]]) -> list[tuple[float, Marks]]:
+        """For each channel, how far along it its water goes, and the cells that it waters.
+
+        A cell is watered by the channel nearest to it, if it is within reach, lies below the water in the
+        channel there, is not of a wadi and is not steep. Each channel waters the cells nearest to its outlet
+        first, and goes on until it has watered as much as its flow keeps. Then the rest is dry.
+        """
+        shape = ground.elevation.shape
+        easts, souths = cell_centres(ground.rows, ground.columns, ground.cell)
+        points = shapely.points(easts.ravel(), souths.ravel())
+        distances = np.array([shapely.distance(points, line) for line, _ in lines]).reshape(
+            len(lines), *shape
+        )
+        nearest = distances.argmin(axis=0)
+        found: list[tuple[float, Marks]] = []
+        for number, (line, flow) in enumerate(lines):
+            along = np.asarray(shapely.line_locate_point(line, points)).reshape(shape)
+            water = np.interp(along, *levels_along(ground, line, ground.cell)) + self.head
+            can = (
+                (nearest == number)
+                & (distances[number] <= self.reach)
+                & (ground.elevation <= water)
+                & ~ground.wet
+                & (ground.slope <= self.steepest)
+            )
+            cells = np.flatnonzero(can)
+            order = cells[np.argsort(along.ravel()[cells], kind="stable")]
+            needed = round(flow * self.keeps * 10_000 / ground.cell**2)
+            kept = order[:needed]
+            marks = np.zeros(shape, bool)
+            marks.ravel()[kept] = True
+            if len(kept) < needed:
+                found.append((line.length, marks))
+            else:
+                found.append((max(float(along.ravel()[kept].max()), self.step), marks))
+        return found
+
+    def draw(self, ground: Ground, outlets: list[Outlet], rngs: list[np.random.Generator]) -> list[Channel]:
+        """The channels of every outlet, each as far as its water goes. Each outlet has its own draws."""
+        lines: list[tuple[LineString, float]] = []
+        for outlet, rng in zip(outlets, rngs, strict=True):
+            lines += self.lines(rng, ground, outlet, [line for line, _ in lines])
+        if not lines:
+            return []
+        watered = self.watered(ground, lines)
+        return [
+            Channel(line=cut_at(line, tail), flow=flow)
+            for (line, flow), (tail, _) in zip(lines, watered, strict=True)
+        ]
+
+
+def cut_at(line: LineString, metres: float) -> LineString:
+    """The first so many metres of a line."""
+    piece = substring(line, 0, metres)
+    if not isinstance(piece, LineString):
+        raise ValueError(f"a line cannot be cut {metres} m from its start")
+    return piece
+
+
+def falls_of(ground: Ground, smoothing: float) -> tuple[Numbers, Numbers]:
+    """Two maps: how much the smoothed ground falls towards the east, and towards the south."""
+    surface = smoothed(ground.elevation, smoothing / ground.cell)
+    souths = np.gradient(surface, ground.cell, axis=0)
+    easts = np.gradient(surface, ground.cell, axis=1)
+    return -easts, -souths
+
+
+def levels_along(ground: Ground, line: LineString, step: float) -> tuple[Numbers, Numbers]:
+    """Metres along a line, and how high the water can stand there: never higher than it stood before."""
+    alongs = np.append(np.arange(0, line.length, step), line.length)
+    points = shapely.line_interpolate_point(line, alongs)
+    heights = ground.elevation[ground.cells_at(shapely.get_coordinates(points))]
+    return alongs, np.minimum.accumulate(heights)
+
+
+# ---- What only an oasis has to weigh
+
+PER_HUNDRED = Unit(" of 100", lambda share: 100 * share)
+
+
+class Upstream(Field):
+    """The water is freshest at the top, and the better-off live at the outlet or just above it; the lower
+    reaches get dirtier water, and lose it first in dry years (the research, "Where the town stood":
+    documented for the qanat towns of Iran)."""
+
+    name: str = "upstream"
+    meaning: str = (
+        "how near the top of the water: 1 at an outlet, less along the channels from there, and less away "
+        "from them. A place goes by the channel nearest to it"
+    )
+    low: str = "Tail of the water"
+    high: str = "Top of the water"
+    measures: str = "Nearness to the top of the water, along the channels"
+    unit: ClassVar[Unit] = PER_HUNDRED
+
+    reach: float = param(
+        guess(250.0),
+        "m",
+        "along a channel from its outlet, and then away from it, where a third is left",
+        least=1,
+    )
+
+    @property
+    def requires(self) -> tuple[Capability, ...]:
+        return (CHANNEL,)
+
+    def at(self, sight: Sight, places: Places) -> Numbers:
+        channels = sight.ground.features_of(Channel)
+        if not channels:
+            return np.zeros(len(places))
+        points = shapely.points(places.middles)
+        lines = [channel.line for channel in channels]
+        distances = np.array([shapely.distance(points, line) for line in lines])
+        nearest = distances.argmin(axis=0)
+        along = np.array([shapely.line_locate_point(line, points) for line in lines])
+        each = np.arange(len(places))
+        return fading(along[nearest, each] + distances[nearest, each], self.reach)
+
+
+class DrawnWater(Field):
+    """The field `water` is open water, for banks and floods. This is water that one can draw."""
+
+    name: str = "water.drawn"
+    meaning: str = "how near water that can be drawn is: 1 at a channel, 0 far from one"
+    low: str = "Far from drawn water"
+    high: str = "At a channel"
+    measures: str = "Nearness to water that can be drawn"
+    unit: ClassVar[Unit] = PER_HUNDRED
+
+    reach: float = param(guess(30.0), "m", "how far from a channel about a third is left", least=1)
+
+    @property
+    def requires(self) -> tuple[Capability, ...]:
+        return (CHANNEL,)
+
+    def at(self, sight: Sight, places: Places) -> Numbers:
+        channels = sight.ground.features_of(Channel)
+        if not channels:
+            return np.zeros(len(places))
+        points = shapely.points(places.middles)
+        metres = np.min([shapely.distance(points, channel.line) for channel in channels], axis=0)
+        return fading(metres, self.reach)
+
+
 # ---- The site
 
 
 class Oasis(Site):
     """All of it together. `oasis`, below, is the one in use."""
+
+    provides = (FLOW, CHANNEL)
 
     high_side: Side | None = None
     """Where the higher ground is. None: drawn from the seed."""
@@ -373,6 +675,7 @@ class Oasis(Site):
     rock: Rock = Rock()
     cover: Cover = Cover()
     outlets: Outlets = Outlets()
+    channels: Channels = Channels()
 
     def make_ground(self, seed: int, size: MapSize) -> Ground:
         side_rng = self.rng(seed, "side")
@@ -391,20 +694,33 @@ class Oasis(Site):
         elevation = height - height.min()
 
         outlets = self.outlets.draw(self.rng(seed, "outlets"), frame, beyond, to_bed, size)
-        return Ground(
-            cell=size.cell,
-            elevation=elevation,
-            water=np.zeros(elevation.shape, bool),
-            water_outline=MultiPolygon(),
-            wet=bed,
-            rock=self.rock.draw(beyond, bed),
-            roughness=self.cover.draw_roughness(self.rng(seed, "cover"), size, beyond),
-            wood=np.full(elevation.shape, -1.0),
-            layers=self.rock.layers,
-            water_level=self.water_level,
-            going=Going(),
-            features=tuple(outlets),
-        )
+        wet, rock = bed, self.rock.draw(beyond, bed)
+        roughness = self.cover.draw_roughness(self.rng(seed, "cover"), size, beyond)
+
+        def ground_with(features: tuple[Feature, ...]) -> Ground:
+            return Ground(
+                cell=size.cell,
+                elevation=elevation,
+                water=np.zeros(elevation.shape, bool),
+                water_outline=MultiPolygon(),
+                wet=wet,
+                rock=rock,
+                roughness=roughness,
+                wood=np.full(elevation.shape, -1.0),
+                layers=self.rock.layers,
+                water_level=self.water_level,
+                going=Going(),
+                features=features,
+            )
+
+        # The channels run over the ground as it is, so it is made first without them.
+        bare = ground_with(tuple(outlets))
+        rngs = [self.rng(seed, f"channels {number}") for number in range(len(outlets))]
+        channels = self.channels.draw(bare, outlets, rngs)
+        return ground_with((*outlets, *channels))
+
+    def own_fields(self) -> tuple[Field, ...]:
+        return (Upstream(), DrawnWater())
 
     def start(self, ground: Ground) -> Place | None:
         """At the outlet that gives the most: all who come want water. None if no place would do for one."""

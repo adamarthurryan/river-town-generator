@@ -2,10 +2,36 @@
 
 import numpy as np
 import pytest
-from shapely import Point
+from shapely import LineString, MultiPolygon, Point
 
-from packs.sites.oasis import SIDES, Oasis, Outlet, Plain, Side, Wadi, frame_of, oasis
-from townkit.author import Ground, MapSize, Numbers
+from packs.lands import CHANNEL
+from packs.sites.oasis import (
+    SIDES,
+    Channel,
+    Channels,
+    DrawnWater,
+    Oasis,
+    Outlet,
+    Plain,
+    Side,
+    Upstream,
+    Wadi,
+    frame_of,
+    oasis,
+)
+from townkit.author import (
+    FLOW,
+    Feature,
+    Flow,
+    Ground,
+    Layer,
+    MapSize,
+    Numbers,
+    Places,
+    Sight,
+    cell_centres,
+)
+from townkit.kernel.views import View
 
 LARGE = MapSize(width=1500, height=1100, cell=5)
 COARSE = MapSize(width=1500, height=1100, cell=20)
@@ -69,3 +95,99 @@ def test_the_same_seed_gives_the_same_land() -> None:
 def wet_places(ground: Ground) -> Numbers:
     rows, columns = np.nonzero(ground.wet)
     return ground.places_of((rows, columns))
+
+
+# ---- The channels
+
+
+@pytest.mark.parametrize("seed", range(1, 9))
+def test_every_seed_has_channels_that_are_flows(seed: int) -> None:
+    ground = oasis().make_ground(seed, LARGE)
+    assert set(ground.provides) == {FLOW, CHANNEL}
+    channels = ground.features_of(Channel)
+    assert len(channels) == len(ground.features_of(Flow))
+    for outlet in ground.features_of(Outlet):
+        own = [channel for channel in channels if channel.outlet == outlet.place]
+        assert 2 <= len(own) <= 4
+        assert sum(channel.flow for channel in own) == pytest.approx(outlet.flow)
+    for channel in channels:
+        # It ends at a wadi, it does not run in one.
+        assert not ground.wet[ground.cells_along(channel.line)].any()
+        assert ground.outline.buffer(Channels().step + 1).covers(Point(channel.tail))
+
+
+def test_a_site_says_it_has_channels_before_there_is_a_ground() -> None:
+    assert oasis().has(CHANNEL)
+    assert oasis().has(FLOW)
+
+
+TILTED = MapSize(width=600, height=800, cell=5)
+
+
+def tilted_plain(features: tuple[Feature, ...] = ()) -> Ground:
+    """Level from west to east, and falling 1 m in 100 to the south."""
+    _, souths = cell_centres(TILTED.rows, TILTED.columns, TILTED.cell)
+    elevation = 10 - souths / 100
+    return Ground(
+        cell=TILTED.cell,
+        elevation=elevation,
+        water=np.zeros(elevation.shape, bool),
+        water_outline=MultiPolygon(),
+        wet=np.zeros(elevation.shape, bool),
+        rock=np.zeros(elevation.shape, int),
+        roughness=np.ones(elevation.shape),
+        wood=np.full(elevation.shape, -1.0),
+        layers=(Layer("silt", {"clay": 1.0}),),
+        water_level=-5,
+        features=features,
+    )
+
+
+DOWN = LineString([(300, 50), (300, 790)])
+
+
+def test_a_channel_waters_as_much_as_its_flow_keeps_from_its_outlet_down() -> None:
+    channels = Channels(reach=50)
+    [(tail, watered)] = channels.watered(tilted_plain(), [(DOWN, 5.0)])
+    hectares = watered.sum() * TILTED.cell**2 / 10_000
+    assert hectares == pytest.approx(5.0 * channels.keeps, abs=0.05)
+    # 100 m wide, for the ground on both sides lies below the water banked up in it. A half round above the
+    # outlet is watered first, as gardens lie over the last stretch of a qanat too.
+    above = np.pi * 50**2 / 2
+    assert tail == pytest.approx((5.0 * channels.keeps * 10_000 - above) / 100, abs=10)
+    rows, _ = np.nonzero(watered)
+    assert rows.min() * TILTED.cell <= 55
+    [(less, _)] = channels.watered(tilted_plain(), [(DOWN, 2.5)])
+    assert less == pytest.approx((2.5 * channels.keeps * 10_000 - above) / 100, abs=10)
+
+
+def test_water_does_not_run_uphill_to_a_garden() -> None:
+    across = LineString([(10, 400), (590, 400)])
+    [(_, watered)] = Channels(reach=60, head=0.2).watered(tilted_plain(), [(across, 3.0)])
+    rows, _ = np.nonzero(watered)
+    # The ground rises 1 m in 100 to the north, so the water reaches 20 m up and the full reach down.
+    assert rows.min() * TILTED.cell >= 400 - 25
+    assert rows.max() * TILTED.cell >= 400 + 50
+
+
+def test_a_place_is_weighed_by_how_near_the_top_of_the_water_it_is() -> None:
+    channel = Channel(line=LineString([(300, 50), (300, 500)]), flow=4.0)
+    ground = tilted_plain((channel,))
+    places = Places([(300, 50), (300, 300), (300, 500), (340, 300), (590, 790)])
+    upstream = Upstream().at(Sight(Upstream(), ground, NO_VIEWS), places)
+    assert upstream[0] == pytest.approx(1)
+    assert upstream[0] > upstream[1] > upstream[2] > upstream[4]
+    assert upstream[3] < upstream[1]
+    drawn = DrawnWater().at(Sight(DrawnWater(), ground, NO_VIEWS), places)
+    assert drawn[:3] == pytest.approx(1)
+    assert drawn[3] == pytest.approx(np.exp(-40 / DrawnWater().reach))
+    # The tail of a channel is below its outlet, as below a town on a river.
+    assert (ground.metres_below((300, 50), [(300, 500), (320, 450)]) >= 390).all()
+
+
+class NoViews:
+    def view[Answer](self, view: View[Answer], /) -> Answer:
+        raise AssertionError("these fields read no views")
+
+
+NO_VIEWS = NoViews()
