@@ -241,7 +241,7 @@ Phase 5b put a site that nobody had foreseen under a culture written for a river
 - **`GroundChange` was not in `townkit.author`** (10), and a process that changes a feature builds one. It is exported.
 - **Nothing brought travellers to the start on a plain** (2). On a river the ford does. `WearRoad.by_the_draw` lets a culture say that every way goes by what draws people, as caravans go by water. It is the culture's word, not the site's, so the site does not steer the travellers.
 
-**Still lacking** (each is in the handovers of 5b.1 to 5b.5, numbered as there):
+**Still lacking** (each is in the handovers of 5b.1 to 5b.5 in `planning/build-log/phase-5.md`, numbered as there):
 
 - `describe` lists only the fields of every town, not a site's own (5). A pack may not import `collections.abc` (6).
 - What a site keeps watered is not land that people own or use (7). The saved file and the viewer show no channel or garden (8). Dead gardens leave no record (9).

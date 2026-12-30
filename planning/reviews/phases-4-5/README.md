@@ -31,7 +31,7 @@ The questions that matter most. All of them are below too, task by task, with so
    - The oasis medina takes 70 to 80 s on five of eight seeds.
    - The harbour medina takes 54 to 107 s.
 
-   Three speed passes changed no town and gained little. No one place costs much: lanes and dead ends weighed against free places, paths and walks. Raise the limit, or allow a larger change? The larger change would keep lane plans while nothing near them changes, and have dead ends plan fewer lanes that cut into plots (see "Faster after 5.9b").
+   Three speed passes changed no town and gained little. No one place costs much: lanes and dead ends weighed against free places, paths and walks. Raise the limit, or allow a larger change? The larger change would keep lane plans while nothing near them changes, and have dead ends plan fewer lanes that cut into plots (see "Faster after 5.9b" in `planning/build-log/phase-5.md`).
 2. **Row 385, what the times and blows may see.** Three places lean on its letter:
    - the times read `drawn`, how many more households what stands draws (5.1);
    - the plague reads it too (5.5);
@@ -317,7 +317,7 @@ The questions that matter most. All of them are below too, task by task, with so
 
 ### 5b The oasis site
 
-Tasks 5b.1 to 5b.4, on the branch `claude/oasis-5b`, one commit each. 5b.5 (a town on it) is not done. The handovers are "Handover, 5b.1" to "5b.4" in the plan; they number the places where the site contract was not enough (1 to 13).
+Tasks 5b.1 to 5b.4, on the branch `claude/oasis-5b`, one commit each. 5b.5 (a town on it) is not done. The handovers are "Handover, 5b.1" to "5b.4" in `planning/build-log/phase-5.md`; they number the places where the site contract was not enough (1 to 13).
 
 - Pictures: `oasis-land.png` (best: seeds 1 to 3 side by side: the plain, the higher ground on one side, the wadi, two outlets with their flow, the channels that fan out from each, their gardens and tails, the ways in and the start), `oasis-nature.png` (the land alone, seeds 1 to 3 in rows, in 800, 1100, 1400, 1650 and 1900: the gardens shrink from the bottom where an outlet fails, and sand comes in drifts from one low edge) and `oasis-years-2.png` (seed 2 with a Maghreb town, every 100 years). Drawn by `oasis_land.py` in this folder. `look` draws channels now, as thin lines of water.
 - **What it is.** A dry plain falling gently from higher ground on one side; the outlets of one or two qanats at the foot, 6 to 18 L/s each (the research: 10 to 15 L/s for a village); maybe a wadi across it. From each outlet 2 to 4 channels fan out downhill, and each waters 1.4 ha a litre a second (sourced) from the outlet down, until its water is used up: 20 to 25 ha of gardens on a map of 165 ha. Fields: `upstream`, `water.drawn`, `garden`. Processes: `WaterWeakens` and `SandComes`; their numbers are guesses, marked.
@@ -417,7 +417,7 @@ Tasks 5b.1 to 5b.4, on the branch `claude/oasis-5b`, one commit each. 5b.5 (a to
 
 ### Faster after 5.5
 
-- The medina grows in 53 s for seeds 1 and 2 (60 and 62 before), under the 60 s limit; rivertown and the harbour town some 2 s faster. No town changed, byte for byte. See "Faster after 5.5" in the plan.
+- The medina grows in 53 s for seeds 1 and 2 (60 and 62 before), under the 60 s limit; rivertown and the harbour town some 2 s faster. No town changed, byte for byte. See "Faster after 5.5" in `planning/build-log/phase-5.md`.
 
 ### 5.8 The wants after a loss
 
@@ -460,7 +460,7 @@ Tasks 5b.1 to 5b.4, on the branch `claude/oasis-5b`, one commit each. 5b.5 (a to
 
 ### Faster after 5.9b
 
-- **For you:** a speed pass changed no town (nine towns the same, byte for byte) and gained only 0 to 4 s. Medina seed 2 still takes 66 to 69 s, seed 1 58 to 67 s, and the oasis medina 70 and 80 s in seeds 1 and 2: over the 60 s limit. No one place is large; what would help is in the plan, "Faster after 5.9b". Raise the limit, or let a larger change to lanes be done?
+- **For you:** a speed pass changed no town (nine towns the same, byte for byte) and gained only 0 to 4 s. Medina seed 2 still takes 66 to 69 s, seed 1 58 to 67 s, and the oasis medina 70 and 80 s in seeds 1 and 2: over the 60 s limit. No one place is large; what would help is in `planning/build-log/phase-5.md`, "Faster after 5.9b". Raise the limit, or let a larger change to lanes be done?
 
 ### 5.10 The packs whole
 
@@ -468,7 +468,7 @@ Tasks 5b.1 to 5b.4, on the branch `claude/oasis-5b`, one commit each. 5b.5 (a to
   - `medina-harbour-5.10-seed4.png` (best of all), and `medina-harbour-5.10-seed4-close.png` round the heart. The harbour medina of seed 4 in 1900, 429 households: the walled town on the slope above the bay, the quay along the water with nobody's plots on it, the suq's market and shops running up from it, the customs house, the arsenal and the funduq of foreigners by the harbour, and the sea gate in the wall by the landing. Fishers and shipwrights live along the shore roads to east and west.
   - `harbour-5.10-seed8.png`. The harbour town of seed 8 in 1750, 361 households: the first quay of 1105 was buried by a new waterfront in 1210, and a second quay came in 1400; the market place and St Michael's just above it, the wall of 1555 round the town on the slope.
   - `medina-5.10-seed1.png` and `rivertown-5.10-seed1.png`: the same towns as before 5.10.
-- Ported: the two missing scenarios, `harbour` and `medina_harbour`, from the old files; the Maghreb's forms on a coast (crafts, centre kinds, the customs house, the arsenal, the funduq of foreigners, the quay, the wall and rewall with a sea gate, the founding words, names overseas); the waterfront that moves out, north-west Europe's `reclaim`. How, in "Handover, 5.10" of the plan.
+- Ported: the two missing scenarios, `harbour` and `medina_harbour`, from the old files; the Maghreb's forms on a coast (crafts, centre kinds, the customs house, the arsenal, the funduq of foreigners, the quay, the wall and rewall with a sea gate, the founding words, names overseas); the waterfront that moves out, north-west Europe's `reclaim`. How, in "Handover, 5.10" of `planning/build-log/phase-5.md`.
 - **Seeds 1 to 8 of each: the town rules find nothing in any of the 32.** Rivertown and the medina are the same files, byte for byte, as before 5.10. `compare.py --new`: the kept towns are the same.
 - New (8 towns) against the old with events (8 towns), medians, from the saved files. Road metres are the length of all streets and roads.
 
