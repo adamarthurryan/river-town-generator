@@ -30,7 +30,7 @@ The raster side is work but not risk: those are well-known algorithms, and loops
 1. **Types.** Dataclasses for records, `Protocol` for contracts, and a type checker (`pyright`) in the tests. Not as tight as TypeScript's, but it catches a misspelt attribute, which is most of the gain. The loader's checks stay for the data.
 2. **The viewer.** Generate a JSON schema from the record classes, and TypeScript types for the viewer from that. The saved file is the boundary, and it gets a version.
 3. **The browser.** Python runs in the browser by way of Pyodide, which carries `numpy`, `scipy`, `scikit-image` and `shapely`. It starts slowly and runs slower than on a desk, so a town would take minutes, not seconds (*a guess*: it was not tried). Enough to show a small town growing; not enough for play.
-4. **Speed.** The slow parts are known ([how-it-works.md, section 12](../how-it-works.md#where-the-time-goes)): a search through all plots that a spatial index removes, and a path traced for each household that one pass over the walking tree replaces. Neither needs another language.
+4. **Speed.** The slow parts are known ([the old guide, section 12](../how-the-old-generator-works.md#where-the-time-goes)): a search through all plots that a spatial index removes, and a path traced for each household that one pass over the walking tree replaces. Neither needs another language.
 
 ## The cost of moving
 

@@ -1,6 +1,6 @@
 # A redesign from a blank page
 
-Dec 28, 2026. Status: direction B, with the format of file 7, was chosen and is being built in `townkit/` and `packs/`. Files 1, 3 and 7 are kept up with what is built; the others are the sketches that were discussed. It follows the review in [how-it-works.md, section 13](../how-it-works.md#13-flaws-and-limits).
+Dec 28, 2026. Status: direction B, with the format of file 7, was chosen and is being built in `townkit/` and `packs/`. Files 1, 3 and 7 are kept up with what is built; the others are the sketches that were discussed. It follows the review in [how-it-works.md, section 13](../how-the-old-generator-works.md#13-flaws-and-limits).
 
 The question: if the generator were designed again, knowing what the first one taught, what would it look like? The aims, in order:
 

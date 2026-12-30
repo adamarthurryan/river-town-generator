@@ -1,3 +1,6 @@
+> **This is the old generator**, in `rivertown/`, driven by the TOML files in `scenarios/`. It stays as the measure for the new one.
+> It goes away with `rivertown/` in phase 9 of `planning/redesign-plan.md`. The new generator is described in [how-it-works.md](how-it-works.md).
+
 # How the town generator works
 
 The generator grows one invented town over several centuries. It takes a **seed** (a whole number) and a **scenario** (a set of TOML files that say what kind of land and what kind of people), runs the town turn by turn, and writes every road, plot, building and event it ever made to one JSON file. Each record in that file has a start year and an end year, so the town in any year is just the records alive in that year.
