@@ -119,7 +119,7 @@ Three rules, each held by a test that reads the syntax tree:
 - A row in `DECISIONS.md` for a decision of principle or direction only. How a task was done goes in its handover note. Short, plain sentences.
 - **Design reviews** are marked in phases 1 and 3, where the shapes are set that everything later stands on. At a review, work stops until the user has looked. What was decided there gets a row in `DECISIONS.md`, and `docs/redesign/` is changed to match.
 - At the end of each phase: towns are **looked at** (`townkit look`, and the viewer), a batch report of eight seeds is laid beside the old generator's, and this plan gets a handover note under the phase, as the sprint plans have.
-- A town takes no longer than today: 60 s for the river town of seed 2.
+- No limit on how long a town takes (row 394). Clear code comes first; a speed pass changes no town.
 
 ## The phases
 

@@ -4,6 +4,10 @@ The user asked on Dec 29, 2026 for as much as can be done of phases 4, 5 and 5b 
 
 Decisions taken on the way are marked **taken, to confirm**. Each says what was chosen, why, and what the other way would have been.
 
+## Answered (Dec 30, 2026)
+
+The user: 1. no speed limit (row 394); 2. row 385 dropped, causes need only be logical (row 395); 3. row 388 dropped (row 396); 4. the river towns stand (row 397); 5. explained in chat (who an actor belongs to only says which part's file it is written in and is told as from). The smaller "taken, to confirm" items stand unless the user says otherwise.
+
 ## Start here (the lead, at the end of phase 5)
 
 Phases 4, 5 and 5b are done. In seeds 1 to 8 of the four scenarios (`rivertown`, `harbour`, `medina`, `medina_harbour`) the town rules find nothing, with no list of known faults. So do the oasis medinas, seeds 1 to 8. The towns end a little smaller than the old ones with events (medians 352/428, 353/392, 406/471, 419/434). The same events come in about as many towns.
