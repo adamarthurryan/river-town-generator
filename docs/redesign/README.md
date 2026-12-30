@@ -23,6 +23,7 @@ Today the rule is "data says what, code says how". Data is modular: a culture is
 | [5-language.md](5-language.md) | Python or TypeScript |
 | [6-getting-there.md](6-getting-there.md) | A first idea of the steps, by refactoring in place. Overtaken by the plan |
 | [7-authoring-format.md](7-authoring-format.md) | The format of a pack, given that a language model writes it: Python that describes, not TOML |
+| [8-intent-packs.md](8-intent-packs.md) | Packs written as intent: a small layer on top (A), and a blue-sky format with groups, interests and rules over a space of any scale (B). A proposal, Dec 30, 2026 |
 | [`planning/redesign-plan.md`](../../planning/redesign-plan.md) | **The plan of work**, in nine phases |
 
 Each direction is shown on the same five cases, so they can be laid side by side:
