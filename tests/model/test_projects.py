@@ -9,6 +9,7 @@ from tests.model.small_world import Column as Planted
 from tests.model.small_world import crossroads, new_world, settle
 from tests.model.stand_ins import arrive, eyes_of, founded, respond
 from tests.model.toy_projects import BuildChapel, Lot, TakePlace
+from townkit.author.growing import why_nothing
 from townkit.common.centres import FAITH, TRADE
 from townkit.common.fields import fields_of_every_town, homes
 from townkit.common.households import Household, Households, home_of, homes_agree
@@ -109,6 +110,39 @@ def test_nothing_is_recorded_if_there_is_no_option_or_none_is_worth_it() -> None
         before = len(world.history.acts)
         assert pursue(world, eyes, want) == []
         assert len(world.history.acts) == before
+
+
+def test_only_where_a_field_is_high_enough_is_there_an_option() -> None:
+    sun = Planted(name="sun", numbers=(0.2, 0.6, 0.4))
+    project = Pick(what=("a", "b", "c"), prices=(0, 0, 0), sizes=(9, 1, 5), needs={"sun": 1.0})
+    assert picked(project, sun) == ("a", "commune.something.size")
+    shady = Pick(
+        what=("a", "b", "c"), prices=(0, 0, 0), sizes=(9, 1, 5), needs={"sun": 1.0}, only_where={"sun": 0.4}
+    )
+    # Much size does not make up for too little sun.
+    assert picked(shady, sun) == ("c", "commune.something.size")
+
+
+def test_if_no_place_would_do_nothing_is_done_and_whoever_looks_on_is_told() -> None:
+    attempts: list[Attempt] = []
+
+    class Notes(Watcher):
+        def tried(self, attempt: Attempt) -> None:
+            attempts.append(attempt)
+
+    project = Pick(what=("a", "b"), prices=(0, 0), sizes=(9, 1), needs={"sun": 1.0}, only_where={"sun": 0.5})
+    world, eyes, want = wanting(project, Planted(name="sun", numbers=(0.2, 0.4)))
+    assert pursue(world, eyes, want, Notes()) == []
+    [attempt] = attempts
+    assert attempt.best is None
+    assert why_nothing(attempt) == "no place would do, only where sun is 0.5 or more"
+
+
+def test_only_where_names_a_field_that_is_weighed() -> None:
+    with pytest.raises(LookupError, match="`only_where`, the field 'sun' is not known"):
+        Pick(what=("a",), only_where={"sun": 0.5})
+    with pytest.raises(LookupError, match="`only_where`, the field 'size' is not known"):
+        Pick(what=("a",), only_where={"size": 0.5})
 
 
 def test_if_one_gives_up_the_next_is_tried_and_only_that_is_recorded() -> None:
@@ -362,6 +396,11 @@ def test_what_all_projects_of_a_people_need_is_known_before_a_town_is_grown() ->
         "household.chapel.step",
         "household.chapel.done",
         "household.chapel.given_up",
+        # Every people's households want a way out, and a way to a yard, in the common words.
+        "household.way_out",
+        "household.way_out.left",
+        "household.way_to_yard",
+        "household.way_to_yard.left",
     }
 
 

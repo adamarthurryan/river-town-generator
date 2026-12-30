@@ -7,7 +7,9 @@ are made anew each time. Git leaves the folder out, and the chosen towns in `web
 
 import json
 import re
+from collections.abc import Collection
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from .growing import grow, year_in
 from .look import facts_of
@@ -41,6 +43,16 @@ def grow_to_file(scenario: Scenario, seed: int, year: int | None = None, file: P
     return "\n".join(lines)
 
 
+def town_text(scenario: Scenario, seed: int, year: int | None = None, left_out: Collection[str] = ()) -> str:
+    """The file that `grow --out` would write, as text. For the tools in `tools/`, and the towns that are kept
+    in `tests/` as a measure, which leave out `saving.LAND_AND_WOOD`."""
+    run = grow(scenario, seed, year_in(scenario, year))
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "town.json"
+        save_town(run, put_together(scenario), path, left_out)
+        return path.read_text(encoding="utf-8")
+
+
 def make_pages(folder: Path, opened: str) -> None:
     """The viewers for all towns in a folder. `opened` is the one that they begin with."""
     towns = [[path.stem, title_of(path)] for path in sorted(folder.glob("*.json"))]
@@ -59,4 +71,7 @@ def title_of(path: Path) -> str:
     with path.open(encoding="utf-8") as lines:
         next(lines)
         meta = json.loads(next(lines).rstrip(",\n"))
-    return f"{meta['name']}, {meta['start']} to {meta['end']}"
+    named = meta["name"]
+    if meta.get("scenario") and not named.startswith(meta["scenario"]):
+        named += f" ({meta['scenario']}, seed {meta['seed']})"
+    return f"{named}, {meta['start']} to {meta['end']}"

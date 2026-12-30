@@ -11,6 +11,7 @@ from numpy.typing import NDArray
 from shapely import LineString, Point, Polygon
 
 from townkit.kernel.records import Link, Record, Saved, Working, record
+from townkit.model.fields import Emits
 
 from .centres import HEART, CentreKind
 from .frame import Frame, Place
@@ -36,6 +37,26 @@ class GradeChange(NamedTuple):
 
     since: int
     grade: int
+
+
+class Stall(NamedTuple):
+    """A place for one small shop, on what holds it: a market or a compound. See `shops.py`."""
+
+    outline: Polygon
+    front: Place
+    """Where it opens: on the street, or on the yard."""
+    street: int
+    """The id of the street it is read from."""
+    shop: int | None = None
+    """The id of the last shop built on it. It stands empty if that has ended, or there was none."""
+
+
+class Draw(NamedTuple):
+    """How many more households would live in the town because something stands there: the old `attract`."""
+
+    households: float
+    per_year: float
+    """How many of them come in a year, from the year it was finished."""
 
 
 class TrafficCount(NamedTuple):
@@ -70,6 +91,15 @@ class Road(Record[LineString]):
     passing: Working[dict[tuple[int, int], float]] = field(default_factory=dict[tuple[int, int], float])
     """Who among the travellers comes this way: the ids of the two `Comers` between whose places they go, and
     the pull between these."""
+    setback: Working[float | None] = None
+    """Metres from its middle to the front of a plot along it, if not as far as the plot form says: along a
+    narrow lane, as whoever laid it out says."""
+    keep: Working[float | None] = None
+    """Metres from its middle that no plot may reach, if not as far as the plot form says."""
+    draws: Working[Draw | None] = None
+    """How many more households come to live in the town because it was laid, as a ring street."""
+    frontage: Working[bool] = True
+    """Whether plots may be laid out along it. Not along a quay where nobody may build."""
 
 
 @record("plot", detail=OUTLINE)
@@ -111,6 +141,12 @@ class Building(Record[Polygon]):
 
     walls_since: Working[int | None] = None
     """The year its walls went up, if they were those of another building before."""
+    outbuilding: Working[bool] = False
+    """Part of the house on its plot, such as a workshop in the yard or a room over the lane. It falls with
+    the house, and wear does not see it by itself."""
+    gave_way: Working[str | None] = None
+    """If a blow brought it down, such as a fire: the weakness of the materials that gave way first in it
+    (`burns`), or "" if none did. None if no blow did. Whoever builds again there shuns those materials."""
 
     @property
     def built_in(self) -> int:
@@ -141,6 +177,13 @@ class Compound(Record[Polygon]):
 
     centre_of: Working[tuple[CentreKind, ...]] = ()
     """What people come here for, such as to pray. Whoever founds it says so."""
+    apart: Working[float] = 0.0
+    """Metres from its middle within which nobody cuts a lane, as round a castle. Whoever founds it says."""
+    emits: Working[tuple[Emits, ...]] = ()
+    """What it gives off, each a field for others to weigh, such as the nearness of a church. Whoever founds
+    it says."""
+    stalls: Working[tuple[Stall, ...]] = ()
+    """Places for small shops in its yard, which it lets."""
 
 
 @record("", detail=OUTLINE)
@@ -151,6 +194,14 @@ class Landmark(Record[Polygon]):
 
     centre_of: Working[tuple[CentreKind, ...]] = ()
     """What people come here for, such as to trade. Whoever makes it says so."""
+    apart: Working[float] = 0.0
+    """Metres from its middle within which nobody cuts a lane. Whoever makes it says so."""
+    stalls: Working[tuple[Stall, ...]] = ()
+    """Places for small shops, which it lets, as along a market street."""
+    ways: Working[tuple[int, ...]] = ()
+    """The ids of the streets laid to reach it, such as the way up to a hall. Kept while it stands."""
+    draws: Working[Draw | None] = None
+    """How many more households come to live in the town because it stands. Whoever makes it says so."""
 
 
 @record("hall", detail=OUTLINE)
@@ -168,8 +219,17 @@ class Market(Landmark):
 
 @record("wall", detail=LINE)
 class Wall(Record[LineString]):
+    """A stretch of a town wall. It may stop short of the water."""
+
     title: Saved[str]
     material: Saved[str]
+
+    keep: Working[float | None] = None
+    """Metres from its line where no plot may reach, if not as far as the plot form says."""
+    encloses: Working[Polygon | None] = None
+    """The ground the whole wall goes round, the same for all its stretches."""
+    postern: Working[str] = "Postern"
+    """What a small gate through it is called, whoever opens one."""
 
 
 @record("gate")
@@ -186,10 +246,18 @@ class Postern(Gate):
 class Bridge(Record[LineString]):
     title: Saved[str]
 
+    traffic: Working[float] = 1.0
+    """What it multiplies those by who go over it between places outside, next to the ford."""
+    draws: Working[Draw | None] = None
+    """How many more households come to live in the town because it stands."""
+
 
 @record("quay", detail=LINE)
 class Quay(Record[LineString]):
     title: Saved[str]
+
+    draws: Working[Draw | None] = None
+    """How many more households come to live in the town because it serves. Whoever builds it says so."""
 
 
 # ---- Land and water that change

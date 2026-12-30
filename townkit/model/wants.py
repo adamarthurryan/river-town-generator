@@ -15,6 +15,8 @@ its builders want it, and go on or do something else.
 """
 
 import math
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from townkit.kernel.people import Group
@@ -22,6 +24,14 @@ from townkit.kernel.store import stands_in
 
 from .actors import Actor, Aim
 from .causes import Eyes
+
+type Seen = Callable[[Actor, Aim, float], None]
+"""Is told how many seconds it took to see what an actor lacks for an aim. It changes nothing: `try` says by
+it what costs time."""
+
+
+def unseen(actor: Actor, aim: Aim, seconds: float) -> None:
+    """Nobody is told."""
 
 
 @dataclass(frozen=True, eq=False)
@@ -50,21 +60,23 @@ class Want:
             f"(urgency {self.urgency:.2f}, {self.aim.origin}: {self.aim.when})"
         )
 
-    def as_it_is(self, eyes: Eyes) -> "Want | None":
+    def as_it_is(self, eyes: Eyes, seen: Seen = unseen) -> "Want | None":
         """The want after what others have done this turn, or None if it is met or its actor is gone.
 
         The urgency stays that of the start of the turn, by which the order was made.
         """
-        now = want_of(self.actor, self.aim, eyes)
+        now = want_of(self.actor, self.aim, eyes, seen)
         return replace(now, urgency=self.urgency) if now else None
 
 
-def want_of(actor: Actor, aim: Aim, eyes: Eyes) -> Want | None:
+def want_of(actor: Actor, aim: Aim, eyes: Eyes, seen: Seen = unseen) -> Want | None:
     """What an actor wants now for the sake of one aim, if anything."""
     year = eyes.ask.year
     if not stands_in(actor, year) or (aim.given and year < actor.begins[aim.name]):
         return None
+    began = time.perf_counter()
     lack = aim.when.look(eyes, actor)
+    seen(actor, aim, time.perf_counter() - began)
     if not 0 <= lack.size < math.inf:
         raise ValueError(f"{actor.sort}, the aim '{aim.name}': a lack of {lack.size} is no size ({aim.when})")
     if lack.size == 0:
@@ -72,7 +84,7 @@ def want_of(actor: Actor, aim: Aim, eyes: Eyes) -> Want | None:
     return Want(actor, aim, lack.size / aim.patience, lack.members, lack.times)
 
 
-def gather(eyes: Eyes) -> list[Want]:
+def gather(eyes: Eyes, seen: Seen = unseen) -> list[Want]:
     """All that anybody wants, the most pressing first.
 
     Of two that press alike, the one for fewer goes first: a tanner has few places that will do, and takes
@@ -82,6 +94,6 @@ def gather(eyes: Eyes) -> list[Want]:
     wants: list[Want] = []
     for actor in eyes.ask.standing(Actor):
         for aim in actor.sort.every_aim():
-            if want := want_of(actor, aim, eyes):
+            if want := want_of(actor, aim, eyes, seen):
                 wants.append(want)
     return sorted(wants, key=lambda want: (-want.urgency, want.count, want.actor.name, want.aim.name))

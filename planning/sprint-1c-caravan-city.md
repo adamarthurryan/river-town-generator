@@ -12,7 +12,7 @@ Prove the new parts with a new place, a new period and a new people.
 - Together, a **caravan city** that grows when the roads are busy and shrinks when they are not.
 - If there is time: a Saharan ksar, and two peoples in one town at once.
 
-Research: `ideas/oasis-caravan-research.md` and `ideas/central-asia-research.md`. Each figure below is from one of them unless marked *guess*. Keep that mark in the data files.
+Research: `ideas/research/oasis-caravan-research.md` and `ideas/research/central-asia-research.md`. Each figure below is from one of them unless marked *guess*. Keep that mark in the data files.
 
 ## What it needs from sprints 1a and 1b
 

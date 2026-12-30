@@ -1,6 +1,6 @@
 # A redesign from a blank page
 
-Dec 28, 2026. Status: direction B, with the format of file 7, was chosen and is being built in `townkit/` and `packs/`. Files 1, 3 and 7 are kept up with what is built; the others are the sketches that were discussed. It follows the review in [how-it-works.md, section 13](../how-it-works.md#13-flaws-and-limits).
+Dec 28, 2026. Status: direction B, with the format of file 7, was chosen and is being built in `townkit/` and `packs/`. Files 1, 3 and 7 are kept up with what is built; the others are the sketches that were discussed. It follows the review in [how-it-works.md, section 13](../how-the-old-generator-works.md#13-flaws-and-limits).
 
 The question: if the generator were designed again, knowing what the first one taught, what would it look like? The aims, in order:
 
@@ -23,6 +23,7 @@ Today the rule is "data says what, code says how". Data is modular: a culture is
 | [5-language.md](5-language.md) | Python or TypeScript |
 | [6-getting-there.md](6-getting-there.md) | A first idea of the steps, by refactoring in place. Overtaken by the plan |
 | [7-authoring-format.md](7-authoring-format.md) | The format of a pack, given that a language model writes it: Python that describes, not TOML |
+| [8-intent-packs.md](8-intent-packs.md) | Packs written as intent: a small layer on top (A), and a blue-sky format with groups, interests and rules over a space of any scale (B). A proposal, Dec 30, 2026 |
 | [`planning/redesign-plan.md`](../../planning/redesign-plan.md) | **The plan of work**, in nine phases |
 
 Each direction is shown on the same five cases, so they can be laid side by side:

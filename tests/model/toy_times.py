@@ -95,10 +95,12 @@ class Earthquake(Process[Ground]):
 
     each_year: float = param(guess(0.01), "a year", "how often the ground shakes", least=0)
     strength: float = param(guess(0.3), "share", "of the houses on level ground that fall", least=0, most=1)
+    takes: float = param(0.0, "share", "of those who live anywhere, how many it takes", least=0, most=1)
 
     def step(self, state: None, sees: Ground, clock: Clock, rng: np.random.Generator) -> Iterable[Effect]:
         if happens(rng, clock, self.each_year):
-            yield Harm(np.minimum(1, self.strength * (1 + 5 * sees.slope)))
+            takes = np.full(sees.slope.shape, self.takes) if self.takes else None
+            yield Harm(np.minimum(1, self.strength * (1 + 5 * sees.slope)), takes=takes)
 
 
 # ---- Fire and wear, which are handed what is built

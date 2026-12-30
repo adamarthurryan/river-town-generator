@@ -13,7 +13,8 @@ from jsonschema import Draft202012Validator
 from shapely import MultiPoint, Polygon
 
 from packs.sites.river import dry_valley, green_valley
-from townkit.author import grown, saving
+from tests.model.toy_times import Earthquake, by_the_stream
+from townkit.author import Farmland, Telling, TownName, grown, saving
 from townkit.author.commands import main
 from townkit.author.growing import grow
 from townkit.author.scenario import Scenario, begin_town, put_together
@@ -71,7 +72,14 @@ def test_it_has_all_that_the_viewers_read(tmp_path: Path) -> None:
     assert era["start"] >= 1040
     assert {place["name"] for place in meta["places"]} >= {"Ashby"}
     assert meta["trades"] == [{"id": "fisher", "title": "Fisher"}]
-    assert meta["country"] == {"ground": "green"}
+    assert meta["country"] == {
+        "ground": "green",
+        "fields": "strips",
+        "dry_title": "Ploughed strips",
+        "wet_title": "Water meadow",
+    }
+    assert meta["name"] in {"Ashford", "Ashwade", "Elmford", "Elmwade", "Wilford", "Wilwade"}
+    assert meta["scenario"] == hamlet.name
     kinds = {row["kind"] for row in rows}
     assert kinds >= {"grid", "contour", "river", "trees", "field", "road", "plot", "building"}
 
@@ -139,7 +147,7 @@ def test_grow_makes_pages_that_list_the_towns(tmp_path: Path) -> None:
     grown.make_pages(tmp_path, "hamlet-2")
     for name in grown.PAGES:
         page = (tmp_path / name).read_text(encoding="utf-8")
-        assert 'const TOWNS=[["hamlet-1", "Hamlet 1, 1000 to 1100"], ["hamlet-2", ' in page
+        assert 'const TOWNS=[["hamlet-1", "Ashwade (Hamlet, seed 1), 1000 to 1100"], ["hamlet-2", ' in page
         assert "millford" not in page
 
 
@@ -148,3 +156,56 @@ def test_grow_refuses_as_the_other_commands_do(tmp_path: Path, capsys: pytest.Ca
     assert main(["grow", HAMLET, "--seed", "1", "--year", "900", "--out", str(file)]) == 2
     assert "900" in capsys.readouterr().out
     assert not file.exists()
+
+
+def test_a_town_is_named_by_its_seed_alone() -> None:
+    name = TownName(parts=(("Ash", "Elm", "Wil", "Oak"), ("ford", "wade", "by")))
+    names = [name.draw(seed) for seed in range(1, 40)]
+    assert names == [name.draw(seed) for seed in range(1, 40)]
+    assert len(set(names)) > 6
+    assert TownName(parts=(("Ayn ",), ("al-Luz",))).draw(3) == "Ayn al-Luz"
+
+
+def test_a_name_and_what_is_grown_need_their_words() -> None:
+    with pytest.raises(ValueError, match="one piece in each"):
+        TownName(parts=(("Ash",), ()))
+    with pytest.raises(ValueError, match="Known: strips, trees"):
+        Farmland(planted="vines", dry="Vineyard", wet="Water meadow")  # pyright: ignore[reportArgumentType]
+    with pytest.raises(ValueError, match="`wet` says what"):
+        Farmland(planted="trees", dry="Olive grove", wet=" ")
+
+
+# ---- What is told (5.3)
+
+
+def test_the_closing_question_is_the_scenarios_or_the_cultures_if_nothing_asks_one(tmp_path: Path) -> None:
+    run = grown_whole("green", 1)
+    path = tmp_path / "hamlet.json"
+    asks = made_anew(SCENARIOS["green"], {"closing": "Where did the first travellers stop?"}, None)
+    saving.save_town(run, put_together(asks), path)
+    assert (
+        json.loads(path.read_text(encoding="utf-8"))[0]["closing"] == "Where did the first travellers stop?"
+    )
+    saving.save_town(run, put_together(SCENARIOS["green"]), path)
+    assert json.loads(path.read_text(encoding="utf-8"))[0]["closing"] == ""
+
+
+def test_the_beginning_is_from_no_part_and_the_acts_of_people_from_the_culture() -> None:
+    run = grown_whole("green", 1)
+    part = saving.part_of(put_together(SCENARIOS["green"]))
+    parts = {act.told.title.key: part(act) for act in run.world.history.log if act.told}
+    assert parts.pop("begin.title") is None
+    assert set(parts.values()) <= {"culture"}
+
+
+def test_the_closing_question_is_that_of_the_last_act_that_hit_something() -> None:
+    asks = Telling(title="It shakes", title_none="It shakes a little", closing="What fell?")
+    run = by_the_stream(nature=(Earthquake(each_year=1000, strength=1, told=asks),), last=1030)
+    run.to_the_end()
+    assert (
+        saving.closing(run, put_together(SCENARIOS["green"]), lambda reason: reason.key)
+        == "earthquake.closing"
+    )
+    calm = by_the_stream(nature=(Earthquake(each_year=1000, strength=0, told=asks),), last=1030)
+    calm.to_the_end()
+    assert saving.closing(calm, put_together(SCENARIOS["green"]), lambda reason: reason.key) == ""

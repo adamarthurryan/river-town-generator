@@ -193,6 +193,9 @@ class Telling:
             return self.about_people(one)
         middle = one.geom.representative_point()
         lines = [f"\n{self.what(one)}. It is at {middle.x:.0f},{middle.y:.0f}{self.size_of(one)}."]
+        if isinstance(one, Compound):
+            buildings = [building for building in ask.ever(Building) if building.plot == one.id]
+            lines += [f"- {self.what(building)}. Of {building.material}." for building in buildings]
         if isinstance(one, Plot):
             houses = [house for house in ask.ever(Building) if house.plot == one.id]
             lines += [f"- {self.what(house)}. Of {house.material}." for house in houses]
@@ -247,6 +250,8 @@ class Telling:
     def size_of(self, one: Record[Any]) -> str:
         if isinstance(one, Plot):
             return f", {one.frame.width:.0f} m wide, {one.geom.area:.0f} m2, on road {one.road}"
+        if isinstance(one, Compound):
+            return f", {one.title}, {one.geom.area:.0f} m2, on road {one.road}"
         return f", {one.geom.length:.0f} m long" if isinstance(one, Road) else ""
 
     # ---- One choice

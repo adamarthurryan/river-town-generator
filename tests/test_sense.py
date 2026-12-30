@@ -56,6 +56,13 @@ def test_a_grown_town_remembers_what_there_was_to_choose():
     assert sum(len(got[a].mine) for a in T.people.trades if a in got) == len(trades) > 5 and all(len(m) > 50 for v in got.values() for m in v.among)
 
 
+def test_a_new_town_tells_what_there_was_to_choose():
+    """The new generator: each place that was taken is one of those that were left that day, and those are many."""
+    got, why = sense.new_views(os.path.join(os.path.dirname(__file__), 'author', 'hamlet.py'), 1); assert not why and {'household', 'fisher'} <= set(got)
+    for v in got.values(): assert len(v.mine) == len(v.among) and all(m[0] <= i <= m[-1] for i, m in zip(v.mine, v.among)) and min(map(len, v.among)) > 50 and v.fields.shape[1] == len(v.town)
+    assert sense.read(got, 1)
+
+
 # ---- whole towns
 def together(tmp_path_factory, batch, seed, reading):
     """Puts a town's reading with the others of its batch. The towns are grown in several processes, so whichever is last gets them all, and the others None."""
@@ -71,6 +78,15 @@ def test_agents_beat_chance(name, seed, tmp_path_factory):
     reading = sense.read(sense.views(towns.whole(name, seed)), seed)
     if (all_ := together(tmp_path_factory, name, seed, reading)) is None: return
     rows = sense.judge(all_); assert not known.senseless(name, rows), '\n'.join(sense.table(rows))
+
+
+@pytest.mark.full
+@pytest.mark.parametrize('name, seed', [pytest.param(n, s, marks=pytest.mark.xdist_group(f'new {n} {s}'), id=f'new {n} {s}') for n in ('rivertown', 'medina') for s in SEEDS])
+def test_new_agents_beat_chance(name, seed, tmp_path_factory):
+    """The same, for the scenarios of the new generator. It grows its own towns."""
+    reading, why = sense.one_new(name, seed); assert not why
+    if (all_ := together(tmp_path_factory, f'new {name}', seed, reading)) is None: return
+    rows = sense.judge(all_); assert not known.senseless(name, rows, new=True), '\n'.join(sense.table(rows))
 
 
 @pytest.mark.full

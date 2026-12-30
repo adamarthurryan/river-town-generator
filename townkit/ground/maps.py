@@ -4,6 +4,7 @@ A map is an array with a number for each cell, as [row, column]. Row 0 is the no
 west edge. A place is the other way round, metres to the east first and then metres to the south.
 """
 
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
@@ -28,6 +29,13 @@ def locked[Kind: np.generic](values: NDArray[Kind]) -> NDArray[Kind]:
     """The same array, which can now only be read."""
     values.setflags(write=False)
     return values
+
+
+def same_maps(these: Sequence[NDArray[Any]], those: Sequence[NDArray[Any]]) -> bool:
+    """Whether two lists of maps are the same, map by map: the same objects, or equal."""
+    return len(these) == len(those) and all(
+        one is other or np.array_equal(one, other) for one, other in zip(these, those, strict=True)
+    )
 
 
 def cell_centres(rows: int, columns: int, cell: float) -> tuple[Numbers, Numbers]:

@@ -23,6 +23,7 @@ from townkit.ground.raster import smoothed
 from townkit.kernel.ask import Ask
 from townkit.kernel.change import Transaction
 
+from .barriers import break_through
 from .kinds import Compound, GradeChange, Plot, Road
 
 TOUCH = 0.5
@@ -122,13 +123,20 @@ def is_being_worn(tx: Transaction, road: Road) -> bool:
 
 
 def lay(tx: Transaction, line: LineString, piece: float) -> list[Road]:
-    """Roads along a line, each about as long as `piece`. So a long road can be busy at one end only."""
+    """Roads along a line, each about as long as `piece`. So a long road can be busy at one end only. Where
+    it crosses a wall with no way through, a postern is opened."""
     count = max(1, round(line.length / piece))
     cuts = [line.length * number / count for number in range(1, count)]
+    break_through(tx, line)
     return [tx.add(Road, geom=part, grade=[GradeChange(tx.ask.year, 0)]) for part in cut_at(line, cuts)]
 
 
 # ---- Lines
+
+
+def point_on(line: LineString, place: Place) -> Point:
+    """The point of a line that is nearest to a place."""
+    return line.interpolate(line.project(Point(place)))
 
 
 def first_of(line: LineString) -> Place:

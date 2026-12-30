@@ -1,33 +1,50 @@
 """`try`: grows a scenario for a few seeds, and says in short text what came of it.
 
-It has facts and no marks. What it warns of holds for any town, such as that nobody came. Whether a town is a
-good one, no number here says: `look` at it. A fact is not there to be aimed at.
+It has facts and no marks. What it warns of holds for any town, such as that nobody came, or that it breaks
+one of the town rules. Whether a town is a good one, no number here says: `look` at it. A fact is not there to
+be aimed at.
 """
 
+import importlib.util
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import ModuleType
 
 from townkit.common.beginning import SENTENCES
 from townkit.common.households import Household, Households, WithoutHome, WithoutHouse, home_of
-from townkit.common.kinds import Building, Plot, Road
+from townkit.common.kinds import Building, Compound, Market, Plot, Road
+from townkit.common.outbuildings import NowAndThen
+from townkit.kernel.ask import Ask
 from townkit.kernel.people import Group
 from townkit.kernel.reasons import Sentences
 from townkit.kernel.records import Record
 from townkit.kernel.store import Entry
 from townkit.kernel.world import World
-from townkit.model.actors import ActorSort, Aim
+from townkit.model.actors import Actor, ActorSort, Aim
 from townkit.model.projects import MEASURED
 from townkit.model.pursue import Attempt, Watcher
+from townkit.model.turn import Run
 from townkit.model.wants import Want
 
 from .fit import conditions_nobody_reads
-from .growing import NotGrownError, aim_of, grow, why_nothing, without_pack, year_in
+from .growing import NO_PLACE, NotGrownError, aim_of, grow, why_nothing, without_pack, year_in
+from .saving import LAND_AND_WOOD, save_town
 from .scenario import Parts, Scenario, put_together
 
 DATES = 5
 """For how many dates the number of households is told."""
+RULES_FILE = Path(__file__).parents[2] / "tests" / "rules.py"
+"""The rules that every town must obey, of either generator. They read a saved file only, and stay where they
+are until the old generator goes (phase 9). So they are loaded by their path, and each town is saved."""
+BROKEN_LINES = 5
+"""How many of the faults that the rules find in one town are told. The rest are counted."""
+COSTLIEST = 12
+"""How many of the wants and parts of the turn that took most seconds are told."""
 
 
 class Tally(Watcher):
@@ -40,6 +57,8 @@ class Tally(Watcher):
         """By the want, and why it came to nothing."""
         self.decided: Counter[tuple[str, str]] = Counter()
         """By the want, and the field or the project's own number that set the chosen place apart."""
+        self.seconds: defaultdict[str, float] = defaultdict(float)
+        """By a want, seeing the lack or doing what was done, or by a part of the turn."""
 
     def wanted(self, want: Want) -> None:
         self.turns_wanted[aim_of(want)] += 1
@@ -47,13 +66,23 @@ class Tally(Watcher):
     def tried(self, attempt: Attempt) -> None:
         aim = aim_of(attempt.want)
         if attempt.best is None:
-            self.failed[aim, f"nothing found: {why_nothing(attempt)}"] += 1
+            why = why_nothing(attempt)
+            self.failed[aim, why if why.startswith(NO_PLACE) else f"nothing found: {why}"] += 1
         elif attempt.given_up is not None:
             self.failed[aim, f"given up: {attempt.given_up}"] += 1
         else:
             self.done[aim] += 1
             if attempt.reason and attempt.reason.decided:
                 self.decided[aim, attempt.reason.decided.name] += 1
+
+    def looked(self, actor: Actor, aim: Aim, seconds: float) -> None:
+        self.seconds[f"{without_pack(actor.sort.reason_key(aim))}, seeing what is lacked"] += seconds
+
+    def spent(self, want: Want, seconds: float) -> None:
+        self.seconds[f"{aim_of(want)}, by `{want.aim.project.name}`"] += seconds
+
+    def turned(self, part: str, seconds: float) -> None:
+        self.seconds[part] += seconds
 
 
 @dataclass(frozen=True)
@@ -64,6 +93,8 @@ class Town:
     world: World
     tally: Tally
     seconds: float
+    broken: Sequence[str] | None
+    """What the town rules found, each as a line. None if they could not be asked."""
 
 
 type Row = tuple[str, Sequence[object]]
@@ -84,7 +115,8 @@ def try_out(scenario: Scenario, seeds: Sequence[int], until: int | None = None) 
         except NotGrownError as error:
             faults.append(str(error))
             continue
-        towns.append(Town(seed, run.world, tally, time.perf_counter() - began))
+        seconds = time.perf_counter() - began
+        towns.append(Town(seed, run.world, tally, seconds, broken_rules(run, parts)))
     told = [about(parts, towns)] if towns else []
     return "\n\n".join([*told, *faults]), not faults
 
@@ -106,11 +138,15 @@ def about(parts: Parts, towns: Sequence[Town]) -> str:
     lines = [
         f"{scenario.name}, {scenario.first} to {towns[0].world.year}, in turns of {scenario.turn} years.",
         *listed("Warnings", warnings),
+        *listed(
+            f"What the town rules found ({RULES_FILE.relative_to(RULES_FILE.parents[1])})", told_rules(towns)
+        ),
         *table("Who and what is there", who_and_what(towns), seeds),
         *table("Done for each want, so many times", what_was_done(parts, towns), seeds),
         *table("Tried for a want, and came to nothing", what_failed(towns), seeds),
         *table("What decided between places, so many times", what_decided(towns), seeds),
         *table("Fell or ended", what_ended(parts, towns), seeds),
+        *table(f"Seconds spent, the {COSTLIEST} that cost most", what_cost_time(towns), seeds),
         *table("Sentences given, by so many acts", often, seeds),
         *listed("Sentences never given", never or ["none"]),
     ]
@@ -140,6 +176,10 @@ def who_and_what(towns: Sequence[Town]) -> list[Row]:
     rows: list[Row] = []
     for year in [*(clock.first + turn * clock.step for turn in turns), clock.now]:
         rows.append((f"households in {year}", [len(ask.stood_in(Household, year)) for ask in asks]))
+    crafts = sorted({one.craft.name for some in there for one in some if one.craft})
+    for craft in crafts:
+        having = [sum(bool(one.craft and one.craft.name == craft) for one in some) for some in there]
+        rows.append((f"of these of the craft '{craft}'", having))
     homeless = [sum(home_of(ask, one) is None for one in some) for ask, some in zip(asks, there, strict=True)]
     empty = [sum(not plot.is_lived_on for plot in ask.standing(Plot)) for ask in asks]
     return [
@@ -147,10 +187,62 @@ def who_and_what(towns: Sequence[Town]) -> list[Row]:
         ("of these without a home", homeless),
         ("plots", [len(ask.standing(Plot)) for ask in asks]),
         ("of these empty", empty),
-        ("houses", [len(ask.standing(Building)) for ask in asks]),
+        *built_rows(towns),
+        ("compounds", [len(ask.standing(Compound)) for ask in asks]),
+        *shop_rows(asks),
         ("metres of road", [round(sum(road.geom.length for road in ask.standing(Road))) for ask in asks]),
         ("seconds to grow it", [f"{town.seconds:.1f}" for town in towns]),
     ]
+
+
+def shop_rows(asks: Sequence[Ask]) -> list[Row]:
+    """Markets and small shops, by trade, if there are any."""
+    shops = [[one for one in ask.standing(Building) if one.shop] for ask in asks]
+    if not any(shops):
+        return []
+    rows: list[Row] = [
+        ("markets", [len(ask.standing(Market)) for ask in asks]),
+        ("small shops", [len(some) for some in shops]),
+    ]
+    for trade in sorted({one.shop or "" for some in shops for one in some}):
+        rows.append(
+            (f"of these of the trade '{trade}'", [sum(one.shop == trade for one in some) for some in shops])
+        )
+    return rows
+
+
+def built_rows(towns: Sequence[Town]) -> list[Row]:
+    """Houses, what they were built of over the years, and what was built beside them."""
+    asks = [town.world.ask for town in towns]
+    clock = towns[0].world.clock
+    turns = range(0, clock.turns, max(1, clock.turns // DATES))
+    plots = [{plot.id for plot in ask.ever(Plot)} for ask in asks]
+    standing = [
+        [one for one in ask.standing(Building) if one.plot in on] for ask, on in zip(asks, plots, strict=True)
+    ]
+    houses = [[one for one in some if not one.outbuilding] for some in standing]
+    materials = sorted({one.material for some in houses for one in some})
+    rows: list[Row] = [("houses", [len(some) for some in houses])]
+    for year in [*(clock.first + turn * clock.step for turn in turns), clock.now]:
+        then = [
+            [one for one in ask.stood_in(Building, year) if one.plot in on and not one.outbuilding]
+            for ask, on in zip(asks, plots, strict=True)
+        ]
+        shares = ["/".join(share_of(some, name) for name in materials) for some in then]
+        rows.append((f"of houses in {year}, % of {', '.join(materials)}", shares))
+    for count in sorted({one.floors for some in houses for one in some}):
+        rows.append(
+            (f"of these of {count} floors", [sum(one.floors == count for one in some) for some in houses])
+        )
+    rows.append(
+        ("built in a yard", [sum(one.outbuilding and not one.spans for one in some) for some in standing])
+    )
+    rows.append(("built over a lane", [sum(one.spans for one in some) for some in standing]))
+    return rows
+
+
+def share_of(houses: Sequence[Building], material: str) -> str:
+    return f"{100 * sum(one.material == material for one in houses) / max(1, len(houses)):.0f}"
 
 
 def what_was_done(parts: Parts, towns: Sequence[Town]) -> list[Row]:
@@ -159,6 +251,21 @@ def what_was_done(parts: Parts, towns: Sequence[Town]) -> list[Row]:
         key = without_pack(sort.reason_key(aim))
         rows.append((f"{key}, by `{aim.project.name}`", [town.tally.done[key] for town in towns]))
     return rows
+
+
+def what_cost_time(towns: Sequence[Town]) -> list[Row]:
+    """To see what to leave out of a scenario that grows too slowly. The rest is what the seconds to grow it
+    hold besides, such as beginning the town."""
+    every: defaultdict[str, float] = defaultdict(float)
+    for town in towns:
+        for what, seconds in town.tally.seconds.items():
+            every[what] += seconds
+    costliest = sorted(every, key=lambda what: -every[what])[:COSTLIEST]
+    rows: list[Row] = [
+        (what, [f"{town.tally.seconds.get(what, 0.0):.1f}" for town in towns]) for what in costliest
+    ]
+    rest = [town.seconds - sum(town.tally.seconds.get(what, 0.0) for what in costliest) for town in towns]
+    return [*rows, ("the rest, and beginning the town", [f"{seconds:.1f}" for seconds in rest])]
 
 
 def what_failed(towns: Sequence[Town]) -> list[Row]:
@@ -246,7 +353,8 @@ def aims_of(parts: Parts, towns: Sequence[Town]) -> list[tuple[ActorSort, Aim]]:
 
 def craft_of(aim: Aim) -> str | None:
     cause = aim.when
-    return cause.craft.name if isinstance(cause, WithoutHome | WithoutHouse) and cause.craft else None
+    whose = isinstance(cause, WithoutHome | WithoutHouse | NowAndThen)
+    return cause.craft.name if whose and cause.craft else None
 
 
 def crafts_nobody_has(parts: Parts, towns: Sequence[Town]) -> set[str]:
@@ -255,11 +363,53 @@ def crafts_nobody_has(parts: Parts, towns: Sequence[Town]) -> set[str]:
     return crafts - there
 
 
+# ---- The town rules
+
+
+@cache
+def town_rules() -> ModuleType | None:
+    """The rules, or None if `tests/rules.py` is not beside `townkit/`, as in a copy of the package alone."""
+    if not RULES_FILE.is_file():
+        return None
+    found = importlib.util.spec_from_file_location("town_rules", RULES_FILE)
+    if found is None or found.loader is None:
+        return None
+    rules = importlib.util.module_from_spec(found)
+    found.loader.exec_module(rules)
+    return rules
+
+
+def broken_rules(run: Run, parts: Parts) -> list[str] | None:
+    """Each fault that the rules find in the town as it is now, as a line. The land is not needed for them."""
+    rules = town_rules()
+    if rules is None:
+        return None
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "town.json"
+        save_town(run, parts, path, LAND_AND_WOOD)
+        problems = rules.problems(rules.from_file(path))
+    return [f"{problem.rule}, {problem.year}: {problem.text}" for problem in problems]
+
+
+def told_rules(towns: Sequence[Town]) -> list[str]:
+    if any(town.broken is None for town in towns):
+        return [f"not asked, for there is no {RULES_FILE}"]
+    lines: list[str] = []
+    for town in towns:
+        broken = town.broken or []
+        lines += [f"seed {town.seed}: {line}" for line in broken[:BROKEN_LINES]]
+        if len(broken) > BROKEN_LINES:
+            lines.append(f"seed {town.seed}: and {len(broken) - BROKEN_LINES} more")
+    return lines or ["nothing"]
+
+
 # ---- What looks wrong, whatever the town
 
 
 def warnings_of(parts: Parts, towns: Sequence[Town]) -> Iterator[str]:
     for town in towns:
+        if town.broken:
+            yield f"seed {town.seed} breaks the town rules {len(town.broken)} times: see below"
         came = town.world.ask.ever(Household)
         if not came:
             yield f"seed {town.seed}: nobody came to live here"

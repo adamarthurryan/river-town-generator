@@ -1,5 +1,5 @@
 # Tradition: the institutions of an Islamic town: one mosque for the Friday prayer, mosques for the quarters, bathhouses, and inns with warehouses.
-# There was no single type of "Islamic town" (ideas/medina-research.md): this holds only four kinds of building, and what each looks for in a place.
+# There was no single type of "Islamic town" (ideas/research/medina-research.md): this holds only four kinds of building, and what each looks for in a place.
 #
 # A culture that uses this says what depends on the region: how many households each of the last three serves (`when.serves`), which way mosques face
 # (`facing`, `sway`), and the names, in lists called as in `names` below. It has to know the material brick. The buildings are drawn after those of the Maghreb, such as

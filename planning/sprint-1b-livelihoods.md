@@ -45,7 +45,7 @@ If time runs short, drop 5, then the repeated disasters in 6. Tasks 2 to 4 are t
 
 ### 1. Research note
 
-`ideas/failed-towns-research.md`, marked like the others. Short: enough to set numbers and avoid invented history.
+`ideas/research/failed-towns-research.md`, marked like the others. Short: enough to set numbers and avoid invented history.
 
 - What share of new towns failed or stayed villages, in north-west Europe above all, and why
 - After a fire, storm or sack: how fast houses, markets and public buildings came back, and who paid

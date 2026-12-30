@@ -28,6 +28,12 @@ class CentreKind(Capability):
         if not self.name.startswith(PREFIX) or not self.short.strip():
             raise ValueError(f"a kind of centre has a name such as '{PREFIX}trade', not '{self.name}'")
 
+    def __repr__(self) -> str:
+        """As a pack writes it."""
+        if self in COMMON_CENTRES:
+            return self.short.upper()
+        return f"CentreKind({self.name!r}, {self.meaning!r})"
+
     @property
     def short(self) -> str:
         """The name in a field: `trade` in `near.trade`."""

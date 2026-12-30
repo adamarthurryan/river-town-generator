@@ -10,7 +10,7 @@ from typing import Any, ClassVar
 import numpy as np
 import shapely
 
-from townkit.ground.features import FLOW
+from townkit.ground.features import FLOW, LANDING, Flow
 from townkit.ground.field import NOT_SAID, PER_HUNDRED, PERCENT, Field, Places, Sight, Unit, fading
 from townkit.ground.maps import Numbers
 from townkit.kernel.ask import Ask
@@ -20,7 +20,8 @@ from townkit.kernel.views import View, view
 
 from .centres import COMMON_CENTRES, HEART, CentreKind
 from .kinds import Plot
-from .walking import NO_STREET, ON_FOOT, Walking, centres_of, streets
+from .quay import landing_in_use
+from .walking import NEW_STREET, NO_STREET, ON_FOOT, Walking, centres_of, streets, walk_from
 
 # ---- Of the ground
 
@@ -43,7 +44,10 @@ class Steepness(Field):
 
 class Flood(Field):
     name: str = "flood"
-    meaning: str = "0 on dry land, 1 if the front or the middle of the place floods, 2 if both do"
+    meaning: str = (
+        "0 on dry land, 1 if the front or the middle of the place floods, 2 if both do. A point, such as a "
+        "spot on a road, is its own front and middle: 2 if it floods"
+    )
     low: str = "Dry"
     high: str = "Floods"
     measures: str = "Parts of the place that flood, its front and its middle"
@@ -52,23 +56,35 @@ class Flood(Field):
 
     def at(self, sight: Sight, places: Places) -> Numbers:
         ground = sight.ground
-        front = ground.wet[ground.cells_at(places.fronts)]
+        # A lot at the end of a street that is not there yet has its front there, beside its middle.
+        fronts = np.where((places.facing == NEW_STREET)[:, None], places.middles, places.fronts)
+        front = ground.wet[ground.cells_at(fronts)]
         middle = ground.wet[ground.cells_at(places.middles)]
         return front.astype(float) + middle
 
 
 class Water(Field):
+    """Open water, and every flow, which may be too narrow for the map of water, as a channel is. A flow is
+    water one can draw and rinse in, wherever it runs. On a river its line lies in the open water, so it
+    changes nothing there (seeds 1 to 8 of both valleys were measured)."""
+
     name: str = "water"
-    meaning: str = "how near open water is: 1 at the bank or the shore, 0 far from it"
+    meaning: str = "how near open or running water is: 1 at its edge, 0 far from it"
     low: str = "Far from water"
     high: str = "At the water"
-    measures: str = "Nearness to open water"
+    measures: str = "Nearness to water"
     unit: ClassVar[Unit] = PER_HUNDRED
 
     reach: float = param(guess(40.0), "m", "how far from the water about a third is left", least=1)
 
     def at(self, sight: Sight, places: Places) -> Numbers:
-        metres = sight.ground.distance_to_water[sight.ground.cells_at(places.middles)]
+        ground = sight.ground
+        metres = ground.distance_to_water[ground.cells_at(places.middles)]
+        flows = [flow.line for flow in ground.features_of(Flow)]
+        if flows and len(places):
+            # Only on the map: a river runs on beyond its edge, where the map has no water.
+            running = shapely.MultiLineString(flows).intersection(ground.outline)
+            metres = np.minimum(metres, shapely.distance(shapely.points(places.middles), running))
         return fading(metres, self.reach)
 
 
@@ -109,6 +125,35 @@ class FlowBelow(Field):
         return np.clip(np.min(below, axis=0) / self.far, -1, 1)
 
 
+class NearLanding(Field):
+    """In a straight line, as the old field: ships are seen from afar, and goods are carried the short way."""
+
+    name: str = "landing"
+    meaning: str = "how near the place is where boats come in: 1 there, 0 far from it"
+    low: str = "Far from the landing"
+    high: str = "At the landing"
+    measures: str = "Nearness to where boats come in"
+    unit: ClassVar[Unit] = PER_HUNDRED
+
+    reach: float = param(guess(90.0), "m", "how far from the landing about a third is left", least=1)
+
+    @property
+    def requires(self) -> tuple[Capability, ...]:
+        return (LANDING,)
+
+    @property
+    def reads(self) -> tuple[View[Any], ...]:
+        return (landing_in_use,)
+
+    def at(self, sight: Sight, places: Places) -> Numbers:
+        """From the landing in use: the quay that serves, or where boats come ashore."""
+        landing = sight.view(landing_in_use)
+        if landing is None:
+            return np.zeros(len(places))
+        metres = np.hypot(*(places.middles - landing.place).T)
+        return fading(np.asarray(metres, float), self.reach)
+
+
 # ---- Of the walk to a centre, and of the street in front
 
 
@@ -144,7 +189,8 @@ class Near(Field):
         return self.walking.ways_to(self.centre), homes
 
     def at(self, sight: Sight, places: Places) -> Numbers:
-        walk = sight.view(self.walking.ways_to(self.centre)).distance[sight.ground.cells_at(places.fronts)]
+        ways = sight.view(self.walking.ways_to(self.centre))
+        walk = walk_from(ways, places, sight.ground.cells_at(places.fronts))
         return fading(walk, self.reach + self.growth * np.sqrt(len(sight.view(homes))))
 
 
@@ -181,7 +227,19 @@ class Walk(Field):
         if not len(sight.view(centres_of(self.centre))):
             return np.zeros(len(places))
         ways = sight.view(self.walking.ways_to(self.centre))
-        return ways.distance[sight.ground.cells_at(places.fronts)] / self.pace
+        return walk_from(ways, places, sight.ground.cells_at(places.fronts)) / self.pace
+
+
+class Centrality(Near):
+    """Nearness to the heart that fades alike in a town of any size, as the old `centrality`. Land value
+    weighs it."""
+
+    name: str = "centrality"
+    meaning: str = "how near the heart is on foot, alike in a town of any size: 1 there, 0 far from it"
+    measures: str = "Nearness on foot to {centre}, alike in any town"
+    centre: CentreKind = HEART
+    reach: float = param(guess(260.0), "m", "a walk after which about a third is left", least=1)
+    growth: float = param(0.0, "m", "how much further that is for each step of the square root of the homes")
 
 
 def name_after_centre(field: Near | Walk, sort: str) -> None:
@@ -220,7 +278,10 @@ class Passers(Field):
         nearest = found.ids[rows[fronts], columns[fronts]]
         in_front = np.where(places.facing == NOT_SAID, nearest, places.facing)
         flow = sight.view(self.walking.traffic).flow
-        passing = [0 if one == NO_STREET else flow.get(one, self.unknown) for one in in_front.tolist()]
+        # A street that is not there yet has nobody on it: a lane cut there gets few but its own.
+        passing = [
+            0 if one in (NO_STREET, NEW_STREET) else flow.get(one, self.unknown) for one in in_front.tolist()
+        ]
         return np.log1p(np.array(passing, float))
 
 
@@ -296,7 +357,9 @@ def fields_of_every_town(
         Flood(),
         Water(),
         FlowBelow(),
+        NearLanding(),
         *to_centres,
+        Centrality(walking=walking),
         Passers(walking=walking),
         Neighbours(),
         Density(),

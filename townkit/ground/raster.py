@@ -28,7 +28,7 @@ from typing import NamedTuple, cast
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter, label
+from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter, label, map_coordinates
 from skimage.graph import MCP_Geometric
 from skimage.measure import find_contours
 
@@ -173,6 +173,12 @@ def smoothed(values: Numbers, width: float) -> Numbers:
     return cast(Numbers, gaussian_filter(values, width))
 
 
+def read_between(values: Numbers, rows: Numbers, columns: Numbers) -> Numbers:
+    """A map read at rows and columns that need not be whole, each from the four cells round it. Beyond the
+    edge it is the nearest cell."""
+    return cast(Numbers, map_coordinates(values, [rows, columns], order=1, mode="nearest"))
+
+
 def noise(
     rng: np.random.Generator,
     shape: tuple[int, int],
@@ -220,6 +226,9 @@ def pieces_of(marks: Marks) -> Counts:
     return locked(number[pieces])
 
 
-def lines_at(values: Numbers, level: float, cell: float) -> list[Numbers]:
-    """The lines along which a map has a value, each as an array with a line for each place."""
-    return [(line[:, ::-1] + 0.5) * cell for line in cast(list[Numbers], find_contours(values, level))]
+def lines_at(values: Numbers, level: float, cell: float, first: float = 0.5) -> list[Numbers]:
+    """The lines along which a map has a value, each as an array with a line for each place.
+
+    `first` says where the middle of the first cell is, in cells: less than 0.5 for a map with a margin.
+    """
+    return [(line[:, ::-1] + first) * cell for line in cast(list[Numbers], find_contours(values, level))]

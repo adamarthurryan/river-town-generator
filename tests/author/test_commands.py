@@ -3,18 +3,19 @@
 import re
 from collections import Counter
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from PIL import Image
 
-from townkit.author import Aim, BuildHouse, Context, Culture, Dated, FrontHouse, MapSize, above
+from townkit.author import Aim, BuildHouse, Context, Culture, Dated, FrontHouse, MapSize, above, trial
 from townkit.author.commands import main, seeds_in
 from townkit.author.explain import Choices, explain
 from townkit.author.growing import NotGrownError, grow
 from townkit.author.look import look
 from townkit.author.scenario import Scenario, begin_town, put_together
 from townkit.author.trial import Tally, try_out
-from townkit.common.households import Households
+from townkit.common.households import Household, Households
 from townkit.common.kinds import Heart, Plot
 from townkit.common.wear_road import Wayfarers
 from townkit.ground.site import Site
@@ -22,7 +23,7 @@ from townkit.kernel.export import save
 from townkit.kernel.params import made_anew
 from townkit.kernel.world import World
 
-from .hamlet import culture
+from .hamlet import TIMBER, culture
 from .hamlet import scenario as hamlet
 
 HAMLET = str(Path(__file__).with_name("hamlet.py"))
@@ -64,24 +65,38 @@ def test_an_earlier_year_is_that_of_the_whole_town() -> None:
 def test_try_counts_the_same_as_the_town(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["try", HAMLET, "--seeds", "1,3", "--until", str(EARLY)]) == 0
     told = capsys.readouterr().out
-    plots = [len(grow(hamlet, seed, EARLY).world.ask.standing(Plot)) for seed in (1, 3)]
-    columns = "".join(f"{count:>9}" for count in plots)
-    assert f"{columns}  plots\n" in told
-    assert f"{columns}  household.home, by `take_plot`\n" in told
-    assert "- nobody has the craft 'fisher'" in told
+    worlds = [grow(hamlet, seed, EARLY).world for seed in (1, 3)]
+    plots = [len(world.ask.standing(Plot)) for world in worlds]
+    assert f"{''.join(f'{count:>9}' for count in plots)}  plots\n" in told
+    fishers = [sum(bool(one.craft) for one in world.ask.standing(Household)) for world in worlds]
+    assert f"{''.join(f'{count:>9}' for count in fishers)}  of these of the craft 'fisher'\n" in told
+    others = [count - fisher for count, fisher in zip(plots, fishers, strict=True)]
+    assert f"{''.join(f'{count:>9}' for count in others)}  household.home, by `take_plot`\n" in told
     assert '- household.home: "Room for one more house"' in told
-    assert "Room to dry the nets" not in told
 
 
 def test_try_counts_what_decided_in_each_choice_of_a_place() -> None:
     told, _ = try_out(scenario, [1], EARLY)
     counted = told.partition("What decided between places")[2].partition("Fell or ended")[0]
-    homes = [line.split() for line in counted.splitlines() if "household.home," in line]
+    homes = [line.split() for line in counted.splitlines() if "household.home" in line]
+    by_name: Counter[str] = Counter()
+    for count, _, name in homes:
+        by_name[name] += int(count)
     world = grow(scenario, 1, EARLY).world
     decided = [plot.cause.decided.name for plot in world.ask.ever(Plot) if plot.cause.decided]
-    assert {name: int(count) for count, _, name in homes} == Counter(decided)
+    assert by_name == Counter(decided)
     # The roads are weighed too, but only for which comes first.
     assert "travellers.way" not in counted
+
+
+def test_try_says_what_cost_time_and_it_adds_up_to_the_seconds_to_grow_it() -> None:
+    told, _ = try_out(scenario, [1], EARLY)
+    grown = float(next(line for line in told.splitlines() if "seconds to grow it" in line).split()[0])
+    spent = told.partition("Seconds spent, the")[2].partition("\n\n")[0].splitlines()[2:]
+    assert any(line.endswith("household.home, by `take_plot`") for line in spent)
+    assert any(line.endswith("household.home, seeing what is lacked") for line in spent)
+    assert spent[-1].endswith("the rest, and beginning the town")
+    assert sum(float(line.split()[0]) for line in spent) == pytest.approx(grown, abs=0.1 * len(spent))
 
 
 def test_a_craft_that_nobody_takes_can_be_seen(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -100,7 +115,7 @@ def test_try_warns_of_what_nobody_reads_or_ever_wants() -> None:
     def with_hopes(site: Site) -> Culture:
         people = culture(site)
         household = people.find(Households, "household")
-        rebuild = BuildHouse(form=FrontHouse(), material="timber", because="Never seen")
+        rebuild = BuildHouse(form=FrontHouse(), materials=(TIMBER,), because="Never seen")
         people.change(household, aims=(Aim(name="hope", project=rebuild, when=above("trade", 99)),))
         return people
 
@@ -117,6 +132,36 @@ def test_try_says_that_nobody_came() -> None:
     told, all_grew = try_out(with_other(context=quiet), [1], EARLY)
     assert all_grew
     assert "seed 1: nobody came to live here" in told
+
+
+def test_try_asks_the_town_rules() -> None:
+    told, _ = try_out(scenario, [1], EARLY)
+    assert "What the town rules found (tests/rules.py):\n- nothing" in told
+    assert "breaks the town rules" not in told
+
+
+def test_try_warns_of_what_the_town_rules_find(monkeypatch: pytest.MonkeyPatch) -> None:
+    def problems(_: object) -> list[SimpleNamespace]:
+        return [
+            SimpleNamespace(rule="ways_out", year=1020 + one, text=f"plot {one} has no way out")
+            for one in range(7)
+        ]
+
+    def from_file(path: Path) -> Path:
+        return path
+
+    rules = SimpleNamespace(from_file=from_file, problems=problems)
+    monkeypatch.setattr(trial, "town_rules", lambda: rules)
+    told, _ = try_out(scenario, [1], EARLY)
+    assert "- seed 1 breaks the town rules 7 times: see below" in told
+    assert "- seed 1: ways_out, 1024: plot 4 has no way out" in told
+    assert f"- seed 1: and {7 - trial.BROKEN_LINES} more" in told
+
+
+def test_try_says_when_the_town_rules_are_not_there(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(trial, "town_rules", lambda: None)
+    told, _ = try_out(scenario, [1], EARLY)
+    assert "- not asked, for there is no" in told
 
 
 def test_who_finds_nothing_is_told_with_the_reason() -> None:

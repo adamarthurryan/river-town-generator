@@ -6,7 +6,7 @@ Dec 27, 2026
 
 The generator has three cultures (northwest Europe, the Maghreb, Rome) and two sites (a river crossing, a harbour). This note lists four more cultures, the sites they need, four more sites, and scenarios that combine them. Each culture gets its own research note, as Rome and the medina did, before its file is written.
 
-**Research so far:** `greek-research.md`, `egypt-research.md` (ancient and Ptolemaic), `oasis-caravan-research.md` and `central-asia-research.md`. This list was written before them. Where they disagree with it, the notes are right, and the corrections are marked **Found** below. Aztec, Maya, the mountain village and the city core are not researched.
+**Research so far:** `research/greek-research.md`, `research/egypt-research.md` (ancient and Ptolemaic), `research/oasis-caravan-research.md` and `research/central-asia-research.md`. This list was written before them. Where they disagree with it, the notes are right, and the corrections are marked **Found** below. Aztec, Maya, the mountain village and the city core are not researched.
 
 **Planned:** the oasis and the caravan city, with a Central Asian culture, in `planning/sprint-1c-caravan-city.md`.
 

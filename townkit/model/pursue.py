@@ -40,6 +40,7 @@ from townkit.kernel.reasons import Measured, Reason
 from townkit.kernel.store import stands_in
 from townkit.kernel.world import World
 
+from .actors import Actor, Aim
 from .causes import Eyes
 from .fields import Weights
 from .outlook import Scores
@@ -87,6 +88,11 @@ class Table[Option]:
             raise ValueError(
                 f"{project} declares the columns {sorted(own)}, and its options have {sorted(options.own)}"
             )
+        least = project.least_values.numbers
+        self.least: list[tuple[int, float]] = [
+            (self.names.index(name), value) for name, value in least.items()
+        ]
+        """For `only_where`: the column of each field, and the least it may have."""
         for column, name in enumerate(self.names):
             if name in own:
                 self.values[:, column] = options.own[name]
@@ -113,12 +119,27 @@ class Table[Option]:
         """This one is taken, or cannot be done. Nobody tries it again this turn."""
         self.open[row] = False
 
+    def would_do(self) -> Marks:
+        """Which options have what `only_where` asks, as the fields are now."""
+        found = np.ones(len(self.options), bool)
+        for column, least in self.least:
+            found &= self.values[:, column] >= least
+        return found
+
+    def open_to(self, who: Group) -> Marks:
+        """Which options are still open, and may be chosen by him."""
+        found = self.open.copy()
+        if self.options.only_for is not None:
+            found &= self.options.only_for == who.id
+        if self.options.open_to is not None:
+            found &= self.options.open_to(who)
+        return found
+
     def best(self, who: Group, weights: Weights) -> Best | None:
         """What somebody who cares for this would choose now, if anything is worth it."""
         if tuple(weights.numbers) != self.names:
             raise ValueError(f"{self.project}: whoever chooses must weigh {self.names}, in this order")
-        mine = self.options.only_for
-        left = np.flatnonzero(self.open if mine is None else self.open & (mine == who.id))
+        left = np.flatnonzero(self.open_to(who) & self.would_do())
         if not len(left):
             return None
         scores = Scores(self.names, np.array(list(weights.numbers.values())), self.values[left])
@@ -193,6 +214,18 @@ class Watcher:
 
     def tried(self, attempt: Attempt) -> None:
         """It is told after the act, so what was done is the last in the history."""
+
+    def looked(self, actor: Actor, aim: Aim, seconds: float) -> None:
+        """It took so many seconds to see what an actor lacks for an aim. This and the two below are for
+        `try`, which says what costs time."""
+
+    def spent(self, want: Want, seconds: float) -> None:
+        """So many seconds went to what was done for a want in a turn: its options, its scores and its acts.
+        A view that is worked out when first asked for counts for whoever asks first."""
+
+    def turned(self, part: str, seconds: float) -> None:
+        """So many seconds went to a part of the turn that is nobody's want, such as nature, or looking
+        round."""
 
 
 NOBODY = Watcher()

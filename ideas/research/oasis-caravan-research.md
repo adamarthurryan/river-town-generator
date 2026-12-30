@@ -4,7 +4,7 @@ Dec 27, 2026
 
 ## The idea in brief
 
-The sprint plans an oasis site (`scenarios/sites/oasis.toml`, with an `Oasis` kind in `rivertown/land.py`), a Silk Road context (`scenarios/contexts/silk-road.toml`) and perhaps a trans-Saharan one. The site will carry two scenarios: a Central Asian caravan city and a Saharan ksar. This note says what is known about how oases got and shared their water, how much ground and how many people a flow kept, where the old town stood, what went wrong, and when the caravan roads were busy. Town form in Central Asia (quarters, houses, bazaars) is left to `ideas/central-asia-research.md`.
+The sprint plans an oasis site (`scenarios/sites/oasis.toml`, with an `Oasis` kind in `rivertown/land.py`), a Silk Road context (`scenarios/contexts/silk-road.toml`) and perhaps a trans-Saharan one. The site will carry two scenarios: a Central Asian caravan city and a Saharan ksar. This note says what is known about how oases got and shared their water, how much ground and how many people a flow kept, where the old town stood, what went wrong, and when the caravan roads were busy. Town form in Central Asia (quarters, houses, bazaars) is left to `ideas/research/central-asia-research.md`.
 
 An oasis is a town on a budget. Its water comes out at one point, or a few, at a steady rate, and that rate sets how many gardens and people the place can hold. The town grows up to that ceiling, and the ceiling can fall.
 
@@ -141,7 +141,7 @@ Most of the dated failures are slow (a river moving, groundwater falling, sand c
 | Overall size of a town caravanserai in metres | Not found | |
 | Whether a town's inns stood at the gates or on the road in | Not found, beyond the general line above | |
 
-For comparison, the medina note gives one funduq to about 190 houses at Fez around 1200 (`ideas/medina-research.md`).
+For comparison, the medina note gives one funduq to about 190 houses at Fez around 1200 (`ideas/research/medina-research.md`).
 
 ## The Silk Road
 

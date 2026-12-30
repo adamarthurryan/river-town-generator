@@ -1,6 +1,6 @@
 # The scenario format
 
-This guide is for whoever writes a new culture, context, site or scenario. It needs no Python. How the generator works inside is in [how-it-works.md](how-it-works.md).
+This guide is for whoever writes a new culture, context, site or scenario. It needs no Python. How the generator works inside is in [how-the-old-generator-works.md](how-the-old-generator-works.md). This guide and that one go with the old generator in phase 9; the new generator is in [how-it-works.md](how-it-works.md).
 
 The files are [TOML](https://toml.io). Lengths are in metres, times in years, and a *turn* is one step of the clock, five years in all scenarios so far.
 

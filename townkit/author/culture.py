@@ -19,14 +19,42 @@ from collections.abc import Mapping, Sequence
 from dataclasses import field, fields
 
 from townkit.common.beginning import SENTENCES
+from townkit.common.countryside import Farmland
+from townkit.common.land_value import LandValue
+from townkit.common.walking import ON_FOOT, Walking
 from townkit.common.wear import Material, Wear
+from townkit.ground.field import Field
+from townkit.kernel.chance import Chance
 from townkit.kernel.hints import is_of, shown
 from townkit.kernel.names import not_known
 from townkit.kernel.params import Parameters, made_anew, spot_of
 from townkit.kernel.reasons import check_facts
 from townkit.kernel.refusals import called_from, gathering, refuse
 from townkit.model.actors import ActorSort, ActorSorts
+from townkit.model.fabric import OnFabric
 from townkit.model.times import refuse_twice
+
+
+class TownName(Parameters):
+    """How these people name a town: one piece from each list, drawn by the seed, and joined as they are
+    written. Put a space at the end of a piece where one belongs.
+
+    TownName(parts=(("Harrow", "Ald", "Mill"), ("ton", "ham", "stead")))         # Millham
+    TownName(parts=(("Ayn ",), ("ar-Rumman", "al-Luz")))                          # Ayn al-Luz
+    """
+
+    parts: tuple[tuple[str, ...], ...]
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if not self.parts or not all(self.parts):
+            text = "TownName: give one list of pieces or more, and one piece in each or more"
+            refuse(ValueError(text), spot_of(self))
+
+    def draw(self, seed: int) -> str:
+        """The same seed gives the same name, whatever else the town does."""
+        rng = Chance(seed).rng("the name of the town", "pieces")
+        return "".join(pieces[int(rng.integers(len(pieces)))] for pieces in self.parts)
 
 
 class Culture(Parameters):
@@ -41,6 +69,26 @@ class Culture(Parameters):
     """The sentence for a house that fell because it was old, or because nobody kept it up."""
     words: Mapping[str, str] = field(default_factory=dict[str, str])
     """Other sentences in place of those that the vocabulary brings: `comers.came`, `people.came`."""
+    walking: Walking = ON_FOOT
+    """How they walk, and where they go each day. Their fields are given it, and each project that has a
+    `walking` must be given the same object."""
+    land_value: LandValue | None = None
+    """What makes land dear to them. Without it there is no field `land_value`."""
+    maps: Mapping[str, str] = field(default_factory=dict[str, str])
+    """The fields a reader may colour the town by in the viewer, each with its title: `{"land_value": "Land
+    value"}`."""
+    fields: tuple[Field, ...] = ()
+    """Fields of its own, which every town does not have, such as one its pack writes: for its people, and
+    any other part, to weigh. Each has a name of its own."""
+    town_name: TownName | None = None
+    """Without it, a town is called after its scenario and seed."""
+    farmland: Farmland | None = None
+    """Without it, the viewer has the words of north-west Europe."""
+    closing: str = ""
+    """What a reader is asked at the end of any town of theirs, if nothing that happened has a question."""
+    harms: tuple[OnFabric, ...] = ()
+    """What befalls what they build, besides wear, and spreads through it: a `Fire`. How well their houses
+    burn is their own (row 263 of `DECISIONS.md`)."""
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -48,6 +96,7 @@ class Culture(Parameters):
         if not self.name.strip():
             raise ValueError("a culture needs a name")
         refuse_twice(f"materials of {self}", self.materials)
+        refuse_twice(f"harms of {self}", self.harms)
         for key, sentence in self.words.items():
             if key in SENTENCES:
                 check_facts(key, sentence, ())
@@ -90,15 +139,22 @@ class Culture(Parameters):
 
     def change(self, part: Parameters, **given: object) -> None:
         """Sets numbers, or anything else, of something in this culture. `part` is the thing itself."""
-        now = with_change(self._all(), str(self), part, given)
+        walking, *now = with_change(self._all(), str(self), part, given)
         number = len(self.materials)
-        object.__setattr__(self, "materials", now[:number])
+        assert isinstance(walking, Walking)
+        object.__setattr__(self, "walking", walking)
+        if self.land_value:
+            value, *now = now
+            assert isinstance(value, LandValue)
+            object.__setattr__(self, "land_value", value)
+        object.__setattr__(self, "materials", tuple(now[:number]))
         vars(self)["_sorts"][:] = now[number:]
 
     # ---- What is made of it
 
     def _all(self) -> tuple[Parameters, ...]:
-        return (*self.materials, *self.sorts)
+        value = (self.land_value,) if self.land_value else ()
+        return (self.walking, *value, *self.materials, *self.sorts)
 
     def actors(self) -> ActorSorts:
         """The actors of one run."""
@@ -108,6 +164,10 @@ class Culture(Parameters):
         """What time does to what they build. It follows from the materials."""
         wear = Wear(materials=self.materials, because=self.worn)
         return named_after(self.name, wear)
+
+    def blows(self) -> tuple[OnFabric, ...]:
+        """Its harms in one run, each named after the culture as its actors are."""
+        return tuple(named_after(self.name, harm) for harm in self.harms)
 
 
 def named_after[Kind: Parameters](pack: str, thing: Kind) -> Kind:

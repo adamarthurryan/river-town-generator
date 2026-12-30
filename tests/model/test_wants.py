@@ -228,6 +228,6 @@ def test_going_on_with_a_works_is_the_same_want_until_it_is_done_or_the_cause_is
 
 
 def test_people_are_not_handed_the_world() -> None:
-    assert [one.name for one in fields(Eyes)] == ["ask", "outlook"]
+    assert [one.name for one in fields(Eyes)] == ["ask", "outlook", "years"]
     eyes = look(new_world())
     assert not any(isinstance(getattr(eyes, one.name), World) for one in fields(Eyes))

@@ -17,13 +17,15 @@ from tests.model.small_world import (
     put_heart,
     settle,
 )
+from townkit.common import walking
 from townkit.common.centres import FAITH, HEART, POWER, TRADE
 from townkit.common.fields import fields_of_every_town
 from townkit.common.kinds import Heart, Market, Vacancy
-from townkit.common.walking import NO_STREET, ON_FOOT, Traffic, Walking, centres_of, streets
+from townkit.common.walking import NO_STREET, ON_FOOT, Errand, Traffic, Walking, centres_of, streets
 from townkit.ground.features import Crossing
 from townkit.ground.ground import Ground
-from townkit.ground.maps import Place
+from townkit.ground.maps import Cells, Numbers, Place
+from townkit.ground.raster import Ways
 from townkit.kernel.world import World
 from townkit.model.fields import Fields
 from townkit.model.outlook import Outlook
@@ -169,6 +171,89 @@ def test_without_a_heart_only_travellers_pass() -> None:
     settle(world, (155, 160))
     assert traffic(world).flow == {street.id: 2.5}
     assert not traffic(world).walkers.any()
+
+
+# ---- Errands to each kind of centre
+
+ERRANDS = Walking(errands=(Errand(to=HEART), Errand(to=TRADE, often=0.5), Errand(to=FAITH, often=0.25)))
+"""Every day to the heart, every second day to the market, and every fourth to church."""
+
+
+def town_of_three_centres() -> tuple[World, int, int]:
+    """A high street with the heart at its east end and a church at its west end, and a side street from it
+    to the south with a market at its end. Four homes face the high street in its middle."""
+    world = new_world()
+    high = make_street(world, WEST, EAST)
+    side = make_street(world, (205, 155), (205, 275))
+    put_heart(world, EAST)
+    found_centre(world, (45, 155), FAITH)
+    found_centre(world, (205, 285), TRADE)
+    settle(world, (155, 160), (165, 160), (245, 160), (255, 160))
+    return world, high.id, side.id
+
+
+def test_households_walk_to_the_nearest_of_each_kind_as_often_as_they_go() -> None:
+    world, high, side = town_of_three_centres()
+    found = world.ask.view(ERRANDS.traffic, now=True)
+    # The fronts are 5 m north of the middles, on the high street.
+    assert found.walkers[GROUND.cell_at((300, 155))] == pytest.approx(4)
+    assert found.walkers[GROUND.cell_at((205, 220))] == pytest.approx(4 * 0.5)
+    assert found.walkers[GROUND.cell_at((100, 155))] == pytest.approx(4 * 0.25)
+    # Between the homes: two to the heart, two to the market, and two from the east to church.
+    between = 2 * 1 + 2 * 0.5 + 2 * 0.25
+    assert found.walkers[GROUND.cell_at((185, 155))] == pytest.approx(between)
+    # Most of the high street lies between the homes.
+    assert found.flow[high] == pytest.approx(0.22 * between)
+    assert found.flow[side] == pytest.approx(0.22 * 4 * 0.5)
+
+
+def test_the_heart_alone_is_as_before() -> None:
+    world, high, side = town_of_three_centres()
+    found = traffic(world)
+    assert found.walkers[GROUND.cell_at((205, 220))] == 0
+    assert found.flow[side] == 0
+    assert found.walkers[GROUND.cell_at((185, 155))] == 2
+    assert found.flow[high] == pytest.approx(0.22 * 2)
+
+
+def counting_ways(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """How many maps of ways are worked out, from now on."""
+    calls: list[int] = []
+    worked_out = walking.ways_from
+
+    def counted(cost: Numbers, starts: Cells, cell: float) -> Ways:
+        calls.append(1)
+        return worked_out(cost, starts, cell)
+
+    monkeypatch.setattr(walking, "ways_from", counted)
+    return calls
+
+
+def test_an_errand_to_a_kind_that_does_not_stand_costs_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    world = new_world()
+    street = make_street(world, WEST, EAST)
+    put_heart(world, EAST)
+    settle(world, (155, 160))
+    calls = counting_ways(monkeypatch)
+    found = world.ask.view(ERRANDS.traffic, now=True)
+    assert len(calls) == 1
+    assert found.flow[street.id] == traffic(world).flow[street.id]
+
+
+def test_a_home_that_cannot_reach_a_centre_does_not_go() -> None:
+    world = new_world()
+    put_heart(world, EAST)
+    settle(world, (155, 160))
+    # Nobody may leave the streets here, and no street leads to the market.
+    found_centre(world, (55, 255), TRADE)
+    with_wall = Walking(errands=ERRANDS.errands, off_street=np.inf)
+    found = world.ask.view(with_wall.traffic, now=True)
+    assert found.walkers[GROUND.cell_at((55, 255))] == 0
+
+
+def test_two_errands_to_one_kind_are_refused() -> None:
+    with pytest.raises(ValueError, match="two errands to 'centre.trade'"):
+        Walking(errands=(Errand(to=TRADE), Errand(to=TRADE, often=2)))
 
 
 # ---- Once in a turn

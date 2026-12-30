@@ -68,7 +68,7 @@ MISTAKES: dict[str, tuple[tuple[Swap, ...], str, tuple[str, ...]]] = {
     "an actor's name used twice": (
         (("    return c", '    c.add(Households(name="household", title="more", home=HOME))\n    return c'),),
         'c.add(Households(name="household", title="more", home=HOME))',
-        ("the name 'household' already", ".py:90", "`change`"),
+        ("the name 'household' already", ".py:100", "`change`"),
     ),
     "a craft's name used twice": (
         (("(fisher(site),)", "(fisher(site), fisher(site))"),),
@@ -105,6 +105,48 @@ MISTAKES: dict[str, tuple[tuple[Swap, ...], str, tuple[str, ...]]] = {
         "c = Culture(",
         ("Did you mean 'comers.came'?",),
     ),
+    "a craft that gives off a field there is": (
+        (
+            (
+                "share=guess(0.045),",
+                'share=guess(0.045),\n        emits=(Emission(name="water", measures="Fish"),),',
+            ),
+            ("    Craft,\n", "    Craft,\n    Emission,\n"),
+        ),
+        "emits=(Emission(",
+        ("the craft 'fisher' gives off 'water'", "a name of its own"),
+    ),
+    "a misspelt field in land value": (
+        (
+            ("worn=", 'land_value=LandValue(needs={"centrality": 1.0, "trafic": 0.1}), worn='),
+            ("    FLOW,\n", "    FLOW,\n    LandValue,\n"),
+        ),
+        "land_value=LandValue(",
+        ("its `land_value`: the field 'trafic' is not known", "Did you mean 'traffic'?"),
+    ),
+    "land value that weighs itself": (
+        (
+            ("worn=", 'land_value=LandValue(needs={"land_value": 1.0}), worn='),
+            ("    FLOW,\n", "    FLOW,\n    LandValue,\n"),
+        ),
+        "land_value=LandValue(",
+        ("its `land_value`: the field 'land_value' is not known",),
+    ),
+    "a map of a field there is not": (
+        (("worn=", 'maps={"land_value": "Land value"}, worn='),),
+        "c = Culture(",
+        ("its `maps`: the field 'land_value' is not known",),
+    ),
+    "a field in only_where that is not weighed": (
+        (
+            (
+                '            because="Room to dry the nets",\n',
+                '            because="Room to dry the nets",\n            only_where={"watr": 0.2},\n',
+            ),
+        ),
+        FISHERS_HOME,
+        ("`only_where`, the field 'watr' is not known", "Did you mean 'water'?"),
+    ),
     "a wrong word in braces": (
         (("to {other}", "to {othr}"),),
         "way=WearRoad(",
@@ -116,14 +158,37 @@ MISTAKES: dict[str, tuple[tuple[Swap, ...], str, tuple[str, ...]]] = {
         ("WearRoad: the parameter 'becuse' is not known", "Did you mean 'because'?"),
     ),
     "a material that is not listed": (
-        (('material="timber", because="Built again on', 'material="timbr", because="Built again on'),),
+        (
+            (
+                'materials=(TIMBER,), because="Built again on',
+                'materials=(Material(name="timbr"),), because="Built again on',
+            ),
+        ),
         "house=BuildHouse(",
         ("the material 'timbr' is not known", "Did you mean 'timber'?"),
+    ),
+    "a material made twice": (
+        (
+            (
+                'materials=(TIMBER,), because="Built again on',
+                'materials=(Material(name="timber"),), because="Built again on',
+            ),
+        ),
+        "house=BuildHouse(",
+        ("the material 'timber' is another `Material` than the culture's", "Make it once"),
     ),
     "a second plot form": (
         ((f"{FISHERS_HOME}\n            form=STRIPS", f"{FISHERS_HOME}\n            form=Strips()"),),
         "form=Strips(),",
         ("a second plot form", "Make it once"),
+    ),
+    "another way of walking": (
+        (
+            ("worn=", "walking=Walking(), worn="),
+            ("    WearRoad,\n", "    Walking,\n    WearRoad,\n"),
+        ),
+        "house=BuildHouse(",
+        ("its `walking` is another `Walking` than that of the culture 'ford_people'", "make it once"),
     ),
     "a condition that there is not": (
         (('condition="trade"', 'condition="trad"'),),
@@ -223,8 +288,11 @@ def test_a_planted_mistake_is_told_with_its_line(name: str, plant: Plant) -> Non
     assert line_of(findings).startswith(line)
     assert not [one for one in says if one not in findings.refusals[0].text], str(findings)
     assert findings.stopped == (name in STOPPING)
-    # The same thing is not told twice, but four roads of one line are four.
-    assert len(findings.refusals) == 1 or name == "a route that no way in can take"
+    # The same thing is not told twice, but four roads of one line are four, and two houses are two.
+    assert len(findings.refusals) == 1 or name in (
+        "a route that no way in can take",
+        "another way of walking",
+    )
 
 
 ISLAND = (
@@ -292,6 +360,15 @@ def test_a_condition_that_nobody_reads_is_a_note_and_no_mistake(
     assert "Only a note" in capsys.readouterr().out
     # Beside a mistake it would only be in the way.
     assert not plant(unread, ("weight=guess(2.0)", "weight=-1")).notes
+    # The context's own `trade` reads it.
+    assert not plant(unread, ('name="quiet_times",', 'name="quiet_times",\n    trade="trade",')).notes
+
+
+def test_a_craft_that_nobody_takes_up_is_a_note(plant: Plant) -> None:
+    findings = plant(("share=guess(0.045),", ""))
+    assert not findings.refusals
+    [note] = findings.notes
+    assert "the craft 'fisher' has a `share` of 0" in note
 
 
 def test_a_file_outside_the_project_is_told_where_it_may_lie(tmp_path: Path) -> None:

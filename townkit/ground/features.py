@@ -10,7 +10,8 @@ ground moves, each feature says what becomes of it. A site may have a class of i
 is a `Flow` with an outlet. The ground holds that in the same way.
 """
 
-from dataclasses import dataclass, replace
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from typing import TYPE_CHECKING, ClassVar
 
@@ -19,6 +20,7 @@ import shapely
 from shapely import LineString, Point, Polygon
 
 from townkit.kernel.capabilities import Capability
+from townkit.kernel.params import Parameters
 
 from .maps import Place
 
@@ -28,6 +30,7 @@ if TYPE_CHECKING:
 CROSSING = Capability("feature.crossing", "an easy way over what is hard to go over")
 FLOW = Capability("feature.flow", "water that runs one way")
 SHORE = Capability("feature.shore", "the edge of a sea")
+LANDING = Capability("feature.landing", "a place on a shore where boats come in")
 
 
 @dataclass(frozen=True)
@@ -180,6 +183,85 @@ class Shore(Feature):
             raise ValueError(f"the sea of a shore is said to be at {self.sea}, where there is no open water")
         if ground.shoreline(self).is_empty:
             raise ValueError(f"the sea at {self.sea} meets no ground on the map, so it has no shore")
+
+
+class WeighsLandings(Parameters, ABC):
+    """How a site weighs its shore for a landing. A landing may carry one, so that a quay can be put at the
+    best place near the landing in use, on the ground as it is then."""
+
+    @abstractmethod
+    def best_near(self, ground: "Ground", place: Place, within: float) -> "Landing | None":
+        """The best landing within so many metres of a place, or None if no shore is that near."""
+
+
+@dataclass(frozen=True)
+class Landing(Feature):
+    """A place on the water's edge where boats can come in: sheltered water, deep water near, and dry ground
+    behind. The site finds it. What people build there, such as a quay, is a record and does not move it.
+
+    It keeps to the edge of the water. Where the shore moves, by silt or by the sea taking land, it goes to
+    the nearest place on the new edge. So boats come ashore by the silt until a quay is built.
+    """
+
+    provides = (LANDING,)
+
+    place: Place
+    """On the water's edge."""
+    inland: tuple[float, float]
+    """The way up from the water, as a step of 1 metre."""
+    weighs: WeighsLandings | None = field(default=None, compare=False)
+    """How the site weighs its shore, if it says. It goes with the landing when that moves."""
+
+    KEEP_OFF: ClassVar[float] = 20.0
+    """Metres from the edge of the map, within which it is not moved: that edge is no shore."""
+
+    def __post_init__(self) -> None:
+        if not np.isfinite((*self.place, *self.inland)).all():
+            raise ValueError(f"every number of a landing must be finite: {self}")
+        if abs(np.hypot(*self.inland) - 1) > 1e-6:
+            raise ValueError(f"the way inland from a landing must be a step of 1 metre, not {self.inland}")
+
+    def check(self, ground: "Ground") -> None:
+        if not ground.outline.covers(Point(self.place)):
+            raise ValueError(f"the landing at {self.place} is off the map")
+        if ground.water_outline.boundary.distance(Point(self.place)) > ground.cell:
+            raise ValueError(f"the landing at {self.place} is not on the water's edge")
+
+    def best_near(self, ground: "Ground", place: Place, within: float) -> "Landing | None":
+        """Where boats would best come in within so many metres of a place, on the ground as it is now: where
+        a quay is to go. A site that knows how to weigh its shore says so (`weighs`); else it is the nearest
+        place on the water's edge, or None if no edge is that near."""
+        if self.weighs is not None:
+            return self.weighs.best_near(ground, place, within)
+        edge = shapely.intersection(
+            ground.water_outline.boundary, ground.outline.buffer(-self.KEEP_OFF, join_style="mitre")
+        )
+        if edge.is_empty or edge.distance(Point(place)) > within:
+            return None
+        east, south = shapely.shortest_line(Point(place), edge).coords[-1]
+        nearest = (float(east), float(south))
+        inland = ground.inland(nearest)
+        return replace(self, place=nearest, inland=self.inland if inland == (0.0, 0.0) else inland)
+
+    def after_move(self, change: "GroundChange") -> "Landing | None":
+        """At the nearest place of the new edge, if that is not where it is. Gone if no edge is left."""
+        edge = shapely.intersection(
+            change.after.water_outline.boundary,
+            change.after.outline.buffer(-self.KEEP_OFF, join_style="mitre"),
+        )
+        if edge.is_empty:
+            return None
+        here = Point(self.place)
+        if edge.distance(here) < STILL_THERE:
+            return self
+        east, south = shapely.shortest_line(here, edge).coords[-1]
+        place = (float(east), float(south))
+        inland = change.after.inland(place)
+        return replace(self, place=place, inland=self.inland if inland == (0.0, 0.0) else inland)
+
+
+STILL_THERE = 0.01
+"""Metres. A landing this close to the water's edge is on it."""
 
 
 @dataclass(frozen=True)

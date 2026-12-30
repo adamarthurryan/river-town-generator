@@ -1,16 +1,23 @@
 """The fields of every town, held against what can be seen on a small valley."""
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
+import shapely
 
 from tests.model.small_world import act, add_plot, found_centre, make_street, new_world, put_heart, settle
 from townkit.common.centres import COMMON_CENTRES, FAITH, HEART, TRADE, CentreKind
-from townkit.common.fields import FlowBelow, Near, fields_of_every_town
+from townkit.common.fields import FlowBelow, Near, NearLanding, Water, fields_of_every_town
+from townkit.common.find_heart import FindHeart
 from townkit.common.kinds import Vacancy
-from townkit.ground.field import Places
+from townkit.common.walking import NEW_STREET
+from townkit.ground.features import Flow, Landing
+from townkit.ground.field import Places, Sight
+from townkit.ground.ground import Ground
 from townkit.kernel.capabilities import Contract, check_contracts
+from townkit.kernel.clock import Clock
 from townkit.kernel.world import World
 from townkit.model.fields import Fields, Weights
 from townkit.model.outlook import Outlook
@@ -40,10 +47,34 @@ def test_flood_counts_the_front_and_the_middle() -> None:
     assert read("flood", Places([wet, dry, dry], fronts=[wet, wet, dry])) == [2, 1, 0]
 
 
+def test_a_point_that_floods_is_its_own_front_and_middle() -> None:
+    assert read("flood", Places([(200, 55), (200, 200)])) == [2, 0]
+    # So the heart weighs the field that homes weigh, and its old weight of wet ground is halved.
+    assert FindHeart(because="Here").weights.numbers["flood"] == pytest.approx(-2.2 / 2)
+
+
 def test_water_is_near_at_the_bank_and_fades() -> None:
     bank, further = read("water", Places([(200, 55), (200, 95)]))
     assert bank == pytest.approx(math.exp(-10 / 40))
     assert further == pytest.approx(math.exp(-50 / 40))
+
+
+def test_a_flow_too_narrow_for_the_map_of_water_is_water_too() -> None:
+    # A channel on dry ground: no open water, only a flow that runs off the map to the east.
+    ground = new_world().ask.ground(Ground)
+    channel = Flow(shapely.LineString([(100, 250), (600, 250)]))
+    dry = replace(
+        ground,
+        water=np.zeros_like(ground.water),
+        water_outline=shapely.MultiPolygon(),
+        features=(channel,),
+    )
+    field = Water()
+    sight = Sight(field, dry, Outlook(World(dry, Clock(first=1000, last=1100, step=10), seed=1), FIELDS))
+    near = field.at(sight, Places([(200, 250), (200, 290), (50, 250), (200, 50)]))
+    assert near.tolist() == pytest.approx(
+        [1, math.exp(-40 / 40), math.exp(-50 / 40), math.exp(-200 / 40)], rel=1e-6
+    )
 
 
 def test_flow_below_runs_from_the_centre_and_is_cut_off() -> None:
@@ -136,6 +167,8 @@ def test_traffic_is_that_of_the_street_in_front() -> None:
     # A street that people do not know of yet is taken to be a quiet one.
     assert read("traffic", said, world) == pytest.approx([0, log(9), 0, log(1)])
     assert read("traffic", Places(fronts), world) == pytest.approx([0, log(9), log(9), log(9)])
+    # A street that is not there yet has nobody on it.
+    assert read("traffic", Places(fronts, facing=[NEW_STREET] * 4), world) == [0, 0, 0, 0]
 
 
 def test_without_a_street_nobody_passes() -> None:
@@ -181,8 +214,25 @@ def test_each_field_stays_where_it_says_it_runs() -> None:
     for field in FIELDS:
         if field.name.startswith("walk."):
             continue  # Far from any street a walk is longer than it is as a rule.
+        if field.name == "landing":
+            continue  # The valley has no landing.
         found = outlook.map_of(field.name)
         least, most = field.runs
         assert least <= found.min()
         assert found.max() <= most
         assert np.ptp(found) > 0
+
+
+def test_the_landing_is_near_in_a_straight_line_and_fades() -> None:
+    ground = new_world().ask.ground(Ground)
+    edge = shapely.get_coordinates(ground.water_outline.boundary)[3]
+    landing = Landing(place=(float(edge[0]), float(edge[1])), inland=(0.0, 1.0))
+    with_landing = replace(ground, features=(*ground.features, landing))
+    field = NearLanding()
+    # It reads the landing in use, which is that of the world's ground while no quay is built.
+    world = World(with_landing, Clock(first=1000, last=1100, step=10), seed=1)
+    sight = Sight(field, with_landing, Outlook(world, FIELDS, also=field.reads))
+    near = field.at(sight, Places([landing.place, (landing.place[0] + 90, landing.place[1])]))
+    assert near.tolist() == pytest.approx([1, math.exp(-1)])
+    without = Sight(field, ground, Outlook(new_world(), FIELDS, also=field.reads))
+    assert field.at(without, Places([landing.place])).tolist() == [0]

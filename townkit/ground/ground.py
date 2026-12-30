@@ -18,7 +18,7 @@ from collections.abc import Mapping
 from dataclasses import InitVar, dataclass, field, replace
 from functools import cached_property, lru_cache
 from types import MappingProxyType
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import numpy as np
 import shapely
@@ -30,9 +30,12 @@ from townkit.kernel.capabilities import Capability
 from townkit.kernel.params import Parameters, guess, param
 
 from .features import Crossing, Feature, Flow, Shore, shoreline_of
-from .maps import Cell, Cells, Counts, Marks, Numbers, Place, cell_centres, cells_at, locked
+from .maps import Cell, Cells, Counts, Marks, Numbers, Place, cell_centres, cells_at, locked, same_maps
 from .raster import distance_to, grown, pieces_of, smoothed, ways_from
 from .shapes import GRID, checked_area, polygons_of
+
+INLAND_SMOOTHING = 4.0
+"""Cells. The way inland is that of the water's edge smoothed over about this many cells, as the old coast."""
 
 NO_ROCK = -1
 """In the map of rock: none within reach, for it lies under ground that was laid on it."""
@@ -266,9 +269,17 @@ class Ground:
         """For each layer of rock, what it costs to cart from its nearest outcrop, in metres of level going.
 
         Nothing is dug on wet ground, where silt lies over the rock. Infinite if the layer comes out nowhere.
+
+        Ground that moves is new ground, but a move may leave the cost and the rock as they were, as when only
+        a feature changes: then the hauls of the ground before are given again.
         """
         dry = ~self.wet & ~self.water
-        return tuple(self._haul_from((self.rock == number) & dry) for number in range(len(self.layers)))
+        outcrops = tuple((self.rock == number) & dry for number in range(len(self.layers)))
+        if _HAULS and _HAULS[0][0] == self.cell and same_maps(_HAULS[0][1], (self.cost, *outcrops)):
+            return _HAULS[0][2]
+        found = tuple(self._haul_from(one) for one in outcrops)
+        _HAULS[:] = [(self.cell, (self.cost, *outcrops), found)]
+        return found
 
     def _haul_from(self, outcrops: Marks) -> Numbers:
         rows, columns = np.nonzero(outcrops)
@@ -380,6 +391,21 @@ class Ground:
         # A metre further in, or the edge of the map would be taken for a shore.
         return shoreline_of(sea, self.outline.buffer(-1 - margin, join_style="mitre"))
 
+    def inland(self, place: Place) -> tuple[float, float]:
+        """The way away from open water at a place near it, as a step of 1 metre. (0, 0) far from any."""
+        southward, eastward = self._away_from_water
+        cell = self.cell_at(place)
+        east, south = float(eastward[cell]), float(southward[cell])
+        length = float(np.hypot(east, south))
+        return (east / length, south / length) if length > 1e-9 else (0.0, 0.0)
+
+    @cached_property
+    def _away_from_water(self) -> tuple[Numbers, Numbers]:
+        # Water is -1 and ground 1, smoothed over some 4 cells: it rises towards the ground.
+        sides = smoothed(np.where(self.water, -1.0, 1.0), INLAND_SMOOTHING)
+        southward, eastward = np.gradient(sides)
+        return locked(np.asarray(southward, float)), locked(np.asarray(eastward, float))
+
     @cached_property
     def _centres(self) -> tuple[Numbers, Numbers]:
         return cell_centres(self.rows, self.columns, self.cell)
@@ -404,12 +430,33 @@ class Ground:
         )
         return self._change_to(after, area)
 
-    def raise_(self, area: BaseGeometry, to: float, *, wet: bool) -> "GroundChange":
+    def settle(self, bed: Numbers) -> "GroundChange":
+        """The bed under open water lies at these heights, as when silt settles or is scoured away.
+
+        The map is read only under the water, which stays where it is: a bed that would come up out of it lies
+        level with it. To make ground of that, `raise_` it after. All the water counts as the area that moved,
+        and nothing is lost or gained.
+        """
+        bed = np.asarray(bed, float)
+        if bed.shape != self.elevation.shape or not np.isfinite(bed).all():
+            raise ValueError(f"a bed is a map of {self.elevation.shape} finite heights, not {bed.shape}")
+        after = replace(
+            self,
+            elevation=np.where(self.water, np.minimum(bed, self.water_level), self.elevation),
+            from_site=False,
+        )
+        return self._change_to(after, polygons_of(shapely.intersection(self.water_outline, self.outline)))
+
+    def raise_(self, area: BaseGeometry, to: float, *, wet: bool, dry: int | None = None) -> "GroundChange":
         """The ground in an area lies at an elevation or higher, and what water was there is gone.
 
         `wet` says whether it floods from now on, as marsh does. To drain marsh, raise it with `wet=False`.
+        `dry` is the year by which wet ground will be drained, if that is known: the ground does not change by
+        itself, so whoever drains it says so, and the records of the new ground keep the year.
         Where something was laid on it, no rock is within reach and no wood stands.
         """
+        if dry is not None and not wet:
+            raise ValueError(f"ground that is dry now will not be dry by {dry}: give `dry` with `wet=True`")
         area = self._checked_on_map(area)
         if not (np.isfinite(to) and to > self.water_level):
             raise ValueError(
@@ -431,11 +478,11 @@ class Ground:
             wood=np.where(laid_on, np.minimum(self.wood, 0), self.wood),
             from_site=False,
         )
-        return self._change_to(after, area)
+        return self._change_to(after, area, dry)
 
-    def _change_to(self, after: "Ground", area: MultiPolygon) -> "GroundChange":
+    def _change_to(self, after: "Ground", area: MultiPolygon, dry: int | None = None) -> "GroundChange":
         """The change, once each feature has said what becomes of it."""
-        change = GroundChange(self, after, area)
+        change = GroundChange(self, after, area, dry)
         moved = [feature.after_move(change) for feature in self.features]
         if all(now is feature for now, feature in zip(moved, self.features, strict=True)):
             return change
@@ -454,6 +501,10 @@ class Ground:
             )
         return checked
 
+
+_HAULS: list[tuple[float, tuple[NDArray[Any], ...], tuple[Numbers, ...]]] = []
+"""The cell, the cost and the outcrops of each layer, and the hauls, of the ground whose hauls were last
+worked out."""
 
 MAPS: Mapping[str, type[np.generic]] = MappingProxyType(
     {
@@ -476,15 +527,22 @@ def along_lines(
 
     It takes up to half a second. The answer is kept outside the ground, for a move does not change it.
     """
-    easts, souths = cell_centres(rows, columns, cell)
-    places = np.asarray(shapely.points(easts, souths))
     along = np.zeros((len(lines), rows, columns))
     for number, line in enumerate(lines):
-        along[number] = shapely.line_locate_point(line, places)
+        along[number] = along_line(line, rows, columns, cell)[0]
     if len(lines) < 2:
         return locked(np.zeros((rows, columns), np.int64)), locked(along)
-    nearest = np.argmin([shapely.distance(line, places) for line in lines], axis=0)
+    nearest = np.argmin([along_line(line, rows, columns, cell)[1] for line in lines], axis=0)
     return locked(nearest), locked(along)
+
+
+@lru_cache(maxsize=32)
+def along_line(line: LineString, rows: int, columns: int, cell: float) -> tuple[Numbers, Numbers]:
+    """How far along one line, and how far from it, the middle of each cell is. Kept for each line, for when
+    one flow of several changes, as a channel that dries, the others stay as they were."""
+    easts, souths = cell_centres(rows, columns, cell)
+    places = np.asarray(shapely.points(easts, souths))
+    return locked(shapely.line_locate_point(line, places)), locked(shapely.distance(line, places))
 
 
 @dataclass(frozen=True, eq=False)
@@ -499,6 +557,8 @@ class GroundChange:
     """With its features as the move left them. A crossing may have grown wider, or be gone."""
     area: MultiPolygon
     """All that was asked for, whatever was there."""
+    dry: int | None = None
+    """The year by which what was gained will be dry enough to use, if it is marsh now and that is known."""
 
     @cached_property
     def lost(self) -> MultiPolygon:
@@ -512,5 +572,6 @@ class GroundChange:
 
     def _from(self, dry: Ground, under: Ground) -> MultiPolygon:
         """The part of the area that is water in the second ground and not in the first."""
-        water = shapely.intersection(self.area, under.water_outline, grid_size=GRID)
+        # Where the area meets the water along a line, the line is dropped: the overlay takes no mixture.
+        water = polygons_of(shapely.intersection(self.area, under.water_outline, grid_size=GRID))
         return polygons_of(shapely.difference(water, dry.water_outline, grid_size=GRID))

@@ -22,7 +22,8 @@ is missing, and that each is of its type. An object knows the line on which it w
 
 import inspect
 import math
-from collections.abc import Mapping
+import operator
+from collections.abc import Callable, Mapping
 from dataclasses import MISSING, Field, dataclass, field, fields, is_dataclass, replace
 from functools import wraps
 from types import NoneType, UnionType
@@ -35,11 +36,100 @@ from .refusals import Spot, called_from, refuse
 
 @dataclass(frozen=True, slots=True)
 class Marked:
-    """A number on its way to a parameter, with what is known of its origin. The parameter takes it out."""
+    """A number on its way to a parameter, with what is known of its origin. The parameter takes it out.
+
+    It can be reckoned with as a number, and what comes of it keeps the mark: of a guess and anything, a
+    guess; of two sources, both. So `guess(5) / (chance * serves)` is a guess, and a parameter set to it says
+    so. `float(...)` or `int(...)` gives the plain number, without the mark.
+    """
 
     value: object
     guess: bool = False
     source: str = ""
+
+    def number(self) -> float:
+        """The plain number, without its mark."""
+        if isinstance(self.value, bool) or not isinstance(self.value, int | float):
+            raise TypeError(
+                f"{self.value!r}, marked as {'a guess' if self.guess else 'from ' + repr(self.source)}, "
+                "is no single number, so it cannot be reckoned with. Reckon with plain numbers, and mark "
+                "what comes of it: guess(a * b)"
+            )
+        return self.value
+
+    def _with(self, other: object, reckon: "Callable[[Any, Any], object]") -> "Marked":
+        """What comes of this and another, with the marks of both."""
+        if isinstance(other, Marked):
+            sources = [one for one in dict.fromkeys((self.source, other.source)) if one]
+            return Marked(
+                reckon(self.number(), other.number()), self.guess or other.guess, "; ".join(sources)
+            )
+        if isinstance(other, bool) or not isinstance(other, int | float):
+            return NotImplemented
+        return Marked(reckon(self.number(), other), self.guess, self.source)
+
+    def __add__(self, other: object) -> "Marked":
+        return self._with(other, operator.add)
+
+    def __radd__(self, other: object) -> "Marked":
+        return self._with(other, lambda one, two: two + one)
+
+    def __sub__(self, other: object) -> "Marked":
+        return self._with(other, operator.sub)
+
+    def __rsub__(self, other: object) -> "Marked":
+        return self._with(other, lambda one, two: two - one)
+
+    def __mul__(self, other: object) -> "Marked":
+        return self._with(other, operator.mul)
+
+    def __rmul__(self, other: object) -> "Marked":
+        return self._with(other, lambda one, two: two * one)
+
+    def __truediv__(self, other: object) -> "Marked":
+        return self._with(other, operator.truediv)
+
+    def __rtruediv__(self, other: object) -> "Marked":
+        return self._with(other, lambda one, two: two / one)
+
+    def __pow__(self, other: object) -> "Marked":
+        return self._with(other, operator.pow)
+
+    def __rpow__(self, other: object) -> "Marked":
+        return self._with(other, lambda one, two: two**one)
+
+    def __neg__(self) -> "Marked":
+        return Marked(-self.number(), self.guess, self.source)
+
+    def __lt__(self, other: object) -> bool:
+        return self.number() < plain(other)
+
+    def __le__(self, other: object) -> bool:
+        return self.number() <= plain(other)
+
+    def __gt__(self, other: object) -> bool:
+        return self.number() > plain(other)
+
+    def __ge__(self, other: object) -> bool:
+        return self.number() >= plain(other)
+
+    def __float__(self) -> float:
+        return float(self.number())
+
+    def __int__(self) -> int:
+        return int(self.number())
+
+    def __round__(self, digits: int | None = None) -> float:
+        return round(self.number(), digits)
+
+
+def plain(number: object) -> float:
+    """A number, marked or not, without its mark."""
+    if isinstance(number, Marked):
+        return number.number()
+    if isinstance(number, bool) or not isinstance(number, int | float):
+        raise TypeError(f"{number!r} is no number")
+    return number
 
 
 def guess[Number](value: Number) -> Number:

@@ -21,47 +21,24 @@ import numpy as np
 from townkit.ground.process import Effect, Falls, Process
 from townkit.kernel.clock import Clock
 from townkit.kernel.names import not_known
-from townkit.kernel.params import Parameters, guess, param, spot_of
+from townkit.kernel.params import Parameters, spot_of
 from townkit.kernel.refusals import refuse
 from townkit.model.actors import ActorSorts
 from townkit.model.fabric import Fabric, Piece
 from townkit.model.times import refuse_twice
 
 from .build_house import BuildHouse
-
-
-class Material(Parameters):
-    """What a house is made of, and how long it lasts. A culture sets the numbers for each it has."""
-
-    name: str
-    lasts: tuple[float, float] = param(
-        guess((60.0, 110.0)), "years", "how old a house of it gets that is kept up: least and most", least=0
-    )
-    left: tuple[float, float] = param(
-        guess((10.0, 60.0)), "years", "how long it stands once nobody keeps it up: least and most", least=0
-    )
-
-    def __post_init__(self) -> None:
-        super().__post_init__()
-        for first, last in (self.lasts, self.left):
-            if first >= last:
-                raise ValueError(f"the material '{self.name}': {first} to {last} years is no span")
-
-    def still_stand(self, age: float, years_left: float) -> float:
-        """The share of its houses that still stand at this age, if they were left so many years ago."""
-        return share_beyond(age, self.lasts) * share_beyond(years_left, self.left)
-
-
-def share_beyond(years: float, bounds: tuple[float, float]) -> float:
-    """The share of what ends between two bounds that is not over after so many years."""
-    first, last = bounds
-    return min(max((last - years) / (last - first), 0), 1)
+from .found_compound import FoundCompound
+from .households import WORN_OUT
+from .materials import Material
+from .outbuildings import FillYard
+from .shops import LetShops
 
 
 class Wear(Process[Fabric]):
     """What time does to houses."""
 
-    name: str = "wear"
+    name: str = WORN_OUT
     title: str = "time"
     because: str = "Worn out"
 
@@ -92,9 +69,34 @@ class Wear(Process[Fabric]):
         return 1 - still_stand(clock.now) / before if before else 1
 
     def check_materials(self, sorts: ActorSorts) -> None:
-        """Refuses a house of a material that is not known here."""
-        known = [material.name for material in self.materials]
+        """Refuses what is built of a material that is not known here: a house, whatever a household may
+        choose from, a building in a yard, a shop, or one of a compound. One of a known name and other
+        numbers is refused too, for wear would not read them."""
+        known = {material.name: material for material in self.materials}
+        seen: set[int] = set()
         for sort, aim, stage in sorts.stages():
-            if isinstance(stage, BuildHouse) and stage.material not in known:
+            # A house is the project of more than one aim: to build it, and to build it again after a blow.
+            if id(stage) in seen:
+                continue
+            seen.add(id(stage))
+            given: list[tuple[str, Parameters, Material | None]] = []
+            if isinstance(stage, BuildHouse):
+                given += [(one.name, one, one) for one in stage.materials]
+                if stage.work_yard:
+                    given.append((stage.work_yard.material.name, stage.work_yard, stage.work_yard.material))
+            if isinstance(stage, FillYard):
+                given.append((stage.material.name, stage.material, stage.material))
+            if isinstance(stage, LetShops):
+                given += [(one.name, one, one) for one in stage.materials]
+            if isinstance(stage, FoundCompound):
+                given += [(building.material, building, None) for building in stage.buildings]
+            for name, where, material in given:
                 what = f"{sort}, the aim '{aim.name}': the material"
-                refuse(LookupError(not_known(what, stage.material, known)), spot_of(stage))
+                if name not in known:
+                    refuse(LookupError(not_known(what, name, known)), spot_of(where))
+                elif material is not None and material is not known[name]:
+                    text = (
+                        f"{what} '{name}' is another `Material` than the culture's, at "
+                        f"{spot_of(known[name])}. Make it once, and give that to the culture and each house"
+                    )
+                    refuse(ValueError(text), spot_of(where))

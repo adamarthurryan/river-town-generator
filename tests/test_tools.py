@@ -89,3 +89,24 @@ def test_chains_come_from_the_data():
     with open(towns.saved('thornmouth')) as f: t = report.Town(json.load(f), 1, sc)
     got = {l['id']: l['waited'] for l in t.events}; assert got['fire'] == [('state', 'wall.worth below 0.5', None), ('era', 'Cannon make the wall useless', 1620)] and got['market'] == [('state', 'near enough 7', None)]
     assert got['reclaim'] == [('event', 'A quay is built', 1080)] and got['quay'] == []
+
+
+# ---- towns of the new generator, as kept in tests/packs/grown/
+def kept(name):
+    with open(os.path.join(towns.ROOT, compare.NEW, name + '.json')) as f: return json.load(f)
+
+
+def test_the_kept_new_towns_are_listed(): assert sorted(t['name'] for t in compare.viewer_towns(new=True)) == sorted(f[:-5] for f in os.listdir(os.path.join(towns.ROOT, compare.NEW)) if f.endswith('.json'))
+
+
+def test_a_page_for_new_towns():
+    sc = grow.pack('rivertown'); ts = [report.Town(kept(f'rivertown-{s}'), s, sc) for s in (1, 2)]; page = report.page(ts, [], sc, 'rivertown')
+    # Since 5.1 the new towns tell their great works, as events of their pack.
+    assert 'packs/scenarios/rivertown.py' in page and 'Trade picks up' in page and ts[0].houses > 0
+    assert all(l['id'].startswith('northwest_europe.') for l in ts[0].events)
+
+
+def test_new_towns_that_differ():
+    old = kept('rivertown-1'); new = copy.deepcopy(old); assert compare.differences(old, new) == []
+    new[0]['layers'][0]['start'] += 5; new = [e for e in new if e.get('id') != max(e['id'] for e in old if e['kind'] == 'plot')]
+    lines = compare.differences(old, new); assert any('moved: Trade picks up' in l for l in lines) and any('households at the end' in l for l in lines)

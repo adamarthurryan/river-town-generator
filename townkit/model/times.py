@@ -26,10 +26,11 @@ What they may know of a town is in `Measures`, and nothing else.
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Literal, Protocol
+from typing import Any, ClassVar, Literal, Protocol
 
 import numpy as np
 
+from townkit.ground.process import Telling
 from townkit.kernel.clock import Clock
 from townkit.kernel.names import not_known
 from townkit.kernel.params import Parameters, guess, param, spot_of
@@ -139,6 +140,9 @@ class Measures:
 
     households: int
     """How many live there. Sickness spreads sooner in a large town."""
+    drawn: float = 0.0
+    """How many more households would live here because of what stands in the town, such as a market, by
+    now. Newcomers come for it (the old `attract`). It is a number, and no place."""
 
 
 @dataclass(frozen=True)
@@ -169,6 +173,23 @@ class Shift:
     """What is added to it. Below 0 it is taken away."""
     years: float | None = None
     """It gets less evenly, and is over after so many. None if it stays."""
+    lasting: float = 0.0
+    """The share of it that is never made up: what is left after `years`."""
+    smooth: bool = False
+    """It gets less slowly at first, then faster, and slowly again at the end (the old slump). Else evenly."""
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.lasting <= 1:
+            raise ValueError(f"what lasts of a shift is a share, from 0 to 1, and not {self.lasting}")
+
+    def left(self, years_since: float) -> float:
+        """How much of it is there so many years after it began: 1 at first."""
+        if self.years is None:
+            return 1.0
+        done = min(1.0, max(0.0, years_since / self.years))
+        if self.smooth:
+            done = done * done * (3 - 2 * done)
+        return 1 - (1 - self.lasting) * done
 
 
 type Blow = Toll | Newcomers | Shift
@@ -186,12 +207,24 @@ class Shock(Parameters, ABC):
     exposure: Mapping[str, float] = field(default_factory=dict[str, float])
     """For a toll: which fields of a home make it likelier that it is hit, each with its weight. A home with
     twice the score has twice the chance. Without any, all are alike."""
+    evenly: float = param(
+        0.0,
+        "as the exposure",
+        "what every home counts besides its fields, so that the least exposed are hit too (the old `taste`)",
+        least=0,
+    )
+    told: Telling | None = None
+    """How the log tells of it. Without it, it is not told. Its sentences may quote `households`: how many
+    went, or came; `before`: how many lived there before; and `percent`: the first of the second."""
+    facts: ClassVar[tuple[str, ...]] = ("households", "before", "percent")
 
     def __post_init__(self) -> None:
         super().__post_init__()
         if not all(text.strip() for text in (self.name, self.title, self.because)):
             raise ValueError(f"{type(self).__name__}: a shock needs a name, a title and a sentence")
         check_facts(self.name, self.because, ())
+        if self.told:
+            self.told.check(self.name, self.facts)
 
     def __str__(self) -> str:
         return f"the shock '{self.name}'"
@@ -221,8 +254,8 @@ class Shock(Parameters, ABC):
         return Weights(f"the exposure to {self}", self.exposure)
 
     def sentences(self) -> dict[str, str]:
-        """Every sentence that may go on a record as a reason, by its key."""
-        return {self.name: self.because}
+        """Every sentence that may go on a record as a reason, or in the log, by its key."""
+        return {self.name: self.because, **(self.told.sentences(self.name) if self.told else {})}
 
 
 # ---- The context, and how it runs
@@ -259,6 +292,15 @@ class Context(Parameters):
         "what each way in weighs that no route takes, as the weight of a route: the least and the most",
         least=0,
     )
+    overseas: tuple[float, float] = param(
+        guess((1.2, 2.4)),
+        "share",
+        "what each place overseas weighs, as `nearby` (the old site's `weight`)",
+        least=0,
+    )
+    trade: str = ""
+    """The condition that multiplies all who pass on the roads, as trade grows or fails. It swells the
+    traffic, not the roads."""
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -268,6 +310,7 @@ class Context(Parameters):
         known = [one.name for one in self.conditions]
         read = [(f"the route '{one.name}'", one, [one.condition]) for one in self.routes if one.condition]
         read += [(str(one), one, list(one.conditions)) for one in self.shocks]
+        read += [(str(self), self, [self.trade])] if self.trade else []
         for whose, one, names in read:
             for name in names:
                 if name not in known:
@@ -297,8 +340,7 @@ class Times:
         }
         for since, shift in self._shifts:
             if year >= since:
-                left = 1.0 if shift.years is None else max(0.0, 1 - (year - since) / shift.years)
-                found[shift.condition] += shift.by * left
+                found[shift.condition] += shift.by * shift.left(year - since)
         return found
 
     def told(self) -> list[tuple[int, str]]:

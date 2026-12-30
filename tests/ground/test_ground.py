@@ -108,6 +108,15 @@ def test_ground_with_no_water_is_one_region_and_water_alone_is_none() -> None:
     assert np.isinf(sea.hauls[0]).all()
 
 
+def test_ground_whose_cost_and_rock_stay_has_the_same_hauls() -> None:
+    ground = make_ground()
+    hauls = ground.hauls
+    assert make_ground().hauls is hauls
+    moved = ground.sink(box(20, 20, 60, 60), depth=1).after
+    assert moved.hauls is not hauls
+    assert not np.array_equal(moved.hauls[0], hauls[0])
+
+
 def test_ground_that_touches_only_at_a_corner_is_two_regions() -> None:
     water = np.zeros((2, 2), bool)
     water[0, 0] = water[1, 1] = True

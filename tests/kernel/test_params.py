@@ -70,6 +70,21 @@ def test_a_value_that_is_set_has_its_own_origin() -> None:
     assert parameters_of(Rain()) == parameters_of(Rain)
 
 
+def test_a_marked_number_can_be_reckoned_with_and_keeps_its_mark() -> None:
+    serves = source(115.0, "a note")
+    patience = guess(5.0) / (0.002 * serves)
+    gap, _, _ = parameters_of(Rain(gap=patience))
+    assert (round(gap.value, 3), gap.guess, gap.source) == (21.739, True, "a note")
+    both, _, _ = parameters_of(Rain(gap=serves - source(100.0, "another")))
+    assert (both.value, both.guess, both.source) == (15.0, False, "a note; another")
+    assert float(2 * guess(3.0)) == 6.0 and guess(3) < 4 and -guess(2) == guess(-2)
+
+
+def test_a_marked_tuple_cannot_be_reckoned_with() -> None:
+    with pytest.raises(TypeError, match=r"is no single number.*guess\(a \* b\)"):
+        _ = guess((2.0, 3.0)) * 2
+
+
 # ---- What is refused of a value
 
 

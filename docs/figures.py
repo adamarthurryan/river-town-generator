@@ -1,4 +1,4 @@
-"""Draws the pictures in docs/how-it-works.md from one sample town: the river town scenario, seed 2.
+"""Draws the pictures in docs/how-the-old-generator-works.md from one sample town: the river town scenario, seed 2.
    pip install matplotlib
    python docs/figures.py           writes docs/images/*.png (takes about a minute)
 The town is grown once. A few of the generator's working maps are copied out while it runs, and the town itself is drawn

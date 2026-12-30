@@ -452,7 +452,7 @@ verb = "attract"
 houses = 70
 per_year = 0.5
 
-# the coast. What is known about real harbours is in ideas/harbour-research.md
+# the coast. What is known about real harbours is in ideas/research/harbour-research.md
 [on.sea]
 uses = ["../traditions/waterside.toml"]       # merchants, fishers and shipwrights: what they look for
 

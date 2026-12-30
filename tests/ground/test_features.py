@@ -9,8 +9,8 @@ import pytest
 from shapely import LineString, Point, box
 
 from tests.ground.hand_made_ground import COLUMNS, EAST, IN_RIVER, ROWS, WEST, given, make_ground
-from townkit.ground.features import CROSSING, FLOW, SHORE, Crossing, Flow, Shore
-from townkit.ground.ground import Ground
+from townkit.ground.features import CROSSING, FLOW, LANDING, SHORE, Crossing, Flow, Landing, Shore
+from townkit.ground.ground import Ground, along_line
 from townkit.ground.maps import cell_centres
 from townkit.kernel.capabilities import Capability, Contract, check_contracts
 from townkit.kernel.clock import Clock
@@ -217,6 +217,17 @@ def test_flows_run_on_when_the_ground_moves_and_are_not_measured_again() -> None
     assert after._along_flows is ground._along_flows  # pyright: ignore[reportPrivateUsage]
 
 
+def test_when_one_flow_of_two_changes_the_other_is_not_measured_again() -> None:
+    ground = make_ground(features=(RIVER_FLOW, BROOK))
+    shorter = Flow(LineString([(20, 190), (90, 190)]))
+    after = make_ground(features=(RIVER_FLOW, shorter))
+    below = after.metres_below((42, 102), [(82, 182), (152, 142)])
+    assert below.tolist() == pytest.approx([40, 40])
+    river = along_line(RIVER_FLOW.line, ROWS, COLUMNS, ground.cell)
+    assert along_line(RIVER_FLOW.line, ROWS, COLUMNS, after.cell) is river
+    assert (after._along_flows[1][0] == river[0]).all()  # pyright: ignore[reportPrivateUsage]
+
+
 def test_without_a_flow_nothing_is_below() -> None:
     with pytest.raises(LookupError, match="this ground has no flow"):
         make_ground().metres_below(WEST, [EAST])
@@ -255,6 +266,43 @@ def test_two_waters_may_each_have_a_shore() -> None:
     # The lake is 80 metres each way, and its island is a shorter shore.
     assert ground.shoreline(lake).length == 320
     assert ground.shoreline(river).length == 198
+
+
+# ---- Landings
+
+LANDING_ON_SEA = Landing(place=(150.0, 150.0), inland=(0.0, -1.0))
+
+
+def test_the_way_inland_points_away_from_the_water() -> None:
+    ground = make_ground(**COAST)
+    east, south = ground.inland((150, 140))
+    assert (east, south) == pytest.approx((0, -1))
+    assert ground.inland((150, 10)) == (0, 0)
+
+
+def test_a_landing_keeps_to_the_edge_of_the_water() -> None:
+    ground = make_ground(**COAST, features=(SHORE_OF_SEA, LANDING_ON_SEA))
+    assert ground.provides == (SHORE, LANDING)
+    far_off = ground.sink(box(10, 100, 30, 160), depth=1).after
+    assert far_off.features_of(Landing) == (LANDING_ON_SEA,)
+    # The sea takes a bay, and the landing goes to its edge.
+    bay = ground.sink(box(100, 120, 200, 160), depth=1).after
+    [landing] = bay.features_of(Landing)
+    assert landing.place == pytest.approx((150, 120))
+    assert landing.inland == pytest.approx((0, -1), abs=0.05)
+    # Silt fills in before it, and it goes out to the new edge.
+    silted = ground.raise_(box(0, 150, 300, 170), to=3, wet=True).after
+    [landing] = silted.features_of(Landing)
+    assert landing.place == pytest.approx((150, 170))
+    dry = ground.raise_(ground.outline, to=3, wet=False).after
+    assert dry.features_of(Landing) == ()
+
+
+def test_a_landing_off_the_edge_of_the_water_is_refused() -> None:
+    with pytest.raises(ValueError, match="not on the water's edge"):
+        make_ground(**COAST, features=(Landing(place=(150.0, 100.0), inland=(0.0, -1.0)),))
+    with pytest.raises(ValueError, match="a step of 1 metre"):
+        Landing(place=(150.0, 150.0), inland=(0.0, -2.0))
 
 
 # ---- What is refused

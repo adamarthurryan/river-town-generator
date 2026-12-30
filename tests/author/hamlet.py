@@ -16,6 +16,7 @@ from townkit.author import (
     Culture,
     Dated,
     Era,
+    Farmland,
     FindHeart,
     FrontHouse,
     Growth,
@@ -27,6 +28,7 @@ from townkit.author import (
     Site,
     Strips,
     TakePlot,
+    TownName,
     Wayfarers,
     WearRoad,
     guess,
@@ -39,7 +41,7 @@ STRIPS = Strips(width=guess((7, 12)), depth=guess((28, 44)))
 
 HOME = TakePlot(
     form=STRIPS,
-    house=BuildHouse(form=FrontHouse(), material="timber", because="Built again on the same plot"),
+    house=BuildHouse(form=FrontHouse(), materials=(TIMBER,), because="Built again on the same plot"),
     needs={
         "near.heart": guess(3.2),
         "walk.heart": guess(-10.0),
@@ -62,11 +64,12 @@ def fisher(site: Site) -> Craft:
     return Craft(
         name="fisher",
         title="Fisher",
+        share=guess(0.045),
         home=TakePlot(
             form=STRIPS,
             house=BuildHouse(
                 form=FrontHouse(),
-                material="timber",
+                materials=(TIMBER,),
                 because="Built again near the boats",
                 when_new="Built for a fisher",
             ),
@@ -77,7 +80,14 @@ def fisher(site: Site) -> Craft:
 
 
 def culture(site: Site) -> Culture:
-    c = Culture(name="ford_people", materials=(TIMBER,), worn="Worn out and pulled down")
+    c = Culture(
+        name="ford_people",
+        materials=(TIMBER,),
+        worn="Worn out and pulled down",
+        # A town is named by one piece from each list. Without it, after its scenario and seed.
+        town_name=TownName(parts=(("Ash", "Elm", "Wil"), ("ford", "wade") if site.has(FLOW) else ("by",))),
+        farmland=Farmland(planted="strips", dry="Ploughed strips", wet="Water meadow"),
+    )
     c.add(
         Wayfarers(
             name="travellers",

@@ -37,11 +37,16 @@ SENSELESS = {
     'roman-grid': {'church': 'as in the river town'},
 }
 
+# The same for the new generator, by its scenarios in packs/scenarios/ (`sense.py --new`). Its fields are read when a place is chosen, and chance is what was left that day.
+SENSELESS_NEW = {}
+# Empty since the end of phase 4. The mosque and the funduq of the medina seemed no better than chance in 4.10, for a compound was set beside the few sites it had
+# laid out, which were the best by its fields already. It is now set beside every lot along the streets, as the old tool did (`sense.py`, "towns of the new generator").
 
-def senseless(scenario, rows):
-    """What the list does not say about the agents of a batch, as lines of text."""
+
+def senseless(scenario, rows, new=False):
+    """What the list does not say about the agents of a batch, as lines of text. `new`: a scenario of the new generator."""
     from sense import verdicts
-    found = verdicts(rows); listed = SENSELESS.get(scenario, {})
+    found = verdicts(rows); listed = (SENSELESS_NEW if new else SENSELESS).get(scenario, {})
     return [f'new: {a} does no better than chance' for a, v in found.items() if v == 'no' and a not in listed] + [f'listed in known.py, but {a} {"beats chance" if a in found else "has no place in these towns"}' for a in listed if found.get(a, 'yes') == 'yes']
 
 

@@ -22,10 +22,17 @@ wait has no memory, so two turns of 5 years are the same as one of 10. The earli
   would be empty. Nature and shocks have none, for nothing has passed.
 """
 
+import time
 from collections.abc import Callable, Iterable, Sequence
 from typing import Any, Protocol
 
+import numpy as np
+import shapely
+from shapely.geometry.base import BaseGeometry
+
+from townkit.ground.field import Places
 from townkit.ground.ground import Ground, GroundChange
+from townkit.ground.maps import Numbers
 from townkit.ground.process import Effect, Falls, Harm, Process
 from townkit.kernel.change import Transaction
 from townkit.kernel.clock import Clock
@@ -37,12 +44,13 @@ from townkit.kernel.world import World
 
 from .actors import Actor, ActorSorts
 from .causes import Eyes
-from .fabric import Fabric, Piece
+from .fabric import Fabric, OnFabric, Piece
 from .fields import Fields
 from .outlook import Outlook
 from .pursue import NOBODY, Watcher, go_on_with_works, pursue
 from .times import Blow, Context, Measures, Newcomers, Shift, Shock, Times, Toll, refuse_twice
 from .wants import Want, gather, want_of
+from .works import LongProject
 
 
 class Consequences(Protocol):
@@ -56,6 +64,11 @@ class Consequences(Protocol):
     @property
     def built(self) -> View[tuple[Piece, ...]]:
         """What fire and wear may know."""
+        ...
+
+    @property
+    def enclosed(self) -> View[BaseGeometry | None]:
+        """The ground inside a town wall that is closed, which a fire does not cross."""
         ...
 
     def ground_moved(
@@ -113,17 +126,21 @@ class Run:
         self._check_conditions()
         self.times = Times(world, context)
         world.set_conditions(self.times.conditions(world.year))
-        ground, fabric = world.ask.ground(Ground), self.fabric()
+        ground = world.ask.ground(Ground)
         self._states: dict[str, Any] = {
             process.name: process.begin(ground, world.rng(str(process), "begin")) for process in self.nature
         }
         for process in self.on_fabric:
+            fabric = self.fabric(process)
             self._states[process.name] = process.begin(fabric, world.rng(str(process), "begin"))
 
     def _check_conditions(self) -> None:
         known = [course.name for course in self.context.conditions]
         self.sorts.check_conditions(known)
-        exposed = self.fields.used_by(*[shock.weights for shock in self.context.shocks])
+        exposed = self.fields.used_by(
+            *[shock.weights for shock in self.context.shocks],
+            *[process.weights for process in self.on_fabric if isinstance(process, OnFabric)],
+        )
         of_fields = [
             (str(field), view) for some in (self.weighed, exposed) for field in some for view in field.reads
         ]
@@ -164,41 +181,66 @@ class Run:
 
     def turn(self) -> None:
         """All that happens at one date. This is the whole of it, and its order."""
-        world = self.world
+        world, watcher = self.world, self.watcher
         world.set_conditions(self.times.conditions(world.year))  # how the times are this year
 
+        began = time.perf_counter()
         for process in self.nature:  # nature is handed the ground, and nothing else
             for effect in self.step(process, world.ask.ground(Ground)):
                 self.carry_out(process, effect)
         for process in self.on_fabric:  # fire and wear are handed what is built, and not who lives there
-            for effect in self.step(process, self.fabric()):
+            for effect in self.step(process, self.fabric(process)):
                 self.carry_out(process, effect)
         for shock in self.context.shocks:  # the times are handed a few numbers, and no place
             for blow in self.times.strikes(world, shock, world.ask.view(self.consequences.measures)):
                 self.strike(shock, blow)
+        watcher.turned("nature, fire, wear and the times", time.perf_counter() - began)
 
+        began = time.perf_counter()
         eyes = self.look_round()  # once for all who act in this turn
-        wants = gather(eyes)
+        watcher.turned(
+            "looking round: the fields, and what is held for the turn", time.perf_counter() - began
+        )
+        wants = gather(eyes, watcher.looked)
         for want in wants:
-            self.watcher.wanted(want)
+            watcher.wanted(want)
         for want in wants:  # what they have begun goes on, the most pressing first
-            if now := want.as_it_is(eyes):
-                go_on_with_works(world, eyes, now, self.watcher)
+            if isinstance(want.aim.project, LongProject) and (now := want.as_it_is(eyes, watcher.looked)):
+                began = time.perf_counter()
+                go_on_with_works(world, eyes, now, watcher)
+                watcher.spent(now, time.perf_counter() - began)
         for want in in_time(world, wants):  # and what somebody gets round to, the earliest first
-            if now := want.as_it_is(eyes):
-                pursue(world, eyes, now, self.watcher)
+            if now := want.as_it_is(eyes, watcher.looked):
+                began = time.perf_counter()
+                pursue(world, eyes, now, watcher)
+                watcher.spent(now, time.perf_counter() - began)
 
+        began = time.perf_counter()
         for write_down in self.noted:
             write_down(world)
+        watcher.turned("written down for the saved file", time.perf_counter() - began)
 
     # ---- Its parts
 
     def look_round(self) -> Eyes:
         """The town as people find it now."""
-        return Eyes(self.world.ask, Outlook(self.world, self.weighed, also=self.sorts.reads()))
+        outlook = Outlook(self.world, self.weighed, also=self.sorts.reads())
+        return Eyes(self.world.ask, outlook, years_of(self.world.clock))
 
-    def fabric(self) -> Fabric:
-        return Fabric(self.world.ask.ground(Ground), self.world.ask.view(self.consequences.built))
+    def fabric(self, process: Process[Fabric]) -> Fabric:
+        """What is built, as it is now, with the score of each piece by what the process weighs."""
+        ask = self.world.ask
+        pieces = ask.view(self.consequences.built)
+
+        def scores() -> Numbers:
+            if not isinstance(process, OnFabric) or not process.weighs or not pieces:
+                return np.zeros(len(pieces))
+            weights = process.weights
+            middles = [piece.outline.centroid.coords[0] for piece in pieces]
+            outlook = Outlook(self.world, self.fields.used_by(weights))
+            return outlook.score(weights, Places(middles)).total
+
+        return Fabric(ask.ground(Ground), pieces, ask.view(self.consequences.enclosed), scores)
 
     def step[Sees](self, process: Process[Sees], sees: Sees) -> list[Effect]:
         """All that a process does in this turn, by its own chance and its own state. It is asked for before
@@ -210,10 +252,22 @@ class Run:
         """One act for each effect, with the process as its source."""
         by = Source(Mover.PROCESS, process.title)
         with self.world.act(by=by, why=Reason(process.name)) as tx:
+            before = {piece.id for piece in tx.ask.view(self.consequences.built)}
+            lived = tx.ask.view(self.consequences.measures).households if process.told else 0
             if isinstance(effect, GroundChange):
                 self.consequences.ground_moved(self.world, tx, effect, process)
             else:
                 self.consequences.harmed(self.world, tx, effect, process)
+            told = process.told
+            if told and (told.every_time or not self.was_told(process.name)):
+                lost = len(before - {piece.id for piece in tx.ask.view(self.consequences.built)})
+                gone = max(0, lived - tx.ask.view(self.consequences.measures).households)
+                facts = {"lost": lost, "metres": shore_moved_in(effect), "gone": gone}
+                told.tell(tx, process.name, facts, hit=lost > 0 or gone > 0)
+
+    def was_told(self, key: str) -> bool:
+        """Whether an act of this reason is in the log already."""
+        return any(act.why.key == key and act.told for act in self.world.history.log)
 
     def strike(self, shock: Shock, blow: Blow) -> None:
         """A shift of the conditions holds from now on. The rest is an act, with the times as its source."""
@@ -225,10 +279,33 @@ class Run:
         # Where the homes are, how crowded it is: as things are now, and not as people find them later.
         outlook = Outlook(world, self.fields.used_by(shock.weights) if isinstance(blow, Toll) else Fields([]))
         with world.act(by=Source(Mover.TIMES, shock.title), why=Reason(shock.name)) as tx:
+            before = tx.ask.view(self.consequences.measures).households
             if isinstance(blow, Toll):
                 self.consequences.struck(world, tx, blow, shock, outlook)
             else:
                 self.consequences.came(world, tx, blow)
+            told = shock.told
+            if told and (told.every_time or not self.was_told(shock.name)):
+                households = abs(tx.ask.view(self.consequences.measures).households - before)
+                facts = {
+                    "households": households,
+                    "before": before,
+                    "percent": round(100 * households / max(1, before)),
+                }
+                told.tell(tx, shock.name, facts, hit=households > 0)
+
+
+# ---- What is told
+
+
+def shore_moved_in(effect: Effect) -> float:
+    """How far the shore lies further in, in metres, where a move of the ground took land: the furthest any
+    corner of what was lost lies from the water before. Nothing, for any other effect."""
+    if not isinstance(effect, GroundChange) or effect.lost.is_empty:
+        return 0.0
+    water = effect.before.water_outline
+    corners = shapely.points(shapely.get_coordinates(effect.lost.boundary))
+    return round(float(shapely.distance(water, corners).max()))
 
 
 # ---- When somebody gets round to it

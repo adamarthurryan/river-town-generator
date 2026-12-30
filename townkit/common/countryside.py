@@ -4,13 +4,14 @@
 
 Nobody in the world weighs this. It is worked out when a town is saved, from the wood that was there, the
 places that were built on, and how many homes there were in each year. The larger the town, the further its
-fields reach. What is planted there is for the culture to say, and is not in these rows.
+fields reach. What is planted there is for the culture to say (`Farmland`), and is not in these rows.
 
 The same town always gives the same country.
 """
 
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 import numpy as np
 import shapely
@@ -24,8 +25,9 @@ from townkit.ground.maps import Numbers
 from townkit.ground.shapes import polygons_of
 from townkit.kernel.chance import Chance
 from townkit.kernel.export import Row
-from townkit.kernel.params import Parameters, guess, param
+from townkit.kernel.params import Parameters, guess, param, spot_of
 from townkit.kernel.records import Record, coordinates
+from townkit.kernel.refusals import refuse
 from townkit.kernel.world import World
 
 from .kinds import Compound, Hall, Heart, LostGround, Market, Plot, Road, Wall
@@ -60,6 +62,32 @@ class Strip:
     start: int
     end: int | None
     ground: BaseGeometry
+
+
+class Farmland(Parameters):
+    """What a people grow round their town, as a reader is told it. Nobody in the town weighs it.
+
+    Farmland(planted="strips", dry="Ploughed strips", wet="Water meadow")
+    Farmland(planted="trees", dry="Olive grove", wet="Irrigated garden")
+    """
+
+    planted: Literal["strips", "trees"]
+    """How the viewer draws a field: as plain ground, or with trees in rows."""
+    dry: str
+    """What a field on dry ground is called."""
+    wet: str
+    """What a field on ground that floods is called."""
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        for name, title in (("dry", self.dry), ("wet", self.wet)):
+            if not title.strip():
+                text = f"Farmland: `{name}` says what such a field is called, and is empty"
+                refuse(ValueError(text), spot_of(self))
+
+    def row(self) -> Row:
+        """For the meta of the saved file, beside the climate."""
+        return {"fields": self.planted, "dry_title": self.dry, "wet_title": self.wet}
 
 
 class Countryside(Parameters):
