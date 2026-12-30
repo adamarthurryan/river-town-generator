@@ -1,7 +1,7 @@
 # How the town generator works
 
 A guide for a programmer who is new to the code. It explains the new generator, in `townkit/` and `packs/`: how
-it is built, why, and how to change it. Read it before you change code.
+it is built, why, and how to change it. Read it before you change code. For a first look, read the [three-page overview](overview.md).
 
 The old generator, in `rivertown/`, has [a guide of its own](how-the-old-generator-works.md), and one short
 section here ([section 14](#14-the-old-generator)). What a pack may write, word by word, is printed by
