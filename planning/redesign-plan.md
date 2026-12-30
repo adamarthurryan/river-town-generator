@@ -1,5 +1,7 @@
 # The redesign: plan of work
 
+**On hold before phase 6 (row 399, Dec 30, 2026)**, until the user has read `planning/fresh-start/`.
+
 Dec 30, 2026. **Approved by the user; under way. Phases 1 to 5 and 5b are done, and the review of phases 4, 5 and 5b is held (rows 394 to 398). Next is phase 6.** How each task was done is in `planning/build-log/`. This plan takes the place of `docs/redesign/6-getting-there.md`.
 
 ## Handoff notes for phase 6
