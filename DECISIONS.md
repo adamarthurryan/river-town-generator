@@ -6,7 +6,7 @@ On Jan 1, 2027 the user threw out all code and began a clean redesign (row 399).
 
 | # | Date | Who | Decision | Why |
 | --- | --- | --- | --- | --- |
-| 49 | 2026-12-26 | user | Nothing has to happen to a town: not a hall, a market, a bridge, a wall, a fire or the wall coming down | Variety in generated towns is desirable |
+| 49 | 2026-12-26 | user | Nothing in particular has to happen to a map: no feature and no happening is guaranteed. The kind of map, such as a town, is a layer on top of this; in a town, that means not a hall, a market, a bridge, a wall or a fire. Reworded by the user on 2027-01-01, from towns to maps | Variety within maps is what is looked for |
 | 79 | 2026-12-26 | user | The step 8 courtyard culture is modelled on a real one, researched and cited | More instructive than an invented one |
 | 176 | 2026-12-27 | user | Clear, flexible code comes before speed: only clean-ups that keep it as simple are taken, and larger speed-ups are not planned | The generator will keep growing and changing, and no big gain is in sight |
 | 178 | 2026-12-27 | user | The caravan city gets a Central Asian culture of its own, researched first, not the Maghreb culture with changes | A people should be modelled on its own sources |
