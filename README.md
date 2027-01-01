@@ -9,6 +9,7 @@ An idea for a generator that grows a town over centuries, as a stack of dated ma
 | Path | What |
 | --- | --- |
 | [DECISIONS.md](DECISIONS.md) | What the project is and what towns should be like, with who decided and why |
+| [discussion/](discussion/README.md) | Points about the new design that are raised but not yet decided |
 | [ideas/settlement-generator.md](ideas/settlement-generator.md) | The idea: a world made of maps, redrawn by history |
 | [ideas/dungeon-generator.md](ideas/dungeon-generator.md) | The underground idea it grew from |
 | [ideas/more-cultures-and-sites.md](ideas/more-cultures-and-sites.md) | Cultures, sites and scenarios worth growing, and what each would ask of a generator |

@@ -13,6 +13,7 @@ Everything removed is in git, at commit `7c23839`. Look there only when asked, o
 | Path | What |
 | --- | --- |
 | `DECISIONS.md` | Decisions about what the project is and what towns should be like. Read them all. Rows on code and architecture were removed |
+| `discussion/` | Points about the new design that the user has raised but not decided. They bind nobody yet. When the user thinks aloud about the new architecture, it goes here, not in `DECISIONS.md` |
 | `ideas/` | The concept (`settlement-generator.md`, `dungeon-generator.md`), where it could go, and `backlog.md` |
 | `ideas/research/` | Research notes on cultures and sites, with sources marked by how good they are |
 | `planning/` | Notes on the concept: what makes a good town, and cause and effect |
