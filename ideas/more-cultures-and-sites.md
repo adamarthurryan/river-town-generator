@@ -8,8 +8,6 @@ The generator has three cultures (northwest Europe, the Maghreb, Rome) and two s
 
 **Research so far:** `research/greek-research.md`, `research/egypt-research.md` (ancient and Ptolemaic), `research/oasis-caravan-research.md` and `research/central-asia-research.md`. This list was written before them. Where they disagree with it, the notes are right, and the corrections are marked **Found** below. Aztec, Maya, the mountain village and the city core are not researched.
 
-**Planned:** the oasis and the caravan city, with a Central Asian culture, in `planning/sprint-1c-caravan-city.md`.
-
 All four cultures bring something the generator can't yet do. That matters more than the period, because each one is a reason to build a mechanism that later cultures can reuse.
 
 | Culture | What it adds to the generator |
@@ -58,7 +56,7 @@ These are two different problems and are better treated as two cultures.
 
 ## Sites these need
 
-The table in `ideas/generalizing-the-generator.md` already lists site kinds. These are the ones the cultures above would use, in order of how many cultures share them.
+These are the ones the cultures above would use, in order of how many cultures share them.
 
 | Site | Cultures that use it | Notes |
 | --- | --- | --- |

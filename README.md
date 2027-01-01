@@ -11,15 +11,10 @@ An idea for a generator that grows a town over centuries, as a stack of dated ma
 | [DECISIONS.md](DECISIONS.md) | What the project is and what towns should be like, with who decided and why |
 | [ideas/settlement-generator.md](ideas/settlement-generator.md) | The idea: a world made of maps, redrawn by history |
 | [ideas/dungeon-generator.md](ideas/dungeon-generator.md) | The underground idea it grew from |
-| [ideas/generalizing-the-generator.md](ideas/generalizing-the-generator.md) | More agents, other cultures and periods, other terrain and resources |
 | [ideas/more-cultures-and-sites.md](ideas/more-cultures-and-sites.md) | Cultures, sites and scenarios worth growing, and what each would ask of a generator |
-| [ideas/underground-and-the-redesign.md](ideas/underground-and-the-redesign.md) | Joining what is built above ground with what is dug below |
 | [ideas/backlog.md](ideas/backlog.md) | Later ideas: better stories, land that changes, more flexible towns |
 | [planning/what-makes-a-good-town.md](planning/what-makes-a-good-town.md) | Sense, story and variety, and how to tell whether towns have them |
 | [planning/cause-and-effect.md](planning/cause-and-effect.md) | Nature and trade do not steer; towns may fail |
-| [planning/parts-and-interfaces.md](planning/parts-and-interfaces.md) | A town as a site, a culture and a context, and what each may know of the others |
-| [planning/sprint-1b-livelihoods.md](planning/sprint-1b-livelihoods.md) | What a town lives on: growth, loss and rebuilding from causes |
-| [planning/sprint-1c-caravan-city.md](planning/sprint-1c-caravan-city.md) | An oasis, the Silk Road and a caravan city, with figures from the research |
 
 These notes were written beside the old code. Where they name its files, verbs, sprints or phases, read that as history; the ideas stand without it.
 

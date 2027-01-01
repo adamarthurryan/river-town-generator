@@ -20,7 +20,7 @@ From the trial in `planning/what-makes-a-good-town.md`: most events are separate
 
 ## More flexible towns
 
-- **What is under a town.** Quarries, wells, cellars, crypts and sinking ground, and whether the redesigned architecture could carry the dungeon: [underground-and-the-redesign.md](underground-and-the-redesign.md).
+- **What is under a town.** Quarries, wells, cellars, crypts and sinking ground, and a join with the [dungeon idea](dungeon-generator.md).
 - **Two centres.** A Greek town has an agora and an acropolis; Alexandria had its harbour and its palaces. Today a town has one `heart`, and every household walks to it. Roles (sprint 1a, done) allow several features of one kind, but not two places that people walk to.
 - **Plot forms that vary across the map.** Needed for a Greek grid beside an Egyptian town, or walls between quarters. Today the plot form belongs to the whole town at one time.
 - **Grids fitted to a slope.** At Priene the grid was not turned: cross streets became stairs and the ground was terraced. That needs steps as a kind of street, and terraces.
@@ -28,25 +28,3 @@ From the trial in `planning/what-makes-a-good-town.md`: most events are separate
 - **A town that moves.** After 1220 Samarkand and Merv were rebuilt beside their old sites. `succeed` lets a new people choose a new centre, so the pieces are partly there.
 - **Institutions that grow in place.** Egyptian temples added courts along one axis for centuries. Today a compound is built once.
 - **Water that is used up.** Shares in an oasis channel were property, sold and inherited, apart from land. No source ties them to where people built, so this would be for story, not for the plan.
-
-## Known faults
-
-From the handovers of sprint 1a. The towns they are in are listed in `tests/known.py`.
-
-- **Streets with no gate** (`gate`). A wall opens no gate within 45 m of another, so the second street is walled up, though people still use it. Millcaster, Marsa as-Sarw, Ras al-Qasab, Stancester.
-- **Houses with no way out** (`emptied`, `rerouted`, `abandoned`). A street that nobody lives on is given up, also where people further along have no other way out. The same happens when travellers find another way. Stancester, Millcaster, Aldcaster, Ras al-Qasab.
-- **A lost bridge is not built again**, and the trade it drew is not taken back. Sprint 1b may answer this with its reasons to rebuild.
-- **Streets through water after a planned wall.** If `wall_grid` builds a gate on a street that was lost, travellers may be led through the water to it.
-- **Texts that speak of what a town never had.** A hamlet on a coast is asked to "Click the quay", and the storm's words speak of a quay too. The closing question of a scenario needs a second one for a small town, or a condition.
-- **Two events called `decline`**, in the context `roman-west` and the site `harbour`. Romans on a coast are refused until one is renamed.
-- **People who come later answer for older things.** Such as whether an old plot is too wide (task 3, the table in its handover).
-- **A shut road still counts as busy** for `market_street`, which asks for the traffic of the first years.
-- **Agents that do no better than chance** at one of their strong needs: churches, and the great mosque and the bathhouses of the medina, among others (`SENSELESS` in `tests/known.py`).
-- **A town that empties can go on growing.** `dwindle` takes the households of its day, but what is still to come by `[growth]` comes all the same. Sprint 1b takes `dwindle` out.
-
-## Checking and tools
-
-- **Keys the loader does not check.** `docs/scenario-format.md`, section 3, marks the tables: the top of a scenario, `[map]`, `[growth]` but for `max_houses`, `[rock]`, the values of `[materials.*]`, extra lists in `[names]` and their length, and `when`, `yard`, `buys`, `facing`, `sway`, `scale` and `buildings` of a public building. A misspelt optional key there is passed over without a word. The guide's list of these keys comes from the scenario files, so a check would give it a better source too.
-
-- A page that opens each viewer town and reports errors in the browser.
-- Timing in the generator, and three small clean-ups that save time: `planning/sprint-testing-and-speed.md`, tasks 8 and 9.

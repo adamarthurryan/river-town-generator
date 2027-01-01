@@ -1,6 +1,6 @@
 # Cause and effect: towns that can fail
 
-Dec 27, 2026. A design note. Built on Dec 28 (sprint 1a, task 11): nature stops choosing, and a town that fails is kept. All the rest is for sprint 1b.
+Dec 27, 2026. A note on the concept. It was written beside the old code and still names some of its words.
 
 ## The rule
 
@@ -8,29 +8,6 @@ Things happen for their own reasons, and the town lives with the result. Nothing
 
 - **From outside** (nature, trade, rule): it happens when its own causes say so, whether or not anyone is there to suffer.
 - **From inside** (building, moving, leaving): people do it because of the state of the town, not because of the year.
-
-## Where the code steers
-
-**Done:**
-
-| Where | What it did | Now |
-| --- | --- | --- |
-| `bites` in `shore.py` | The sea looked for the stretch with most houses, at least five; it spared the heart, the market and the hall, and never broke a wall into pieces | The land draws a stretch anywhere along its shore, likelier where it is low and open to the sea, whatever stands there (`Harbour.weak_shore`) |
-| `houses` on `drowning`, `storm`, `earthquake` | Disaster waited until the town was big enough to hurt | It strikes when it strikes. If the town lost nothing, the log says so |
-| `[checks] houses = 150` | A town that ended small was rejected | It is kept. `generate.py --at-least N` asks for a size |
-
-**To do:**
-
-| Where | What it does | After |
-| --- | --- | --- |
-| `houses` = 80 on `plague`, 100 on `fire` | Disaster waits until the town is big enough to hurt | A crowded town may well be likelier to suffer, but as a chance that rises, not a door that opens |
-| `damage` | Fire, storm and earthquake destroy only houses. Churches, mosques, the hall, the market and the wall are never touched; for fire the reason given is "stone walls and an open yard" | Each asks what a thing is made of and where it stands. A timber church burns |
-| Compounds in general | They never wear out. Only the sea, or a town emptying, ends one | They need upkeep, and someone to pay for it |
-| `T.ruins` | After a fire, storm or earthquake every lived-in house is rebuilt in the end, by its owner. Nobody gives up | Some can't pay, and leave or sell |
-| `Town.events` | Each event happens once at most, and one event a turn. No town burns twice, and nothing strikes while another thing is striking | Natural events may come again. Two in one turn are allowed |
-| `[growth]` | Size follows one curve over the years, whatever happens | Size follows what the town lives on |
-| `attract` | A market adds up to 80 households for good. Lose the market and they stay | They stay only while the market does |
-| `dwindle` | An event decrees that a town empties, and how far | Emptying is a result |
 
 ## What happens if the market or the hall is destroyed?
 
@@ -113,8 +90,3 @@ Two things are kept apart, which `Reject` used to mix (built):
 - **Everyone dies, or nobody.** Losses that feed themselves tip easily. The livelihoods' numbers have to be tried on batches of seeds, and will be guesses.
 - **Duller towns.** The steering was put there to make good towns. Compare reports before and after. If towns get duller, look for a missing cause and do not put the steering back.
 - **No records of how many towns failed** have been looked up. A short research note on deserted and shrunken towns is the first task of sprint 1b.
-
-## Order of work
-
-1. **With sprint 1a, task 11 (done):** the sea and the other natural events stop choosing. A lost market or hall counts as lost. The generator's failures and the town's are told apart.
-2. **Livelihoods, rebuilding, and disasters by cause:** `sprint-1b-livelihoods.md`, before the caravan city, which is meant to rise and fall with its roads.
