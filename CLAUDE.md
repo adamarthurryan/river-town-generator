@@ -17,7 +17,7 @@ Everything removed is in git, at commit `7c23839`. Look there only when asked, o
 | `ideas/research/` | Research notes on cultures and sites, with sources marked by how good they are |
 | `planning/` | Notes on the concept: what makes a good town, and cause and effect |
 
-The notes in `ideas/` and `planning/` were written beside the old code and have been reworded to stand without it. The research notes are as they were: each still has a section on what the old generator made of the research, and names its files. Read that as history.
+The notes in `ideas/` and `planning/` were written beside the old code and have been reworded to stand without it.
 
 ## Principles
 

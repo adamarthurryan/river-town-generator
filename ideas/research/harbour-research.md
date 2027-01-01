@@ -1,10 +1,10 @@
-# Two harbours: what the scenarios are built on
+# Two harbours: what is known
 
 Dec 27, 2026
 
 ## The idea in brief
 
-`scenarios/harbour.toml` puts the people of the river town on a coast, and `scenarios/medina-harbour.toml` does the same with the people of the medina. Both towns are invented. This note says what is known about real harbours of the two kinds, and what the generator makes of it.
+This note says what is known about real harbours of two kinds: those of north-west Europe and those of the Maghreb.
 
 **How far to trust this note.** Wikipedia articles marked † were opened, and the passages on the harbour read. Every other source was seen only as a search extract. No book or article was read in full. Each point is marked:
 
@@ -50,19 +50,3 @@ Dec 27, 2026
 | Christian merchants lodged in funduqs of their own nation, watched and taxed by officials | Documented | Olivia Remie Constable, [*Housing the Stranger in the Mediterranean World*](https://www.cambridge.org/core/product/identifier/CBO9780511496264A011/type/BOOK_PART) (extract) |
 | How far those funduqs stood from the sea gate | Not found | |
 | New ground won from the sea in front of a Maghreb town before 1800 | Not found | |
-
-## What the scenarios make of it
-
-| In the scenarios | Built on | Guessed |
-| --- | --- | --- |
-| Ships land where the bay gives shelter and deep water is near; the town starts there | Béjaïa's bay | The weights |
-| In the north-west, a second quay 32 to 46 m further out, with plots on the ground behind it, in some towns between about 1190 and 1500 | London, Lynn, Bergen, Newcastle | One step where real towns took several; the odds |
-| No such ground in the Maghreb | Nothing was found, which is no proof that it did not happen | |
-| A wall along the shore with a sea gate, and nobody building on the quay | Béjaïa, Algiers | The empty quay |
-| One customs house, one arsenal of two halls, funduqs for foreigners near the landing | Tunis, Mahdia, Constable | Their dates, and the distances |
-| Silting raises the seabed 3 to 6.5 m over 120 to 220 years in half the histories. Trade falls as deep water moves off, and a new quay may follow it | The Zwin, Winchelsea, Rye | The speed and the odds |
-| A storm wrecks low houses near the shore, in up to three towns in four | Winchelsea, New Romney, Dunwich | The odds and the damage |
-| In a few towns the sea takes a strip of shore 150 to 280 m long and up to about 65 m deep for good, with its streets and houses. Never the heart of the town | Dunwich | The odds, the size, and one great loss where Dunwich had many |
-| Merchants buy plots near the landing from poorer households | Nothing was looked up for this | That it happened, and the price |
-
-**Left out:** tides, currents and drifting shingle, ships, piers and moles, basins inside the walls, harbour chains, raids from the sea, and a river mouth. The names of places overseas are invented, and the Arabic words in them (*marsa*, anchorage; *burj*, tower; *ras*, headland) were not checked.

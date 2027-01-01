@@ -16,7 +16,7 @@ An idea for a generator that grows a town over centuries, as a stack of dated ma
 | [planning/what-makes-a-good-town.md](planning/what-makes-a-good-town.md) | Sense, story and variety, and how to tell whether towns have them |
 | [planning/cause-and-effect.md](planning/cause-and-effect.md) | Nature and trade do not steer; towns may fail |
 
-These notes were written beside the old code and have been reworded to stand without it. The research notes are as they were: each still has a section on what the old generator made of the research, and names its files.
+These notes were written beside the old code and have been reworded to stand without it.
 
 ## Research
 

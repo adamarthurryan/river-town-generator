@@ -4,7 +4,7 @@ Dec 27, 2026
 
 ## The idea in brief
 
-A culture file, `scenarios/cultures/transoxiana.toml`, could grow an invented town on the rules of the old towns between the Amu Darya and the Syr Darya and their neighbours: Bukhara, Samarkand, Khiva, Merv and Kashgar, with Panjikent for the town before Islam. This note says what is known about them, from which sources, and what a culture file could take from it.
+This note is about the old towns between the Amu Darya and the Syr Darya and their neighbours: Bukhara, Samarkand, Khiva, Merv and Kashgar, with Panjikent for the town before Islam. It says what is known about them, and from which sources.
 
 These towns look like the Maghreb medina at first sight: courtyard houses, blind walls to the lane, dead ends, a mosque for each neighbourhood. The differences are in the unit that holds the town together. In Bukhara that unit was the quarter, built along one street with its lanes and dead ends, with one mosque and often one pool. The town grew by adding quarters and splitting large ones. The towns also moved: a whole city could be rebuilt on a new site next to the old one, as Samarkand and Merv were.
 
@@ -135,7 +135,7 @@ The source is Sukhareva's [*Квартальная община позднефе
 
 ## Like the Maghreb medina, and unlike it
 
-| Point | Maghreb culture now | Transoxiana | Status |
+| Point | Maghreb medina | Transoxiana | Status |
 | --- | --- | --- | --- |
 | Courtyard houses, blind walls, bent entrance | Yes | Yes, often two courts (outer for guests, inner for family) | Documented |
 | Unit of the town | The dead end, owned by its households | The quarter: one street with its lanes and dead ends, one mosque, often one pool. About 50 houses (40 to 70) | Documented |
@@ -151,23 +151,6 @@ The source is Sukhareva's [*Квартальная община позднефе
 | Colleges | Not modelled | Very many madrasas: about one to 110 houses in 1848 | Documented; ratio ours |
 | Materials | Earth, rubble stone, brick | Mud brick and pakhsa on timber frames for houses; fired brick for monuments; almost no stone | Documented |
 | Town form over time | One town that grows | A town may be rebuilt next to the old one after a disaster (Samarkand, Merv) | Documented |
-
-## What a culture file could take from this
-
-| Research | In a culture file |
-| --- | --- |
-| A quarter is a street with its lanes and dead ends; boundaries run along back walls | Quarters as the unit of growth. A new quarter starts with a street off an existing one, a mosque and perhaps a pool |
-| About 50 houses a quarter, most 20 to 120 | One mosque for each 50 households, as the quarter's founding building |
-| A second mosque, built by a rich resident, splits a quarter | When a quarter passes about 100 to 150 households, a second mosque can be built and a new quarter named after it |
-| Pools fed by aryks, one for one or several quarters | A pool beside about half the quarter mosques, placed on a canal; quarters weigh nearness to water |
-| Gates on quarter streets | A gate where a quarter street meets a main street, now and then |
-| Domed crossings, bazaar streets | The suq event becomes a bazaar street from a gate to the centre, with a domed building where two such streets cross |
-| Caravanserais among the bazaars; some for one people | One caravanserai to about 290 households, near the bazaar. A foreign merchant group (Indians, Afghans) may take one |
-| Many madrasas, few baths | A madrasa to about 110 households, a bath to about 700 |
-| Citadel, shahristan, rabad | The town starts as a walled shahristan beside a citadel; houses beyond the wall make the rabad, which a later wall may enclose |
-| Mud brick, pakhsa, fired brick for monuments | Materials: earth (pakhsa, mud brick) for houses, fired brick for mosques, madrasas, domes and baths |
-| A Jewish quarter set apart about 1600, divided by synagogues | A second people with its own quarters, possibly with a rule that confines it from a set date |
-| Moving after 1220 | An event: a sack that leaves the old site empty and starts a new town beside it |
 
 ## What it simplifies or leaves out
 

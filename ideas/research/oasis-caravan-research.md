@@ -1,10 +1,10 @@
-# Oases and caravans: what the oasis site and the trade contexts are built on
+# Oases and caravans: what is known
 
 Dec 27, 2026
 
 ## The idea in brief
 
-The sprint plans an oasis site (`scenarios/sites/oasis.toml`, with an `Oasis` kind in `rivertown/land.py`), a Silk Road context (`scenarios/contexts/silk-road.toml`) and perhaps a trans-Saharan one. The site will carry two scenarios: a Central Asian caravan city and a Saharan ksar. This note says what is known about how oases got and shared their water, how much ground and how many people a flow kept, where the old town stood, what went wrong, and when the caravan roads were busy. Town form in Central Asia (quarters, houses, bazaars) is left to `ideas/research/central-asia-research.md`.
+This note says what is known about how oases got and shared their water, how much ground and how many people a flow kept, where the old town stood, what went wrong, and when the caravan roads were busy. Town form in Central Asia (quarters, houses, bazaars) is left to `ideas/research/central-asia-research.md`.
 
 An oasis is a town on a budget. Its water comes out at one point, or a few, at a steady rate, and that rate sets how many gardens and people the place can hold. The town grows up to that ceiling, and the ceiling can fall.
 
@@ -194,22 +194,3 @@ For comparison, the medina note gives one funduq to about 190 houses at Fez arou
 | 1890s; 1960s | Railways to the coast; new borders cut the north–south roads | Documented | Trans-Saharan trade † |
 
 Routes with their oases: Gao, Ghat, Ghadames, Tripoli; Taghaza (salt) to Sijilmasa; Tripoli by Murzuk and Bilma to Lake Chad, the shortest; the Forty Days Road by Kharga to Asyut (Trans-Saharan trade †, [Kharga Oasis](https://en.wikipedia.org/wiki/Kharga_Oasis) †). Ibn Battuta put an average caravan at 1,000 camels, and some at 12,000 (Trans-Saharan trade †). *Documented.* How much went each way: *not found.* The Touat and Ouargla are not in the article; their part in the trade rests on extracts only.
-
-## What the site and contexts could take from it
-
-| In the site or context | Built on | Guessed |
-| --- | --- | --- |
-| Water comes out at the foot of higher ground, from one or two qanat lines or springs, and runs downhill in open channels | Qanat, the khettara review | Two lines, not one or ten |
-| A flow in L/s sets the gardens: about 1 to 2 ha of palms per L/s. A village has 10 to 15 L/s, a town of 10,000 a few hundred | FAO figures, the Iranian averages, Ouled Saïd | The link from hectares to households |
-| Gardens lie below the outlet and over the last stretch of the tunnel; the town stands at the outlet or on a rise beside the gardens, with the best houses at the top of the water | Iranian qanat towns, Ghardaïa, Shali, Timimoun | That agents avoid the gardens; no source gives this motive |
-| A walled ksar of joined houses, with covered lanes, for the Saharan scenario | Ghadames, the ksar article | Covered lanes anywhere but Ghadames |
-| The flow falls slowly, over decades, in some histories, and the outer gardens die first | Lower reaches lose flow first; El Meghier, Garamantes, Loulan | The odds, and the speed before pumping |
-| War breaks the channels: a sack can end the town (Merv) | Merv 1221 and 1789, Mongols in Iran | The odds |
-| A flash flood down a dry wadi wrecks low houses, rarely | Ghardaïa 2008, Shali 1926 | The frequency: no flood series was found |
-| Sand creeps in on one side where gardens are given up | Dunhuang, Mhamid | The speed: the figures seen are weak or disputed |
-| Caravanserais: in the centre near the bazaar in town, and on the road outside; more of them when trade is busy | The caravanserai article, Bukhara's counts, Safavid building | Their place at the gates, their size, the ratio to trade |
-| Silk Road layers: Han opening (about 100 BCE), Sogdian peak (500 to 750), break after 755, Samanid revival (819 to 999), Mongol sack (1220), Mongol peace (about 1250 to 1340), collapse with plague and war (1340s), Timurid revival (1370 onwards), narrowing east under the Ming (1465), sea routes and decline (1500 onwards), Merv's end (1789) | The Silk Road table | How busy each period was, as a number |
-| Route weights for a Central Asian oasis: east and west strong, north (steppe) minor, south (India) minor except at Khotan | Khotan, Suyab and Talas | All the numbers |
-| Trans-Saharan layers: opening in the 8th century, Almoravid peak (1050 to 1150), Mali and Songhai (1325 to 1591), the blow of 1591, slow decline with a trickle to the 19th century, end in the 1960s | The trans-Saharan table | How busy each period was |
-
-**Left out:** water rights as things households own, buy and inherit. They were real and active (Marouf, Figuig, Oman), but nothing seen ties them to where houses were built. Also left out: the work of digging and cleaning, tunnels under the town, summer houses in the gardens, the slave trade, salt mining, nomads and their raids, and modern pumping, which causes most of the documented failures and lies outside the generator's centuries.
