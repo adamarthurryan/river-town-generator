@@ -2,7 +2,7 @@
 
 Decisions about what the project is and what its maps should be like. One row each, oldest first. Who: **user** or **coordinator**.
 
-On Jan 1, 2027 the user threw out all code and began a clean redesign (row 399). The user then went through this file row by row. Rows about the old code, its architecture, how it modelled a town and how it was tuned were discarded. The rows that stay keep their numbers; most were reworded by the user that day, many from towns to maps, and say so. The file before this is in git, at commit `7c23839`.
+On Jan 1, 2027 the user threw out all code and began a clean redesign. The user then went through this file row by row. Rows about the old code, its architecture, how it modelled a town and how it was tuned were discarded. The rows that stay keep their numbers; most were reworded by the user that day, many from towns to maps, and say so. The file before this is in git, at commit `7c23839`.
 
 Points about the new design that are raised but not yet decided are in `discussion/`.
 
@@ -15,4 +15,3 @@ Points about the new design that are raised but not yet decided are in `discussi
 | 184 | 2026-12-27 | user | It is interesting when a map makes sense and tells a story, or several. It is interesting when its history can be read in it. But that is emergent behaviour, not tuned for. Reworded by the user on 2027-01-01 | What matters most is sense and story |
 | 194 | 2026-12-27 | user | Model cause and effect, rather than steering a map's history to fit a narrative. Reworded by the user on 2027-01-01 | What is done about what happens is the story |
 | 195 | 2026-12-27 | user | A place may fail; a small or deserted end is a valid history. Reworded by the user on 2027-01-01, from towns to places | There is no reason in advance to rule it out |
-| 399 | 2027-01-01 | user | A clean redesign. All code, front end and back end, is thrown out, with every decision about code, implementation and architecture. The research on cultures and building, the notes on the concept, and decisions that are not about code are kept | The ideas are worth pursuing, but the architecture was not right from the ground up |

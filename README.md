@@ -2,7 +2,7 @@
 
 An idea for a generator of maps with a history. A place is grown over time: things happen for their own reasons, people respond to what is left, and the map is what that history leaves behind. A town is one kind of map, and was the first one tried.
 
-**There is no code here now.** A first generator, and a second begun beside it, were thrown out on Jan 1, 2027 to start the design again from nothing (row 399 of [DECISIONS.md](DECISIONS.md)). What is kept is the research, the notes on the concept, and the decisions that are not about code. The old code, its viewer, its data files and its documents are in git, at commit `7c23839`.
+**There is no code here now.** A first generator, and a second begun beside it, were thrown out on Jan 1, 2027 to start the design again from nothing. What is kept is the research, the notes on the concept, and the decisions that are not about code. The old code, its viewer, its data files and its documents are in git, at commit `7c23839`.
 
 ## What is here
 

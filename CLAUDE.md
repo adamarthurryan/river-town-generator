@@ -4,7 +4,7 @@ An idea for a generator of maps with a history: places that are grown over time,
 
 ## State and direction (Jan 1, 2027)
 
-**There is no code.** The user threw out both generators, the viewer, the tests, the data files and every document about them, to design the project again from nothing (`DECISIONS.md`, row 399). No architecture, language, data format or plan of work is decided, and neither is how a map or a town is modelled (its parts, actors, turns or records). Do not bring the old ones back by habit: the old design is not a starting point unless the user says so.
+**There is no code.** The user threw out both generators, the viewer, the tests, the data files and every document about them, to design the project again from nothing. No architecture, language, data format or plan of work is decided, and neither is how a map or a town is modelled (its parts, actors, turns or records). Do not bring the old ones back by habit: the old design is not a starting point unless the user says so.
 
 Everything removed is in git, at commit `7c23839`. Look there only when asked, or to recover a fact about a culture that was written into a data file and not into a research note.
 
@@ -12,7 +12,7 @@ Everything removed is in git, at commit `7c23839`. Look there only when asked, o
 
 | Path | What |
 | --- | --- |
-| `DECISIONS.md` | Decisions about what the project is and what its maps should be like. Eight rows: read them all. The user went through the file row by row on Jan 1, 2027 |
+| `DECISIONS.md` | Decisions about what the project is and what its maps should be like. Seven rows: read them all. The user went through the file row by row on Jan 1, 2027 |
 | `discussion/` | Points about the new design that the user has raised but not decided. They bind nobody yet. When the user thinks aloud about the new architecture, it goes here, not in `DECISIONS.md` |
 | `ideas/` | The concept (`settlement-generator.md`, `dungeon-generator.md`), where it could go, and `backlog.md` |
 | `ideas/research/` | Research notes on cultures and sites, with sources marked by how good they are |
