@@ -21,7 +21,7 @@ The notes in `ideas/` and `planning/` were written beside the old code and have 
 
 ## Principles
 
-- **Towns should make sense, tell stories and differ from each other.** That history can be read in the plan is welcome but emergent; never tune for it. Turn no measure of story into a target.
+- **It is interesting when a map makes sense and tells a story, or several, and when its history can be read in it.** That is emergent behaviour; never tune for it. Turn no measure of story into a target.
 - **Cause and effect, not steering.** Nature and trade do not care what they hit; people respond to what is left. A failed town is a valid history. See `planning/cause-and-effect.md`.
 - **Research first.** A culture gets a note in `ideas/research/` before anything is built for it. Mark guesses as guesses.
 - **Clear code before speed.**
