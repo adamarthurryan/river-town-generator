@@ -8,7 +8,6 @@ On Jan 1, 2027 the user threw out all code and began a clean redesign (row 399).
 | --- | --- | --- | --- | --- |
 | 49 | 2026-12-26 | user | Nothing in particular has to happen to a map: no feature and no happening is guaranteed. The kind of map, such as a town, is a layer on top of this; in a town, that means not a hall, a market, a bridge, a wall or a fire. Reworded by the user on 2027-01-01, from towns to maps | Variety within maps is what is looked for |
 | 176 | 2026-12-27 | user | Clear, flexible code comes before speed. Shortened by the user on 2027-01-01 | The generator will keep growing and changing |
-| 178 | 2026-12-27 | user | The caravan city gets a Central Asian culture of its own, researched first, not the Maghreb culture with changes | A people should be modelled on its own sources |
 | 180 | 2026-12-27 | user | Tests put first: small towns for new behaviour, and rules every town obeys. None run on GitHub | The highest value for the work ahead |
 | 183 | 2026-12-27 | user | The data model and architecture are at an early stage. The goal is to keep towns interesting and varied, not to lock in today's results | Abstractions are still being found, and towns should go on gaining features |
 | 184 | 2026-12-27 | user | A good town has a plan that makes sense and tells a story, or several. That its history can be read in the plan is welcome but emergent, never tuned for | What matters most is sense and story |
