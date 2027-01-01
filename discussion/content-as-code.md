@@ -6,7 +6,7 @@ Jan 1, 2027. Raised by the user while going through `DECISIONS.md`. **Not decide
 
 - **Who writes content.** Content for the generator, such as a culture, is written by an LLM or by a programmer. That non-programmers can write it is not a goal.
 - **Content is code, not data.** What a culture or a kind of map is should be written as code, not as a data file.
-- **The architecture sets the limits.** If everything is code, the architecture may have to say what can happen: what relations there are between the layers of the software, and what the code in each place is for and answers for.
+- **The architecture sets the limits.** If everything is code, the architecture may have to say what can happen: what relations there are between the layers of the software, and what the code in each place is for and answers for. See [layers](layers.md).
 
 ## Why: what went wrong before
 
@@ -20,4 +20,4 @@ The first generator described the culture of a town in a data file. Two things b
 - What limits the architecture sets, and how it holds code to them.
 - What the layers are, and what each may know of the others.
 - Whether weights that must be tuned can be avoided, or only made easier to reason about.
-- How this sits with row 354 of `DECISIONS.md` (content is written by an LLM, in the format clearest for one), which is still to be reviewed.
+- Whether the form of content should be the one that is clearest and most efficient for an LLM to work with. This was row 354 of `DECISIONS.md`, discarded on Jan 1, 2027 in favour of this note.
