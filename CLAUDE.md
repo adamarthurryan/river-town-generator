@@ -1,12 +1,6 @@
-# River town generator
+# Map generator
 
-An idea for a generator of maps with a history: places that are grown over time, so that what happened to them can be read in them. A town is one kind of map, and was the first one tried.
-
-## State and direction (Jan 1, 2027)
-
-**There is no code.** The user threw out both generators, the viewer, the tests, the data files and every document about them, to design the project again from nothing. No architecture, language, data format or plan of work is decided, and neither is how a map or a town is modelled (its parts, actors, turns or records). Do not bring the old ones back by habit: the old design is not a starting point unless the user says so.
-
-Everything removed is in git, at commit `7c23839`. Look there only when asked, or to recover a fact about a culture that was written into a data file and not into a research note.
+An idea for a generator of maps with a history: places that are grown over time, so that what happened to them can be read in them. A town is one kind of map, and was the first one tried in a previous version of the generator.
 
 ## Where things are
 
@@ -16,9 +10,8 @@ Everything removed is in git, at commit `7c23839`. Look there only when asked, o
 | `discussion/` | Points about the new design that the user has raised but not decided. They bind nobody yet. When the user thinks aloud about the new architecture, it goes here, not in `DECISIONS.md` |
 | `ideas/` | The concept (`settlement-generator.md`, `dungeon-generator.md`), where it could go, and `backlog.md` |
 | `ideas/research/` | Research notes on cultures and sites, with sources marked by how good they are |
-| `planning/` | Notes on the concept: what makes a good town, and cause and effect. They speak of towns |
+| `planning/` | implementation plans and agent handoff note |
 
-The notes in `ideas/` and `planning/` were written beside the old code and have been reworded to stand without it.
 
 ## Principles
 
@@ -31,7 +24,7 @@ The notes in `ideas/` and `planning/` were written beside the old code and have 
 
 ## Working habits
 
-- Tests run by hand, never on GitHub.
+- Tests run by hand, not on GitHub.
 - After changing a generator, look at the maps, not only at whether it ran.
 - `DECISIONS.md` is for decisions about the nature and direction of the project. Add a row for such a decision (who: `user` or `coordinator`); do not rewrite old rows unless the user asks. It is not a log of the work. What the user raises but has not decided goes in `discussion/`.
 - What is said about real places comes from a note in `ideas/research/`, with its source. Mark guesses as guesses.
