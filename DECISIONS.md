@@ -6,7 +6,6 @@ On Jan 1, 2027 the user threw out all code and began a clean redesign (row 399).
 
 | # | Date | Who | Decision | Why |
 | --- | --- | --- | --- | --- |
-| 15 | 2026-12-26 | user | Rock effect is "clear but shared": rock, haul distance, date and wealth all count; every town stays mixed | Visible geology without uniform towns |
 | 47 | 2026-12-26 | user | Each era reaches a town earlier or later, by chance | Variety between towns |
 | 49 | 2026-12-26 | user | Nothing has to happen to a town: not a hall, a market, a bridge, a wall, a fire or the wall coming down | Variety in generated towns is desirable |
 | 76 | 2026-12-26 | user | How often things happen to a river town is "mostly familiar": hall, market, bridge about 9 in 10, wall 3 in 4, fire 2 in 3, plague half | Most towns still read as river towns |
