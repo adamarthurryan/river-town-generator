@@ -4,7 +4,7 @@ Dec 29, 2026
 
 ## The idea in brief
 
-The river town grows by households that choose plots. They weigh nearness to "the heart", the walk to it, the traffic on the street, neighbours, and dry level ground. The towns grow long arms along the main roads, and fill in behind the streets only partly. This note asks what is known about the shape of real towns of this size, and how much people valued a place near the middle.
+This note asks what is known about the shape of real towns of this size, and how much people valued a place near the middle.
 
 **What is known, in short.**
 
@@ -13,13 +13,6 @@ The river town grows by households that choose plots. They weigh nearness to "th
 - **The market was made, and it drew building.** Lords got charters, laid out a wide street or a triangle for the market, and sometimes moved the main road so that travellers had to pass through it (Thame, 1219). Within a few years they built shops in the market place itself (Thame, from 1221). Building into market places went on for centuries (Alnwick, 16th to late 18th century).
 - **Small towns were long plots on a few streets.** Plots were 5 to 15 m wide and 75 to 200 m deep. Plots near the market were split along the street within a generation. The backs of the plots stayed gardens and yards for a long time: at Alnwick in 1624 only the street fronts were built. The backs filled in mostly in the 18th and 19th centuries.
 - **Growth was along roads, and by new streets laid out at once.** Houses spread beyond the gates along the approach roads (Gloucester before 1066; Alnwick by 1483 and 1567). Lords or town councils added whole new streets of plots (Ludlow's southern streets; Bern's outer new town in 1344). Lanes came from the tails of plots, as at Alnwick, where the ends of plots along the town wall were cut off to front a new lane.
-
-**What this may mean for the generator** (suggestions; see the list at the end):
-
-- The heart should be a place with a reason, such as the market or the crossing of the main roads. The geometric middle of the town is the wrong thing to measure.
-- Frontage on a main street should count for more than a lane near the heart, not less. A lane near the middle was worth about half a main street there (one town).
-- Value fell with distance roughly as a power: doubling the distance took off about a quarter (one town).
-- Ribbons along the approach roads, and backs left empty until the 18th century, are both historical. What is not historical is a town whose main streets near the market stay half empty while the arms grow. Near the market, plots were taken first and split.
 
 **How far to trust this note.** Two scholarly papers were read in full: Casson and Casson on Gloucester (2016) and on Hull (2019). So was a scholarly paper on Thame (Spavold and Gilman 2002), the county survey of Alnwick (2009), which summarises Conzen's study, a panel of the Victoria County History on Burford, and Whitehand's review of Conzen's ideas (2001). Wikipedia articles marked † were opened and the relevant parts read. Everything else was seen only as a search extract, marked *extract*. No book was read: not Conzen's *Alnwick*, not Beresford's *New Towns*, not Keene's *Winchester*.
 
@@ -87,16 +80,6 @@ The river town grows by households that choose plots. They weigh nearness to "th
 | New streets were laid out whole, by lords or towns. Ludlow added a southern grid of streets and plots (Mill Street, Broad Street) after its first street. Bern's outer new town came from a council decision of 1344. Thame may have added new plots on its Upper High Street by 1309 | Documented / Scholarly | [Ludlow](https://en.wikipedia.org/wiki/Ludlow) †; Baeriswyl (*extract*); Spavold and Gilman 2002 |
 | New towns and new suburbs were founded, and old towns rebuilt, as late as 1350–1530 | Documented (*extract*) | Lilley, "Urban planning after the Black Death", *Urban History* |
 | In Winchelsea (laid out 1281, 802 plots planned), 385 properties were waste by 1366, and 60 houses lived in by 1575. A planned town could stay half empty | Documented | [Winchelsea](https://en.wikipedia.org/wiki/Winchelsea) † |
-
-## What this means for the generator
-
-1. **The heart should be a draw, not the middle.** Value centred on a busy point: the crossing of main roads by the market and the quay (Hull), the High Cross (Gloucester), between harbour and market (Winchelsea). Not the market place as such, and not the centre of the built area. *Finding, two towns well studied, several more by mention.* The user's guess that the market matters more than the middle is half right: the market drew building, but the dearest point was where traffic and the market met.
-2. **Main-street frontage first, distance second.** In Gloucester a central lane paid about half a main street. An outer main road paid as much as an inner one. *Finding, one town.* So the arms along the roads have a real basis, and a lane is no prize just for being near the heart. If the generator scores a far end of a main road about as well as a new lane near the middle, that may not be wrong. The fault would be elsewhere (see 4).
-3. **Distance falls off as a power.** In Hull, doubling the distance from the centre took off about 26% of the rent, after allowing for the street. *Finding, one town; the log form is the paper's choice.* A town of 200 properties, like Hull in 1347, is the size of the river town.
-4. **Near the draw, plots were split, not left.** Plots beside the market were taken first. They were split along the street within a generation, and the market place itself was built over. *Finding.* A town whose main street by the market has free frontage while its arms grow is not historical. What the generator may lack is subdivision of a frontage, and building in the market place.
-5. **Backs stayed open until late.** At Alnwick the backs were gardens in 1624 and filled in mostly in the 18th and 19th centuries. *Finding, one town; Conzen's burgage cycle says the same in general.* A town of 1750 with half-filled backland is right.
-6. **Lanes came from plot tails, or streets came whole.** Back lanes ran along the ends of plots (Alnwick's Back Row). New streets were laid out at once by a lord or a council, often ahead of need, and some were never filled. *Finding.* A lord or council that lays out a street of plots would be a different actor from a household cutting a lane. *Guess.*
-7. **Value differed by direction and by neighbours.** *Finding, one town.* The generator's "neighbours" measure has support: in Hull, dear houses stood next to dear houses at the front.
 
 ## What is not known
 

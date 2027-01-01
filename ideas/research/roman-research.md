@@ -1,10 +1,10 @@
-# A Roman grid and the town after it: what the scenario is built on
+# A Roman grid and the town after it: what is known
 
 Dec 27, 2026
 
 ## The idea in brief
 
-`scenarios/roman-grid.toml` lays out a planned Roman town at a river crossing, lets it empty, and has the people of the river town settle there about five centuries later. The town is invented. This note says what is known about real towns with that history, and what the generator makes of it.
+This note is about planned Roman towns that emptied and were settled again some centuries later. It says what is known about real towns with that history.
 
 **How far to trust this note.** Wikipedia articles marked † were opened, and the passages on the Roman town and what followed read. Every other source was seen only as a search extract. No book or article was read in full, and none of the excavation reports. Each point is marked:
 
@@ -34,7 +34,7 @@ Dec 27, 2026
 - **Some people may stay.** At Wroxeter timber houses went up over the old basilica between 530 and 570, and the site was left in the late seventh or early eighth century ([Viroconium](https://en.wikipedia.org/wiki/Viroconium_Cornoviorum) †). A newer study in *Antiquity* holds that the town may have been largely abandoned by then ([extract](https://resolve.cambridge.org/core/journals/antiquity/article/wroxeter-and-the-end-of-roman-britain/A2901595F56190183D8F1BD86554C293)). *Disputed.*
 - **Dark earth** lies between the Roman and the medieval layers in many towns. It has been read as abandonment, as gardens and rubbish, and as the remains of timber and thatch ([Dark earth](https://en.wikipedia.org/wiki/Dark_earth) †). One recent chapter says that it more often marks a change of use than an empty town ([extract](https://assets.cambridge.org/97811070/08441/excerpt/9781107008441_excerpt.pdf)). *Disputed.*
 - **Walls lasted.** Parts of Chester's still stand, though nothing is known of their state from the late fourth century to 907 ([Chester city walls](https://en.wikipedia.org/wiki/Chester_city_walls) †). Silchester's can be followed all the way round today. *Documented.*
-- **Britain is the hard case.** Many towns in Italy never emptied. The gap in the scenario is British, and most British towns were not empty for as long as this one. *Documented.*
+- **Britain is the hard case.** Many towns in Italy never emptied. A gap of five centuries is British, and most British towns were not empty for as long as that. *Documented.*
 
 ## What came back
 
@@ -57,17 +57,3 @@ Dec 27, 2026
 - **New people chose their own place.** The abbey and town of St Albans stand on a hill outside Verulamium. *Documented.*
 - **Names kept the memory:** Chester was *Legacaestir*, "city of the legions" ([Deva Victrix](https://en.wikipedia.org/wiki/Deva_Victrix) †), and Winchester *Wintanceaster*. *Documented.*
 - **What share of a grid's street length is in use today, for any town:** *not found.* Nor were figures for how long a paved street can be followed in a field, or whether plots end on the line of a lost street.
-
-## What the scenario makes of it
-
-| In the scenario | Built on | Guessed |
-| --- | --- | --- |
-| Blocks of 76 to 90 by 62 to 72 m between the streets, four to six each way where the ground allows. Two wide streets cross at the forum, and one leads to the ford | Aosta, Caerwent | Turning the grid to the river |
-| Walls about 200 to 300 (8 towns in 10), baths, sometimes an amphitheatre outside | Silchester, Winchester | The odds |
-| Decline from about 400 over 60 to 140 years. In about two towns in three nobody is left by the time others come | Silchester, Wroxeter | A gap this long and complete |
-| Houses fall within decades. Ruins, walls and paving last for centuries, longer in some towns than others | Silchester's walls | All the lengths of time |
-| Resettlement about 900 to 1000 | Chester 907, Winchester, Lincoln | That one people replaces another |
-| Newcomers start at the crossing. They find old paving easy going, take stone from ruins, and may repair the old wall instead of building a new one | Colchester's gates, Chester's wall, St Albans | The weights |
-| A plot ends at an old street line if that leaves it large enough | Nothing: a guess that rubble makes a ready boundary | All of it |
-
-**Left out:** the continuous towns of Italy and Gaul, army fortresses, aqueducts and drains, cemeteries, churches of the late Roman town, a second planned grid like Winchester's, and the depth of soil over the ruins. The Roman names are invented and were not checked.

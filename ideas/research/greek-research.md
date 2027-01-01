@@ -4,7 +4,7 @@ Dec 27, 2026
 
 ## The idea in brief
 
-A Greek culture file and a hill-town site are proposed in `ideas/more-cultures-and-sites.md`. This note says what is known about real Greek towns of about 750 BC to the Roman conquest, and what a generator could take from it: plots, streets, centres, agents, water, walls, dates and numbers.
+This note says what is known about real Greek towns of about 750 BC to the Roman conquest: plots, streets, centres, who built, water, walls, dates and numbers.
 
 There were two kinds of town. Old towns grew around a hill, in clusters of houses with no plan. New towns, colonies and towns rebuilt after a disaster were laid out at once as a grid of long, narrow blocks, each split into equal lots in two rows. The grid was not turned to fit a slope: it went straight over it, with stepped streets and terraces. Each town had two centres, a sanctuary on the high ground and an agora lower down, and it buried its dead along the roads outside the gates.
 
@@ -91,7 +91,7 @@ This is what the Roman note could not find. The Greek answer is that the grid ke
 | Late agoras were large and closed by stoas on all sides: Messene's covers about 33,000 m², with a north stoa 187 by 22 m | Documented | Messene agora † |
 | How far the agora lay from the acropolis, in metres, across towns | Not found | |
 
-## Other agents
+## Other builders
 
 | Agent | Where | Status | Source |
 | --- | --- | --- | --- |
@@ -151,38 +151,19 @@ Priene's 8 houses on a block of about 0.17 ha make about 48 houses per ha of blo
 | 21 BC | Augustus sends a colony to Syracuse; its grid is extended | Sicily conclusion † |
 | Roman period | Eretria's low town left for the foot of the acropolis as drainage fails; Copiae inside a smaller part of Thourioi | Eretria †, Greco † |
 
-## Like the Roman culture, and unlike it
+## The Greek grid in short
 
-| | `cultures/roman.toml` | Greek grid | Built on |
-| --- | --- | --- | --- |
-| Block between streets | 76 to 90 by 62 to 72 m | About 35 m wide (32 to 41), 47 to 105 m long | Olynthus, Priene, Kaulonia, Thourioi, Selinunte, Solunto |
-| Plot | 17 to 25 wide, 27 to 31 deep | Near square, about 11 to 20 m a side, 110 to 400 m²; 17 m is common | Olynthus, Sicily, Olbia |
-| Plots in a block | Not fixed | Two rows back to back, 6 to 10 lots, sometimes a gap of about 1 m between rows | Olynthus, Solunto, Burgaz |
-| Equal plots | Not stated | Yes, by lot at the start | UNESCO on Priene, Olbia |
-| Street widths | 3, 5.6, 7.4, 9.6 | About 2 to 4 m for cross streets, 5 to 9 m for main streets, up to 14 m; 30 m only at Thourioi | Table above |
-| Slope | Steep blocks left out (above 0.17) | Kept; cross streets stepped up to about 0.28; main streets along the contour | Priene |
-| Grid turned to the land | Up to 24° to the water | Not turned: compass or one fixed line | Priene; weak elsewhere |
-| Centres | One forum at the crossing | Agora in the plan, temples on the high ground | Priene, Athens |
-| Fill | Within two or three generations | Could take generations; parts never built | Dura-Europos, Ephesus |
-| Joining and splitting | Neither | Both, joining far more after about 300 BC | Burgaz, Sicily |
-| Walls | 180 to 320 years later, 12 m beyond the plan | At the start or centuries later; often taking in hills, fields and springs | Messene, Eretria, Ephesus, Poseidonia |
-| Floors | 2 | 1 to 2 | Olynthus, Delos |
-
-## What a culture file and a hill site should take
-
-| In the files | Built on | Guessed |
+| | Greek grid | Built on |
 | --- | --- | --- |
-| Two ways to begin: `lay_grid` at the start (a colony or refoundation), or growth in clusters round the hill, with a grid laid later after a destruction | Eretria, Miletus, Camarina, Priene | The odds of each |
-| Blocks 32 to 41 m by 47 to 105 m, cut into two rows of near-square lots of 11 to 20 m, all equal in one town, some 8 to 10 to a block | Table of blocks and lots | How one town's size is drawn |
-| The grid keeps one orientation over the whole site. Main streets run along the contour; cross streets go straight up and become stairs above a grade of about 0.1, up to about 0.28. Lots on steep ground are terraced, not dropped; only cliffs are left out | Priene, Gela, Leriche's grades | The 0.1 threshold for stairs, and what counts as a cliff |
-| A stepped street carries walkers but not carts, so through traffic keeps to the contour streets | Leriche; a guide on Priene (extract) | The weight |
-| Two centres: the agora, a space left empty in the plan on flat ground by the main street; and a sanctuary on the summit or a ridge. Temples, a theatre (needs slope) and a stadium (needs the lowest flat ground) as agents | Priene, Athens | Their weights |
-| The agora fills with stoas and civic buildings over a century or two; the Hellenistic era makes it larger and closes it with stoas | Priene, Ephesus, Messene | The rate |
-| Gymnasium at the edge or outside, on level ground near water; cemeteries along roads outside the gates; potters outside a gate by water | Gymnasium, Kerameikos, Ephesus | |
-| Water from springs uphill by pipe, cisterns in houses, fountain houses on the agora | Priene, Delos | That households need water at all |
-| A wall that may come at once and take in the summit, fields and springs, so much of the ground inside stays empty | Messene, Eretria, Ephesus | The odds |
-| Lots join from about 300 BC; the grid outlives the lots | Sicily, Burgaz | The rate |
-| Materials: stone socles with mud brick above; stone in the richest houses | Delos, Sybaris, Priene | When it changes |
-| The hill site: a summit with cliffs on some sides, a sea or river below, a spring above the town | Priene, Athens, Eretria | All the shapes |
-
-**Left out:** temple and house architecture and ornament; ports and ship sheds beyond a mention; the countryside and its lots (kleroi); Sparta and Corinth, which were not read; Hellenistic kings' capitals such as Alexandria and Pergamon; the Roman reshaping of Greek towns beyond a line in the table of periods. The figures for court sizes, terrace step widths, houses per hectare in unplanned towns, the distance from agora to acropolis, and when tile roofs replaced thatch in ordinary houses were looked for and not found.
+| Block between streets | About 35 m wide (32 to 41), 47 to 105 m long | Olynthus, Priene, Kaulonia, Thourioi, Selinunte, Solunto |
+| Plot | Near square, about 11 to 20 m a side, 110 to 400 m²; 17 m is common | Olynthus, Sicily, Olbia |
+| Plots in a block | Two rows back to back, 6 to 10 lots, sometimes a gap of about 1 m between rows | Olynthus, Solunto, Burgaz |
+| Equal plots | Yes, by lot at the start | UNESCO on Priene, Olbia |
+| Street widths | About 2 to 4 m for cross streets, 5 to 9 m for main streets, up to 14 m; 30 m only at Thourioi | Table above |
+| Slope | Kept; cross streets stepped up to about 0.28; main streets along the contour | Priene |
+| Grid turned to the land | Not turned: compass or one fixed line | Priene; weak elsewhere |
+| Centres | Agora in the plan, temples on the high ground | Priene, Athens |
+| Fill | Could take generations; parts never built | Dura-Europos, Ephesus |
+| Joining and splitting | Both, joining far more after about 300 BC | Burgaz, Sicily |
+| Walls | At the start or centuries later; often taking in hills, fields and springs | Messene, Eretria, Ephesus, Poseidonia |
+| Floors | 1 to 2 | Olynthus, Delos |

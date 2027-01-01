@@ -1,12 +1,12 @@
-# A North African medina: what the scenario is built on
+# A North African medina: what is known
 
 Dec 26, 2026. Checked against the source pages that could be opened on Dec 27, 2026.
 
 ## The idea in brief
 
-`scenarios/medina.toml` grows an invented town whose rules are modelled on two real ones: the medina of Fez, and the medina of Tunis. This note says what is known about them, by whom, and what the generator makes of it.
+This note is about two real towns: the medina of Fez, and the medina of Tunis. It says what is known about them, and by whom.
 
-These towns were not planless, and they did not stand still. Their plans came from law, property, water, trade and family life, worked out case by case over centuries, with rulers stepping in at times. The generator tries to grow a plan from a few such rules, and it leaves out far more than it includes.
+These towns were not planless, and they did not stand still. Their plans came from law, property, water, trade and family life, worked out case by case over centuries, with rulers stepping in at times.
 
 **How far to trust this note.** It was first written from search extracts alone. Ten of the sites cited could later be opened, and the claims resting on them were checked against the pages. The books named were not read. Each point has a status and says how its source was read.
 
@@ -21,7 +21,7 @@ These towns were not planless, and they did not stand still. Their plans came fr
 
 The "Islamic city" as a single type (mosque in the middle, trades in rings around it, dead ends everywhere) is itself a scholarly construction, and a criticised one. Janet Abu-Lughod's [1987 article](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/S0020743800031822) argues that it was built from too few cases, mostly North African, and that it describes outcomes and not the processes behind them. She offers a more dynamic model in its place (*extract*). Later work [revises the critique in turn](https://brill.com/view/journals/jesh/56/3/article-p471_4.xml?language=en) (*extract*). The old towns that survive took their present form between about 1500 and 1800, so what is seen today is a poor guide to 1200 (Raymond, cited by [O'Meara 2009](https://www.lancaster.ac.uk/jais/volume/docs/vol9/v9_1_OMeara_1-17.pdf), *part*).
 
-Two things follow for this project. The scenario stands for a *North African* town and not for Islamic towns in general. And the plan should come out of processes, which is what the generator is for.
+Two things follow for this project. A town grown from this note stands for a *North African* town and not for Islamic towns in general. And the plan should come out of processes.
 
 ## Lanes
 
@@ -107,57 +107,9 @@ At Fez the gates were shut at night, and goods were taxed there (Fortifications 
 
 **Population.** For Fez the encyclopedia gives about 100,000 in the late 900s, 200,000 around 1170 to 1180, and 80,000 to 100,000 by 1912 (History of Fez, *part*). The middle figure is marked there as needing a better source, and all the medieval ones are *weak*. Taken as they stand, the city was largest around 1200 and later shrank. For Tunis: *not found.* Growth over time in the scenario was a guess, made before these figures were seen.
 
-## What the generator does with this
-
-| Research | In the scenario |
-| --- | --- |
-| Dead ends about 2 m wide, through streets about 3.5 m | Dead ends are drawn 2.4 m wide, which is also the gap between the houses; streets keep 4.4 m clear, more than the sources give |
-| Owned in common | A dead end's record gives "the households on it" as its makers, and it carries no passing traffic |
-| 88 m² plot, 11 m wide | Plots 8.5 to 13.5 m wide and 9 to 14 m deep, and whatever is left over beside them |
-| No door faces a neighbour's | A new door goes where it is furthest from those across the lane |
-| Upper floors over lanes, if they harm nobody | A household may build a room over the lane, more often as the town fills |
-| One place of prayer to 114 houses | One neighbourhood mosque for each 115 households |
-| One funduq to 191 houses, one bath to 960 | One funduq for each 190. One bath for each 260, or a town this small would have none |
-| Mosques at 154° to 159°, though some faced quite differently | Mosques face 157°, give or take 6° (great) or 20° (neighbourhood) |
-| Mostly brick in Fez, with rammed earth and rubble | Three materials, with shares set by rock and means. Rammed earth starts as the commonest |
-| The city walls of Fez are rammed earth with much lime | Town walls are of rammed earth. That the invented towns, also those on the coast, built as Fez did is a guess |
-| Tanners by the water, in the middle (Fez) or at the edge (Tunis) | Tanners weigh water most, then distance from the great mosque |
-| Shops belonging to endowments | The records of the suq say that the rents go to the mosque |
-
-### Measured against the sources
-
-Medians at the last year, over 24 generated medinas and the 7 river towns in the viewer. "The centre" is the built-up ground within 150 m of the first crossing.
-
-| Measure | Medina | River town | In the sources |
-| --- | --- | --- | --- |
-| Lanes that are dead ends | 55% | 36% | Not found |
-| Houses on a dead end | 46% | 12% | Not found |
-| Houses on one dead end | 4.2 | 4.9 | Not found |
-| Long side of a plot to its short side | 1.26 | 2.96 | About 1.4, from the one modelled plot, 11 by 8 m |
-| Plot size | 128 m² | 367 m² | 88 m² in that model; 40 to 160 m² is weak |
-| Streets, share of the centre | 12% | 9% | 12% in Tripoli |
-| Buildings, share of the centre | 55% | 25% | 67% in Tripoli |
-| Courts, share of the centre | 13% | none | Most of 21% in Tripoli |
-| Other open ground in the centre | 19% | 65% | Little of that 21% |
-
-**Where it misses.** The generated centre is looser than Tripoli's: a fifth of it is ground nobody built on, mostly pockets inside blocks that no lane reaches. Its plots are larger than the modelled one. The courts' share was raised once, after a first measurement, to come nearer to Tripoli.
-
-## What it simplifies or leaves out
-
-| Left out or simplified | Why it matters |
-| --- | --- |
-| Size | The generated town has a few hundred houses. Fez had tens of thousands. Several cores, and quarters with characters of their own, never appear |
-| The canals of Fez, fountains, ovens, schools, cemeteries and shrines | Water did much to shape Fez. Here only the river counts |
-| Law as argument | Courts, consent and appeals become fixed rules. Nobody is refused a door or made to pull down a room |
-| Endowments | They are a line in the record. In reality they kept property out of the market for centuries |
-| Households | One house, one household. Real houses held extended families, tenants, servants and slaves, and passed by inheritance in shares |
-| People | Religious communities, among them the Jewish quarters of both cities, and migrants from al-Andalus and Kairouan, are absent. They shaped both cities (Fez and Medina of Tunis, part) |
-| Floors | A house is one outline with a court. Rooms, galleries and roof terraces are not drawn |
-| The order of the suq | Each trade bids for a shop by weights, chosen to follow Tunis. It is a model of how an order could arise and not evidence that it did |
-
 ## Names
 
-The town is invented, and so are its places. A place somewhere may share one of these names. The words are real. Two sources were read for them: the UK government's [table of Amazigh terms](https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/1119537/ROMANIZATION_OF_NEO-TIFINAGH_2022.pdf) (*full*), and a [study of Moroccan village names](https://revues.imist.ma/index.php/IJAL/article/download/12893/7162/31646) (*part*). Words marked * have their meaning confirmed in one of these or on another page cited here. The rest are **unverified** and should be checked by a reader of Arabic or Tamazight. The encyclopedia article on [Maghreb toponymy](https://en.wikipedia.org/wiki/Toponymy_of_Maghreb), cited before, has none of them.
+Words for the names of an invented town and its places. A place somewhere may share one of these names. The words are real. Two sources were read for them: the UK government's [table of Amazigh terms](https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/1119537/ROMANIZATION_OF_NEO-TIFINAGH_2022.pdf) (*full*), and a [study of Moroccan village names](https://revues.imist.ma/index.php/IJAL/article/download/12893/7162/31646) (*part*). Words marked * have their meaning confirmed in one of these or on another page cited here. The rest are **unverified** and should be checked by a reader of Arabic or Tamazight. The encyclopedia article on [Maghreb toponymy](https://en.wikipedia.org/wiki/Toponymy_of_Maghreb), cited before, has none of them.
 
 | Name | Language | Meaning |
 | --- | --- | --- |

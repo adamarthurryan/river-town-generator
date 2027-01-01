@@ -4,9 +4,9 @@ Dec 27, 2026
 
 ## The idea in brief
 
-`ideas/more-cultures-and-sites.md` proposes an ancient Egyptian culture, a Nile flood-valley site for it, and a Ptolemaic culture that follows it on the same ground. This note says what is known about Egyptian towns that the generator could use: the valley and its flood, how towns rose on their own debris, plots, streets, temples and other agents, planned villages, walls, and the Greek settlers who came after 332 BC. Nothing is written yet; this is the ground for the files.
+This note says what is known about Egyptian towns: the valley and its flood, how towns rose on their own debris, plots, streets, temples and other builders, planned villages, walls, and the Greek settlers who came after 332 BC.
 
-Egyptian towns are known unevenly. Most towns of the valley lie under modern towns or under silt, or were dug away for fertiliser. What survives well is untypical: planned villages and towns built in one act for the state (Kahun, Deir el-Medina, Amarna), at the desert edge where they stayed dry. The unplanned town around a temple, which is what the generator grows best, is the least known. Wikipedia's article on Amarna itself says it is "questionable how representative of ancient Egyptian cities it actually is".
+Egyptian towns are known unevenly. Most towns of the valley lie under modern towns or under silt, or were dug away for fertiliser. What survives well is untypical: planned villages and towns built in one act for the state (Kahun, Deir el-Medina, Amarna), at the desert edge where they stayed dry. The unplanned town around a temple, is the least known. Wikipedia's article on Amarna itself says it is "questionable how representative of ancient Egyptian cities it actually is".
 
 **How far to trust this note.** Wikipedia articles marked † were opened, and the passages on the point read; for most of them that was the article's source text, read with its citations. One arXiv paper and one chapter on OpenEdition were opened too. Everything else, including every excavation report and every book by Kemp, Moeller, Butzer, Petrie or Thompson, was seen only as a search extract, and is marked so. Several key sites (the Amarna Project, the IFAO and the German Institute's pages on Elephantine) could not be opened from here. Where a figure is only in an uncited Wikipedia sentence it is marked Weak, and two such figures contradict cited ones in the same article. Each point is marked:
 
@@ -115,7 +115,7 @@ Who and why: each was built by the state for people working on a royal project (
 | In 1848 houses at Edfu stood round and on top of the temple; Mariette cleared them in 1860 | Documented, for the 19th century | Edfu † |
 | Whether houses pressed against temple walls in antiquity, or were cleared to make room | Not found | |
 
-## Other agents
+## Other builders
 
 - **Palaces** were mud brick: Malkata, Amenhotep III's palace town at Thebes, covers about 22.6 ha of palaces, villas, a temple and housing ([Ancient Egyptian architecture](https://en.wikipedia.org/wiki/Ancient_Egyptian_architecture) †; [Malkata](https://en.wikipedia.org/wiki/Malkata) †). Amarna's North Riverside Palace ran down to the water (Amarna †). *Documented.*
 - **Granaries** belonged to the great houses (Kahun) and to temples and governors (Edfu). *Documented.*
@@ -181,33 +181,3 @@ So on two peoples in one town: the three Greek cities had quarters by people, at
 | Alexandria under Augustus | 10 km² | 216,000 to 500,000 | about 200 to 500 people | Weak (the population is uncited) |
 
 Town sizes run from a fort of 1.3 ha through villages of 0.5 ha and towns of 13 to 60 ha to capitals of several km². Pi-Ramesses is given as 18 km² and 300,000 people (Pi-Ramesses †); the population is *Weak*.
-
-## Compared with the files
-
-| | `maghreb.toml` and `river.toml` now | Egypt, from the sources |
-| --- | --- | --- |
-| Small house plot | 8.5 to 13.5 by 9 to 14 m, about 77 to 190 m² | Village houses 5 by 10 m (50 m²) to 70 m²; Kahun small houses 50 m² or less, middle 100 to 168; Amarna mean 102 m². So narrower: about 5 to 7 m wide, 10 to 14 deep |
-| Rich plot | Courtyard house a few times larger | Walled estates of 400 m² (Giza, Amarna) to 2,700 m² (Kahun), with granaries and gardens: ten to fifty small houses' worth |
-| Court | A court of 17 to 34% of the plot | None in small houses. Court share in rich houses: not found |
-| Streets | 2.4 to 4.2 m; dead ends 1.2 m set back | Planned rows on straight streets; one narrow street at Deir el-Medina; a processional way of 6 to 7 m. Widths in ordinary towns: not found |
-| Material | Earth, then brick, stone | Mud brick throughout; stone for temples and footings. No change to fired brick was found for the pharaonic period |
-| Flood | Land below 4.6 m and within 200 m of the river floods | The whole plain floods, 3 to 12 km wide, by about 1.5 m, every year, in August and September (the river itself is high from June to October); the river rises 7.6 to 13.7 m. Only mounds, desert edge and perhaps levees stay dry |
-| Ground | Fixed | The plain rises about 0.1 m a century; a town mound 0.2 to 0.6 m |
-
-## What the generator should take
-
-| In a culture or site | Built on | Guessed |
-| --- | --- | --- |
-| A valley site: a flat green strip a few kilometres wide between the river and a sharp desert edge, cliffs beyond. The map may be narrower than the plain, so one edge may be all fields | Valley widths, black and red land | Where the map sits in the valley |
-| A yearly flood that covers all low ground for six to nine weeks in late summer, with a height that varies by year and by decade; a high flood damages buildings below it, a low one brings hunger (a slower-growing year) | Flood calendar, nilometer readings, the 28% of short floods | How flood height maps to damage and growth |
-| Ground that rises: each cell's height grows by about 0.1 m a century in the fields and by 0.2 to 0.6 m a century where people build and rebuild, so old towns climb out of the flood | Edfu, Abydos, Ball's rate | Tying the rate to building density |
-| Households: a strong need for dry ground (height above the flood more than slope), and a need for nearness to temple and river | Towns on mounds and desert edge | The weights |
-| Plots 5 to 7 m wide and 10 to 14 m deep, no court; a few rich walled estates of 400 to 2,700 m² with granary and garden | Kahun, Deir el-Medina, Amarna | That poorer houses cluster round estates |
-| A temple compound that starts small and grows outward along one axis toward the river by adding a court and pylon every century or two, with its brick enclosure moved out each time; granaries, workshops and a quay inside or at its end | Karnak, Abydos, Egyptian temple | The rate of growth, and what happens to houses in the way |
-| A planned village event: rows of equal houses in a walled rectangle at the desert edge, one gate, the overseer's house larger, chapels and graves outside, no well | Kahun, Deir el-Medina, Amarna, Tell el-Dab'a | Rows of 10 to 20 houses per block |
-| Cemeteries on the desert edge, moving outward as the town grows over them | Edfu, Kahun | |
-| Walls only in troubled periods; temple walls as refuges | Edfu, Avaris, Medinet Habu | The odds |
-| An Amarna scenario (one part of the city only: the generator's maps are about 1.5 km wide, and the city is 8 km long): a main road laid out first, palaces and temples placed on it at once, rich estates on the main road and smaller houses filling in behind them, a walled village in the desert, then abandonment after about 15 years | Amarna | Most of the fill-in rule |
-| A Ptolemaic layer from 305 BC: Greek settlers arrive as a second people with their own law and buildings (gymnasium, theatre), living beside the Egyptians; a Greek grid only for a new foundation or a new village; Egyptian temples still built and enlarged | Ptolemaic Kingdom, Ptolemais, Soknopaiou Nesos | Whether the generator separates them into quarters: sources support that only at Alexandria |
-
-**Left out:** the Delta as a site; the Western Desert oases; tombs, pyramids and art; the Roman period that followed; the sizes of any Egyptian market, street or court, none of which was found; and the river moving across its plain over centuries, which happened (Pi-Ramesses, the Luxor study) but is not measured here. The population figures are scholars' guesses, and the per-hectare figures are ours. The books by Kemp (*Ancient Egypt: Anatomy of a Civilization*), Moeller (*The Archaeology of Urbanism in Ancient Egypt*), Butzer (*Early Hydraulic Civilization in Egypt*) and Thompson (*Memphis under the Ptolemies*) should be read before the files are written.
