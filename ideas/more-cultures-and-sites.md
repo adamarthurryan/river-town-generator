@@ -101,7 +101,7 @@ This is the one that changes the scale rather than the culture. The map is a dis
 - **Edges:** every edge carries heavy traffic, and pressure for land comes from outside the map as well as inside. Growth doesn't stop at a ceiling; it turns into rebuilding: plots merged, houses raised, then replaced.
 - **Who builds:** institutions and their compounds (cathedral, palace, guild halls, a university), rich families buying up whole blocks, and authorities who cut new streets through old fabric (as Haussmann did, or a fire followed by a new plan, as in London after 1666).
 - **What the player reads:** layer upon layer in one place: a medieval street line kept by a modern facade, a square where a church was demolished.
-- **What it needs:** row 1 of `DECISIONS.md` keeps regional maps out of scope, and that still holds here: the map stays one place, and the rest of the city is weighted destinations and pressure on the edges. A dense core needs finer detail and more plots than a small town.
+- **What it needs:** the map stays one place, and the rest of the city is weighted destinations and pressure on the edges. A dense core needs finer detail and more plots than a small town.
 
 ## Scenarios
 

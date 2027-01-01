@@ -25,7 +25,6 @@ The notes in `ideas/` and `planning/` were written beside the old code and have 
 - **Cause and effect, not steering.** Nature and trade do not care what they hit; people respond to what is left. A failed town is a valid history. See `planning/cause-and-effect.md`.
 - **Research first.** A culture gets a note in `ideas/research/` before anything is built for it. Mark guesses as guesses.
 - **Clear code before speed.**
-- Out of scope: maps of a whole region.
 
 ## Working habits
 

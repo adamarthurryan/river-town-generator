@@ -6,7 +6,6 @@ On Jan 1, 2027 the user threw out all code and began a clean redesign (row 399).
 
 | # | Date | Who | Decision | Why |
 | --- | --- | --- | --- | --- |
-| 1 | 2026-12-26 | user | Regional-level maps are out of scope for this project | Keep the project to one town at a time |
 | 15 | 2026-12-26 | user | Rock effect is "clear but shared": rock, haul distance, date and wealth all count; every town stays mixed | Visible geology without uniform towns |
 | 47 | 2026-12-26 | user | Each era reaches a town earlier or later, by chance | Variety between towns |
 | 49 | 2026-12-26 | user | Nothing has to happen to a town: not a hall, a market, a bridge, a wall, a fire or the wall coming down | Variety in generated towns is desirable |
