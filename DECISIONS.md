@@ -6,7 +6,6 @@ On Jan 1, 2027 the user threw out all code and began a clean redesign (row 399).
 
 | # | Date | Who | Decision | Why |
 | --- | --- | --- | --- | --- |
-| 47 | 2026-12-26 | user | Each era reaches a town earlier or later, by chance | Variety between towns |
 | 49 | 2026-12-26 | user | Nothing has to happen to a town: not a hall, a market, a bridge, a wall, a fire or the wall coming down | Variety in generated towns is desirable |
 | 76 | 2026-12-26 | user | How often things happen to a river town is "mostly familiar": hall, market, bridge about 9 in 10, wall 3 in 4, fire 2 in 3, plague half | Most towns still read as river towns |
 | 77 | 2026-12-26 | user | Final size varies by chance and by history: market, bridge and hall draw people, a plague can leave a town smaller for good; roughly 200 to 600 houses | Different histories should end differently |
