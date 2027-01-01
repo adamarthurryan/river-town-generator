@@ -1,8 +1,10 @@
 # Decisions
 
-Decisions about what the project is and what towns should be like. One row each, oldest first. Who: **user**, **coordinator**, or the agent of an early build step (**step N**).
+Decisions about what the project is and what its maps should be like. One row each, oldest first. Who: **user** or **coordinator**.
 
-On Jan 1, 2027 the user threw out all code and began a clean redesign (row 399). Rows about the code, its architecture, the data format, tools and the old plan of work were removed, and so were rows about how a town is modelled: its parts, its actors, its turns and its records. The rows that stay keep their numbers. On the same day the user asked for the words of the old code to be taken out of them, so some rows are shortened; none is changed in what it decides. The file before this is in git, at commit `7c23839`.
+On Jan 1, 2027 the user threw out all code and began a clean redesign (row 399). The user then went through this file row by row. Rows about the old code, its architecture, how it modelled a town and how it was tuned were discarded. The rows that stay keep their numbers; most were reworded by the user that day, many from towns to maps, and say so. The file before this is in git, at commit `7c23839`.
+
+Points about the new design that are raised but not yet decided are in `discussion/`.
 
 | # | Date | Who | Decision | Why |
 | --- | --- | --- | --- | --- |
