@@ -28,6 +28,8 @@ Examples: a city wall that takes twenty years, a cathedral that takes a hundred.
 - **Project.** *Suggested:* the cathedral is a project, a lasting thing on the map with a measure of progress. Actions stay short, such as a year's work on it. Each time an agent wakes it chooses again whether to go on. Giving up is nobody choosing to. The user: there is something to this, but it is not thought through.
 - **Intention or plan.** The user's other framing: there is an intention or plan, made of actions that an agent may or may not take up. *Suggested:* then the plan lives with whoever holds it, and the half-built thing lives on the map, and the two can come apart.
 
+Later on the same call the user placed the concept of a project, if there is one, in the simulation layer. See [the simulation layer](simulation-layer.md).
+
 ## What an agent is
 
 - **Not single people.** The user does not want to model the individual people of a town. That is too fine.
@@ -39,6 +41,8 @@ Examples: a city wall that takes twenty years, a cathedral that takes a hundred.
 How the pool of labour is managed is open. The user placed the pool of labour, and the way competing priorities are settled, in the town simulation, not in the general machinery.
 
 *Suggested, not taken up:* labour is a resource, not agents. Population is a map layer, and labour to hand is worked out from it. Groups compete for shares. The user called how shares are settled an interesting question, and did not answer it.
+
+Later on the same call the user agreed that the abstract concept of a resource belongs in the simulation layer. Which resources there are, labour among them, stays with the town model. See [the simulation layer](simulation-layer.md).
 
 ## Open
 
