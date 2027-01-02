@@ -33,6 +33,8 @@ This names the middle of the first picture.
 
 **Fundamentals and maps are two layers.** The user said so after the call, and added that it is not essential. Fundamentals are geometry tools and algorithms. Maps make use of them. So can every layer above. That makes five layers: fundamentals, then the four above.
 
+**A layer may use any layer below it**, not only the next one down. The user said so on Jan 2, as what they think; it is not yet a row in `DECISIONS.md`.
+
 *Suggested by the voice assistant, not answered:* test the boundary by vocabulary. The simulation layer knows agents, actions and time, and never words such as house, labour or ownership. Sketching a second kind of simulation would keep that layer honest.
 
 ## Libraries for the two bottom layers
@@ -52,4 +54,3 @@ The map layers of a map are a different thing from these layers of software. See
 - Which libraries, and whether the layers above see them directly or only through the project's own layers.
 - Whether the layers in the middle are the ones in the second picture.
 - Which rules a linter can check, and which need something else.
-- Whether a layer may reach any layer below it, or only the next one down. The user's words on Jan 2 point to any layer below: all layers can use fundamentals.
