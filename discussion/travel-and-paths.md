@@ -76,6 +76,14 @@ The chain, as the user pictures it:
 
 So the changed region that distance sends on may be much larger than the one it was given.
 
+**The representation must suit the algorithm.** The user: whatever representation the scenario gives, make sure it is a good one for D* Lite and Lifelong Planning A*.
+
+*From the coordinator's memory, not checked against a source:*
+
+- Both algorithms work on a graph of nodes and links, each link with a cost. They are told which links changed cost, and repair only what that touches. A grid is one such graph; a mesh or a network of roads is another.
+- So ground, way and barrier need not suit them directly. Maps must be able to turn ground, way and barrier into such a graph, and turn a changed region into a list of changed links.
+- Each keeps its state for one search: Lifelong Planning A* for one start and one goal, D* Lite for one goal and a start that moves. Neither answers "from any A to any B" by itself. Many reference points would mean one search kept for each, and that has a cost.
+
 ## Open
 
 - Which algorithm and data structure repair distances well after a local change of cost. D* Lite and Lifelong Planning A* were named in [map layers](map-layers.md); not looked into. Whether they serve A-to-B answers, and not only distance from one source, is not known.
