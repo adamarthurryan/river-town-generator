@@ -30,6 +30,8 @@ Later on the same call. **Not decided.**
 - **Not every raster needs the same resolution.** Some layers need a fine one, such as the height of the terrain. Some need only a coarse one, such as desirability or the value of property, which are measures for an area in general.
 - *Suggested:* this works if all layers share world coordinates, and a change region is given in those and not in cells.
 - **Ask by coordinate, not by cell.** Said by the user after the call. A raster layer being defined has its own grid, and each cell has a coordinate. At that coordinate the other maps are asked: what is your value here? The one asking does not care what resolution those maps have. This is the idea only. It is not a claim about how the data or the control flows.
+- **A rule for each case.** *The voice assistant:* when a coarse layer asks a fine one, a single point could miss a thin wall, so each input may need a rule such as the mean or the greatest value over the cell. The user: that makes sense, and the rule would be set case by case.
+- **A raster drawing on shapes.** Raised by the user. The same question comes up when a raster layer draws on a layer of vector shapes. There the answer might be something like a mean over the areas of the shapes that lie within the cell.
 
 ## Why: what went wrong before
 
@@ -51,6 +53,7 @@ The thought that came from it: a better-suited data structure could keep a dista
 - Which layers are rasters and which are shapes, and how the two are read together.
 - What a change region is: a box, a set of cells, a shape.
 - Which helpers of map algebra are wanted: by point, by neighbourhood, by zone. Map algebra in GIS has not been looked into.
-- What a map answers at a coordinate that falls between its cells, or within a cell much larger or smaller than the asker's: the nearest value, a blend, or a mean over the asker's cell.
+- Which rules there are for answering over a cell: the nearest value, the mean, the greatest, the share of the cell covered by shapes, and others. Who names the rule: the layer asked, or the one asking.
+- What a raster reads from lines and points, which have no area.
 - Whether a function from maps to a map may also give or read shapes, and not only rasters.
 - Whether every calculated layer can be repaired locally, or only some.
