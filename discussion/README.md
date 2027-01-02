@@ -9,3 +9,5 @@ Points about the new design that are not yet decided. Each needs more thought be
 - [The simulation layer, and what belongs in it](simulation-layer.md)
 - [The engine and the scenarios](scenarios.md)
 - [Roads, paths and the cost of travel](travel-and-paths.md)
+- [How to go about building it](how-to-build-it.md)
+- [The third dimension, and levels](levels.md)
