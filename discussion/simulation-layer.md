@@ -32,6 +32,15 @@ The user asked whether labour belongs in the simulation layer, and other resourc
 
 The user agreed: the simulation layer handles the abstract concept of resources.
 
+## Resources: pools, holders, and the map
+
+Later on the same call.
+
+- **Not an inventory.** One picture: wood is gathered, so it leaves the map, is held by an agent, and is spent on an action. The user feels this is not the right direction. Resources should be more abstract.
+- **A pool, or held by agents, or both.** There could be a global pool of a resource. There could be resources held by single agents. Both may exist.
+- **Accounts.** *Suggested:* every resource sits in an account. An account belongs to an agent or to the town as a whole. The map feeds accounts through calculated layers, so forest cover sets a supply of timber and nobody gathers logs. The user: that makes sense; a resource can be calculated from the map.
+- **What the simulation layer does.** It has the notion of a resource. It checks that resources are to hand and takes them away when spent. How much there is of each is worked out in the layer above. See [scenarios](scenarios.md).
+
 ## An example: a cathedral, traced through the layers
 
 *Walked through by the voice assistant at the user's asking. The user answered only the question at the end.*
@@ -53,4 +62,3 @@ As the voice assistant summed it up: agents, the clock of events, atomic actions
 - More examples traced through the layers, and a second kind of simulation to test the boundary.
 - What else the simulation layer must own so that it is not too thin.
 - Whether a resource is spent only by projects, or by single actions too.
-- Whether resources are held by agents, lie on the map, or both.

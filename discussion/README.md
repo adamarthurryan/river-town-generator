@@ -7,3 +7,4 @@ Points about the new design that are not yet decided. Each needs more thought be
 - [Map layers, and layers that are worked out from others](map-layers.md)
 - [Agents, actions and time](agents-and-time.md)
 - [The simulation layer, and what belongs in it](simulation-layer.md)
+- [The engine and the scenarios](scenarios.md)

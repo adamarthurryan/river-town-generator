@@ -37,6 +37,12 @@ This names the middle of the first picture.
 
 *Suggested by the voice assistant, not answered:* test the boundary by vocabulary. The simulation layer knows agents, actions and time, and never words such as house, labour or ownership. Sketching a second kind of simulation would keep that layer honest.
 
+## A third picture: three fixed layers, and scenarios
+
+Jan 2, 2027. Later on the same call. **Not decided.**
+
+The bottom three layers are fixed: fundamentals, maps, simulation. What is above them describes a scenario. How a scenario is split is a matter of reuse, not a fundamental part of the architecture. So the fourth and fifth layers of the second picture may not be strict layers. See [scenarios](scenarios.md).
+
 ## Libraries for the two bottom layers
 
 Jan 2, 2027. Said by the user after the call. **Not decided.**
