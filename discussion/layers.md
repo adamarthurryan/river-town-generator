@@ -16,8 +16,27 @@ From the bottom up:
 3. **Layers between**, not yet named.
 4. **Content.** What the generators are specialized with, such as a culture or a kind of map.
 
+## A second picture of the layers
+
+Jan 2, 2027. From a voice call; written from a machine-heard record that was not checked. **Not decided.**
+
+The basic rule, said again: each layer may import the layers below it, and not the layers above.
+
+From the bottom up:
+
+1. **Maps.** The idea of a map, its data structures and algorithms, geometry tools, data formats. The kind of thing used in GIS.
+2. **The structure of the simulation.** Agents, actions, maybe projects or intentions, and how they bear on maps. See [agents and time](agents-and-time.md).
+3. **The particular simulation.** One kind is a town: ownership of property, a pool of labour, a way of settling competing priorities.
+4. **How the agents behave.** Maybe. Within a town simulation, the cultures that build towns: north-western European, classical Greek, ancient Egyptian, Islamic North African. Each could be defined and its map watched as it grows. One could follow another, or two could work in the same region at once.
+
+This names the middle of the first picture. The first picture's fundamentals and maps are one layer here; whether they are one or two is not settled.
+
+*Suggested by the voice assistant, not answered:* test the boundary by vocabulary. The simulation layer knows agents, actions and time, and never words such as house, labour or ownership. Sketching a second kind of simulation would keep that layer honest.
+
+The map layers of a map are a different thing from these layers of software. See [map layers](map-layers.md).
+
 ## Open
 
-- What the layers in the middle are.
+- Whether the layers in the middle are the ones in the second picture.
 - Which rules a linter can check, and which need something else.
 - Whether a layer may reach any layer below it, or only the next one down.
