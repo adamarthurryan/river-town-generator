@@ -29,7 +29,9 @@ From the bottom up:
 3. **The particular simulation.** One kind is a town: ownership of property, a pool of labour, a way of settling competing priorities.
 4. **How the agents behave.** Maybe. Within a town simulation, the cultures that build towns: north-western European, classical Greek, ancient Egyptian, Islamic North African. Each could be defined and its map watched as it grows. One could follow another, or two could work in the same region at once.
 
-This names the middle of the first picture. The first picture's fundamentals and maps are one layer here; whether they are one or two is not settled.
+This names the middle of the first picture.
+
+**Fundamentals and maps are two layers.** The user said so after the call, and added that it is not essential. Fundamentals are geometry tools and algorithms. Maps make use of them. So can every layer above. That makes five layers: fundamentals, then the four above.
 
 *Suggested by the voice assistant, not answered:* test the boundary by vocabulary. The simulation layer knows agents, actions and time, and never words such as house, labour or ownership. Sketching a second kind of simulation would keep that layer honest.
 
@@ -39,4 +41,4 @@ The map layers of a map are a different thing from these layers of software. See
 
 - Whether the layers in the middle are the ones in the second picture.
 - Which rules a linter can check, and which need something else.
-- Whether a layer may reach any layer below it, or only the next one down.
+- Whether a layer may reach any layer below it, or only the next one down. The user's words on Jan 2 point to any layer below: all layers can use fundamentals.
