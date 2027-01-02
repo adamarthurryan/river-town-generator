@@ -59,7 +59,26 @@ Where features lie over each other something must say which wins. One plain rule
 
 Maps then builds what it likes from these: a grid, a mesh, a network. The three parts say what the shapes mean, which a bare cost on each cell does not. A wall with no thickness stays a wall, and a road with no area stays a road.
 
+## How a change passes through
+
+Said by the user on the call and after it. **Not decided.**
+
+The scenario could define a function. It takes the stack of map layers and works out ground, way and barrier from it. Because it is a function on maps, it can work on a part of the map only.
+
+The chain, as the user pictures it:
+
+1. Something changes in a small part of the map. The changed region is sent out as an event to those that subscribe.
+2. The working-out of local travel cost is one of them. It reads the changed region and updates that region of the local travel cost map.
+3. The local travel cost map sends out its own changed region.
+4. Distance and pathfinding, in the maps layer, subscribe to that, and update their distances.
+
+**The last step is not local.** *The voice assistant:* a small change of cost can shift distances far off; a new road shortens journeys across the whole map. The user: the local change to the map makes only a local change to the local costs. It is the distance and pathfinding algorithm that has the wisdom and the data structures to answer it. The change may reach distant parts of the map, or it may not. There should be an efficient algorithm for this, of as low a complexity as can be had.
+
+So the changed region that distance sends on may be much larger than the one it was given.
+
 ## Open
+
+- Which algorithm and data structure repair distances well after a local change of cost. D* Lite and Lifelong Planning A* were named in [map layers](map-layers.md); not looked into. Whether they serve A-to-B answers, and not only distance from one source, is not known.
 
 - Whether three parts are enough. One-way travel, slopes and bridges are not covered.
 - Whether cost is the same for every agent, or differs by who travels.
