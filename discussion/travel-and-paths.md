@@ -39,13 +39,13 @@ The user's doubts about a grid of costs:
 - The scenario says what things cost, not the form. Maps builds the cost map in whatever form it uses.
 - A scenario could register a recipe at setup: a calculated layer, the layers it reads, and a function that works it out for a region.
 
-## The user's open question
+## The user's question
 
 Something is still not clear, or not spelled out. The scenario gives the local cost of travel at each point or feature. It needs a way to describe that and hand it to the maps layer. **What is that representation?**
 
-## A suggestion from the coordinator
+## Ground, way and barrier
 
-Not the user's, and not decided.
+Suggested by the coordinator in answer to the question. The user: it makes sense, as the way to give the local cost of travel to pathfinding. **Not decided.**
 
 The scenario does not hand over a cost map. It hands over a rule, written as code: given a feature of one of its layers, say what part it plays in travel. Three parts may be enough.
 
@@ -61,7 +61,6 @@ Maps then builds what it likes from these: a grid, a mesh, a network. The three 
 
 ## Open
 
-- The user's question above.
 - Whether three parts are enough. One-way travel, slopes and bridges are not covered.
 - Whether cost is the same for every agent, or differs by who travels.
 - Grid, mesh or network, and whether maps can truly hide the choice.
