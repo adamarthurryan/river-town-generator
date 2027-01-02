@@ -43,6 +43,7 @@ Jan 2, 2027. Said by the user after the call. **Not decided.**
 
 - **Use leading libraries.** Python has robust geometry tools. Bring in the leading, standard libraries of the Python world for algorithms and data structures, where it makes sense.
 - **Look to GIS.** Both for its abstractions of maps and for its libraries.
+- **Libraries are not hidden.** A fundamental tool that is chosen, such as a geometry library or NumPy, can be used by the whole stack. Its abstractions and interfaces need not be wrapped. They can serve the whole system as they are.
 - This takes Python as the language. The user spoke of it as given; it is not a row in `DECISIONS.md`.
 
 *Candidates named by the coordinator, not the user, and not looked into:* NumPy and SciPy for rasters and algorithms, Shapely for shapes, NetworkX for graphs, GeoPandas and Rasterio for GIS data.
@@ -51,6 +52,6 @@ The map layers of a map are a different thing from these layers of software. See
 
 ## Open
 
-- Which libraries, and whether the layers above see them directly or only through the project's own layers.
+- Which libraries.
 - Whether the layers in the middle are the ones in the second picture.
 - Which rules a linter can check, and which need something else.
