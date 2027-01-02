@@ -15,6 +15,7 @@ Jan 2, 2027. Raised by the user on a voice call and in what they said after it. 
   - the making of the first terrain.
 - **The split inside a scenario is about reuse.** *Suggested:* do not force a split yet. A scenario could be a bundle of parts. The split matters only for reuse, so let a second scenario show what two cultures really share. The user agreed.
 - **Parts should plug in separately.** The user wants to mix and match. The making of terrain should be its own pluggable module, apart from building styles, economic values and the specifications of agents.
+- **Terrain needs only the maps layer.** The making of terrain probably uses just the maps layer, and not the simulation layer. The user said so after the call, with "probably".
 - **This is not a fundamental part of the architecture.** The split inside a scenario is only how the code is laid out. (Heard as "how the codes are experienced"; the coordinator's reading.)
 
 ## The fourth layer: what is measured
@@ -37,4 +38,3 @@ The user then moved to the wider frame above, where the split among the upper la
 - The name of the fourth layer.
 - Which parts of a scenario are pluggable, and what each must give the others.
 - Whether "measured" and "valued" are two layers, or two parts of one scenario.
-- Whether the making of terrain uses the simulation layer or only the maps layer.
