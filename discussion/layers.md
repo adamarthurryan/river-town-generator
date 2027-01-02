@@ -35,10 +35,21 @@ This names the middle of the first picture.
 
 *Suggested by the voice assistant, not answered:* test the boundary by vocabulary. The simulation layer knows agents, actions and time, and never words such as house, labour or ownership. Sketching a second kind of simulation would keep that layer honest.
 
+## Libraries for the two bottom layers
+
+Jan 2, 2027. Said by the user after the call. **Not decided.**
+
+- **Use leading libraries.** Python has robust geometry tools. Bring in the leading, standard libraries of the Python world for algorithms and data structures, where it makes sense.
+- **Look to GIS.** Both for its abstractions of maps and for its libraries.
+- This takes Python as the language. The user spoke of it as given; it is not a row in `DECISIONS.md`.
+
+*Candidates named by the coordinator, not the user, and not looked into:* NumPy and SciPy for rasters and algorithms, Shapely for shapes, NetworkX for graphs, GeoPandas and Rasterio for GIS data.
+
 The map layers of a map are a different thing from these layers of software. See [map layers](map-layers.md).
 
 ## Open
 
+- Which libraries, and whether the layers above see them directly or only through the project's own layers.
 - Whether the layers in the middle are the ones in the second picture.
 - Which rules a linter can check, and which need something else.
 - Whether a layer may reach any layer below it, or only the next one down. The user's words on Jan 2 point to any layer below: all layers can use fundamentals.
