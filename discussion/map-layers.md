@@ -23,6 +23,8 @@ Later on the same call. **Not decided.**
 - **Helpers.** There could be helpers that make such functions easier to write. The user's first example was a raster-to-raster change, defined by a function on each point. The user then took it back as maybe not a good idea, and asked for thoughts.
 - **Map algebra.** *Suggested:* GIS calls this map algebra. The per-point helper is its simplest case, so it is worth keeping. Other helpers read a neighbourhood and not a single point. The user wants this in the notes and likes the idea. (Heard as "the map option with a different tool"; the coordinator reads it as map algebra with different helpers.)
 
+- **The more in map algebra, the better.** Said by the user after the call, confirming the reading above. The more that can be described at the level of map algebra, the better. It is a uniform way of describing an interpretation of the world. (The last words are as heard: "interpretation to the world".)
+
 ## Rasters of different fineness
 
 - **Not every raster needs the same resolution.** Some layers need a fine one, such as the height of the terrain. Some need only a coarse one, such as desirability or the value of property, which are measures for an area in general.
